@@ -1725,8 +1725,8 @@ function phoneRender() {
     for (let d = 1; d <= days; d++) { const k = calKey(new Date(C.y, C.m, d)), dot = hol[k] || (mine[k] && mine[k].length); grid += `<button class="cal-d${k === today ? ' today' : ''}${k === C.sel ? ' sel' : ''}" data-cal="day:${k}">${d}${dot ? '<i></i>' : ''}</button>`; }
     const [sy, sm, sdd] = C.sel.split('-').map(Number), sd = new Date(sy, sm - 1, sdd), evs = [];
     (calHolidays(sy)[C.sel] || []).forEach((n) => evs.push(`<div class="ph-row"><span class="cal-ic">🎉</span><div class="ph-meta"><b>${esc(n)}</b><small>Holiday</small></div></div>`));
-    EVENTS.filter((E) => E.day === sd.getDay()).forEach((E) => { const S = evSpot(E), isToday = C.sel === today, live = isToday && evActive(E), done = isToday && game.tod >= E.e, ahead = !live && !done && (C.sel > today || isToday), lead = isToday ? E.s - game.tod : 0, st = live ? '<b class="cal-live">● Happening now</b>' : done ? 'Finished for today' : isToday ? `Starts in ${lead >= 1 ? Math.floor(lead) + ' h ' : ''}${Math.round((lead % 1) * 60)} min` : `Every ${CAL_DAYS_LONG[E.day]}`;
-      evs.push(`<div class="ph-row"><span class="cal-ic">${live ? '🎉' : '📍'}</span><div class="ph-meta"><b>${esc(E.name)} · ${evSpan(E)}</b><small>${esc(E.at)} · ${esc(districtAt(S.x, S.z))}${E.closed ? ' · 🚧 ' + esc(E.closed) : ''}</small><small>${st}</small></div><span class="cal-btns"><button class="ph-btn" data-cal="go:${E.id}">GO</button>${ahead && (C.sel > today || lead > 0.05) ? `<button class="ph-link" data-cal="skip:${E.id}">Skip to ${evTime(E.s)}</button>` : ''}</span></div>`); });
+    EVENTS.filter((E) => E.day === sd.getDay()).forEach((E) => { const S = evSpot(E), isToday = C.sel === today, live = isToday && evActive(E), done = isToday && game.tod >= E.e, ahead = !live && !done && (C.sel > today || isToday), lead = isToday ? E.s - game.tod : 0, st = live ? '<b class="cal-live">● Happening now</b>' : done ? 'Finished for today' : isToday ? ((m) => `Starts in ${m >= 60 ? Math.floor(m / 60) + ' h ' : ''}${m % 60} min`)(Math.max(1, Math.round(lead * 60))) : `Every ${CAL_DAYS_LONG[E.day]}`;
+      evs.push(`<div class="ph-row"><span class="cal-ic">${live ? '🎉' : '📍'}</span><div class="ph-meta"><b>${esc(E.name)} · ${evSpan(E)}</b><small>📍 ${esc(E.at)} · ${esc(districtAt(S.x, S.z))}</small><small>${st}${E.closed ? ' · 🚧 road closed' : ''}</small></div><span class="cal-btns"><button class="ph-btn" data-cal="go:${E.id}">GO</button>${ahead && (C.sel > today || lead > 0.05) ? `<button class="ph-link" data-cal="skip:${E.id}">Skip to ${evTime(E.s)}</button>` : ''}</span></div>`); });
     (mine[C.sel] || []).forEach((n, i) => evs.push(`<div class="ph-row"><span class="cal-ic">⭐</span><div class="ph-meta"><b>${esc(n)}</b><small>Your event</small></div><button class="ph-link" data-cal="rm:${i}">Delete</button></div>`));
     html = head() + `<div class="ph-scroll"><div class="cal-today">${CAL_DAYS_LONG[now.getDay()]} · in Solano<b>${CAL_MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}</b><small>The date moves to the next day at midnight and when you sleep through the night</small></div><div class="cal-bar"><button data-cal="prev" aria-label="Previous month">‹</button><b>${CAL_MONTHS[C.m]} ${C.y}</b><button data-cal="next" aria-label="Next month">›</button><button class="cal-t" data-cal="today">Today</button></div><div class="cal-grid">${grid}</div><div class="ph-sec">${CAL_DAYS_LONG[sd.getDay()]}, ${CAL_MONTHS[sd.getMonth()]} ${sd.getDate()}${C.sel === today ? ' · today' : ''}</div>${evs.join('')}<div class="cal-add"><input id="calInput" placeholder="Add your own event…" maxlength="80" enterkeyhint="done"><button class="ph-btn" data-cal="add">ADD</button></div></div>`;
   } else if (a === 'drive') {
@@ -1920,7 +1920,7 @@ function evSpot(E) {
   else if (E.where === 'ferris') S = { x: ferris.x, z: ferris.z + 12, o: [ferris.x, ferris.z + 9], n: [0, 1], t: [1, 0] };
   else if (E.where === 'plaza') { const b = blocks.find((q) => q.kind === 'plaza'); S = { x: b.cx, z: b.cz, o: [b.cx, b.cz], n: [0, 1], t: [1, 0] }; }
   else if (E.where === 'cars') S = { x: -360, z: 160, o: [-360, 160], n: [0, 1], t: [1, 0], road: [nodeId(1, 8), nodeId(2, 8)], bars: [[-390, 160, 0], [-330, 160, 0]] };
-  else if (E.where === 'airshow') S = { x: -512, z: 280, o: [-512, 280], n: [1, 0], t: [0, 1], road: [nodeId(0, 9), nodeId(0, 10)], bars: [[-480, 250, 1], [-480, 310, 1]] };
+  else if (E.where === 'airshow') S = { x: -482, z: 280, o: [-482, 280], n: [1, 0], t: [0, 1], road: [nodeId(0, 9), nodeId(0, 10)], bars: [[-480, 250, 1], [-480, 310, 1]] };
   else S = { x: -512, z: E.where === 'kites' ? 40 : E.where === 'yoga' ? 200 : 140, o: [-512, E.where === 'kites' ? 40 : E.where === 'yoga' ? 200 : 140], n: [1, 0], t: [0, 1] };
   return (E.spot = S);
 }
@@ -1951,7 +1951,7 @@ function evBarrier(E, x, z, alongZ) {
 }
 function stuntPlane(col) {
   const P = [boxAt(0.9, 0.9, 6, 0, 0, 0, col), colorize(new THREE.ConeGeometry(0.45, 1.2, 10).rotateX(Math.PI / 2).translate(0, 0, 3.6), col), boxAt(8.4, 0.12, 1.6, 0, 0.1, 0.6, col), boxAt(8.42, 0.13, 0.3, 0, 0.1, 0.1, 0xffffff), boxAt(3, 0.1, 0.9, 0, 0.2, -2.6, col), boxAt(0.1, 1.2, 0.9, 0, 0.75, -2.6, col), boxAt(0.6, 0.45, 1.2, 0, 0.6, 1.0, 0x1a232b), boxAt(1.6, 0.06, 0.12, 0, 0, 4.25, 0x2b2b30)];
-  const m = new THREE.Mesh(mergeAll(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 })); m.castShadow = true; m.scale.setScalar(1.4); return m;
+  const m = new THREE.Mesh(mergeAll(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 })); m.castShadow = true; m.scale.setScalar(2.4); return m;
 }
 function evBuild(E) {
   const S = evSpot(E), g = new THREE.Group(); scene.add(g); Object.assign(E, { group: g, crowd: [], cols: [], extra: {} }); const P = [], L = [];
@@ -1986,7 +1986,7 @@ function evBuild(E) {
     for (const sd of [1, -1]) evPlane(E, evTextMat('SOLANO AIR SHOW', '#ffffff', '#1f6fb2', 1024, 150), 12, 1.7, -495 + sd * 0.12, 5.6, 280, sd > 0 ? Math.PI / 2 : -Math.PI / 2);
     P.push(boxAt(0.4, 6.4, 0.4, -495, 3.2, 273.5, 0x2b2e33), boxAt(0.4, 6.4, 0.4, -495, 3.2, 286.5, 0x2b2e33));
     E.extra.planes = [0xe63946, 0xf4f4f0, 0x1f6fb2, 0xffd166].map((col) => { const m = stuntPlane(col); g.add(m); return m; });
-    for (let k = 0; k < 16; k++) { const x = evRnd(-526, -506), z = evRnd(254, 306); evPerson(E, x, z, 'cheer', [-720, 280]); }
+    for (let k = 0; k < 18; k++) { const x = evRnd(-486, -474), z = evRnd(256, 304); evPerson(E, x, z, 'cheer', [-625, 280]); }
   } else if (E.kind === 'kites') {
     E.extra.kites = [];
     const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
@@ -2045,7 +2045,7 @@ function updateEvents(dt) {
     if (E.kind === 'airshow' && d < 3000) {
       E.extra.f = (E.extra.f || 0) + 1;
       E.extra.planes.forEach((m, i) => {
-        const u = t * 0.16 - i * 0.07, P0 = (q) => [-720 + 175 * Math.cos(q), 92 + 38 * Math.sin(2 * q), 280 + 135 * Math.sin(q)], a = P0(u), b = P0(u + 0.02);
+        const u = t * 0.16 - i * 0.07, P0 = (q) => [-625 + 115 * Math.cos(q), 165 + 25 * Math.sin(2 * q), 280 + 170 * Math.sin(q)], a = P0(u), b = P0(u + 0.02);
         m.position.set(a[0], a[1], a[2]); m.lookAt(b[0], b[1], b[2]); m.rotateZ(-0.55 + Math.pow(Math.max(0, Math.sin(u * 0.9 + i * 0.4)), 8) * Math.PI * 2);
         if (E.extra.f % 3 === i % 3) { const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], l = Math.hypot(dx, dy, dz) || 1; emitSmoke(a[0] + dx / l * 5, a[1] + dy / l * 5, a[2] + dz / l * 5, 2.6, 0.55, 4.5, 0, 0.3, 0); }
       });
