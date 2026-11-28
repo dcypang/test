@@ -249,6 +249,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
   font-family:var(--font-hud);font-size:14px;font-weight:600;letter-spacing:.06em;background:var(--glass);padding:6px 12px;border-radius:10px}
 .bm-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .bm-legend i.sq{border-radius:2px}
+.cal-live{color:#ff3fa4;font-weight:800}.cal-btns{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 #mapWrap{pointer-events:auto;cursor:pointer}
 #fade{position:absolute;inset:0;background:#05030a;display:grid;place-items:center;opacity:0;transition:opacity .6s;pointer-events:none;z-index:5}
 #fade.on{opacity:1}
@@ -366,7 +367,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
       <div><div class="bm-title">Solano</div><div class="bm-hint">Drag to pan · pinch to zoom · tap to drop a waypoint</div></div>
       <div class="bm-actions"><button class="ghost" id="bmSearch">Search</button><button class="ghost" id="bmHome">Home</button><button class="ghost" id="bmClear" hidden>Clear waypoint</button><button class="bm-btn" id="bmIn" aria-label="Zoom in">+</button><button class="bm-btn" id="bmOut" aria-label="Zoom out">−</button><button class="bm-btn" id="bmClose" aria-label="Close map">✕</button></div>
     </div>
-    <div class="bm-legend"><span><i style="background:#fff3e8"></i>You</span><span><i style="background:#ff3f8e"></i>Jobs</span><span><i class="sq" style="background:#2be0cf"></i>24/7 Mart</span><span><i class="sq" style="background:#ff7aa8"></i>Threads</span><span><i class="sq" style="background:#9be15d"></i>Groceries</span><span><i class="sq" style="background:#9ad8f2"></i>Airport terminal</span><span><i class="sq" style="background:#ffd36e"></i>Home</span><span><i style="background:#86ffb0"></i>Cash</span><span><i style="background:#3fa9f5"></i>Bus stop · B</span><span><i style="background:#ffc21a"></i>Taxi stand · T</span><span><i style="background:#e63946"></i>Metro · M</span><span><i style="background:#ff8c42"></i>Restaurant · R</span><span><i style="background:#8b5a2b"></i>Police station · ★</span><span><i style="background:#ff4d6d"></i>Hospital · +</span><span><i style="background:#d62828"></i>Fire station · F</span><span><i style="background:#3a86ff"></i>Space Center · ▲</span><span><i style="background:#9b5de5"></i>Hotel · H</span><span><i style="background:#18b3a6"></i>Sky Train · S</span><span><i style="background:#f4b400"></i>Driver Depot · D</span><span><i style="background:#1f6fb2"></i>Parking garage · P</span><span><i class="sq" style="background:#3fa9f5;height:3px;width:14px"></i>Bus route</span><span><i style="background:#b18cff"></i>Waypoint</span><span><i style="background:#ff3050"></i>Police</span></div>
+    <div class="bm-legend"><span><i style="background:#fff3e8"></i>You</span><span><i style="background:#ff3f8e"></i>Jobs</span><span><i class="sq" style="background:#2be0cf"></i>24/7 Mart</span><span><i class="sq" style="background:#ff7aa8"></i>Threads</span><span><i class="sq" style="background:#9be15d"></i>Groceries</span><span><i class="sq" style="background:#9ad8f2"></i>Airport terminal</span><span><i class="sq" style="background:#ffd36e"></i>Home</span><span><i style="background:#86ffb0"></i>Cash</span><span><i style="background:#3fa9f5"></i>Bus stop · B</span><span><i style="background:#ffc21a"></i>Taxi stand · T</span><span><i style="background:#e63946"></i>Metro · M</span><span><i style="background:#ff8c42"></i>Restaurant · R</span><span><i style="background:#8b5a2b"></i>Police station · ★</span><span><i style="background:#ff4d6d"></i>Hospital · +</span><span><i style="background:#d62828"></i>Fire station · F</span><span><i style="background:#3a86ff"></i>Space Center · ▲</span><span><i style="background:#ff3fa4"></i>Event now · !</span><span><i style="background:#9b5de5"></i>Hotel · H</span><span><i style="background:#18b3a6"></i>Sky Train · S</span><span><i style="background:#f4b400"></i>Driver Depot · D</span><span><i style="background:#1f6fb2"></i>Parking garage · P</span><span><i class="sq" style="background:#3fa9f5;height:3px;width:14px"></i>Bus route</span><span><i style="background:#b18cff"></i>Waypoint</span><span><i style="background:#ff3050"></i>Police</span></div>
   </div>
 
   <div id="shop" class="overlay" hidden>
@@ -1736,7 +1737,8 @@ function phoneRender() {
     for (let d = 1; d <= days; d++) { const k = calKey(new Date(C.y, C.m, d)), dot = hol[k] || (mine[k] && mine[k].length); grid += `<button class="cal-d${k === today ? ' today' : ''}${k === C.sel ? ' sel' : ''}" data-cal="day:${k}">${d}${dot ? '<i></i>' : ''}</button>`; }
     const [sy, sm, sdd] = C.sel.split('-').map(Number), sd = new Date(sy, sm - 1, sdd), evs = [];
     (calHolidays(sy)[C.sel] || []).forEach((n) => evs.push(`<div class="ph-row"><span class="cal-ic">🎉</span><div class="ph-meta"><b>${esc(n)}</b><small>Holiday</small></div></div>`));
-    CAL_WEEKLY[sd.getDay()].forEach(([n, t, k]) => evs.push(`<div class="ph-row"><span class="cal-ic">📍</span><div class="ph-meta"><b>${esc(n)}</b><small>${t} · every ${CAL_DAYS_LONG[sd.getDay()]} in Solano</small></div><button class="ph-btn" data-cal="go:${k}">GO</button></div>`));
+    EVENTS.filter((E) => E.day === sd.getDay()).forEach((E) => { const S = evSpot(E), isToday = C.sel === today, live = isToday && evActive(E), done = isToday && game.tod >= E.e, ahead = !live && !done && (C.sel > today || isToday), lead = isToday ? E.s - game.tod : 0, st = live ? '<b class="cal-live">● Happening now</b>' : done ? 'Finished for today' : isToday ? `Starts in ${lead >= 1 ? Math.floor(lead) + ' h ' : ''}${Math.round((lead % 1) * 60)} min` : `Every ${CAL_DAYS_LONG[E.day]}`;
+      evs.push(`<div class="ph-row"><span class="cal-ic">${live ? '🎉' : '📍'}</span><div class="ph-meta"><b>${esc(E.name)} · ${evSpan(E)}</b><small>${esc(E.at)} · ${esc(districtAt(S.x, S.z))}${E.closed ? ' · 🚧 ' + esc(E.closed) : ''}</small><small>${st}</small></div><span class="cal-btns"><button class="ph-btn" data-cal="go:${E.id}">GO</button>${ahead && (C.sel > today || lead > 0.05) ? `<button class="ph-link" data-cal="skip:${E.id}">Skip to ${evTime(E.s)}</button>` : ''}</span></div>`); });
     (mine[C.sel] || []).forEach((n, i) => evs.push(`<div class="ph-row"><span class="cal-ic">⭐</span><div class="ph-meta"><b>${esc(n)}</b><small>Your event</small></div><button class="ph-link" data-cal="rm:${i}">Delete</button></div>`));
     html = head() + `<div class="ph-scroll"><div class="cal-today">${CAL_DAYS_LONG[now.getDay()]} · in Solano<b>${CAL_MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}</b><small>The date moves to the next day at midnight and when you sleep through the night</small></div><div class="cal-bar"><button data-cal="prev" aria-label="Previous month">‹</button><b>${CAL_MONTHS[C.m]} ${C.y}</b><button data-cal="next" aria-label="Next month">›</button><button class="cal-t" data-cal="today">Today</button></div><div class="cal-grid">${grid}</div><div class="ph-sec">${CAL_DAYS_LONG[sd.getDay()]}, ${CAL_MONTHS[sd.getMonth()]} ${sd.getDate()}${C.sel === today ? ' · today' : ''}</div>${evs.join('')}<div class="cal-add"><input id="calInput" placeholder="Add your own event…" maxlength="80" enterkeyhint="done"><button class="ph-btn" data-cal="add">ADD</button></div></div>`;
   } else if (a === 'drive') {
@@ -1900,6 +1902,177 @@ function calPlace(k) {
   if (k === 'ferris') return [ferris.x, ferris.z + 9]; if (k === 'cars') return [DEALER.x, DEALER.z + 36]; if (k === 'plaza') { const b = blocks.find((q) => q.kind === 'plaza'); return [b.cx, b.cz + 32]; }
   return [-520, 140];
 }
+
+// ---------------------------------------------------------------- live events: everything in the calendar really happens, at its time and place
+const EVENTS = [
+  { id: 'brunch', day: 0, s: 9, e: 12, name: 'Pancake brunch', at: 'Sunset Diner', where: 'diner', kind: 'line', banner: 'PANCAKE BRUNCH' },
+  { id: 'kites', day: 0, s: 14, e: 18, name: 'Kite day', at: 'Marisol Beach', where: 'kites', kind: 'kites' },
+  { id: 'market', day: 1, s: 9, e: 14, name: 'Fresh market day', at: 'Mercado Fresco', where: 'grocery', kind: 'stalls', banner: 'FRESH MARKET' },
+  { id: 'tacos', day: 2, s: 8, e: 22, name: 'Taco Tuesday', at: 'La Brisa Taquería', where: 'tacos', kind: 'line', banner: 'TACO TUESDAY' },
+  { id: 'airshow', day: 3, s: 13, e: 17, name: 'Air show', at: 'Marisol Beach', where: 'airshow', kind: 'airshow', closed: 'Beach road closed between the airshow barriers' },
+  { id: 'yoga', day: 3, s: 18, e: 20, name: 'Sunset yoga', at: 'Marisol Beach', where: 'yoga', kind: 'yoga' },
+  { id: 'ferris', day: 4, s: 20, e: 24, name: 'Ferris wheel night rides', at: 'Bayside', where: 'ferris', kind: 'line', banner: 'NIGHT RIDES' },
+  { id: 'pizza', day: 5, s: 8, e: 22, name: 'Pizza Friday', at: 'Marea Pizza', where: 'pizza', kind: 'line', banner: 'PIZZA FRIDAY' },
+  { id: 'nightmkt', day: 5, s: 18, e: 24, name: 'Night market', at: 'Plaza Central', where: 'plaza', kind: 'stalls', banner: 'NIGHT MARKET' },
+  { id: 'carshow', day: 6, s: 11, e: 17, name: 'Car show', at: 'Coastline Motors', where: 'cars', kind: 'carshow', closed: 'Street in front of Coastline Motors closed' },
+  { id: 'concert', day: 6, s: 18, e: 22, name: 'Sunset concert', at: 'Marisol Beach', where: 'concert', kind: 'concert' },
+];
+const evTime = (h) => (h >= 24 ? 'midnight' : `${((Math.floor(h) + 11) % 12) + 1}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`);
+const evSpan = (E) => `${evTime(E.s)} – ${evTime(E.e)}`;
+const evActive = (E) => gameDate().getDay() === E.day && game.tod >= E.s && game.tod < E.e;
+const CLOSED = new Set(), edgeKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a), roadClosed = (a, b) => CLOSED.size > 0 && CLOSED.has(edgeKey(a, b));
+const evRnd = (a, b) => a + (b - a) * Math.random();
+// where each event happens: a point to walk to, and a little frame (along t, out along n) to lay things out in
+function evSpot(E) {
+  if (E.spot) return E.spot;
+  const rest = (b) => shopsData.find((q) => q.type === 'restaurant' && q.brand === b), shop = (q) => ({ x: q.dx + q.nx * 3, z: q.dz + q.nz * 3, o: [q.dx, q.dz], n: [q.nx, q.nz], t: [-q.nz, q.nx], sp: q });
+  let S;
+  if (E.where === 'diner') S = shop(rest(0)); else if (E.where === 'tacos') S = shop(rest(1)); else if (E.where === 'pizza') S = shop(rest(2));
+  else if (E.where === 'grocery') S = shop(shopsData.find((q) => q.type === 'grocery' && !destAt(q.dx, q.dz)));
+  else if (E.where === 'ferris') S = { x: ferris.x, z: ferris.z + 12, o: [ferris.x, ferris.z + 9], n: [0, 1], t: [1, 0] };
+  else if (E.where === 'plaza') { const b = blocks.find((q) => q.kind === 'plaza'); S = { x: b.cx, z: b.cz, o: [b.cx, b.cz], n: [0, 1], t: [1, 0] }; }
+  else if (E.where === 'cars') S = { x: -360, z: 160, o: [-360, 160], n: [0, 1], t: [1, 0], road: [nodeId(1, 8), nodeId(2, 8)], bars: [[-390, 160, 0], [-330, 160, 0]] };
+  else if (E.where === 'airshow') S = { x: -512, z: 280, o: [-512, 280], n: [1, 0], t: [0, 1], road: [nodeId(0, 9), nodeId(0, 10)], bars: [[-480, 250, 1], [-480, 310, 1]] };
+  else S = { x: -512, z: E.where === 'kites' ? 40 : E.where === 'yoga' ? 200 : 140, o: [-512, E.where === 'kites' ? 40 : E.where === 'yoga' ? 200 : 140], n: [1, 0], t: [0, 1] };
+  return (E.spot = S);
+}
+const evAt = (S, u, v) => [S.o[0] + S.t[0] * u + S.n[0] * v, S.o[1] + S.t[1] * u + S.n[1] * v];
+const evYaw = (S, dir = 1) => Math.atan2(S.n[0] * dir, S.n[1] * dir);
+function evPerson(E, x, z, mode, face, area) {
+  const h = makeHuman(randomLook(), false), c = { h, x, z, y: surfaceH(x, z), yaw: Math.random() * 6, mode, face, area, tx: x, tz: z, wait: Math.random() * 3, ph: Math.random() * 6 };
+  E.group.add(h.root); E.crowd.push(c); return c;
+}
+const evTextMat = (text, col = '#ffffff', bg = null, w = 1024, h = 160) => new THREE.MeshBasicMaterial({ transparent: !bg, color: new THREE.Color(1.3, 1.3, 1.3), map: bg ? canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, text, w / 2, h / 2 + 4, w - 40, h * 0.62); }) : textTex(text, w, h, col) });
+function evPlane(E, mat, w, h, x, y, z, yaw) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = yaw; E.group.add(m); return m; }
+const balloonCols = [0xff3f8e, 0xffd166, 0x2be0cf, 0x9b5de5, 0xff7b00, 0x7dff9a];
+function evStall(P, L, S, u, v, dir, col) {
+  const [x, z] = evAt(S, u, v), yaw = evYaw(S, dir), c = Math.cos(yaw), sn = Math.sin(yaw), W = (lx, ly, lz, w, h, d, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(yaw); g.translate(x + lx * c + lz * sn, surfaceH(x, z) + ly, z - lx * sn + lz * c); P.push(colorize(g, hex)); };
+  W(0, 0.5, 0, 3.0, 1.0, 1.2, 0x8a5a3c); W(0, 1.03, 0, 3.1, 0.06, 1.3, 0xf4efe4);
+  for (let k = 0; k < 6; k++) W(-1.2 + k * 0.48, 1.16, 0.1, 0.36, 0.2, 0.36, balloonCols[(k + Math.round(u)) % 6]);
+  for (const sx of [-1.45, 1.45]) for (const sz of [-0.6, 0.6]) W(sx, 1.25, sz, 0.08, 2.5, 0.08, 0xd9d2c3);
+  for (let k = 0; k < 6; k++) W(-1.3 + k * 0.52, 2.55, 0, 0.52, 0.12, 1.6, k % 2 ? 0xffffff : col);
+  if (L) for (let k = 0; k < 5; k++) { const g = new THREE.SphereGeometry(0.09, 6, 4); g.translate(x + (-1.2 + k * 0.6) * c + 0.85 * sn, surfaceH(x, z) + 2.4, z - (-1.2 + k * 0.6) * sn + 0.85 * c); L.push(g); }
+}
+function evBarrier(E, x, z, alongZ) {
+  const P = [], y = surfaceH(x, z) > 0.1 ? CURB : 0.03, hw = 8;
+  for (let k = -1; k <= 1; k++) { const o = k * 5.2, bx = alongZ ? x + o : x, bz = alongZ ? z : z + o; for (let s2 = 0; s2 < 5; s2++) { const g = new THREE.BoxGeometry(alongZ ? 0.9 : 0.14, 0.32, alongZ ? 0.14 : 0.9); g.translate(bx + (alongZ ? -1.8 + s2 * 0.9 : 0), y + 0.95, bz + (alongZ ? 0 : -1.8 + s2 * 0.9)); P.push(colorize(g, s2 % 2 ? 0xffffff : 0xe63946)); } for (const d of [-1.9, 1.9]) P.push(boxAt(0.12, 1.1, 0.12, bx + (alongZ ? d : 0), y + 0.55, bz + (alongZ ? 0 : d), 0x9aa0a8)); }
+  for (const d of [-6.8, 6.8]) P.push(colorize(new THREE.ConeGeometry(0.28, 0.75, 10).translate(alongZ ? x + d : x, y + 0.38, alongZ ? z : z + d), 0xff7b00));
+  E.group.add(new THREE.Mesh(mergeAll(P), vcolMat));
+  for (const sd of [1, -1]) evPlane(E, evTextMat('ROAD CLOSED', '#ffffff', '#c1121f', 512, 128), 2.6, 0.65, x + (alongZ ? 0 : sd * 0.1), y + 1.65, z + (alongZ ? sd * 0.1 : 0), alongZ ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2));
+  const col = { box: true, minX: alongZ ? x - hw : x - 0.4, maxX: alongZ ? x + hw : x + 0.4, minZ: alongZ ? z - 0.4 : z - hw, maxZ: alongZ ? z + 0.4 : z + hw, h: -1 }; addCollider(col); E.cols.push(col);
+}
+function stuntPlane(col) {
+  const P = [boxAt(0.9, 0.9, 6, 0, 0, 0, col), colorize(new THREE.ConeGeometry(0.45, 1.2, 10).rotateX(Math.PI / 2).translate(0, 0, 3.6), col), boxAt(8.4, 0.12, 1.6, 0, 0.1, 0.6, col), boxAt(8.42, 0.13, 0.3, 0, 0.1, 0.1, 0xffffff), boxAt(3, 0.1, 0.9, 0, 0.2, -2.6, col), boxAt(0.1, 1.2, 0.9, 0, 0.75, -2.6, col), boxAt(0.6, 0.45, 1.2, 0, 0.6, 1.0, 0x1a232b), boxAt(1.6, 0.06, 0.12, 0, 0, 4.25, 0x2b2b30)];
+  const m = new THREE.Mesh(mergeAll(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 })); m.castShadow = true; m.scale.setScalar(1.4); return m;
+}
+function evBuild(E) {
+  const S = evSpot(E), g = new THREE.Group(); scene.add(g); Object.assign(E, { group: g, crowd: [], cols: [], extra: {} }); const P = [], L = [];
+  if (E.kind === 'line') {
+    const sp = S.sp, out = sp && sp.type === 'restaurant' ? 2.45 : sp ? 1.95 : 0, yaw = evYaw(S), [bx, bz] = evAt(S, 0, out + 0.05);
+    if (sp) evPlane(E, evTextMat(E.banner, '#ffffff', '#ff3f8e', 1024, 150), 6.4, 0.95, bx, CURB + 3.05, bz, yaw);
+    else { evPlane(E, evTextMat(E.banner, '#ffffff', '#ff3f8e', 1024, 150), 6.4, 0.95, S.x, 4.6, S.z, yaw); P.push(boxAt(0.12, 5, 0.12, S.x - 3.3, 2.5, S.z, 0x9aa0a8), boxAt(0.12, 5, 0.12, S.x + 3.3, 2.5, S.z, 0x9aa0a8)); }
+    const lv = sp && sp.type === 'restaurant' ? 1.6 : sp ? 1.3 : 4;
+    for (let k = 0; k < 7; k++) { const [x, z] = evAt(S, sp ? 2.2 + k * 0.95 : (k - 3) * 0.2, sp ? lv : lv + k * 0.95); evPerson(E, x, z, 'stand', S.o); }
+    for (const [k, u] of [[0, -3.4], [1, 3.4], [2, -3.9]].values()) { const [x, z] = evAt(S, u, out + 0.6), y = (sp ? CURB : surfaceH(x, z)) + 3.6 + k * 0.4; L.push(new THREE.SphereGeometry(0.42, 12, 10).translate(x, y, z)); P.push(boxAt(0.02, 3.4, 0.02, x, y - 1.9, z, 0xffffff)); E.extra.bcol = k; }
+    if (L.length) { const bm = new THREE.Mesh(mergeAll(L.map((q, i) => colorize(q, balloonCols[i])), ), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })); g.add(bm); E.extra.balloons = bm; L.length = 0; }
+  } else if (E.kind === 'stalls') {
+    const plaza = E.where === 'plaza', A = { S, u0: plaza ? -20 : -11, u1: plaza ? 20 : 11, v0: plaza ? -5 : 3.2, v1: plaza ? 5 : 3.9 };
+    const spots = plaza ? [[-18, -9, 1], [-6, -9, 1], [6, -9, 1], [18, -9, 1], [-18, 9, -1], [-6, 9, -1], [6, 9, -1], [18, 9, -1]] : [[-9.5, 2.3, 1], [-5.2, 2.3, 1], [5.2, 2.3, 1], [9.5, 2.3, 1]];
+    spots.forEach(([u, v, dir], i) => { evStall(P, plaza ? L : null, S, u, v, dir, [0xe63946, 0x2a9d8f, 0xf4a261, 0x9b5de5][i % 4]); const [x, z] = evAt(S, u, v - dir * 1.1); evPerson(E, x, z, 'stand', evAt(S, u, v + dir * 4)); });
+    for (let k = 0; k < (plaza ? 16 : 8); k++) { const [x, z] = evAt(S, evRnd(A.u0, A.u1), evRnd(A.v0, A.v1)); evPerson(E, x, z, 'wander', null, A); }
+    if (plaza) { for (const v of [-9, 9]) { const [ax, az] = evAt(S, -21, v + (v < 0 ? 1.4 : -1.4)), [bx, bz] = evAt(S, 21, v + (v < 0 ? 1.4 : -1.4)); for (let k = 0; k <= 28; k++) { const f = k / 28, gg = new THREE.SphereGeometry(0.1, 6, 4); gg.translate(lerp(ax, bx, f), CURB + 3.3 - Math.sin(f * Math.PI * 4) * 0.25, lerp(az, bz, f)); L.push(gg); } } }
+    const bv = plaza ? -14 : 3.0, [bx, bz] = evAt(S, 0, bv); evPlane(E, evTextMat(E.banner, '#ffffff', plaza ? '#9b5de5' : '#2d8f4e', 1024, 150), 7, 1.05, bx, CURB + 4.9, bz, evYaw(S, 1));
+    for (const u of [-3.6, 3.6]) { const [x, z] = evAt(S, u, bv); P.push(boxAt(0.12, 5.6, 0.12, x, CURB + 2.8, z, 0x9aa0a8)); }
+    if (L.length) g.add(new THREE.Mesh(mergeAll(L), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.2) })));
+  } else if (E.kind === 'carshow') {
+    for (const [x, z, a] of S.bars) evBarrier(E, x, z, !!a);
+    for (const sd of [1, -1]) evPlane(E, evTextMat('SOLANO CAR SHOW', '#ffd166', '#1d2733', 1024, 150), 14, 2, -386 + sd * 0.12, 7, 160, sd > 0 ? Math.PI / 2 : -Math.PI / 2);
+    P.push(boxAt(0.5, 8, 0.5, -386, 4, 151.2, 0x2b2e33), boxAt(0.5, 8, 0.5, -386, 4, 168.8, 0x2b2e33), boxAt(0.4, 0.4, 18, -386, 8, 160, 0x2b2e33));
+    E.extra.cars = []; E.extra.slots = []; for (let k = 0; k < 5; k++) for (const [zz, yy] of [[155.6, 0.75], [164.4, Math.PI - 0.75]]) E.extra.slots.push([-382 + k * 11, zz, yy + (k % 2 ? 0.25 : 0)]);
+    for (let k = 0; k < 6; k++) for (const zz of [155.6, 164.4]) P.push(boxAt(0.12, 0.02, 3, -387.5 + k * 11, 0.04, zz, 0xffd166));
+    const A = { S: { o: [-360, 160], t: [1, 0], n: [0, 1] }, u0: -26, u1: 26, v0: -1.3, v1: 1.3 };
+    for (let k = 0; k < 10; k++) evPerson(E, -360 + evRnd(-26, 26), 160 + evRnd(-1.2, 1.2), 'wander', null, A);
+    for (let k = 0; k < 4; k++) { const [x, z] = [-376 + k * 11, 151]; evPerson(E, x, z, 'stand', [x, 156]); }
+  } else if (E.kind === 'airshow') {
+    for (const [x, z, a] of S.bars) evBarrier(E, x, z, !!a);
+    for (const sd of [1, -1]) evPlane(E, evTextMat('SOLANO AIR SHOW', '#ffffff', '#1f6fb2', 1024, 150), 12, 1.7, -495 + sd * 0.12, 5.6, 280, sd > 0 ? Math.PI / 2 : -Math.PI / 2);
+    P.push(boxAt(0.4, 6.4, 0.4, -495, 3.2, 273.5, 0x2b2e33), boxAt(0.4, 6.4, 0.4, -495, 3.2, 286.5, 0x2b2e33));
+    E.extra.planes = [0xe63946, 0xf4f4f0, 0x1f6fb2, 0xffd166].map((col) => { const m = stuntPlane(col); g.add(m); return m; });
+    for (let k = 0; k < 16; k++) { const x = evRnd(-526, -506), z = evRnd(254, 306); evPerson(E, x, z, 'cheer', [-720, 280]); }
+  } else if (E.kind === 'kites') {
+    E.extra.kites = [];
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
+    for (let k = 0; k < 6; k++) {
+      const x = evRnd(-522, -506), z = 20 + k * 8 + evRnd(-2, 2), c = evPerson(E, x, z, 'kite', [x - 30, z]);
+      const kg = new THREE.PlaneGeometry(1.4, 1.4); kg.rotateZ(Math.PI / 4); kg.scale(1, 1.3, 1);
+      const kite = new THREE.Mesh(kg, new THREE.MeshStandardMaterial({ color: balloonCols[k], side: THREE.DoubleSide, roughness: 0.6 })); g.add(kite);
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); const line = new THREE.Line(lg, lineMat); line.frustumCulled = false; g.add(line);
+      E.extra.kites.push({ kite, line, c, ph: Math.random() * 6, h: 26 + k * 3, d: 24 + k * 2 });
+    }
+  } else if (E.kind === 'yoga') {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -508 - j * 2.6, z = 194 + i * 2.6, y = surfaceH(x, z); P.push(boxAt(0.8, 0.04, 1.9, x, y + 0.02, z, balloonCols[(i + j) % 6]).rotateY(0)); evPerson(E, x, z, 'yoga', [-503, z]); }
+    evPerson(E, -503, 198, 'yoga', [-512, 198]);
+  } else if (E.kind === 'concert') {
+    const sx = -526, sz = 140, y = surfaceH(sx, sz);
+    P.push(boxAt(8, 1.2, 16, sx, y + 0.6, sz, 0x2b2e33), boxAt(0.4, 7, 0.4, sx - 3.5, y + 4.7, sz - 7.6, 0x9aa0a8), boxAt(0.4, 7, 0.4, sx - 3.5, y + 4.7, sz + 7.6, 0x9aa0a8), boxAt(0.4, 7, 0.4, sx + 3.5, y + 4.7, sz - 7.6, 0x9aa0a8), boxAt(0.4, 7, 0.4, sx + 3.5, y + 4.7, sz + 7.6, 0x9aa0a8), boxAt(8.4, 0.4, 16.4, sx, y + 8.2, sz, 0x3a3f46), boxAt(0.3, 6.6, 16, sx - 3.9, y + 4.5, sz, 0x15161a));
+    for (const zz of [sz - 9.2, sz + 9.2]) P.push(boxAt(2, 4, 1.8, sx + 1, y + 2, zz, 0x15161a), boxAt(1.6, 1.4, 0.05, sx + 1.9, y + 3, zz, 0x3a3f46), boxAt(1.6, 1.4, 0.05, sx + 1.9, y + 1.2, zz, 0x3a3f46));
+    E.extra.lights = []; for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(boxAt(0.5, 0.5, 0.5, sx + 3, y + 7.6, sz - 6 + k * 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) })); g.add(m); E.extra.lights.push(m); }
+    for (const sd of [1, -1]) evPlane(E, evTextMat('SUNSET CONCERT', '#ffd166', '#15161a', 1024, 150), 12, 1.6, sx + 4.25 * sd, y + 8.9, sz, sd > 0 ? Math.PI / 2 : -Math.PI / 2);
+    for (let k = 0; k < 3; k++) { const c = evPerson(E, sx - 1, sz - 4 + k * 4, 'cheer', [-500, sz - 4 + k * 4]); c.y = y + 1.2; }
+    for (let k = 0; k < 18; k++) evPerson(E, evRnd(-518, -504), sz + evRnd(-9, 9), 'cheer', [sx, sz]);
+    const col = { box: true, minX: sx - 4, maxX: sx + 4, minZ: sz - 10.2, maxZ: sz + 10.2, h: -1 }; addCollider(col); E.cols.push(col);
+  }
+  if (P.length) { const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = m.receiveShadow = true; g.add(m); }
+  g.visible = false;
+}
+function evStart(E) {
+  if (!E.group) evBuild(E); E.group.visible = true; for (const c of E.cols) c.h = 3;
+  const S = evSpot(E);
+  if (S.road) { CLOSED.add(edgeKey(S.road[0], S.road[1])); for (const v of [...vehicles]) if (v.driver === 'ai' && v.ai && v.ai.kind === 'traffic') { if (roadClosed(v.ai.a, v.ai.b)) { if (!recycleCar(v)) v.dispose(); } else if (v.ai.nx !== undefined && roadClosed(v.ai.b, v.ai.nx)) { v.ai.nx = undefined; v.blink = 0; } } }
+  if (E.kind === 'carshow') { E.extra.cars = E.extra.slots.map(([x, z, yaw], i) => { for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const t = ['sports', 'sedan', 'suv', 'pickup', 'hatch'][i % 5], v = new Vehicle(t, PAINTS[(i * 5) % PAINTS.length]); v.place(x, z, yaw); v.keep = true; v.showCar = true; return v; }); }
+  if (game.state === 'play' && game.time > 3) { toast(`📅 Now on: ${E.name} · ${E.at} · ${evSpan(E)}${E.closed ? ' · road closed' : ''}`, 4500); }
+}
+function evStop(E) {
+  if (E.group) E.group.visible = false; for (const c of E.cols) c.h = -1;
+  const S = evSpot(E); if (S.road) CLOSED.delete(edgeKey(S.road[0], S.road[1]));
+  if (E.kind === 'carshow' && E.extra.cars) { for (const v of E.extra.cars) { if (v === player.car) { v.keep = false; v.showCar = false; } else if (vehicles.includes(v)) v.dispose(); } E.extra.cars = []; }
+}
+function updateEvents(dt) {
+  const cp = camera.position, t = game.time;
+  for (const E of EVENTS) {
+    const on = evActive(E); if (on !== !!E.on) { E.on = on; if (on) evStart(E); else evStop(E); }
+    if (!on || !E.group) continue;
+    const S = evSpot(E), d = Math.hypot(cp.x - S.x, cp.z - S.z), near = d < 190;
+    for (const c of E.crowd) c.h.root.visible = near;
+    if (near) for (const c of E.crowd) {
+      let sp = 0;
+      if (c.mode === 'wander') { const dx = c.tx - c.x, dz = c.tz - c.z, l = Math.hypot(dx, dz); if (c.wait > 0) c.wait -= dt; else if (l < 0.3) { c.wait = 1.5 + Math.random() * 4; const A = c.area, [x, z] = evAt(A.S, evRnd(A.u0, A.u1), evRnd(A.v0, A.v1)); c.tx = x; c.tz = z; } else { const st = Math.min(l, 1.1 * dt); c.x += dx / l * st; c.z += dz / l * st; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); sp = 1.1; c.y = surfaceH(c.x, c.z); } }
+      else if (c.face) c.yaw += angDiff(c.yaw, Math.atan2(c.face[0] - c.x, c.face[1] - c.z)) * Math.min(1, dt * 4);
+      const h = c.h, hop = c.mode === 'cheer' ? Math.max(0, Math.sin(t * 5 + c.ph)) * 0.12 : 0;
+      h.root.position.set(c.x, c.y + hop, c.z); h.root.rotation.y = c.yaw; poseHuman(h, dt, sp, false, t); humanLod(h, d > 60);
+      if (c.mode === 'cheer') { const w = Math.sin(t * 6 + c.ph); h.armL.rotation.x = -2.5 + w * 0.35; h.armR.rotation.x = -2.5 - w * 0.35; }
+      else if (c.mode === 'yoga') { const ps = Math.floor(t / 7) % 3; if (ps === 0) { h.armL.rotation.x = h.armR.rotation.x = -3.0; } else if (ps === 1) { h.armL.rotation.set(0, 0, 1.5); h.armR.rotation.set(0, 0, -1.5); } else { h.armL.rotation.x = h.armR.rotation.x = -1.4; } }
+      else if (c.mode === 'kite') { h.armR.rotation.x = -2.0; h.armL.rotation.x = -1.7; }
+    }
+    if (E.kind === 'airshow' && d < 3000) {
+      E.extra.f = (E.extra.f || 0) + 1;
+      E.extra.planes.forEach((m, i) => {
+        const u = t * 0.16 - i * 0.07, P0 = (q) => [-720 + 175 * Math.cos(q), 92 + 38 * Math.sin(2 * q), 280 + 135 * Math.sin(q)], a = P0(u), b = P0(u + 0.02);
+        m.position.set(a[0], a[1], a[2]); m.lookAt(b[0], b[1], b[2]); m.rotateZ(-0.55 + Math.pow(Math.max(0, Math.sin(u * 0.9 + i * 0.4)), 8) * Math.PI * 2);
+        if (E.extra.f % 3 === i % 3) { const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], l = Math.hypot(dx, dy, dz) || 1; emitSmoke(a[0] + dx / l * 5, a[1] + dy / l * 5, a[2] + dz / l * 5, 2.6, 0.55, 4.5, 0, 0.3, 0); }
+      });
+    }
+    if (E.kind === 'kites' && near) for (const K of E.extra.kites) {
+      const c = K.c, kx = c.x - K.d + Math.sin(t * 0.7 + K.ph) * 2.2, ky = c.y + K.h + Math.sin(t * 1.3 + K.ph) * 1.6, kz = c.z + Math.cos(t * 0.5 + K.ph) * 3;
+      K.kite.position.set(kx, ky, kz); K.kite.rotation.set(0, Math.PI / 2, Math.sin(t * 1.7 + K.ph) * 0.4);
+      const a = K.line.geometry.attributes.position; a.setXYZ(0, c.x - 0.3, c.y + 1.5, c.z); a.setXYZ(1, kx, ky - 0.9, kz); a.needsUpdate = true;
+    }
+    if (E.kind === 'concert' && near) E.extra.lights.forEach((m, i) => m.material.color.setHSL((t * 0.3 + i / 6) % 1, 1, Math.sin(t * 8 + i) > 0 ? 0.75 : 0.25).multiplyScalar(2.5));
+    if (E.extra.balloons) E.extra.balloons.position.y = Math.sin(t * 1.4) * 0.12;
+  }
+}
+function evNear() { if (game.inside || game.ride) return null; const f = focusPos(); for (const E of EVENTS) if (E.on) { const S = evSpot(E); if (Math.hypot(f.x - S.x, f.z - S.z) < (E.kind === 'airshow' ? 70 : 40)) return E; } return null; }
+function evHint(E) { const extra = { carshow: 'look at the cars', airshow: 'look up at the planes', kites: 'kites in the sky', yoga: 'join the class', concert: 'the band is playing', stalls: 'shop at the stalls', line: 'join the line' }[E.kind]; return `🎉 ${E.name} · now until ${evTime(E.e)} · ${extra}${E.closed ? ' · road closed' : ''}`; }
 function calAdd() { const inp = $('calInput'), v = inp && inp.value.trim(); if (!v) return; const mine = store.get('calEvents', {}); (mine[phone.cal.sel] = mine[phone.cal.sel] || []).push(v.slice(0, 80)); store.set('calEvents', mine); phoneRender(); phoneMsg('Event added'); }
 function calAct(a) {
   const C = phone.cal, [cmd, arg] = a.split(/:(.*)/), now = gameDate();
@@ -1908,7 +2081,8 @@ function calAct(a) {
   else if (cmd === 'day') C.sel = arg;
   else if (cmd === 'add') { calAdd(); return; }
   else if (cmd === 'rm') { const mine = store.get('calEvents', {}), l = mine[C.sel] || []; l.splice(+arg, 1); if (l.length) mine[C.sel] = l; else delete mine[C.sel]; store.set('calEvents', mine); }
-  else if (cmd === 'go') { const pt = calPlace(arg); if (!pt) return; closePhone(); setWaypoint(pt[0], pt[1]); toast('Route set · follow the purple line to the event'); return; }
+  else if (cmd === 'go') { const E = EVENTS.find((q) => q.id === arg); if (!E) return; const S = evSpot(E); closePhone(); setWaypoint(S.x, S.z); toast(`Route set to ${E.name} · ${E.at} · ${evSpan(E)} · follow the purple line`, 4200); return; }
+  else if (cmd === 'skip') { const E = EVENTS.find((q) => q.id === arg); if (!E) return; const [y, m, d] = C.sel.split('-').map(Number), target = dayNum(C.sel) * 24 + E.s, nowH = absH(); if (target <= nowH) return; closePhone(); fadeFlash(`Time passes… ${E.name} is starting`, 1.4); advanceHours(target - nowH + 0.02); toast(`It's ${evTime(E.s)} · ${E.name} at ${E.at} has started · tap GO in the calendar for a route`, 4500); return; }
   phoneRender();
 }
 // ---- MetroGo: ride the underground from anywhere
@@ -5569,7 +5743,7 @@ function steerTo(car, tx, tz, want, dt) {
 function aiTraffic(car, dt) {
   const ai = car.ai; let s = segInfo(ai.a, ai.b);
   let lx = s.ax - s.dz * ai.lane, lz = s.az + s.dx * ai.lane, t = (car.pos.x - lx) * s.dx + (car.pos.z - lz) * s.dz;
-  const pickNext = () => { const opts = neighbors(ai.b).filter((n) => n !== ai.a); let nb = opts.length ? mpick(opts) : ai.a;
+  const pickNext = () => { const opts = neighbors(ai.b).filter((n) => n !== ai.a && !roadClosed(ai.b, n)); let nb = opts.length ? mpick(opts) : ai.a;
     const sx = 2 * s.bx - s.ax, sz = 2 * s.bz - s.az, straight = opts.find((n) => Math.abs(nodeX(n) - sx) < 1 && Math.abs(nodeZ(n) - sz) < 1);
     if (straight !== undefined && Math.random() < 0.55) nb = straight; return nb; };
   if (ai.nx === undefined && t > s.len - 32) { // decide the turn early and signal it
@@ -5601,6 +5775,7 @@ function recycleCar(car) {
     if (d < 95 || d > 220) continue;
     if (k < 22 && (dx * cfx + dz * cfz) / d > 0.35) continue;
     const b = mpick(neighbors(n)), lane = Math.random() < 0.5 ? 2.2 : 5.8, sg = segInfo(n, b);
+    if (roadClosed(n, b)) continue;
     const px = sg.ax + sg.dx * 10 - sg.dz * lane, pz = sg.az + sg.dz * 10 + sg.dx * lane;
     if (vehicles.some((o) => o !== car && Math.hypot(o.pos.x - px, o.pos.z - pz) < 9)) continue;
     placeOnSegment(car, n, b, 10, lane); car.ai = makeTrafficAI(n, b, lane); car.driver = 'ai'; car.vx = Math.sin(car.yaw) * 9; car.vz = Math.cos(car.yaw) * 9; return true;
@@ -6471,7 +6646,7 @@ function drawBigmap() {
   for (const c of cashSpots) if (c.cd <= 0) dot(c.x, c.z, 3.5, '#86ffb0');
   for (const sp of shopsData) dot(sp.dx, sp.dz, 5, SHOP_COL[sp.type], true);
   { const bd = (x, zz, col, t) => { const r = 8.5 * dpr; g.fillStyle = col; g.strokeStyle = 'rgba(14,10,23,.9)'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(x), Z(zz), r, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(11 * dpr)}px system-ui, sans-serif`; g.fillText(t, X(x), Z(zz) + 0.5 * dpr); };
-    for (const sp of shopsData) if (sp.type === 'restaurant') bd(sp.dx, sp.dz, '#ff8c42', 'R'); for (const ps of POLICE_ST) bd(ps.x, ps.z, '#8b5a2b', '★'); for (const hs of HOSPITALS) bd(hs.x, hs.z, '#ff4d6d', '+'); for (const fs of FIRE_ST) bd(fs.x, fs.z, '#d62828', 'F'); if (SC.built) bd(SC.x, SC.z, '#3a86ff', '▲');
+    for (const sp of shopsData) if (sp.type === 'restaurant') bd(sp.dx, sp.dz, '#ff8c42', 'R'); for (const ps of POLICE_ST) bd(ps.x, ps.z, '#8b5a2b', '★'); for (const hs of HOSPITALS) bd(hs.x, hs.z, '#ff4d6d', '+'); for (const fs of FIRE_ST) bd(fs.x, fs.z, '#d62828', 'F'); if (SC.built) bd(SC.x, SC.z, '#3a86ff', '▲'); for (const E of EVENTS) if (E.on) { const S = evSpot(E); bd(S.x, S.z, '#ff3fa4', '!'); }
     if (SKY.built) { g.save(); g.strokeStyle = 'rgba(24,179,166,.9)'; g.lineWidth = 4 * dpr; g.beginPath(); SKY.pts.forEach(([x, zz], i) => (i ? g.lineTo(X(x), Z(zz)) : g.moveTo(X(x), Z(zz)))); g.closePath(); g.stroke(); g.restore(); for (const st of SKY.stations) bd(st.kx, st.kz, '#18b3a6', 'S'); }
     for (const sp of shopsData) if (sp.type === 'hotel') bd(sp.dx, sp.dz, '#9b5de5', 'H'); for (const gg of GARAGES) bd(gg.x, gg.z, '#1f6fb2', 'P'); if (DEPOT.x !== undefined) bd(DEPOT.x, DEPOT.z, '#f4b400', 'D'); }
   if (transit.built) {
@@ -6906,6 +7081,7 @@ function updateHUD(dt) {
   if (cc.on && !hint) hint = ccHint();
   if (fire.on && !hint) hint = fireHint();
   { const rb = nearRigBay(); if (rb) hint = rigHint(rb); }
+  if (!hint) { const ev = evNear(); if (ev) hint = evHint(ev); }
   if (!hint && player.car && (player.car.type === 'ambulance' || player.car.type === 'fire') && !player.car.toldSiren) { player.car.toldSiren = true; toast(`Your ${player.car.type === 'fire' ? 'fire truck' : 'ambulance'} · ${TOUCH ? 'tap HORN' : 'press H'} for the siren`, 3200); }
   if (!hint || voyage.ride || onMoon()) hint = spaceHint() || hint;
   if (!hint && !game.inside && !player.car) { const hs = HOSPITALS.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 7), fs = FIRE_ST.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 6); if (hs) hint = `${hs.name} · walk in to see a doctor for free, or to work as a nurse`; else if (fs) hint = `${fs.name} · walk in the door${game.fireJoined ? ' to start a fire shift' : ' to join Solano Fire'}`; }
@@ -7131,7 +7307,7 @@ function step(dt) {
   let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy') tc++;
   if (tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
-  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateDrv(dt); updateGarage(dt); updateSky(dt); updateLineMap();
+  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateDrv(dt); updateGarage(dt); updateSky(dt); updateLineMap();
   // pedestrians
   for (const p of peds) {
     const d = p.pos.distanceTo(camera.position);
@@ -7302,7 +7478,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
