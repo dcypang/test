@@ -962,7 +962,7 @@ function buildWorld() {
   extraZones(addB, roofBoxes, blink);
   buildSpaceCenter(); buildSaratoga();
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
-  buildSkyTrain(); skyStopSigns();
+  buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
   buildShops();
   // building instanced mesh (custom per-instance style + seed attributes)
@@ -1083,6 +1083,30 @@ function islandTerrain(I, ground) {
   const land = new THREE.Mesh(tg, terrainMat); land.receiveShadow = true; scene.add(land);
 }
 const ferris = { wheel: null, gond: null, a: 0, x: 0, z: 0 };
+
+// ---------------------------------------------------------------- street names: every road in the city and in the island towns, with green signs at the corners
+const CITY_ST_NS = ['Beach Boulevard', 'Marisol Avenue', 'Harbor Street', 'Pelican Avenue', 'Royal Palm Avenue', 'Mission Street', 'Central Avenue', 'Bay Street', 'Seaview Avenue', 'Flamingo Avenue', 'Ocean Boulevard', 'Port Avenue', 'Dockside Drive'];
+const CITY_ST_EW = ['Bayfront Drive', 'Coral Way', 'Palm Avenue', 'Mango Street', 'Calle Luna', 'Hibiscus Avenue', 'Main Street', 'Jasmine Street', 'Calle Sol', 'Orchid Avenue', 'Sunset Avenue', 'Seagrape Street', 'Lighthouse Road'];
+const TOWN_ST = { marco: ['Via Marco', 'Fountain Street', 'Canal Street', 'Harbor Way', 'Airport Road'], coral: ['Lighthouse Lane', 'Net Street', 'Wharf Road', 'Coral Street', 'Airport Road'], luz: ['Calle Volcán', 'Cypress Lane', 'Calle Mayor', 'Vineyard Road', 'Airport Road'], bay: ['Boardwalk Avenue', 'Ferris Street', 'Shell Street', 'Dune Road', 'Airport Road'] };
+const STREET_REG = [];
+for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
+const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
+function hudPlace(x, z) {
+  const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
+  if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
+}
+function buildStreetSigns() {
+  const names = [...new Set(STREET_REG.map((st) => st.name))], cv = document.createElement('canvas'), rows = Math.ceil(names.length / 2); cv.width = 1024; cv.height = 64 * rows; const g = cv.getContext('2d');
+  names.forEach((n, i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 64; g.fillStyle = '#1f6b4a'; g.fillRect(x, y, 512, 64); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(x + 5, y + 5, 502, 54); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, shortSt(n), x + 256, y + 35, 460, 40); });
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO;
+  const B = [], P = [], M = new THREE.Matrix4(), blade = (name, m4) => { const i = names.indexOf(name), g2 = new THREE.PlaneGeometry(2.3, 0.29), uv = g2.attributes.uv, u0 = (i % 2) / 2, v0 = 1 - (Math.floor(i / 2) + 1) / rows; for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / 2, v0 + uv.getY(k) / rows); g2.applyMatrix4(m4); B.push(g2); };
+  for (const a of STREET_REG.filter((st) => st.ax === 'x')) for (const b of STREET_REG.filter((st) => st.ax === 'z')) {
+    if (b.c < a.a0 - 1 || b.c > a.a1 + 1 || a.c < b.a0 - 1 || a.c > b.a1 + 1 || a.area !== b.area) continue;
+    const x = b.c + 9.4, z = a.c + 9.4, y0 = surfaceH(x, z); P.push(boxAt(0.1, 3.3, 0.1, x, y0 + 1.65, z, 0x5b6168)); addPost(x, z, 0.12, 3.3);
+    for (const sd of [1, -1]) { blade(a.name, M.makeRotationY(sd > 0 ? 0 : Math.PI).setPosition(x, y0 + 3.05, z + sd * 0.03)); blade(b.name, M.makeRotationY(sd > 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(x + sd * 0.03, y0 + 2.7, z)); }
+  }
+  if (P.length) scene.add(new THREE.Mesh(mergeAll(P), vcolMat)); if (B.length) scene.add(new THREE.Mesh(mergeAll(B), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })));
+}
 function townZone(addB, d) {
   const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = T.feature === 'volcano' || T.feature === 'ferris' ? 2 : 3, trees = [];
   islandTerrain(I, T.ground);
@@ -1096,6 +1120,7 @@ function townZone(addB, d) {
   for (const x of [X0 + 230, X0 + 400]) road(I.z1 - 40 - (Z0 + 180), x, (Z0 + 180 + I.z1 - 40) / 2, false);
   for (const z of [Z0 + 290, Z0 + 410]) road(xEnd - (X0 + 62), (xEnd + X0 + 62) / 2, z, true);
   road(118, X0 + 179, Z0 + 188, true);
+  { const TN = TOWN_ST[d.id]; if (TN) STREET_REG.push({ name: TN[0], ax: 'z', c: X0 + 230, a0: Z0 + 180, a1: I.z1 - 40, area: d.name }, { name: TN[1], ax: 'z', c: X0 + 400, a0: Z0 + 180, a1: I.z1 - 40, area: d.name }, { name: TN[2], ax: 'x', c: Z0 + 290, a0: X0 + 62, a1: xEnd, area: d.name }, { name: TN[3], ax: 'x', c: Z0 + 410, a0: X0 + 62, a1: xEnd, area: d.name }, { name: TN[4], ax: 'x', c: Z0 + 188, a0: X0 + 120, a1: X0 + 238, area: d.name }); }
   mapPaint.push({ x0: X0 + 60, x1: X0 + 620, z0: Z0 + 50, z1: Z0 + 90, c: '#3b3c44' }, { x0: X0 + 85, x1: X0 + 255, z0: Z0 + 94, z1: Z0 + 140, c: '#8d8a94' });
   const xb = [[X0 + 70, X0 + 222], [X0 + 238, X0 + 392], [X0 + 408, X0 + 552]].slice(0, ncx), zb = [[Z0 + 200, Z0 + 282], [Z0 + 298, Z0 + 402], [Z0 + 418, I.z1 - 48]];
   xb.forEach(([ax, bx], i) => zb.forEach(([az, bz], j) => {
@@ -2421,6 +2446,7 @@ function buildPlaces() {
   for (const gg of GARAGES) add(gg.name, gg.x, gg.z, 'place', 'parking garage park car levels floors ' + gg.name);
   for (const ps of POLICE_ST) add(ps.name, ps.x, ps.z, 'police', 'police station cops pd jail officer sheriff 911');
   for (const hs of HOSPITALS) add(`${hs.name} · ${districtAt(hs.x, hs.z)}`, hs.x, hs.z, 'hospital', 'hospital doctor nurse er emergency medical clinic sick hurt health ambulance medicine');
+  for (const st of STREET_REG) add(`${st.name} · ${st.area}`, st.ax === 'x' ? (st.a0 + st.a1) / 2 : st.c, st.ax === 'x' ? st.c : (st.a0 + st.a1) / 2, 'place', `${st.name.toLowerCase()} street road ${st.area.toLowerCase()}`);
   if (SARA_HOMES.length) { add('Saratoga', -1640, 20, 'place', 'saratoga community neighborhood homes houses suburb beaumont avenue', { pop: 14 }); for (const st of SARA_STREETS) add(`${st.name} · Saratoga`, st.ax === 'x' ? (st.a0 + st.a1) / 2 : st.c, st.ax === 'x' ? st.c : (st.a0 + st.a1) / 2, 'place', `${st.name.toLowerCase()} street road saratoga`); for (const h of SARA_HOMES) add(`${h.addr}, Saratoga`, h.x, h.z, h.mine ? 'home' : 'address', `${h.addr.toLowerCase()} address house home saratoga${h.mine ? ' my house my home' : ''}`); }
   if (SC.built) add('Solano Space Center', SC.x, SC.z, 'space', 'space center rocket launch moon astronaut nasa spaceship space station mission control launch pad', { pop: 13 });
   for (const fs of FIRE_ST) add(`${fs.name} · ${districtAt(fs.x, fs.z)}`, fs.x, fs.z, 'fire', 'fire station firefighter fireman fire truck engine rescue 911');
@@ -4186,6 +4212,7 @@ const DETAIL_KIND = {
       diffuseColor.rgb *= (0.76 + 0.32 * g) * (0.84 + 0.3 * pl) * (1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.09, fract(u / 0.14))) * (1.0 - dFar)); dBump = g * 0.4;`,
   9: `float g = dn(vec3(P.x * 7.0, P.y * 0.9, P.z * 7.0)); diffuseColor.rgb *= 0.66 + 0.55 * g; dBump = g * 0.8;`,
   10: `float s1 = dh(floor(P * 18.0)), s2 = dh(floor(P * 7.0) + 3.0); diffuseColor.rgb *= 0.62 + 0.65 * mix(s1 * 0.6 + s2 * 0.4, 0.5, dFar); dBump = s1 * 0.6;`,
+  12: `float n1 = dn(P * 0.15), n2 = dn(P * 1.2), sp = mix(dh(floor(P * 14.0)), 0.5, dFar), pb = smoothstep(0.82, 0.95, dn(P * 2.6 + 7.0)); diffuseColor.rgb *= (0.8 + 0.25 * n1 + 0.15 * n2 + 0.07 * sp) * (1.0 - 0.22 * pb); dBump = n2 * 0.6 + pb * 0.9;`,
   11: `float a = dn(P * 0.02) * 0.55 + dn(P * 0.07) * 0.3 + dn(P * 0.3) * 0.15; diffuseColor.rgb *= 0.7 + 0.55 * a; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.12, 0.72), smoothstep(0.55, 0.75, dn(P * 0.012 + 5.0)) * 0.6); dBump = a;`,
 };
 function addDetail(mat, kind, bump) {
@@ -4720,16 +4747,18 @@ function buildMoon(R) {
   spaceSky(R.group, cx, cz, 2600);
   const rnd = mulberry32(99), CR = [];
   for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, d = 18 + Math.pow(rnd(), 0.7) * 620, r = 3 + Math.pow(rnd(), 2) * (d > 200 ? 70 : 26); CR.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r }); }
-  CR.push({ x: -70, z: -95, r: 34 }, { x: 95, z: 60, r: 22 }, { x: -120, z: 80, r: 18 });
+  CR.push({ x: 330, z: 260, r: 85 }, { x: -260, z: 330, r: 40 }, { x: -480, z: 120, r: 26 }, { x: -70, z: -95, r: 34 }, { x: 95, z: 60, r: 22 }, { x: -120, z: 80, r: 18 });
+  const HG = new Float32Array(161 * 161); R.hg = HG;
   const tg = new THREE.PlaneGeometry(1500, 1500, 160, 160); tg.rotateX(-Math.PI / 2); const tp = tg.attributes.position, col = new Float32Array(tp.count * 3);
   for (let i = 0; i < tp.count; i++) {
     const lx = tp.getX(i), lz = tp.getZ(i), rr0 = Math.hypot(lx, lz), far = smooth(150, 200, rr0); let h = 0, c = 0.56 + 0.05 * Math.sin(lx * 0.07) * Math.cos(lz * 0.05) + (rnd() - 0.5) * 0.05;
     for (const q of CR) { const d = Math.hypot(lx - q.x, lz - q.z) / q.r; if (d > 1.4) continue; const bowl = d < 1 ? -(1 - d * d) : 0, rim = Math.exp(-(((d - 1) / 0.16) ** 2)) * 0.3; h += q.r * 0.16 * (bowl + rim) * (0.03 + 0.97 * far); c += bowl * 0.1 + rim * 0.12; }
+    h += 62 * Math.exp(-((lx + 420) ** 2 + (lz + 300) ** 2) / 11250);
     h += smooth(185, 650, rr0) * (30 + 26 * Math.sin(lx * 0.011) * Math.cos(lz * 0.013) + 14 * Math.sin(lx * 0.031 + 1.3) * Math.sin(lz * 0.027));
-    tp.setY(i, h); col[i * 3] = c; col[i * 3 + 1] = c * 0.99; col[i * 3 + 2] = c * 0.97;
+    tp.setY(i, h); HG[i] = h; col[i * 3] = c; col[i * 3 + 1] = c * 0.99; col[i * 3 + 2] = c * 0.97;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3)); tg.translate(cx, IY - 0.03, cz); tg.computeVertexNormals();
-  R.group.add(new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, fog: false })));
+  R.group.add(new THREE.Mesh(tg, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, fog: false }), 12, 0.025)));
   const e = new THREE.Mesh(new THREE.SphereGeometry(48, 40, 28), new THREE.MeshStandardMaterial({ map: earthTex(), roughness: 0.7, fog: false })); e.position.set(cx - 260, IY + 120, cz - 500); R.group.add(e); R.earth = e;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, fog: false }), L = [], GOLD = 0xd4a017;
   // the Moonship (your lander) with its ladder
@@ -4747,37 +4776,114 @@ function buildMoon(R) {
   L.push(boxAt(0.14, 9, 0.14, bx + 15, IY + 10, bz + 6, 0x9aa0a8), colorize(new THREE.SphereGeometry(1.3, 12, 6, 0, Math.PI * 2, 0, 1.1).rotateX(-0.6).translate(bx + 15, IY + 14.4, bz + 6), 0xf4f4f0));
   R.obst.push({ minX: bx - 8.5, maxX: bx + 8.5, minZ: bz - 8.5, maxZ: bz + 10.1 }, { minX: bx + 9.5, maxX: bx + 20.5, minZ: bz + 0.5, maxZ: bz + 11.5 }, { minX: bx - 25, maxX: bx - 1, minZ: bz - 5.4, maxZ: bz - 2.6 });
   R.counters.push({ x: bx, z: bz + 11.4, type: 'moonbase', title: 'Solano Moon Base', r: 1.5, back: [0, 1.7] });
-  // a parked moon buggy
-  const vx = cx - 22, vz = cz - 4;
-  L.push(boxAt(2.2, 0.3, 3.4, vx, IY + 0.9, vz, 0x9aa0a8), boxAt(0.5, 0.7, 0.5, vx - 0.5, IY + 1.35, vz - 0.2, 0x3a3f46), boxAt(0.5, 0.7, 0.5, vx + 0.5, IY + 1.35, vz - 0.2, 0x3a3f46), boxAt(0.06, 1.6, 0.06, vx + 0.9, IY + 1.8, vz - 1.4, 0x9aa0a8), colorize(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, 1.1).translate(vx + 0.9, IY + 2.6, vz - 1.4), 0xf4f4f0));
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) L.push(colorize(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 14).rotateZ(Math.PI / 2).translate(vx + sx * 1.2, IY + 0.45, vz + sz * 1.3), 0x3a3f46));
-  R.obst.push({ minX: vx - 1.4, maxX: vx + 1.4, minZ: vz - 1.8, maxZ: vz + 1.8 });
+  // places to discover, each with a light beam you can see from far away
+  const IC = [], gy = (x, z) => moonGround(cx + x, cz + z);
+  for (const S of MOON_SPOTS) {
+    const x = cx + S.x, z = cz + S.z, y = gy(S.x, S.z);
+    if (S.id === 'probe') { L.push(boxAt(1.6, 1.0, 1.6, x, y + 1.4, z, GOLD), colorize(new THREE.SphereGeometry(0.9, 12, 6, 0, Math.PI * 2, 0, 1.1).rotateX(-0.9).translate(x + 0.4, y + 2.6, z), 0xf4f4f0), boxAt(3.2, 0.06, 1.2, x - 2.3, y + 1.7, z, 0x1d3f7a)); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) L.push(boxAt(0.1, 1.3, 0.1, x + sx * 0.9, y + 0.6, z + sz * 0.9, 0x9aa0a8)); R.obst.push({ minX: x - 1.1, maxX: x + 1.1, minZ: z - 1.1, maxZ: z + 1.1 }); }
+    if (S.id === 'scope') { L.push(boxAt(2, 4, 2, x, y + 2, z, 0xd9dde2), colorize(new THREE.SphereGeometry(7, 20, 8, 0, Math.PI * 2, 0, 0.95).scale(1, 0.45, 1).rotateX(Math.PI - 0.6).translate(x, y + 7.5, z), 0xf4f4f0), boxAt(0.2, 5, 0.2, x, y + 8, z + 2, 0x9aa0a8)); R.obst.push({ minX: x - 1.2, maxX: x + 1.2, minZ: z - 1.2, maxZ: z + 1.2 }); }
+    if (S.id === 'outpost') { L.push(colorize(new THREE.SphereGeometry(5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), 0xeef0f2), boxAt(2, 2.4, 1.6, x, y + 1.2, z + 5, 0xd9dde2), boxAt(1, 1.9, 0.08, x, y + 0.95, z + 5.82, 0x1d2c3f)); for (let k = 0; k < 3; k++) { const sp = new THREE.BoxGeometry(4, 0.1, 2.2); sp.rotateX(-0.5); sp.translate(x - 9 + k * 5, y + 1.4, z - 6); L.push(colorize(sp, 0x1d3f7a)); } R.obst.push({ minX: x - 4.8, maxX: x + 4.8, minZ: z - 4.8, maxZ: z + 5.8 }); }
+    if (S.id === 'ice') for (let k = 0; k < 14; k++) { const a = k * 2.4, d = 2 + (k % 5) * 2.2, hh = 1.2 + (k % 4) * 0.9; IC.push(new THREE.ConeGeometry(0.4 + (k % 3) * 0.2, hh, 6).rotateZ((k % 3 - 1) * 0.3).translate(x + Math.cos(a) * d, gy(S.x + Math.cos(a) * d, S.z + Math.sin(a) * d) + hh / 2 - 0.1, z + Math.sin(a) * d)); }
+    if (S.id === 'peak' || S.id === 'crater') { L.push(boxAt(0.08, 3, 0.08, x + 3, y + 1.5, z, 0xd9dde2), boxAt(1.6, 0.05, 0.05, x + 3.8, y + 2.95, z, 0xd9dde2)); const fm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), flagMat); fm.position.set(x + 3.8, y + 2.45, z); R.group.add(fm); }
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.8), evTextMat(S.name.toUpperCase(), '#ffffff', '#1d4f7a', 1024, 136)); sg.position.set(x - 3, y + 2.6, z + (S.id === 'outpost' ? 7.2 : 0)); R.group.add(sg); const sg2 = sg.clone(); sg2.rotation.y = Math.PI; sg2.position.z -= 0.02; R.group.add(sg2);
+    L.push(boxAt(0.1, 2.2, 0.1, x - 5.8, y + 1.1, z + (S.id === 'outpost' ? 7.2 : 0), 0x9aa0a8), boxAt(0.1, 2.2, 0.1, x - 0.2, y + 1.1, z + (S.id === 'outpost' ? 7.2 : 0), 0x9aa0a8));
+    const bm = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.2, 2.4), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.45, fog: false })); bm.position.set(x, y + 80, z); R.group.add(bm); S.beam = bm;
+  }
+  if (IC.length) R.group.add(new THREE.Mesh(mergeAll(IC), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.7, 2.6), fog: false })));
+  buildMoonCar(R);
   R.group.add(new THREE.Mesh(mergeAll(L), mat));
   { const t = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.1), new THREE.MeshBasicMaterial({ map: textTex('SOLANO MOON BASE', 1024, 125, '#1d4f7a'), transparent: true, fog: false })); t.position.set(bx, IY + 4.6, bz + 8.2); R.group.add(t); }
   // the Solano flag (planted when you choose) and moon rocks to collect
   R.flag = new THREE.Group(); R.flag.add(new THREE.Mesh(boxAt(0.06, 3, 0.06, 0, 1.5, 0, 0xd9dde2), vcolMat), new THREE.Mesh(boxAt(1.7, 0.05, 0.05, 0.85, 2.95, 0, 0xd9dde2), vcolMat)); { const fm = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), flagMat); fm.position.set(0.85, 2.4, 0); R.flag.add(fm); } R.flag.position.set(cx + 5, IY, cz + 6); R.flag.visible = false; R.group.add(R.flag);
   const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.6, 2.4), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-  R.rocks = []; for (let i = 0; i < 10; i++) { let x, z; for (let k = 0; k < 30; k++) { const a = rnd() * Math.PI * 2, d = 22 + rnd() * 130; x = Math.cos(a) * d; z = Math.sin(a) * d; if (Math.hypot(x - 40, z + 28) > 18 && Math.hypot(x + 22, z + 4) > 5) break; }
-    const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42), new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.5, emissive: 0x223344, fog: false })); k.position.set(cx + x, IY + 0.3, cz + z); R.group.add(k);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, 20, 1, true), ringMat); ring.position.set(cx + x, IY + 0.6, cz + z); R.group.add(ring); k.userData.ring = ring; R.rocks.push(k); }
+  R.rocks = []; for (let i = 0; i < 20; i++) { let x, z; for (let k = 0; k < 30; k++) { const a = rnd() * Math.PI * 2, d = i < 8 ? 22 + rnd() * 130 : 170 + rnd() * 400; x = Math.cos(a) * d; z = Math.sin(a) * d; if (Math.hypot(x - 40, z + 28) > 18 && Math.hypot(x + 22, z + 4) > 5) break; }
+    const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42), new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.5, emissive: 0x223344, fog: false })); k.position.set(cx + x, moonGround(cx + x, cz + z) + 0.3, cz + z); R.group.add(k);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, 20, 1, true), ringMat); ring.position.set(cx + x, moonGround(cx + x, cz + z) + 0.6, cz + z); R.group.add(ring); k.userData.ring = ring; R.rocks.push(k); }
+}
+
+// ---- places on the Moon to discover, and the moon buggy
+const MOON_SPOTS = [
+  { id: 'crater', name: 'Big Crater', x: 330, z: 260, r: 70 }, { id: 'peak', name: 'Mount Solano', x: -420, z: -300, r: 45 }, { id: 'probe', name: 'Old Robot Probe', x: 150, z: -380, r: 25 },
+  { id: 'scope', name: 'Moon Telescope', x: -330, z: 420, r: 30 }, { id: 'outpost', name: 'Far Side Outpost', x: 480, z: -150, r: 30 }, { id: 'ice', name: 'Ice Crystal Cave', x: -480, z: 120, r: 28 },
+];
+function moonGround(x, z) {
+  const Rm = ROOMS.moon; if (!Rm || !Rm.hg) return IY; const S = 1500 / 160, fx = clamp((x - Rm.cx + 750) / S, 0, 159.999), fz = clamp((z - Rm.cz + 750) / S, 0, 159.999), ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, H = Rm.hg;
+  const a = H[iz * 161 + ix], b = H[(iz + 1) * 161 + ix], c = H[(iz + 1) * 161 + ix + 1], d = H[iz * 161 + ix + 1];
+  return IY - 0.03 + (u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v));
+}
+function moonNextSpot() {
+  const T = voyage.trip, Rm = ROOMS.moon; if (!T || !Rm) return null; const f = T.found || []; let best = null;
+  for (const S of MOON_SPOTS) { if (f.includes(S.id)) continue; const dx = Rm.cx + S.x - player.pos.x, dz = Rm.cz + S.z - player.pos.z, d = Math.hypot(dx, dz); if (!best || d < best.d) { const a = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; best = { S, d, dir: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(a / 45) % 8] }; } }
+  return best;
+}
+function moonDiscover(T) {
+  const Rm = ROOMS.moon; T.found = T.found || [];
+  for (const S of MOON_SPOTS) { if (T.found.includes(S.id) || Math.hypot(Rm.cx + S.x - player.pos.x, Rm.cz + S.z - player.pos.z) > S.r) continue; T.found.push(S.id); if (S.beam) S.beam.visible = false; addCash(100, 'Moon discovery'); showBanner('DISCOVERED!', `${S.name} · ${T.found.length} of ${MOON_SPOTS.length} places · +$100`, '#9ad8f2', 3200); sfxChime(); }
+}
+const moonCar = { on: false, g: null, x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, roll: 0, wheels: [], ob: { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }, shadow: null };
+function buildMoonCar(R) {
+  const g = new THREE.Group(), P = [], GOLD = 0xd4a017;
+  P.push(boxAt(1.9, 0.12, 3.0, 0, 0.75, 0, 0x9aa0a8), boxAt(2.0, 0.08, 0.1, 0, 0.8, 1.5, 0x6b737c), boxAt(2.0, 0.08, 0.1, 0, 0.8, -1.5, 0x6b737c));
+  for (const sx of [-0.45, 0.45]) P.push(boxAt(0.6, 0.1, 0.6, sx, 0.95, -0.2, 0x3a3f46), boxAt(0.6, 0.6, 0.08, sx, 1.25, -0.5, 0x3a3f46));
+  P.push(boxAt(0.5, 0.45, 0.3, 0, 1.12, 0.75, 0x2b2e33), boxAt(0.04, 0.45, 0.04, 0.12, 1.5, 0.75, 0x9aa0a8));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.push(boxAt(0.46, 0.05, 1.0, sx * 1.05, 0.98, sz * 1.15, 0xc9c5bd));
+  P.push(boxAt(0.8, 0.45, 0.6, 0, 1.0, -1.25, GOLD), boxAt(0.05, 1.8, 0.05, 0.75, 1.75, -1.1, 0x9aa0a8), colorize(new THREE.SphereGeometry(0.45, 12, 6, 0, Math.PI * 2, 0, 1.1).rotateX(-0.5).translate(0.75, 2.7, -1.1), 0xf4f4f0), boxAt(0.25, 0.18, 0.18, -0.6, 1.75, 0.95, 0x1d1f24), boxAt(0.04, 0.6, 0.04, -0.6, 1.4, 0.95, 0x9aa0a8));
+  g.add(new THREE.Mesh(mergeAll(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35, fog: false })));
+  const wg = mergeAll([colorize(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 16).rotateZ(Math.PI / 2), 0x4a4f57), boxAt(0.3, 0.1, 0.86, 0, 0, 0, 0x9aa0a8), boxAt(0.3, 0.86, 0.1, 0, 0, 0, 0x9aa0a8)]), wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, fog: false });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = new THREE.Mesh(wg, wm); w.position.set(sx * 1.05, 0.42, sz * 1.15); g.add(w); moonCar.wheels.push(w); }
+  R.group.add(g); moonCar.g = g; R.obst.push(moonCar.ob);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: aoBlobTex, transparent: true, depthWrite: false, fog: false })); R.group.add(sh); moonCar.shadow = sh;
+}
+function moonCarPose() {
+  const C = moonCar; C.g.position.set(C.x, C.y, C.z); C.g.rotation.set(C.pitch, C.yaw, C.roll, 'YXZ'); C.shadow.position.set(C.x, moonGround(C.x, C.z) + 0.06, C.z); C.shadow.rotation.y = C.yaw;
+}
+function moonPark(x, z, yaw) {
+  const C = moonCar; if (!C.g) return; Object.assign(C, { x, z, yaw, v: 0, vy: 0, air: false, pitch: 0, roll: 0 }); C.y = moonGround(x, z); moonCarPose();
+  Object.assign(C.ob, { minX: x - 1.4, maxX: x + 1.4, minZ: z - 1.4, maxZ: z + 1.4 });
+}
+const nearBuggy = () => !!(onMoon() && moonCar.g && !moonCar.on && game.state === 'play' && Math.hypot(player.pos.x - moonCar.x, player.pos.z - moonCar.z) < 3.4);
+function moonCarEnter() { const C = moonCar; C.on = true; C.v = 0; Object.assign(C.ob, { minX: 1e9, maxX: 1e9, minZ: 1e9, maxZ: 1e9 }); ROOMS.moon.hy = 0; cam.manual = 0; cam.yaw = C.yaw + Math.PI; toast(`🚙 Moon buggy · ${TOUCH ? 'joystick to drive · HOP to jump · GET OUT to stop' : 'W/S to drive · A/D to steer · Space to hop · F to get out'}`, 4500); sfxChime(); }
+function moonCarExit() {
+  const C = moonCar; if (C.air) { toast('Wait until the buggy lands', 1600); return; } const lx = Math.cos(C.yaw) * 2.3, lz = -Math.sin(C.yaw) * 2.3; C.on = false; C.v = 0; C.pitch = C.roll = 0; moonCarPose();
+  player.pos.set(C.x + lx, moonGround(C.x + lx, C.z + lz), C.z + lz); player.vel.set(0, 0, 0); player.yaw = C.yaw; player.h.root.rotation.set(0, C.yaw, 0, 'YXZ'); Object.assign(C.ob, { minX: C.x - 1.4, maxX: C.x + 1.4, minZ: C.z - 1.4, maxZ: C.z + 1.4 });
+}
+function moonCarUpdate(dt, ax, ay) {
+  const C = moonCar, Rm = ROOMS.moon, p = player, thr = Math.abs(ay) < 0.12 ? 0 : ay, st = Math.abs(ax) < 0.1 ? 0 : ax;
+  if (!C.air) { if (thr > 0) C.v += (C.v < -0.2 ? 9 : 4.2) * thr * dt; else if (thr < 0) C.v += (C.v > 0.2 ? 9 : 3) * thr * dt; else C.v -= Math.sign(C.v) * Math.min(Math.abs(C.v), 1.4 * dt); }
+  C.v = clamp(C.v, -4, 13); if (input.jumpQ && !C.air) { C.air = true; C.vy = 3.6; sfxTick(true); }
+  if (!C.air) C.yaw += (C.v / 2.3) * Math.tan(-st * 0.55 / (1 + Math.abs(C.v) * 0.05)) * dt;
+  const q = { x: C.x + Math.sin(C.yaw) * C.v * dt, z: C.z + Math.cos(C.yaw) * C.v * dt }, bx = q.x, bz = q.z;
+  for (const o of Rm.obst) if (o !== C.ob) pushBox(q, 1.6, o); if (Math.hypot(q.x - bx, q.z - bz) > 0.01) C.v *= 0.6;
+  { const lx = q.x - Rm.cx, lz = q.z - Rm.cz, r = Math.hypot(lx, lz); if (r > 600) { q.x = Rm.cx + lx / r * 600; q.z = Rm.cz + lz / r * 600; C.v *= 0.6; } }
+  C.x = q.x; C.z = q.z; const gnd = moonGround(C.x, C.z);
+  if (C.air) { C.vy -= 1.62 * dt; C.y += C.vy * dt; if (C.y <= gnd) { if (C.vy < -2.2) { cam.shake = Math.min(0.5, -C.vy / 12); sfxImpact(Math.min(0.6, -C.vy / 10)); for (let k = 0; k < 8; k++) emitSmoke(C.x + (Math.random() - 0.5) * 3, gnd + 0.3, C.z + (Math.random() - 0.5) * 3.5, 1.6, 0.4, 2.6, (Math.random() - 0.5) * 2, 0.8, (Math.random() - 0.5) * 2); } C.y = gnd; C.vy = 0; C.air = false; } }
+  else { const pred = C.y + C.vy * dt - 0.81 * dt * dt; if (gnd < pred - 0.03 && Math.abs(C.v) > 2.5) { C.air = true; C.y = pred; C.vy -= 1.62 * dt; } else { C.vy = clamp((gnd - C.y) / Math.max(dt, 1e-3), -12, 12); C.y = gnd; } }
+  if (!C.air) { const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), rx = Math.cos(C.yaw), rz = -Math.sin(C.yaw), hf = moonGround(C.x + fx * 1.3, C.z + fz * 1.3), hb = moonGround(C.x - fx * 1.3, C.z - fz * 1.3), hl = moonGround(C.x + rx * 1.05, C.z + rz * 1.05), hr = moonGround(C.x - rx * 1.05, C.z - rz * 1.05);
+    C.pitch = damp(C.pitch, -Math.atan2(hf - hb, 2.6), 10, dt); C.roll = damp(C.roll, Math.atan2(hl - hr, 2.1), 10, dt); }
+  for (const w of C.wheels) w.rotation.x += C.v * dt / 0.42;
+  moonCarPose();
+  if (!C.air && Math.abs(C.v) > 2 && Math.random() < 0.7) { const bx2 = -Math.sin(C.yaw) * 1.4, bz2 = -Math.cos(C.yaw) * 1.4; emitSmoke(C.x + bx2 + (Math.random() - 0.5) * 2, C.y + 0.3, C.z + bz2 + (Math.random() - 0.5) * 2, 1.1 + Math.abs(C.v) * 0.06, 0.32, 2.2, (Math.random() - 0.5), 0.5, (Math.random() - 0.5)); }
+  C.g.updateMatrixWorld(); const seat = C.g.localToWorld(tmpV.set(0.45, 0.5, -0.2)); p.pos.set(C.x, C.y, C.z); p.vel.set(0, 0, 0);
+  p.h.root.visible = true; p.h.root.position.copy(seat); p.h.root.rotation.set(C.pitch, C.yaw, C.roll, 'YXZ'); poseSit(p.h, 0.5, false);
 }
 function moonHop(Rm, p, dt) {
   if (input.jumpQ && Rm.hy <= 0.001) Rm.vy = 3.4;
   Rm.vy -= 1.62 * dt; Rm.hy = Math.max(0, Rm.hy + Rm.vy * dt); if (Rm.hy <= 0) Rm.vy = 0;
-  const lx = p.pos.x - Rm.cx, lz = p.pos.z - Rm.cz, r = Math.hypot(lx, lz); if (r > 172) { p.pos.x = Rm.cx + lx / r * 172; p.pos.z = Rm.cz + lz / r * 172; }
-  return IY + Rm.hy;
+  const lx = p.pos.x - Rm.cx, lz = p.pos.z - Rm.cz, r = Math.hypot(lx, lz); if (r > 600) { p.pos.x = Rm.cx + lx / r * 600; p.pos.z = Rm.cz + lz / r * 600; }
+  return moonGround(p.pos.x, p.pos.z) + Rm.hy;
 }
 const moonDay = () => (voyage.trip && voyage.trip.arriveDay ? dayNum(game.date) - voyage.trip.arriveDay + 1 : 1);
-function moonHint() { const T = voyage.trip, d = moonDay(); return `🌕 Moon · day ${Math.min(d, 10)} of 10 · moon rocks ${T ? T.rocks : 0}/10 · ${TOUCH ? 'JUMP' : 'Space'} = moon jump`; }
+function moonHint() { const T = voyage.trip || {}, d = moonDay(), Rm = ROOMS.moon, C = moonCar, nx = moonNextSpot(), comp = nx ? ` · 🧭 ${nx.S.name} ${Math.round(nx.d)} m ${nx.dir}` : ''; if (C.on) return `🚙 ${Math.round(Math.abs(C.v) * 2.237)} mph · rocks ${T.rocks || 0}/${Rm.rocks.length} · places ${(T.found || []).length}/${MOON_SPOTS.length}${comp}`; if (nearBuggy()) return `🚙 Moon buggy · ${TOUCH ? 'tap DRIVE' : 'press F'} to drive it`; return `🌕 Day ${Math.min(d, 10)}/10 · rocks ${T.rocks || 0}/${Rm.rocks.length} · places ${(T.found || []).length}/${MOON_SPOTS.length}${comp}`; }
 function updateMoon(dt) {
   const R = ROOMS.moon, T = voyage.trip; R.earth.rotation.y += dt * 0.02; if (!T) return;
-  for (const k of R.rocks) { if (!k.visible) continue; k.rotation.y += dt; k.userData.ring.rotation.y -= dt; if (Math.hypot(player.pos.x - k.position.x, player.pos.z - k.position.z) < 1.6 && R.hy < 1.2) { k.visible = false; k.userData.ring.visible = false; T.rocks++; game.moonRocks = (game.moonRocks || 0) + 1; store.set('moonRocks', game.moonRocks); addCash(50, 'Moon rock'); toast(`🌑 Moon rock! ${T.rocks}/10 · +$50`, 2400); sfxChime(); } }
+  for (const k of R.rocks) { if (!k.visible) continue; k.rotation.y += dt; k.userData.ring.rotation.y -= dt; if (Math.hypot(player.pos.x - k.position.x, player.pos.z - k.position.z) < 1.6 && R.hy < 1.2) { k.visible = false; k.userData.ring.visible = false; T.rocks++; game.moonRocks = (game.moonRocks || 0) + 1; store.set('moonRocks', game.moonRocks); addCash(50, 'Moon rock'); toast(`🌑 Moon rock! ${T.rocks}/${R.rocks.length} · +$50`, 2400); sfxChime(); } }
+  moonDiscover(T);
   if (moonDay() > 10 && !T.autoHome && game.state === 'play') { T.autoHome = true; toast('Mission Control: “Your 10 days on the Moon are done · time to fly home!”', 4200); setTimeout(() => { if (onMoon()) leaveMoon(); }, 2600); }
 }
 function landerItems() {
   const T = voyage.trip || { rocks: 0 }, d = moonDay(), R = ROOMS.moon, left = Math.max(0, 10 - d);
   return [
-    { name: `Moon mission · day ${Math.min(d, 10)} of 10`, desc: `${left} more day${left === 1 ? '' : 's'} to explore · moon rocks ${T.rocks}/10 · then 5 days home`, price: 0, label: '🌕', sw: 0xd9d9d9, disabled: true, buy: () => null },
+    { name: `Moon mission · day ${Math.min(d, 10)} of 10`, desc: `${left} more day${left === 1 ? '' : 's'} to explore · moon rocks ${T.rocks}/${ROOMS.moon.rocks.length} · places found ${(T.found || []).length}/${MOON_SPOTS.length} · then 5 days home`, price: 0, label: '🌕', sw: 0xd9d9d9, disabled: true, buy: () => null },
     { name: T.flag ? 'The Solano flag is planted' : 'Plant the Solano flag', desc: T.flag ? 'It looks great on the Moon' : 'Plant the flag of Solano next to the Moonship', price: 0, label: T.flag ? '✓' : 'FLAG', sw: 0x18797a, disabled: !!T.flag, buy: () => { T.flag = true; R.flag.visible = true; return 'You planted the Solano flag on the Moon!'; } },
     { name: d >= 10 ? '🚀 Fly home to Earth' : '🚀 Fly home early', desc: d >= 10 ? 'Your 10 days are done · 5 days back to Earth' : `5 days back to Earth · you still have ${left} day${left === 1 ? '' : 's'} left to explore`, price: 0, label: 'FLY', sw: 0xffd166, buy: () => { leaveMoon(); return null; } },
   ];
@@ -4804,9 +4910,9 @@ function spaceBoard() {
 }
 function startCruise() { if (!CRUISE.group) buildCruise(); CRUISE.group.visible = true; voyage.ride = { phase: 'cruise', t: 0, u: 0, days: 0 }; fadeFlash('Engines off · next stop: the Moon!', 1.2); }
 function enterMoon() {
-  if (!ROOMS.moon) { ROOMS.moon = { name: 'The Moon', cx: 4200, cz: -4200, w: 360, d: 360, H: 300 }; buildMoon(ROOMS.moon); }
+  if (!ROOMS.moon) { ROOMS.moon = { name: 'The Moon', cx: 4200, cz: -4200, w: 1300, d: 1300, H: 300 }; buildMoon(ROOMS.moon); }
   const R = ROOMS.moon, T = voyage.trip || (voyage.trip = { l0: dayNum(game.date) - 5, rocks: 0, flag: false });
-  if (CRUISE.group) CRUISE.group.visible = false; voyage.ride = null; T.arriveDay = dayNum(game.date); T.rocks = 0; T.autoHome = false; T.flag = false;
+  if (CRUISE.group) CRUISE.group.visible = false; voyage.ride = null; T.arriveDay = dayNum(game.date); T.rocks = 0; T.autoHome = false; T.flag = false; T.found = []; for (const S of MOON_SPOTS) if (S.beam) S.beam.visible = true; moonCar.on = false; moonPark(R.cx - 22, R.cz - 4, 0);
   for (const k of R.rocks) { k.visible = true; k.userData.ring.visible = true; } R.flag.visible = false;
   game.inside = { shop: MOON_SHOP, room: R, out: new THREE.Vector3(SC.lz.x, 0, SC.lz.z) }; R.group.visible = true;
   player.h.root.visible = true; player.pos.set(R.spawn.x, IY, R.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI; cam.yaw = 0; cam.pitch = 0.22; cam.manual = 0; cam.init = false; R.hy = 0; R.vy = 0;
@@ -4814,7 +4920,7 @@ function enterMoon() {
   fadeFlash('Touchdown! You are on the Moon', 1.6); setTimeout(() => showBanner('THE MOON', 'Day 1 of 10 · collect moon rocks · sleep at the Moon Base · fly home at the Moonship', '#ffd166', 4600), 1800);
 }
 function leaveMoon() {
-  const R = ROOMS.moon; if (game.state === 'shop') { $('shop').hidden = true; game.state = 'play'; }
+  const R = ROOMS.moon; if (game.state === 'shop') { $('shop').hidden = true; game.state = 'play'; } moonCar.on = false;
   R.group.visible = false; game.inside = null; interiorLight.intensity = 0; player.h.root.visible = false;
   if (!CRUISE.group) buildCruise(); CRUISE.group.visible = true; voyage.ride = { phase: 'home', t: 0, u: 0, days: 0 };
   fadeFlash('Liftoff from the Moon! Heading home to Earth…', 1.6); sfxImpact(0.8);
@@ -6397,6 +6503,7 @@ function pushBox(p, r, c) {
 }
 function updatePlayerInside(dt, ax, ay, sprint) {
   const p = player, Rm = game.inside.room;
+  if (Rm.moon && moonCar.on) { moonCarUpdate(dt, ax, ay); return; }
   if (p.sit) {
     const st = p.sit; p.vel.set(0, 0, 0); p.yaw = st.yaw; p.pos.set(st.x, IY + st.y, st.z);
     if (st.bed) { p.h.root.position.set(st.x, IY + st.y + st.top + 0.12, st.z); p.h.root.rotation.set(-Math.PI / 2, st.yaw, 0, 'YXZ'); }
@@ -7283,7 +7390,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (voyage.ride) { voyageSkip(); continue; } if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { game.radio = !game.radio; store.set('radio', game.radio); radioOn(!!player.car); toast(game.radio ? 'Radio on · Solano 88.4' : 'Radio off'); }
@@ -7309,6 +7416,11 @@ function updateCamera(dt) {
     return;
   }
   if (voyage.ride && voyageCamera(dt)) return;
+  if (onMoon() && moonCar.on) {
+    const C = moonCar; cam.manual -= dt; if (cam.manual <= 0 && Math.abs(C.v) > 1) { cam.yaw += angDiff(cam.yaw, C.yaw + Math.PI) * (1 - Math.exp(-2.5 * dt)); cam.pitch = damp(cam.pitch, 0.24, 2, dt); }
+    const cp = Math.cos(cam.pitch), dd = 8.5, px = C.x + Math.sin(cam.yaw) * cp * dd, pz = C.z + Math.cos(cam.yaw) * cp * dd, py = Math.max(C.y + 1.6 + Math.sin(cam.pitch) * dd, moonGround(px, pz) + 0.8);
+    camera.position.set(px, py, pz); cam.tgt.set(C.x, C.y + 1.4, C.z); camera.lookAt(cam.tgt); cam.init = false; if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = baseFov; camera.updateProjectionMatrix(); } return;
+  }
   if (skyrail.ride && skyrail.ride.phase !== 'wait' && skyCamera(dt)) return;
   if (game.inside && metro.ride && ['board', 'ride', 'arrive2', 'drive', 'stopin', 'dwell'].includes(metro.ride.phase)) {
     const Rm = ROOMS.metro, TX = Rm.cx + 5.6, z = metro.ride.z;
@@ -7330,7 +7442,7 @@ function updateCamera(dt) {
     const B = Rm.bounds || { x0: Rm.cx - Rm.w / 2, x1: Rm.cx + Rm.w / 2, z0: Rm.cz - Rm.d / 2, z1: Rm.cz + Rm.d / 2, h: Rm.H }, fyr = p.y - IY;
     let bx0 = B.x0, bx1 = B.x1; if (Rm.concourse && fyr > Rm.FH - 1 && p.z < Rm.concourse.z1 - 1) { bx0 = Rm.concourse.x0; bx1 = Rm.concourse.x1; }
     const camX = clamp(p.x + Math.sin(cam.yaw) * cp * dd, bx0 + 0.3, bx1 - 0.3), camZ = clamp(p.z + Math.cos(cam.yaw) * cp * dd, B.z0 + 0.3, B.z1 - 0.3);
-    let camY = clamp(p.y + 1.45 + Math.sin(cam.pitch) * dd, p.y + 0.4, IY + B.h - 0.3); if (Rm.FH && fyr < Rm.FH - 1 && camZ < Rm.mezzZ + 0.4) camY = Math.min(camY, IY + Rm.FH - 0.7);
+    let camY = clamp(p.y + 1.45 + Math.sin(cam.pitch) * dd, p.y + 0.4, IY + B.h - 0.3); if (Rm.moon) camY = Math.max(camY, moonGround(camX, camZ) + 0.6); if (Rm.FH && fyr < Rm.FH - 1 && camZ < Rm.mezzZ + 0.4) camY = Math.min(camY, IY + Rm.FH - 0.7);
     camera.position.set(camX, camY, camZ);
     cam.tgt.set(p.x, p.y + 1.4, p.z); camera.lookAt(cam.tgt); cam.init = false;
     if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
@@ -7417,6 +7529,7 @@ function buildMapImage(B, parks) {
   return c;
 }
 function drawMinimap() {
+  { const away = onMoon() || !!(voyage.ride && voyage.ride.phase !== 'launch' && voyage.ride.phase !== 'land'); const mw = $('mapWrap'); if (mw && mw.hidden !== away) mw.hidden = away; if (away) return; }
   const S = mmCanvas.width, R = S / 2, f = focusPos(), scale = R / 125, k = MAP.w / MAP.px, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
   mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, S, S);
   mm.save(); mm.beginPath(); mm.arc(R, R, R - 1, 0, Math.PI * 2); mm.clip();
@@ -7459,16 +7572,16 @@ function updateHUD(dt) {
   const cs = Math.round(game.shownCash); if (cs !== lastCash) { lastCash = cs; ui.cash.textContent = '$' + cs.toLocaleString('en-US'); }
   const hh = Math.floor(game.tod), mn = Math.floor((game.tod - hh) * 60), ck = `${CAL_DAYS[gameDate().getDay()]} ${hh % 12 === 0 ? 12 : hh % 12}:${String(mn).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
   if (ck !== lastClock) { lastClock = ck; ui.clock.textContent = ck; }
-  const f = focusPos(), dn = onMoon() ? 'The Moon' : voyage.ride && (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home') ? 'Outer space' : districtAt(f.x, f.z);
+  const f = focusPos(), dn = onMoon() ? 'The Moon' : voyage.ride && (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home') ? 'Outer space' : hudPlace(f.x, f.z);
   if (dn !== game.seenDistrict) { game.seenDistrict = dn; ui.district.textContent = dn; ui.district.classList.add('show'); clearTimeout(districtT); districtT = setTimeout(() => ui.district.classList.remove('show'), 3500); }
   const c = player.car;
   ui.speedo.hidden = !c; if (c) { const mph = Math.round(Math.abs(c.vf) * 2.237); if (mph !== lastSpd) { lastSpd = mph; ui.spd.textContent = mph; } }
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? 'LAND' : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
+  ui.bCar.textContent = onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? 'LAND' : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
-  ui.bAction.textContent = shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : 'JUMP'; ui.bHorn.hidden = !c; ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
+  ui.bAction.textContent = onMoon() && moonCar.on ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : 'JUMP'; ui.bHorn.hidden = !c; ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
   else if (near && TOUCH) hint = near.driver === 'ai' ? 'Tap GET IN to carjack' : 'Tap GET IN to drive';
@@ -7905,7 +8018,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
