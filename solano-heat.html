@@ -4909,7 +4909,7 @@ function spaceBoard() {
   r.state = 'count'; r.t = 0; r.say = 99; r.crew = true; missionSign();
 }
 function startCruise() { if (!CRUISE.group) buildCruise(); CRUISE.group.visible = true; voyage.ride = { phase: 'cruise', t: 0, u: 0, days: 0 }; fadeFlash('Engines off · next stop: the Moon!', 1.2); }
-function enterMoon() {
+function enterMoon(quiet) {
   if (!ROOMS.moon) { ROOMS.moon = { name: 'The Moon', cx: 4200, cz: -4200, w: 1300, d: 1300, H: 300 }; buildMoon(ROOMS.moon); }
   const R = ROOMS.moon, T = voyage.trip || (voyage.trip = { l0: dayNum(game.date) - 5, rocks: 0, flag: false });
   if (CRUISE.group) CRUISE.group.visible = false; voyage.ride = null; T.arriveDay = dayNum(game.date); T.rocks = 0; T.autoHome = false; T.flag = false; T.found = []; for (const S of MOON_SPOTS) if (S.beam) S.beam.visible = true; moonCar.on = false; moonPark(R.cx - 22, R.cz - 4, 0);
@@ -4917,7 +4917,7 @@ function enterMoon() {
   game.inside = { shop: MOON_SHOP, room: R, out: new THREE.Vector3(SC.lz.x, 0, SC.lz.z) }; R.group.visible = true;
   player.h.root.visible = true; player.pos.set(R.spawn.x, IY, R.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI; cam.yaw = 0; cam.pitch = 0.22; cam.manual = 0; cam.init = false; R.hy = 0; R.vy = 0;
   interiorLight.intensity = 0; shopCD = 1.5;
-  fadeFlash('Touchdown! You are on the Moon', 1.6); setTimeout(() => showBanner('THE MOON', 'Day 1 of 10 · collect moon rocks · sleep at the Moon Base · fly home at the Moonship', '#ffd166', 4600), 1800);
+  if (!quiet) fadeFlash('Touchdown! You are on the Moon', 1.6); if (!quiet) setTimeout(() => showBanner('THE MOON', 'Day 1 of 10 · collect moon rocks · sleep at the Moon Base · fly home at the Moonship', '#ffd166', 4600), 1800);
 }
 function leaveMoon() {
   const R = ROOMS.moon; if (game.state === 'shop') { $('shop').hidden = true; game.state = 'play'; } moonCar.on = false;
@@ -7950,7 +7950,7 @@ function snapshotWorld() {
   if (!['play', 'pause', 'phone', 'shop', 'map'].includes(game.state) || !player.alive) return null;
   const r2 = (n) => Math.round(n * 100) / 100, foot = (x, z, yaw) => ({ kind: 'foot', x: r2(x), y: 0, z: r2(z), yaw: r2(yaw) });
   const w = { tod: r2(game.tod), health: Math.round(player.health), fedT: Math.round(game.fedT || 0), lastDest: game.lastDest || null, busPassLeft: Math.max(0, Math.round((game.busPassUntil || 0) - game.time)), famTrip: !!fam.trip, txns: (game.txns || []).slice(0, 16), waypoint: game.waypoint ? { x: r2(game.waypoint.x), z: r2(game.waypoint.z) } : null };
-  if (voyage.ride || onMoon()) w.at = foot(SC.x, SC.z, 0);
+  if (voyage.ride || onMoon()) w.at = moonSnapshot();
   else if (game.ride && game.ride.back) { const sp = game.ride.back; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (transit.ride) { const r = transit.ride; if (r.kind === 'taxi') w.at = foot(r.dest.p.x, r.dest.p.z, 0); else { const st = r.bus.at || nextStopAfter(r.bus.s)[0]; w.at = foot(st.px, st.pz, 0); } }
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
@@ -7966,7 +7966,36 @@ function saveGame(force) {
   store.set('cash', game.cash); const w = snapshotWorld(); if (w) { store.set('world', w); store.set('garageCars', snapshotGarage()); } store.set('savedAt', Date.now());
   cloudSave(force);
 }
-function saveWhere(w) { const a = w && w.at; if (!a) return ''; if (a.kind === 'shop') { const sp = shopsData[a.i]; return sp ? (sp.type === 'home' ? 'At home' : sp.type === 'metro' ? 'Metro · ' + sp.name : sp.type === 'restaurant' ? RESTAURANTS[sp.brand].name : sp.type === 'police' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' ? sp.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name) : ''; } return (a.kind === 'car' ? 'Driving · ' : '') + districtAt(a.x, a.z); }
+function saveWhere(w) { const a = w && w.at; if (!a) return ''; if (a.kind === 'moon') return a.phase === 'moon' ? `On the Moon · ${(a.trip && a.trip.rocks) || 0} moon rocks` : a.phase === 'home' ? 'In space · flying home' : 'In space · flying to the Moon'; if (a.kind === 'shop') { const sp = shopsData[a.i]; return sp ? (sp.type === 'home' ? 'At home' : sp.type === 'metro' ? 'Metro · ' + sp.name : sp.type === 'restaurant' ? RESTAURANTS[sp.brand].name : sp.type === 'police' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' ? sp.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name) : ''; } return (a.kind === 'car' ? 'Driving · ' : '') + districtAt(a.x, a.z); }
+
+// ---- saving a space trip: the flight, the day, your rocks and discoveries, the flag, where you and the buggy are
+function moonSnapshot() {
+  const r2 = (n) => Math.round(n * 100) / 100, V = voyage.ride, T = voyage.trip || {}, Rm = ROOMS.moon, C = moonCar, on = onMoon();
+  return { kind: 'moon', phase: on ? 'moon' : V ? V.phase : 'moon', u: V && V.u ? r2(V.u) : 0, days: V ? V.days || 0 : 0,
+    trip: { l0: T.l0 ?? null, arriveDay: T.arriveDay || 0, rocks: T.rocks || 0, found: [...(T.found || [])], flag: !!T.flag, autoHome: !!T.autoHome, taken: Rm ? Rm.rocks.map((k, i) => (k.visible ? -1 : i)).filter((i) => i >= 0) : [] },
+    px: on ? r2(player.pos.x - Rm.cx) : 2, pz: on ? r2(player.pos.z - Rm.cz) : 9, yaw: r2(player.yaw), car: on && C.g ? { x: r2(C.x - Rm.cx), z: r2(C.z - Rm.cz), yaw: r2(C.yaw), on: !!C.on } : null };
+}
+function restoreMoon(a) {
+  if (!SC.built) return false; const t = a.trip || {};
+  voyage.trip = { l0: t.l0 ?? dayNum(game.date) - 5, arriveDay: t.arriveDay || 0, rocks: t.rocks || 0, found: Array.isArray(t.found) ? [...t.found] : [], flag: !!t.flag, autoHome: !!t.autoHome };
+  wearUni('astro'); addHelmet(player.h); game.launchCrew = true;
+  if (a.phase === 'moon') {
+    enterMoon(true); const Rm = ROOMS.moon, T = voyage.trip;
+    Object.assign(T, { arriveDay: t.arriveDay || dayNum(game.date), rocks: t.rocks || 0, found: Array.isArray(t.found) ? [...t.found] : [], flag: !!t.flag, autoHome: !!t.autoHome });
+    for (const i of t.taken || []) { const k = Rm.rocks[i]; if (k) { k.visible = false; k.userData.ring.visible = false; } }
+    for (const S of MOON_SPOTS) if (S.beam) S.beam.visible = !T.found.includes(S.id); Rm.flag.visible = T.flag;
+    if (a.car) moonPark(Rm.cx + a.car.x, Rm.cz + a.car.z, a.car.yaw || 0);
+    const px = Rm.cx + (Number.isFinite(a.px) ? a.px : 2), pz = Rm.cz + (Number.isFinite(a.pz) ? a.pz : 9); player.pos.set(px, moonGround(px, pz), pz); player.yaw = a.yaw || 0; cam.yaw = player.yaw + Math.PI; cam.init = false;
+    if (a.car && a.car.on) { moonCarEnter(); }
+    setTimeout(() => showBanner('BACK ON THE MOON', `Day ${Math.min(moonDay(), 10)} of 10 · ${T.rocks} moon rock${T.rocks === 1 ? '' : 's'} · ${T.found.length} of ${MOON_SPOTS.length} places found`, '#ffd166', 4200), 900);
+  } else if (a.phase === 'land') { startLanding(); }
+  else {
+    if (!CRUISE.group) buildCruise(); CRUISE.group.visible = true; const ph = a.phase === 'home' ? 'home' : 'cruise', keep = a.phase === 'cruise' || a.phase === 'home';
+    voyage.ride = { phase: ph, t: 0, u: keep ? a.u || 0 : 0, days: keep ? a.days || 0 : 0 }; player.h.root.visible = false; player.pos.set(SC.lz.x + 4, 0.2, SC.lz.z + 7);
+    setTimeout(() => showBanner('BACK IN SPACE', ph === 'home' ? `On the way home · day ${Math.min(5, voyage.ride ? voyage.ride.days + 1 : 5)} of 5` : `On the way to the Moon · day ${Math.min(5, voyage.ride ? voyage.ride.days + 1 : 5)} of 5`, '#9ad8f2', 4200), 900);
+  }
+  return true;
+}
 function restoreWorld() {
   const w = store.get('world', null); if (!w || !w.at) return false;
   if (Number.isFinite(w.tod)) { game.tod = w.tod; updateDaylight(0); refreshEnv(true); }
@@ -7974,7 +8003,8 @@ function restoreWorld() {
   if (w.busPassLeft > 0) game.busPassUntil = game.time + w.busPassLeft;
   if (w.famTrip && game.family.length) { fam.trip = true; famGoOut(); }
   const a = w.at;
-  if (a.kind === 'shop' && shopsData[a.i]) { const sp = shopsData[a.i]; player.pos.set(sp.dx + sp.nx * 2.6, CURB, sp.dz + sp.nz * 2.6); enterShop(sp); }
+  if (a.kind === 'moon') { if (!restoreMoon(a)) player.pos.set(SC.x, 0.2, SC.z); }
+  else if (a.kind === 'shop' && shopsData[a.i]) { const sp = shopsData[a.i]; player.pos.set(sp.dx + sp.nx * 2.6, CURB, sp.dz + sp.nz * 2.6); enterShop(sp); }
   else if (a.kind === 'car' && Number.isFinite(a.x)) {
     let v = null;
     if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
@@ -8018,7 +8048,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
