@@ -4046,12 +4046,12 @@ function updateFire(dt) {
 
 // ---------------------------------------------------------------- Saratoga: low homes with yards, driveways, mailboxes and addresses, along Beaumont Avenue and its side streets
 const SARA_STREETS = [
-  { name: 'Beaumont Avenue', short: 'BEAUMONT AVE', ax: 'x', c: 20, a0: -2160, a1: -1600, num: 100 },
-  { name: 'Maple Street', short: 'MAPLE ST', ax: 'x', c: 140, a0: -2068, a1: -1672, num: 600 },
-  { name: 'Cedar Street', short: 'CEDAR ST', ax: 'x', c: -90, a0: -2068, a1: -1672, num: 500 },
-  { name: 'Saratoga Drive', short: 'SARATOGA DR', ax: 'z', c: -1680, a0: -98, a1: 432, num: 200 },
-  { name: 'Oak Lane', short: 'OAK LN', ax: 'z', c: -1880, a0: -98, a1: 148, num: 300 },
-  { name: 'Vista Court', short: 'VISTA CT', ax: 'z', c: -2060, a0: -98, a1: 148, num: 400 },
+  { name: 'Beaumont Avenue', short: 'BEAUMONT AVE', ax: 'x', c: 20, a0: -2160, a1: -1600, num: 13400, step: 20 },
+  { name: 'Maple Street', short: 'MAPLE ST', ax: 'x', c: 140, a0: -2068, a1: -1672, num: 13420, step: 20 },
+  { name: 'Cedar Street', short: 'CEDAR ST', ax: 'x', c: -90, a0: -2068, a1: -1672, num: 13380, step: 20 },
+  { name: 'Saratoga Drive', short: 'SARATOGA DR', ax: 'z', c: -1680, a0: -98, a1: 432, num: 19800, step: 20 },
+  { name: 'Oak Lane', short: 'OAK LN', ax: 'z', c: -1880, a0: -98, a1: 148, num: 20000, step: 20 },
+  { name: 'Vista Court', short: 'VISTA CT', ax: 'z', c: -2060, a0: -98, a1: 148, num: 20100, step: 20 },
 ];
 const SARA_HOMES = [], saraPeople = [], SARA_ATLAS = {};
 function saraStreet(x, z) { for (const st of SARA_STREETS) { const along = st.ax === 'x' ? x : z, across = st.ax === 'x' ? z : x; if (Math.abs(across - st.c) < 10 && along > st.a0 - 6 && along < st.a1 + 6) return `${st.name}, Saratoga`; } return 'Saratoga'; }
@@ -4072,7 +4072,7 @@ function buildSaratoga() {
   }
   // the atlas with every address number, so all the number plates share one texture
   const cells = [], atlas = canvasTex(1024, 1024, (g) => { g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 1024, 1024); }), cv = atlas.image, ag = cv.getContext('2d');
-  const cell = (text) => { const i = cells.length, col = i % 8, row = Math.floor(i / 8), x = col * 128, y = row * 64; ag.fillStyle = '#f4efe4'; ag.fillRect(x, y, 128, 64); ag.strokeStyle = '#1d2733'; ag.lineWidth = 4; ag.strokeRect(x + 3, y + 3, 122, 58); ag.fillStyle = '#1d2733'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.font = "800 40px system-ui, sans-serif"; ag.fillText(text, x + 64, y + 34); cells.push(text); return i; };
+  const cell = (text) => { const i = cells.length, col = i % 8, row = Math.floor(i / 8), x = col * 128, y = row * 64; ag.fillStyle = '#f4efe4'; ag.fillRect(x, y, 128, 64); ag.strokeStyle = '#1d2733'; ag.lineWidth = 4; ag.strokeRect(x + 3, y + 3, 122, 58); ag.fillStyle = '#1d2733'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.font = `800 ${text.length > 4 ? 30 : 40}px system-ui, sans-serif`; ag.fillText(text, x + 64, y + 34); cells.push(text); return i; };
   const redraw = (i, text) => { const col = i % 8, row = Math.floor(i / 8), x = col * 128, y = row * 64; ag.fillStyle = '#f4efe4'; ag.fillRect(x, y, 128, 64); ag.strokeStyle = '#1d2733'; ag.lineWidth = 4; ag.strokeRect(x + 3, y + 3, 122, 58); ag.fillStyle = '#1d2733'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.font = `800 ${text.length > 4 ? 30 : 40}px system-ui, sans-serif`; ag.fillText(text, x + 64, y + 34); };
   Object.assign(SARA_ATLAS, { tex: atlas, redraw });
   const plate = (i, w, h, m4) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, col = i % 8, row = Math.floor(i / 8), u0 = col / 8, v0 = 1 - (row + 1) * 64 / 1024; for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / 8, v0 + uv.getY(k) * 64 / 1024); g.applyMatrix4(m4); A.push(g); };
@@ -4100,7 +4100,7 @@ function buildSaratoga() {
     const GW = [[ox - gs * Wd * 0.3, 1.65, 3.2], [ox + gs * Wd * 0.32, 1.7, 1.6]];
     for (const [wx, wy, ww] of GW) { L.push(boxAt(ww + 0.2, 1.5, 0.06, wx, wy, Dd / 2 + 0.03, 0xf4f4f0)); G.push(boxAt(ww, 1.3, 0.06, wx, wy, Dd / 2 + 0.06).rotateY(yaw).translate(cx, 0, cz)); }
     for (const g of L) { g.rotateY(yaw); g.translate(cx, 0, cz); P.push(g); }
-    const num = st.num + SARA_HOMES.filter((q) => q.st === st && q.side === side && !q.mine).length * 2 + (side < 0 ? 1 : 0), ci = cell(String(num));
+    const num = st.num + SARA_HOMES.filter((q) => q.st === st && q.side === side && !q.mine).length * (st.step || 2) + (side > 0 ? 1 : 0), ci = cell(String(num));
     const [hx, hz] = W(dx + 0.95, Dd / 2 + 0.07); plate(ci, 0.6, 0.3, place(yaw, hx, 1.7, hz));
     const [px, pz] = W(mx, mz + 0.31); plate(ci, 0.42, 0.21, place(yaw, px, 1.25, pz));
     const hb = (x0, x1, z0, z1, h) => { const a = W(x0, z0), b = W(x1, z1); addBox(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); };
@@ -4108,9 +4108,17 @@ function buildSaratoga() {
     hb(ox - Wd / 2, ox + Wd / 2, -Dd / 2, Dd / 2, H + 1.5); hb(gx - 2.8, gx + 2.8, gf - 7.4, gf, 3.2); { const [ax, az] = W(mx, mz); addPost(ax, az, 0.15, 1.4); }
     { const a = W(ox - Wd / 2 - (gs < 0 ? 5.6 : 0), -Dd / 2), b = W(ox + Wd / 2 + (gs > 0 ? 5.6 : 0), Dd / 2); mapPaint.push({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), c: '#' + roof.toString(16).padStart(6, '0') }); }
     const [fx, fz] = W(dx, Dd / 2 + 7.6), [mbx, mbz] = W(mx, mz); const [dwx, dwz] = W(gx, Dd / 2 + 4), [pkx, pkz] = W(gx, Dd / 2 + 3.6), [drx, drz] = W(ox + gs * Wd * 0.25, Dd / 2 + 0.6), lamp = rnd() < 0.45 ? W(dx - gs * 1.6, Dd / 2 + 6.4) : null;
-    SARA_HOMES.push({ st, side, num, base: num, ci, addr: `${num} ${st.name}`, x: fx, z: fz, mx: mbx, mz: mbz, yaw, dw: isX ? dwx : dwz, ma: isX ? mbx : mbz, park: [pkx, pkz, yaw], drop: [drx, drz], lamp });
+    const lot = [W(ox - Wd / 2 - (gs < 0 ? 5.6 : 0), -Dd / 2 - 2), W(ox + Wd / 2 + (gs > 0 ? 5.6 : 0), Dd / 2 + 8.4)], box = { x0: Math.min(lot[0][0], lot[1][0]), x1: Math.max(lot[0][0], lot[1][0]), z0: Math.min(lot[0][1], lot[1][1]), z1: Math.max(lot[0][1], lot[1][1]) };
+    SARA_HOMES.push({ st, side, num, base: num, ci, addr: `${num} ${st.name}`, x: fx, z: fz, mx: mbx, mz: mbz, yaw, dw: isX ? dwx : dwz, ma: isX ? mbx : mbz, park: [pkx, pkz, yaw], drop: [drx, drz], lamp, box });
   };  const SKIP = (st, a) => SARA_STREETS.some((q) => q !== st && q.ax !== st.ax && Math.abs(q.c - a) < 20 && st.c > q.a0 - 10 && st.c < q.a1 + 10);
   for (const st of SARA_STREETS.filter((q) => q.ax === 'x')) for (const side of st.name === 'Cedar Street' ? [1] : [-1, 1]) for (let a = st.a1 - (st.name === 'Beaumont Avenue' ? 96 : 14); a > st.a0 + 8; a -= 22) if (!SKIP(st, a) && !(st.name === 'Beaumont Avenue' && side < 0 && Math.abs(a - MY_HOME.cx) < 20)) home(st, a, side);
+  for (const st of SARA_STREETS.filter((q) => q.ax === 'z')) for (const side of [-1, 1]) for (let a = st.a0 + 14; a < Math.min(st.a1, 238) - 10; a += 1) {
+    const xa = st.c + side * 8, xb = st.c + side * 31, x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), z0 = a - 10.5, z1 = a + 10.5;
+    const hit = SARA_HOMES.some((h) => h.box && !(x1 < h.box.x0 - 1.5 || x0 > h.box.x1 + 1.5 || z1 < h.box.z0 - 1.5 || z0 > h.box.z1 + 1.5))
+      || SARA_STREETS.some((q) => q.ax === 'x' && q.c + 9.5 > z0 && q.c - 9.5 < z1 && x1 > q.a0 - 9 && x0 < q.a1 + 9)
+      || (x1 > -1674 && x0 < -1606 && z1 > -57 && z0 < 5) || (x1 > -1816 && x0 < -1774 && z1 > -26 && z0 < 16) || x0 < SARA.x0 + 4 || x1 > SARA.x1 - 4;
+    if (hit) continue; home(st, a, side); a += 20.5;
+  }
   myHome(P, G, M4, place);
   atlas.needsUpdate = true;
   scene.add(new THREE.Mesh(mergeAll(A), new THREE.MeshBasicMaterial({ map: atlas, color: new THREE.Color(1.15, 1.15, 1.15) })));
