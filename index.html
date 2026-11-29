@@ -1689,6 +1689,8 @@ const APPS = {
   tycoon: { name: 'Solano Tycoon', cat: 'Games', price: 0, bg: 'linear-gradient(160deg,#ffd166,#2d8f4e)', hint: 'Tap a square to see it', keys: 'board game property trading dice houses rent money tycoon city real estate', desc: 'Roll the dice, buy up Solano, build houses and collect rent · you vs two rivals', svg: `<rect x="3" y="3" width="18" height="18" rx="2.5" fill="${W2}"/><rect x="7" y="7" width="10" height="10" rx="1" fill="#2d8f4e"/><path d="M9.3 13.6l2.7-2.6 2.7 2.6v2.3H9.3z" fill="#ffd166"/><rect x="3" y="3" width="4" height="4" fill="#c8372d"/><rect x="17" y="17" width="4" height="4" fill="#1f6fb2"/>` },
   ttt: { name: 'Tic Tac Toe', cat: 'Games', price: 0, bg: 'linear-gradient(160deg,#7fd6ff,#3a5bd9)', hint: 'Tap a square · you are X', keys: 'tic tac toe noughts crosses x o board puzzle', desc: 'Get three in a row before the phone does', svg: `<path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17" stroke="${W2}" stroke-width="1.8"/><path d="M4.8 4.8l2.6 2.6M7.4 4.8L4.8 7.4" stroke="#ffd166" stroke-width="1.8"/><circle cx="18" cy="18" r="1.7" fill="none" stroke="#ff8fab" stroke-width="1.6"/>` },
   memory: { name: 'Memory Match', cat: 'Games', price: 2, bg: 'linear-gradient(160deg,#c77dff,#7b2cbf)', hint: 'Find the pairs', keys: 'memory match cards pairs concentration puzzle brain', desc: 'Flip two cards at a time and find all the matching pairs', svg: `<rect x="3.5" y="5" width="8" height="11" rx="1.5" fill="${W2}" transform="rotate(-8 7.5 10.5)"/><rect x="12.5" y="7" width="8" height="11" rx="1.5" fill="#ffd166" transform="rotate(8 16.5 12.5)"/>` },
+  tiki: { name: 'Tiki TV', cat: 'Entertainment', price: 0, canvas: true, bg: 'linear-gradient(160deg,#ffb347,#e85d04)', hint: 'Tap a show to watch', keys: 'tv shows watch stream streaming racing cars race cartoons bunnies family videos', desc: 'Stream shows: Turbo Racers (racing cars) and The Hoppy Bunnies (a funny bunny family)', svg: `<rect x="3" y="6" width="18" height="12" rx="2.5" fill="${W2}"/><path d="M10 9.2v5.6l4.8-2.8z" fill="#e85d04"/><path d="M8 4l4 2 4-2" stroke="${W2}" stroke-width="1.6" fill="none"/>` },
+  star: { name: 'Starlight', cat: 'Entertainment', price: 0, canvas: true, bg: 'linear-gradient(160deg,#9d4edd,#240046)', hint: 'Tap a show to watch', keys: 'tv shows watch stream streaming superhero hero cartoons koala sisters kids videos', desc: 'Stream shows: Captain Comet (a flying superhero) and Koala Camp (two koala sisters)', svg: `<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z" fill="#ffd166"/>` },
   tv: { name: 'Solano TV', cat: 'Entertainment', price: 0, canvas: true, bg: 'linear-gradient(160deg,#ff6b6b,#9b1d4a)', hint: 'Tap a channel', keys: 'tv television watch shows news sports soccer cartoon movies channels video live stream', desc: 'Watch every Solano TV channel live: news, sports, cartoons and the sky cam', svg: `<rect x="3" y="6" width="18" height="12" rx="2" fill="${W2}"/><rect x="5" y="8" width="14" height="8" rx="1" fill="#9b1d4a"/><path d="M9 3.5l3 2.5 3-2.5" stroke="${W2}" stroke-width="1.6" fill="none"/><path d="M10.5 10v4l3.5-2z" fill="${W2}"/>` },
   calc: { name: 'Calculator', cat: 'Utilities', price: 0, bg: 'linear-gradient(160deg,#5c636b,#24282d)', keys: 'calculator math numbers add sums plus minus', desc: 'Add, subtract, multiply and divide', svg: `<rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="${W2}"/><rect x="7.2" y="4.8" width="9.6" height="4" rx="1" fill="#24282d"/><circle cx="9" cy="12.5" r="1.1" fill="#24282d"/><circle cx="12" cy="12.5" r="1.1" fill="#24282d"/><circle cx="15" cy="12.5" r="1.1" fill="#ff9f1c"/><circle cx="9" cy="16.5" r="1.1" fill="#24282d"/><circle cx="12" cy="16.5" r="1.1" fill="#24282d"/><circle cx="15" cy="16.5" r="1.1" fill="#ff9f1c"/>` },
   drive: { name: 'DriveWork', cat: 'Travel', price: 0, bg: 'linear-gradient(160deg,#ffd75a,#1f6fb2)', keys: 'taxi bus driver job work drive shift cab own buy depot parking money', desc: 'Work as a taxi or bus driver for as long as you like · get your own taxi and bus free', svg: `<rect x="2.5" y="9" width="11" height="7" rx="1.6" fill="#15161a"/><path d="M4 9l1.6-3h5l1.6 3" fill="#15161a"/><circle cx="5.2" cy="16.5" r="1.4" fill="${W2}"/><circle cx="10.8" cy="16.5" r="1.4" fill="${W2}"/><rect x="14" y="5" width="7.5" height="12" rx="1.6" fill="${W2}"/><rect x="15.2" y="6.5" width="5.1" height="3.6" rx=".6" fill="#1f6fb2"/><circle cx="16" cy="17.5" r="1.2" fill="#15161a"/><circle cx="19.6" cy="17.5" r="1.2" fill="#15161a"/>` },
@@ -1878,14 +1880,14 @@ function phoneStartGame(id) {
   cv.addEventListener('pointerup', (e) => { if (G.down) return; const [x, y] = pos(e), dx = x - pg.sx, dy = y - pg.sy; if (Math.hypot(dx, dy) > 18 && G.swipe) G.swipe(dx, dy); else G.tap(x, y); });
 }
 // ---- App Shop search
-const SIMILAR = { board: /monopoly|chess|checkers|scrabble|ludo|board|property|dice|clue|risk/, cards: /solitaire|uno|poker|cards?\b|memory/, arcade: /flappy|bird|snake|tetris|arcade|runner|jump|pac/, tv: /youtube|netflix|tv\b|movies?|shows?|cartoons?|videos?|sports?|soccer|football/ };
+const SIMILAR = { board: /monopoly|chess|checkers|scrabble|ludo|board|property|dice|clue|risk/, cards: /solitaire|uno|poker|cards?\b|memory/, arcade: /flappy|bird|snake|tetris|arcade|runner|jump|pac/, tv: /youtube|netflix|disney|hulu|prime|bluey|peppa|spider|marvel|tv\b|movies?|shows?|cartoons?|videos?|sports?|soccer|football|stream/ };
 function shopList(q) {
   const row = phone.row, words = String(q).trim().toLowerCase().split(/\s+/).filter(Boolean), ids = Object.keys(APPS).filter((id) => !ph(id).builtin);
   const txt = (id) => `${ph(id).name} ${ph(id).desc} ${ph(id).cat} ${ph(id).keys || ''}`.toLowerCase();
   if (!words.length) return '<div class="ph-note">Search for any app or game · travel apps are free, every trip costs money</div>' + ['Games', 'Entertainment', 'Travel', 'Utilities'].map((c) => `<div class="ph-sec">${c}</div>` + ids.filter((id) => ph(id).cat === c).map(row).join('')).join('');
   const hits = ids.filter((id) => words.every((w) => txt(id).includes(w)));
   if (hits.length) return `<div class="ph-sec">Results for “${esc(q.trim())}”</div>` + hits.map(row).join('');
-  const ql = q.toLowerCase(), alt = SIMILAR.board.test(ql) ? ['tycoon', 'ttt', 'memory'] : SIMILAR.cards.test(ql) ? ['memory', 'tycoon'] : SIMILAR.arcade.test(ql) ? ['hopper', 'snake', 'stack'] : SIMILAR.tv.test(ql) ? ['tv'] : ids.filter((id) => ph(id).cat === 'Games');
+  const ql = q.toLowerCase(), alt = SIMILAR.board.test(ql) ? ['tycoon', 'ttt', 'memory'] : SIMILAR.cards.test(ql) ? ['memory', 'tycoon'] : SIMILAR.arcade.test(ql) ? ['hopper', 'snake', 'stack'] : SIMILAR.tv.test(ql) ? ['tiki', 'star', 'tv'] : ids.filter((id) => ph(id).cat === 'Games');
   return `<div class="ph-note">There’s no “${esc(q.trim())}” in the App Shop · you might like ${alt.length > 1 ? 'these' : 'this'}</div>` + alt.map(row).join('');
 }
 // ---- Notes: many notes, stories and reminders, each kept until you delete it
@@ -2148,6 +2150,170 @@ function phoneSkyCam() {
   for (let y = 0; y < 288; y++) { const sr = (287 - y) * 2048, dr = y * 2048; for (let x = 0; x < 2048; x += 4) { dst[dr + x] = L[src[sr + x]]; dst[dr + x + 1] = L[src[sr + x + 1]]; dst[dr + x + 2] = L[src[sr + x + 2]]; dst[dr + x + 3] = 255; } }
   T.cv.getContext('2d').putImageData(T.img, 0, 0);
 }
+
+// ---------------------------------------------------------------- streaming shows (all original): drawn live on a canvas, 4 episodes each, 45 seconds an episode
+const EP_LEN = 45;
+function showCaption(g, W, H, text) { if (!text) return; g.font = '800 17px system-ui, sans-serif'; const tw = Math.min(W - 24, g.measureText(text).width + 28); g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect((W - tw) / 2, H - 38, tw, 28, 8); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H - 23, W - 36); }
+function showTitle(g, W, H, name, ep, lt, col) {
+  if (lt > 2.8) return; const a = lt < 2.2 ? 1 : (2.8 - lt) / 0.6; g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(10,8,20,.82)'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.font = '900 46px system-ui, sans-serif'; g.fillText(name, W / 2, H / 2 - 14, W - 30); g.fillStyle = '#fff'; g.font = '700 18px system-ui, sans-serif'; g.fillText(`Episode: ${ep}`, W / 2, H / 2 + 28, W - 30); g.restore();
+}
+function starShape(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+// Turbo Racers: four racing cars, five laps
+function drawRacers(g, W, H, t) {
+  const S = STREAM_SHOWS[0], ep = Math.floor(t / EP_LEN) % 4, lt = t % EP_LEN, night = ep === 2, rain = ep === 1;
+  const sky = g.createLinearGradient(0, 0, 0, 150); sky.addColorStop(0, night ? '#0b1030' : '#5ec8ff'); sky.addColorStop(1, night ? '#2b3466' : '#c9eeff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (!night) { g.fillStyle = '#fff'; for (const [cx, cy] of [[80, 30], [300, 22], [440, 40]]) { const ox = (cx - t * 6) % (W + 80); g.beginPath(); g.ellipse((ox + W + 80) % (W + 80) - 40, cy, 30, 10, 0, 0, 7); g.fill(); } }
+  g.fillStyle = night ? '#262b40' : '#8a939c'; g.fillRect(0, 74, W, 74);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 41; c++) { const bob = Math.max(0, Math.sin(t * 7 + c * 1.3 + r * 2)) * 3; g.fillStyle = `hsl(${(c * 47 + r * 91) % 360},70%,${night ? 48 : 62}%)`; g.beginPath(); g.arc(6 + c * 12.6 + (r % 2) * 6, 84 + r * 13 - bob, 4.2, 0, 7); g.fill(); }
+  g.fillStyle = '#ff9f1c'; g.beginPath(); g.roundRect(146, 50, 220, 24, 6); g.fill(); g.fillStyle = '#fff'; g.font = '900 15px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TIKI GRAND PRIX', 256, 63);
+  if (night) for (const x of [30, 482]) { g.fillStyle = '#9aa0a8'; g.fillRect(x - 2, 8, 4, 66); g.fillStyle = '#fff8c0'; g.fillRect(x - 16, 4, 32, 10); }
+  g.fillStyle = '#3c3d42'; g.fillRect(0, 148, W, 112); g.fillStyle = '#3f8f3a'; g.fillRect(0, 260, W, 28);
+  const sc = (t * 320) % 32; for (let k = 0, x = -sc; x < W; x += 16, k++) { g.fillStyle = k % 2 ? '#fff' : '#e63946'; g.fillRect(x, 148, 16, 6); g.fillRect(x, 254, 16, 6); }
+  g.fillStyle = 'rgba(255,255,255,.65)'; for (let x = -((t * 320) % 64); x < W; x += 64) for (const y of [186, 210, 234]) g.fillRect(x, y, 32, 3);
+  const CARS = [['#e63946', 7, 'Red'], ['#1f6fb2', 3, 'Blue'], ['#ffd166', 11, 'Yellow'], ['#2d9f5e', 22, 'Green']];
+  const xs = CARS.map((c, i) => 256 + 165 * Math.sin(t * 0.31 + i * 1.9 + ep) * Math.cos(t * 0.11 + i * 0.7));
+  CARS.forEach(([col, num], i) => {
+    const x = xs[i], y = 172 + i * 24;
+    for (let k = 1; k <= 3; k++) { g.fillStyle = `rgba(200,200,200,${0.35 - k * 0.09})`; g.beginPath(); g.arc(x - 40 - k * 11 - ((t * 60) % 11), y + 2, 3 + k, 0, 7); g.fill(); }
+    if (night) { g.fillStyle = 'rgba(255,240,170,.35)'; g.beginPath(); g.moveTo(x + 34, y - 2); g.lineTo(x + 110, y - 14); g.lineTo(x + 110, y + 10); g.fill(); }
+    g.fillStyle = col; g.beginPath(); g.roundRect(x - 34, y - 8, 64, 14, 5); g.fill(); g.beginPath(); g.moveTo(x + 28, y - 6); g.lineTo(x + 40, y + 1); g.lineTo(x + 28, y + 6); g.fill(); g.fillRect(x - 38, y - 14, 8, 8);
+    g.fillStyle = '#1a1b20'; g.beginPath(); g.ellipse(x + 4, y - 9, 9, 5, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 14, y - 1, 5.5, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '900 8px system-ui, sans-serif'; g.fillText(String(num), x - 14, y - 1);
+    for (const wx of [x - 22, x + 20]) { g.fillStyle = '#111'; g.beginPath(); g.arc(wx, y + 8, 7, 0, 7); g.fill(); g.strokeStyle = '#888'; g.lineWidth = 1.5; const a = t * 20 + i; g.beginPath(); g.moveTo(wx - Math.cos(a) * 5, y + 8 - Math.sin(a) * 5); g.lineTo(wx + Math.cos(a) * 5, y + 8 + Math.sin(a) * 5); g.stroke(); }
+  });
+  if (rain) { g.strokeStyle = 'rgba(200,220,255,.5)'; g.lineWidth = 1.2; for (let k = 0; k < 70; k++) { const x = (k * 73 + t * 260) % W, y = (k * 41 + t * 520) % H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 12); g.stroke(); } }
+  const order = CARS.map((c, i) => [xs[i], c[2], c[1]]).sort((a, b) => b[0] - a[0]);
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(8, 8, 92, 26, 6); g.fill(); g.fillStyle = '#ffd166'; g.font = '900 15px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`LAP ${Math.min(5, 1 + Math.floor(lt / 8.5))}/5`, 18, 22);
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(W - 112, 8, 104, 70, 6); g.fill(); g.font = '800 12px system-ui, sans-serif'; order.forEach(([, nm, n], k) => { g.fillStyle = k ? '#fff' : '#ffd166'; g.fillText(`${k + 1}  ${nm} #${n}`, W - 104, 20 + k * 16); });
+  if (lt > 39) { for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { g.fillStyle = (r + c) % 2 ? '#111' : '#fff'; g.fillRect(380 + c * 12, 110 + r * 10 + Math.sin(t * 8 + c * 0.6) * 4, 12, 10); } }
+  const lines = [`And they're off!`, `${order[0][1]} takes the lead!`, `${order[1][1]} is right behind!`, `What a pass!`, `Into the big hairpin turn…`, `Pit stop for new tires!`, `FINAL LAP!`, `${order[0][1]} #${order[0][2]} wins the race! 🏆`];
+  showCaption(g, W, H, lines[Math.min(lines.length - 1, Math.floor(lt / 5.6))]); showTitle(g, W, H, S.name, S.eps[ep], lt, '#ff9f1c');
+}
+// The Hoppy Bunnies: a bunny family in the garden
+function bunny(g, x, y, s2, col, sleep) {
+  g.fillStyle = col; for (const sd of [-1, 1]) { g.save(); g.translate(x + sd * 6 * s2, y - 34 * s2); g.rotate(sd * 0.18); g.beginPath(); g.ellipse(0, -14 * s2, 5.5 * s2, 16 * s2, 0, 0, 7); g.fill(); g.fillStyle = '#ffb3c8'; g.beginPath(); g.ellipse(0, -13 * s2, 2.6 * s2, 11 * s2, 0, 0, 7); g.fill(); g.restore(); g.fillStyle = col; }
+  g.beginPath(); g.ellipse(x, y, 17 * s2, 15 * s2, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x, y - 24 * s2, 13 * s2, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 16 * s2, y + 5 * s2, 5 * s2, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, y + 3 * s2, 9 * s2, 8 * s2, 0, 0, 7); g.fill();
+  g.fillStyle = '#1a1a1a'; g.strokeStyle = '#1a1a1a'; g.lineWidth = 1.6 * s2;
+  for (const sd of [-1, 1]) { if (sleep) { g.beginPath(); g.arc(x + sd * 5 * s2, y - 26 * s2, 2.4 * s2, 0, Math.PI); g.stroke(); } else { g.beginPath(); g.arc(x + sd * 5 * s2, y - 26 * s2, 2.4 * s2, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + sd * 5 * s2 + 0.8 * s2, y - 27 * s2, 0.8 * s2, 0, 7); g.fill(); g.fillStyle = '#1a1a1a'; } }
+  g.fillStyle = '#ff6f91'; g.beginPath(); g.moveTo(x - 2.2 * s2, y - 21 * s2); g.lineTo(x + 2.2 * s2, y - 21 * s2); g.lineTo(x, y - 18.5 * s2); g.fill();
+  g.lineWidth = 0.8 * s2; for (const sd of [-1, 1]) for (const dy of [-1, 1]) { g.beginPath(); g.moveTo(x + sd * 3 * s2, y - 19.5 * s2); g.lineTo(x + sd * 11 * s2, y - 19.5 * s2 + dy * 2 * s2); g.stroke(); }
+}
+function drawBunnies(g, W, H, t) {
+  const S = STREAM_SHOWS[1], ep = Math.floor(t / EP_LEN) % 4, lt = t % EP_LEN, night = ep === 3, raining = ep === 1 && lt < 24;
+  const sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, night ? '#101640' : raining ? '#7d8a99' : '#7fd3ff'); sky.addColorStop(1, night ? '#3b3f7a' : raining ? '#b8c2cc' : '#dff6ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (night) { for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 2 + k)})`; g.fillRect((k * 97) % W, (k * 53) % 140, 2, 2); } g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(420, 50, 22, 0, 7); g.fill(); }
+  else if (!raining) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(70, 50, 26, 0, 7); g.fill(); }
+  if (ep === 1 && lt >= 24) { const cols = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93']; g.lineWidth = 9; cols.forEach((c, k) => { g.strokeStyle = c; g.beginPath(); g.arc(256, 230, 170 - k * 9, Math.PI, 0); g.stroke(); }); }
+  g.fillStyle = night ? '#1f4a2a' : '#5cbf4a'; g.beginPath(); g.ellipse(120, 250, 260, 90, 0, 0, 7); g.fill(); g.fillStyle = night ? '#245532' : '#6fd35a'; g.beginPath(); g.ellipse(420, 260, 240, 90, 0, 0, 7); g.fill();
+  for (let k = 0; k < 14; k++) { const fx = 20 + k * 36, fy = 250 + (k % 3) * 9; g.fillStyle = ['#ff595e', '#ffca3a', '#ffffff', '#c77dff'][k % 4]; for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(fx + Math.cos(a * 1.26) * 4, fy + Math.sin(a * 1.26) * 4, 3, 0, 7); g.fill(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(fx, fy, 2.4, 0, 7); g.fill(); }
+  if (ep === 0) { g.fillStyle = '#e63946'; g.fillRect(170, 214, 170, 26); g.fillStyle = '#fff'; for (let c = 0; c < 8; c++) for (let r = 0; r < 2; r++) if ((c + r) % 2) g.fillRect(170 + c * 21.25, 214 + r * 13, 21.25, 13); g.fillStyle = '#ff9f1c'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(230 + k * 16, 212); g.lineTo(236 + k * 16, 228); g.lineTo(242 + k * 16, 212); g.fill(); g.fillStyle = '#3f8f3a'; g.fillRect(234 + k * 16, 206, 4, 6); g.fillStyle = '#ff9f1c'; } }
+  if (ep === 2) { const kx = 330 + Math.sin(t * 0.8) * 50, ky = 60 + Math.cos(t * 1.1) * 18; g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(306, 196); g.quadraticCurveTo(330, 120, kx, ky + 22); g.stroke(); g.fillStyle = '#ff595e'; g.beginPath(); g.moveTo(kx, ky - 20); g.lineTo(kx + 15, ky); g.lineTo(kx, ky + 22); g.lineTo(kx - 15, ky); g.fill(); g.fillStyle = '#ffca3a'; g.beginPath(); g.moveTo(kx, ky - 20); g.lineTo(kx + 15, ky); g.lineTo(kx, ky); g.fill(); }
+  if (raining) { g.strokeStyle = 'rgba(220,235,255,.7)'; g.lineWidth = 1.2; for (let k = 0; k < 80; k++) { const x = (k * 71 + t * 40) % W, y = (k * 37 + t * 420) % H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 10); g.stroke(); } g.fillStyle = 'rgba(90,140,200,.55)'; for (const px of [100, 260, 400]) { g.beginPath(); g.ellipse(px, 262, 40, 8, 0, 0, 7); g.fill(); } }
+  const fam = [[110, 1.15, '#9e8f86'], [190, 1.1, '#e8d3b9'], [300, 0.8, '#f4f1ea'], [370, 0.72, '#c9b29b']];
+  fam.forEach(([x, sz, col], i) => { const hop = night ? 0 : Math.max(0, Math.sin(t * 3.2 + i * 1.4)) * 18 * (raining ? 1.4 : 1), sway = ep === 2 && i === 2 ? 0 : Math.sin(t * 0.5 + i) * 14; bunny(g, x + sway, 232 - hop, sz, col, night); if (raining && i < 2) { g.fillStyle = ['#ff595e', '#1982c4'][i]; g.beginPath(); g.arc(x + sway, 232 - hop - 58 * sz, 26 * sz, Math.PI, 0); g.fill(); g.fillRect(x + sway - 1, 232 - hop - 58 * sz, 2, 30 * sz); } });
+  if (night) { g.fillStyle = '#fff'; g.font = '900 16px system-ui, sans-serif'; for (let k = 0; k < 3; k++) { const z = (t * 0.6 + k / 3) % 1; g.globalAlpha = 1 - z; g.fillText('z', 150 + k * 90 + z * 20, 170 - z * 60); } g.globalAlpha = 1; }
+  const L = [[`Mama Bunny: Who wants carrot sandwiches?`, `Little Bun: Me! Me! Me!`, `Papa Bunny: Hop, hop, hooray, a picnic day!`, `Oh no, an ant on the blanket! Ha ha!`, `Tiny Bun hops onto the cake…`, `Everybody laughs! The end.`],
+    [`Pitter patter, it's raining!`, `Little Bun: Can we still play outside?`, `Splash! Splish! Splash!`, `Look… the rain is stopping!`, `A RAINBOW! Seven colours!`, `Hop, hop, hooray!`], [`It's a windy day!`, `Papa Bunny made a kite!`, `Tiny Bun holds the string…`, `Up, up and away!`, `Oops! The kite is in the tree!`, `Papa Bunny gets it down. Hooray!`],
+    [`The stars are out. Time for bed.`, `Mama Bunny: Goodnight, little ones.`, `Little Bun: Can we count the stars?`, `One… two… three… four…`, `Zzzzz…`, `Goodnight, Hoppy Bunnies!`]][ep];
+  showCaption(g, W, H, L[Math.min(L.length - 1, Math.floor(lt / 7.5))]); showTitle(g, W, H, S.name, S.eps[ep], lt, '#ffca3a');
+}
+// Captain Comet: a flying superhero who keeps Solano safe
+function hero(g, x, y, dir, t) {
+  g.save(); g.translate(x, y); g.scale(dir, 1);
+  g.fillStyle = '#18b3a6'; g.beginPath(); g.moveTo(-2, -9); g.quadraticCurveTo(-26, -6 + Math.sin(t * 12) * 4, -40, 6 + Math.sin(t * 10) * 6); g.lineTo(-4, 5); g.fill();
+  g.fillStyle = '#ffd166'; g.beginPath(); g.ellipse(0, 0, 18, 7.5, 0, 0, 7); g.fill(); g.fillStyle = '#18b3a6'; g.fillRect(-26, -5, 9, 9); g.fillRect(-4, -1, 8, 2.5);
+  g.fillStyle = '#ffd166'; g.fillRect(12, -7, 16, 4.5); g.fillStyle = '#18b3a6'; g.beginPath(); g.arc(29, -5, 3.2, 0, 7); g.fill();
+  g.fillStyle = '#c68642'; g.beginPath(); g.arc(20, -10, 7.5, 0, 7); g.fill(); g.fillStyle = '#2b1d14'; g.beginPath(); g.arc(19, -13, 7.5, Math.PI, 0); g.fill(); g.fillStyle = '#18b3a6'; g.fillRect(14, -12.5, 13, 3.4); g.fillStyle = '#fff'; g.fillRect(23, -12, 2.4, 2);
+  starShape(g, 3, 0, 5, '#ff7b00'); g.restore();
+}
+function drawComet(g, W, H, t) {
+  const S = STREAM_SHOWS[2], ep = Math.floor(t / EP_LEN) % 4, lt = t % EP_LEN, storm = ep === 2;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, storm ? '#1b1d2e' : '#0a1236'); sky.addColorStop(1, storm ? '#3a3d55' : '#3b2b6b'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (!storm) { for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + k))})`; g.fillRect((k * 83) % W, (k * 47) % 170, 2, 2); } g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(430, 46, 20, 0, 7); g.fill(); }
+  if (storm && Math.sin(t * 3.1) > 0.97) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, W, H); }
+  const off = (t * 14) % 64; for (let k = -1; k < 10; k++) { const bx = k * 64 - off, bh = 70 + ((k + Math.floor(t * 14 / 64)) * 37 % 5 + 5) % 5 * 22, top = H - bh; g.fillStyle = '#141a33'; g.fillRect(bx, top, 56, bh); for (let wy = top + 10; wy < H - 10; wy += 14) for (let wx = bx + 8; wx < bx + 50; wx += 12) { if (((wx * 7 + wy * 3) | 0) % 5 === 0) continue; g.fillStyle = '#ffd56b'; g.fillRect(wx, wy, 5, 7); } }
+  let hx = 256 + Math.sin(t * 0.45) * 170, hy = 110 + Math.sin(t * 0.9) * 40, dir = Math.cos(t * 0.45) >= 0 ? 1 : -1;
+  if (ep === 0) { const tx = 400, ty = 150; g.fillStyle = '#2a3160'; g.fillRect(tx - 14, ty, 28, H - ty); g.fillStyle = '#ff9f1c'; const saved = lt > 22, kx = saved ? hx + 10 * dir : tx, ky = saved ? hy + 8 : ty - 8; g.beginPath(); g.arc(kx, ky, 7, 0, 7); g.fill(); g.beginPath(); g.moveTo(kx - 6, ky - 4); g.lineTo(kx - 4, ky - 11); g.lineTo(kx - 1, ky - 6); g.moveTo(kx + 6, ky - 4); g.lineTo(kx + 4, ky - 11); g.lineTo(kx + 1, ky - 6); g.fill(); if (!saved && lt > 12) { hx = lerp(hx, tx - 30, clamp((lt - 12) / 10, 0, 1)); hy = lerp(hy, ty - 10, clamp((lt - 12) / 10, 0, 1)); dir = 1; } }
+  if (ep === 1) { const bx = 120 + lt * 7, by = 220 - lt * 4; g.strokeStyle = '#ddd'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by + 18); g.lineTo(bx - 3, by + 40); g.stroke(); g.fillStyle = '#ff3b5c'; g.beginPath(); g.ellipse(bx, by, 13, 16, 0, 0, 7); g.fill(); if (lt > 25) { hx = bx + 26; hy = by + 10; dir = -1; } }
+  if (storm) { g.strokeStyle = 'rgba(200,210,230,.5)'; g.lineWidth = 1.2; for (let k = 0; k < 70; k++) { const x = (k * 71 + t * 90) % W, y = (k * 37 + t * 500) % H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y + 12); g.stroke(); } }
+  if (ep === 3) { const gx = 330 + Math.sin(t * 0.7) * 40, gy = 70, sz = lt > 30 ? Math.max(0.1, 1 - (lt - 30) / 8) : 1; g.save(); g.translate(gx, gy); g.scale(sz, sz); g.fillStyle = '#6b6f80'; for (const [cx, cy, r] of [[-30, 6, 24], [0, -6, 30], [32, 6, 24], [0, 14, 26]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); } g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(-10, 0, 4, 0, 7); g.arc(10, 0, 4, 0, 7); g.fill(); g.strokeStyle = '#1a1a1a'; g.lineWidth = 3; g.beginPath(); g.arc(0, 22, 10, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.restore(); if (lt > 20 && lt < 38) { g.strokeStyle = '#ffd166'; g.lineWidth = 3; g.setLineDash([6, 6]); g.lineDashOffset = -t * 60; g.beginPath(); g.moveTo(hx + 30 * dir, hy - 5); g.lineTo(gx, gy); g.stroke(); g.setLineDash([]); } }
+  for (let k = 1; k < 12; k++) { const tt = t - k * 0.05, px = 256 + Math.sin(tt * 0.45) * 170, py = 110 + Math.sin(tt * 0.9) * 40; if (ep === 0 && lt > 12 && lt <= 22) break; starShape(g, px - 22 * dir, py, 3.5 - k * 0.25, `rgba(255,209,102,${0.8 - k * 0.07})`); }
+  hero(g, hx, hy, dir, t);
+  const L = [[`Captain Comet: Solano is quiet tonight…`, `Wait! A kitten is stuck on the tower!`, `Hold on, little one!`, `Gotcha! You're safe now.`, `Back to the ground, nice and slow.`, `Another day saved by Captain Comet!`],
+    [`A balloon floated away!`, `A little girl is crying down below.`, `Captain Comet zooms after it!`, `Higher… higher…`, `Got it! Here's your balloon!`, `Thank you, Captain Comet!`], [`A big storm over Solano!`, `The lights went out downtown!`, `Captain Comet flies through the rain`, `He fixes the power line!`, `The lights come back on!`, `Hooray for Captain Comet!`],
+    [`Oh no, it's Dr. Gloom, the grumpy cloud!`, `Dr. Gloom: I'll rain on everyone's picnic!`, `Captain Comet: Not today, Dr. Gloom!`, `STAR BEAM!`, `Dr. Gloom shrinks away… poof!`, `Sunshine for everyone tomorrow!`]][ep];
+  showCaption(g, W, H, L[Math.min(L.length - 1, Math.floor(lt / 7.5))]); showTitle(g, W, H, S.name, S.eps[ep], lt, '#ffd166');
+}
+// Koala Camp: two koala sisters and their pretend games
+function koala(g, x, y, s2, fur, bow) {
+  g.fillStyle = fur; for (const sd of [-1, 1]) { g.beginPath(); g.arc(x + sd * 15 * s2, y - 36 * s2, 10 * s2, 0, 7); g.fill(); }
+  g.fillStyle = '#f2eee8'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(x + sd * 15 * s2, y - 36 * s2, 5.5 * s2, 0, 7); g.fill(); }
+  g.fillStyle = fur; g.beginPath(); g.ellipse(x, y, 16 * s2, 17 * s2, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x, y - 26 * s2, 15 * s2, 0, 7); g.fill();
+  g.fillStyle = '#f2eee8'; g.beginPath(); g.ellipse(x, y + 3 * s2, 9 * s2, 10 * s2, 0, 0, 7); g.fill();
+  g.fillStyle = '#2b2b30'; g.beginPath(); g.ellipse(x, y - 22 * s2, 5 * s2, 6.5 * s2, 0, 0, 7); g.fill(); for (const sd of [-1, 1]) { g.beginPath(); g.arc(x + sd * 7 * s2, y - 30 * s2, 2.2 * s2, 0, 7); g.fill(); }
+  g.strokeStyle = '#2b2b30'; g.lineWidth = 1.4 * s2; g.beginPath(); g.arc(x, y - 15 * s2, 3 * s2, 0.2, Math.PI - 0.2); g.stroke();
+  if (bow) { g.fillStyle = '#ff5d8f'; g.beginPath(); g.moveTo(x + 8 * s2, y - 42 * s2); g.lineTo(x + 2 * s2, y - 47 * s2); g.lineTo(x + 2 * s2, y - 37 * s2); g.fill(); g.beginPath(); g.moveTo(x + 8 * s2, y - 42 * s2); g.lineTo(x + 14 * s2, y - 47 * s2); g.lineTo(x + 14 * s2, y - 37 * s2); g.fill(); }
+}
+function drawKoalas(g, W, H, t) {
+  const S = STREAM_SHOWS[3], ep = Math.floor(t / EP_LEN) % 4, lt = t % EP_LEN, launched = ep === 2 && lt > 20;
+  const sky = g.createLinearGradient(0, 0, 0, 180); sky.addColorStop(0, launched ? '#0b0f2e' : '#8fd8ff'); sky.addColorStop(1, launched ? '#2a1f5a' : '#e6f8ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (launched) { for (let k = 0; k < 50; k++) { g.fillStyle = '#fff'; g.fillRect((k * 89 + t * 30) % W, (k * 43) % 170, 2, 2); } g.fillStyle = '#ffb347'; g.beginPath(); g.arc(90, 60, 24, 0, 7); g.fill(); g.strokeStyle = '#ffd9a0'; g.lineWidth = 3; g.beginPath(); g.ellipse(90, 60, 38, 9, -0.3, 0, 7); g.stroke(); }
+  else { g.fillStyle = '#fff'; for (const [cx, cy] of [[100, 40], [330, 30]]) { const ox = (cx + t * 5) % (W + 80) - 40; g.beginPath(); g.ellipse(ox, cy, 28, 10, 0, 0, 7); g.fill(); } }
+  g.fillStyle = '#b07a4a'; for (let x = 0; x < W; x += 20) g.fillRect(x + 2, 140, 16, 70); g.fillStyle = '#9a6a40'; g.fillRect(0, 160, W, 5); g.fillRect(0, 190, W, 5);
+  g.fillStyle = '#7a5a3a'; g.fillRect(440, 70, 18, 150); g.fillStyle = '#5f8f6a'; for (const [cx, cy, r] of [[449, 70, 40], [420, 92, 28], [478, 95, 30]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
+  g.fillStyle = '#6fd35a'; g.fillRect(0, 205, W, H - 205);
+  let bx = 150, lx = 250, by = 238, ly = 240, bigBounce = Math.max(0, Math.sin(t * 2.6)) * 8, litBounce = Math.max(0, Math.sin(t * 3.1 + 1)) * 12;
+  if (ep === 0) { g.fillStyle = '#ff9fb4'; g.fillRect(170, 222, 110, 8); g.fillStyle = '#c97b4a'; g.fillRect(180, 230, 6, 24); g.fillRect(264, 230, 6, 24); g.fillStyle = '#fff'; for (const cx of [195, 225, 255]) { g.fillRect(cx - 5, 212, 10, 10); } g.fillStyle = '#4fb3bf'; g.beginPath(); g.arc(225, 206, 9, 0, 7); g.fill(); koala(g, 320, 236, 0.6, '#c9a27a', false); bx = 130; lx = 290; }
+  if (ep === 1) { const counting = lt < 22, n = Math.min(10, 1 + Math.floor(lt / 2)); bx = 140; lx = counting ? 400 + Math.sin(t * 2) * 6 : 400 - clamp((lt - 22) * 30, 0, 140); if (counting) { g.fillStyle = '#fff'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), 140, 150 - (lt % 2) * 10); } }
+  if (ep === 2) { const rx = 300, shake = launched ? 0 : (lt > 14 ? Math.sin(t * 40) * 2 : 0); g.fillStyle = '#c9a27a'; g.fillRect(rx - 26 + shake, 170, 52, 70); g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(rx - 30 + shake, 170); g.lineTo(rx + shake, 134); g.lineTo(rx + 30 + shake, 170); g.fill(); g.fillStyle = '#8fd8ff'; g.beginPath(); g.arc(rx + shake, 195, 10, 0, 7); g.fill(); if (lt > 14) { g.fillStyle = '#ff9f1c'; g.beginPath(); g.moveTo(rx - 18, 240); g.lineTo(rx, 240 + 16 + Math.sin(t * 30) * 6); g.lineTo(rx + 18, 240); g.fill(); } if (lt > 8 && lt < 14) { g.fillStyle = '#fff'; g.font = '900 40px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(3 - Math.floor((lt - 8) / 2)), 300, 110); } lx = 300; ly = 200; litBounce = 0; bx = 170; }
+  if (ep === 3) { g.fillStyle = '#4fb3ff'; g.beginPath(); g.ellipse(300, 248, 110, 26, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(300, 248, 110, 26, 0, 0, 7); g.lineWidth = 6; g.strokeStyle = '#ff5d8f'; g.stroke(); const sx = 300 + Math.sin(t * 0.8) * 60; g.fillStyle = '#8a5a3c'; g.beginPath(); g.moveTo(sx - 24, 238); g.lineTo(sx + 24, 238); g.lineTo(sx + 16, 250); g.lineTo(sx - 16, 250); g.fill(); g.fillStyle = '#5b4030'; g.fillRect(sx - 1, 206, 2, 32); g.fillStyle = '#1d1f24'; g.fillRect(sx + 1, 206, 18, 12); starShape(g, sx + 10, 212, 4, '#ffd166'); lx = sx - 4; ly = 234; litBounce = 0; bx = 150; }
+  if (ep !== 1 || lt >= 22) koala(g, bx, by - bigBounce, 1.05, '#a7a9ad', false); else { koala(g, bx, by, 1.05, '#a7a9ad', false); g.fillStyle = '#a7a9ad'; g.fillRect(bx - 16, 202, 32, 10); }
+  if (ep === 1 && lt < 22) { koala(g, 430, 224, 0.85, '#7d8087', true); } else koala(g, lx, ly - litBounce, 0.85, '#7d8087', true);
+  const L = [[`Big Sis: Welcome to our tea party!`, `Little Sis: More tea, Mister Bear?`, `Mister Bear says… yes please!`, `Oops! Little Sis spilled the tea!`, `Big Sis: That's okay, let's pretend it's cake!`, `Best tea party ever!`],
+    [`Big Sis: I'll count to ten!`, `Little Sis hides behind the tree…`, `…eight… nine… TEN! Ready or not!`, `Where could she be?`, `FOUND YOU!`, `Now it's my turn to hide!`], [`Little Sis: This box is a rocket!`, `Big Sis: Seatbelts on, astronaut!`, `Three… two… one…`, `BLAST OFF!`, `We're in space! Look, a planet!`, `Pretend rockets are the best!`],
+    [`Ahoy! The pool is the ocean!`, `Little Sis: I'm Captain Koala!`, `Big Sis: Arr, a sea monster!`, `It's only the garden hose! Ha ha!`, `Treasure! A shiny bottle cap!`, `Pirates need a nap now. Arr…`]][ep];
+  showCaption(g, W, H, L[Math.min(L.length - 1, Math.floor(lt / 7.5))]); showTitle(g, W, H, S.name, S.eps[ep], lt, '#c77dff');
+}
+const STREAM_SHOWS = [
+  { id: 'racers', app: 'tiki', name: 'Turbo Racers', tag: 'Racing cars', eps: ['The Big Race', 'Rain on the Track', 'Night Race', 'Championship Day'], draw: drawRacers },
+  { id: 'bunnies', app: 'tiki', name: 'The Hoppy Bunnies', tag: 'Bunny family', eps: ['Carrot Picnic', 'Rainy Day Rainbow', 'Kite Day', 'Bedtime Stars'], draw: drawBunnies },
+  { id: 'comet', app: 'star', name: 'Captain Comet', tag: 'Flying superhero', eps: ['Kitten on the Tower', 'The Runaway Balloon', 'Storm Over Solano', 'Comet vs. Dr. Gloom'], draw: drawComet },
+  { id: 'koala', app: 'star', name: 'Koala Camp', tag: 'Koala sisters', eps: ['Tea Party', 'Hide and Seek', 'Box Rocket', 'Backyard Pirates'], draw: drawKoalas },
+];
+const STREAM_APPS = { tiki: { name: 'Tiki TV', col: '#ff9f1c', bg: '#1a1006', shows: ['racers', 'bunnies'] }, star: { name: 'Starlight', col: '#c77dff', bg: '#12082a', shows: ['comet', 'koala'] } };
+const streamT = {};
+function streamApp(appId, w, h) {
+  const A = STREAM_APPS[appId], shows = A.shows.map((id) => STREAM_SHOWS.find((q) => q.id === id)); let cur = null, paused = false, pv = 3;
+  const tv = (S) => streamT[S.id] || 0, vid = (g, S, x, y, cw, chh, t) => { g.save(); g.beginPath(); g.rect(x, y, cw, chh); g.clip(); g.translate(x, y); g.scale(cw / 512, chh / 288); S.draw(g, 512, 288, t); g.restore(); };
+  const lib = (W, H) => { const top = 50, gap = 14, vw = W - 28, vh = Math.min(vw * 9 / 16, (H - top - gap * 2) / 2 - 46); return { top, gap, vw: vh * 16 / 9, vh, x: (W - vh * 16 / 9) / 2, card: vh + 46 }; };
+  const play = (W, H) => { const vh = W * 9 / 16; return { vh, row: Math.min(44, (H - vh - 64) / 4), y0: vh + 62 }; };
+  return {
+    step(dt) { pv += dt; if (cur && !paused) streamT[cur.id] = tv(cur) + dt; },
+    draw(g, W, H) {
+      g.fillStyle = A.bg; g.fillRect(0, 0, W, H);
+      if (!cur) {
+        const L = lib(W, H); phText(g, A.name, W / 2, 26, 22, A.col);
+        shows.forEach((S, i) => { const y = L.top + i * (L.card + L.gap); vid(g, S, L.x, y, L.vw, L.vh, 3.2 + pv + i * 11); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(L.x + L.vw / 2, y + L.vh / 2, 22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(L.x + L.vw / 2 - 7, y + L.vh / 2 - 11); g.lineTo(L.x + L.vw / 2 + 12, y + L.vh / 2); g.lineTo(L.x + L.vw / 2 - 7, y + L.vh / 2 + 11); g.fill();
+          phText(g, S.name, L.x, y + L.vh + 16, 16, '#fff', 'left'); phText(g, `${S.tag} · 4 episodes`, L.x, y + L.vh + 35, 11.5, '#b9bccb', 'left'); });
+      } else {
+        const P = play(W, H), t = tv(cur), ep = Math.floor(t / EP_LEN) % 4; vid(g, cur, 0, 0, W, P.vh, t);
+        if (paused) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, P.vh); phText(g, '▶  PAUSED · tap to play', W / 2, P.vh / 2, 16, '#fff'); }
+        g.fillStyle = '#33364a'; g.fillRect(0, P.vh, W, 4); g.fillStyle = A.col; g.fillRect(0, P.vh, W * ((t % EP_LEN) / EP_LEN), 4);
+        g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(10, P.vh + 14, 70, 32, 8); g.fill(); phText(g, '◀ Back', 45, P.vh + 30, 13, '#fff');
+        phText(g, cur.name, 92, P.vh + 30, 15, A.col, 'left');
+        cur.eps.forEach((e, k) => { const y = P.y0 + k * P.row; if (k === ep) { g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.roundRect(8, y + 2, W - 16, P.row - 4, 8); g.fill(); } phText(g, `${k + 1}  ${e}${k === ep ? '  ▶ playing' : ''}`, 18, y + P.row / 2, Math.min(14, P.row * 0.36), k === ep ? '#fff' : '#b9bccb', 'left'); });
+      }
+    },
+    tap(x, y) {
+      sfxTick(true);
+      if (!cur) { const L = lib(w, h); shows.forEach((S, i) => { const y0 = L.top + i * (L.card + L.gap); if (y > y0 && y < y0 + L.card) { cur = S; paused = false; if (!streamT[S.id]) streamT[S.id] = 0; } }); return; }
+      const P = play(w, h); if (y < P.vh) { paused = !paused; return; }
+      if (y < P.vh + 50 && x < 84) { cur = null; return; }
+      const k = Math.floor((y - P.y0) / P.row); if (k >= 0 && k < 4) { streamT[cur.id] = k * EP_LEN; paused = false; }
+    },
+  };
+}
 function phoneTvApp(w, h) {
   const T = phoneTv; let acc = 9;
   const lay = (W, H) => { const ph_ = Math.round(W * 9 / 16), rh = Math.min(36, (H - ph_ - 10) / TV_CH.length); return { ph_, rh }; };
@@ -2344,7 +2510,7 @@ function tycoonGame(w, h) {
 function phText(g, t, x, y, px, col = '#fff', align = 'center') { g.font = `800 ${px}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineWidth = Math.max(2, px / 7); g.strokeStyle = 'rgba(0,0,0,.45)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
 function phOver(g, w, h, S, title) { g.fillStyle = 'rgba(10,10,20,.62)'; g.fillRect(w * 0.1, h * 0.3, w * 0.8, h * 0.36); phText(g, title, w / 2, h * 0.37, w * 0.09); phText(g, `Score ${S.score}`, w / 2, h * 0.46, w * 0.075); phText(g, S.nb ? `New best: ${S.best}!` : `Best ${S.best}`, w / 2, h * 0.53, w * 0.06, S.nb ? '#ffd166' : '#fff'); if (S.over > 0.5) phText(g, 'Tap to play again', w / 2, h * 0.61, w * 0.055, '#9be15d'); }
 const PHONE_GAMES = {
-  tycoon: (w, h) => tycoonGame(w, h), ttt: (w, h) => tttGame(w, h), memory: (w, h) => memoryGame(w, h), tv: (w, h) => phoneTvApp(w, h),
+  tycoon: (w, h) => tycoonGame(w, h), ttt: (w, h) => tttGame(w, h), memory: (w, h) => memoryGame(w, h), tv: (w, h) => phoneTvApp(w, h), tiki: (w, h) => streamApp('tiki', w, h), star: (w, h) => streamApp('star', w, h),
   hopper(w, h) {
     const k = h / 480, bx = w * 0.3, pw = 44 * k, S = { best: store.get('hs_hopper', 0) };
     const reset = () => Object.assign(S, { score: 0, mode: 'ready', y: h * 0.45, vy: 0, pipes: [], t: 0.3, over: 0, nb: false, flap: 0 }); reset();
@@ -5345,7 +5511,7 @@ function buildAirstrip(R) {
   addRestroom(R, R.parts, cx + 7.5, cx + 11, cz + 3.8, cz + 8, 'w');
   finishRoom(R, 'WELCOME · BIENVENIDOS', '#2a9d8f');
 }
-const TV_CH = ['SOLANO 7 NEWS', 'SKY CAM · LIVE', 'WEATHER', 'FLAMINGO FRED', 'NEON FM', 'FLY SOLANO AIR', 'SOLANO SPORTS'];
+const TV_CH = ['SOLANO 7 NEWS', 'SKY CAM · LIVE', 'WEATHER', 'FLAMINGO FRED', 'NEON FM', 'FLY SOLANO AIR', 'SOLANO SPORTS', 'TIKI TV · TURBO RACERS', 'TIKI TV · HOPPY BUNNIES', 'STARLIGHT · CAPTAIN COMET', 'STARLIGHT · KOALA CAMP'];
 const tvState = { ch: 0, frame: 0, acc: 0 };
 const tvCanvas = document.createElement('canvas'); tvCanvas.width = 512; tvCanvas.height = 288; const tvCtx = tvCanvas.getContext('2d');
 const tvTex = new THREE.CanvasTexture(tvCanvas); tvTex.colorSpace = THREE.SRGBColorSpace;
@@ -5356,6 +5522,7 @@ function wrapText(g, text, x, y, maxW, lh) { let line = ''; for (const w of text
 function tvHeadlines() { return [game.wanted ? `Police in a ${game.wanted}-star chase across Solano` : 'A quiet day for Solano police', 'Traffic is moving on the Solano Freeway', `${DESTS[Math.floor(game.time / 20) % DESTS.length].name}: flights boarding upstairs at Solano International`, 'Santa Luz volcano is still sleeping, says the island council', 'Bayside Ferris wheel open until midnight', `It is ${fmtTime(game.tod)} · ${Math.round(80 + 6 * Math.sin((game.tod - 9) / 24 * Math.PI * 2))}°F at Marisol Beach`]; }
 function drawTV(t) {
   const g = tvCtx, W = 512, H = 288, ch = tvState.ch; g.save();
+  if (ch >= 7 && STREAM_SHOWS[ch - 7]) { STREAM_SHOWS[ch - 7].draw(g, W, H, t); g.restore(); tvTex.needsUpdate = true; return; }
   if (ch === 0) {
     const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1b2a4a'); gr.addColorStop(1, '#0d1326'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = '#ff3f8e'; g.fillRect(24, 24, 150, 44); g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.fillText('SOLANO 7', 34, 57);
@@ -8054,13 +8221,13 @@ async function start(data) {
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
-    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); game.phoneOwned = store.get('phoneOwned', []); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
+    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
