@@ -466,6 +466,7 @@ const AIRPORT = { x0: -360, x1: 860, z0: LAND - 20, z1: 1260 };
 const MIL = { x0: -360, x1: 600, z0: -1360, z1: -760 }, CAUSE = { x0: 5, x1: 35, z0: -790, z1: -LAND + 4 }, FENCE = { x0: -352, x1: 592, z0: -1352, z1: -768 }, GATE = { x: 20, z: -756 };
 const ISLA = { x0: -2650, x1: -1950, z0: -860, z1: -360 };
 const SPACE = { x0: -2200, x1: -1600, z0: 250, z1: 850 }; // the Solano Space Center
+const SARA = { x0: -2200, x1: -1600, z0: -130, z1: 250 }; // Saratoga, a community of low homes on Beaumont Avenue
 const PASTEL_T = [0xf7b8c8, 0xa6e8d8, 0xfde6a0, 0xcdb9f4, 0xffcca8, 0xf4efe4, 0x9ad8f2];
 const DESTS = [
   { id: 'marco', name: 'San Marco', gate: 'B1', price: 360, rect: { x0: 2200, x1: 2900, z0: -300, z1: 250 }, blurb: 'Glass towers around a fountain plaza, right on the water.', town: { style: 0, cols: [0x47657a, 0x7d97a8, 0x8f7c5c, 0x2f5563, 0xa4adb6, 0x5b6684], fl: [6, 32], ground: [0.36, 0.38, 0.36], feature: 'plaza' } },
@@ -474,7 +475,7 @@ const DESTS = [
   { id: 'isla', name: 'Isla Verde', gate: 'B5', price: 280, rect: ISLA, blurb: 'Resort island with three beach hotels and a beach bar.' },
   { id: 'bay', name: 'Bayside', gate: 'B6', price: 260, rect: { x0: 1500, x1: 2200, z0: 2200, z1: 2700 }, blurb: 'Boardwalk beach town with a Ferris wheel by the sea.', town: { style: 2, cols: PASTEL_T, fl: [2, 5], ground: [0.3, 0.44, 0.22], feature: 'ferris' } },
 ];
-const ISLANDS = [...DESTS.map((d) => d.rect), SPACE];
+const ISLANDS = [...DESTS.map((d) => d.rect), SPACE, SARA];
 const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60);
 const MAP = { x0: -2900, z0: -2900, w: 6000, h: 5700, px: 2048 };
 function rectD(r, x, z) { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1); return dx === 0 && dz === 0 ? 0 : Math.hypot(dx, dz); }
@@ -496,6 +497,7 @@ const BRIDGES = [
   { name: 'Santa Luz Bridge', to: 'luz', pts: [[455, -482], [1700, -1814]], link: [30, 1700, -1827, false] },
   { name: 'Bayside Bridge', to: 'bay', pts: [[845, 1235], [1515, 2490]], link: [52, 1538, 2490, true] },
   { name: 'Space Coast Bridge', to: 'space', pts: [[-482, 420], [-1380, 420], [-1616, 440]] },
+  { name: 'Saratoga Bridge', to: 'saratoga', pts: [[-482, 20], [-1616, 20]] },
 ];
 function nearBridge(x, z, pad = 4) { for (const br of BRIDGES) for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 8 + pad) return true; } return false; }
 function buildBridges() {
@@ -515,7 +517,7 @@ function buildBridges() {
     }
     // a green sign over the road at the mainland end
     const sg = segs[0], t = 26, h = hAt(t), cx = sg.a[0] + sg.dx * t, cz = sg.a[1] + sg.dz * t, nx = -sg.dz, nz = sg.dx;
-    const isl = DESTS.find((d) => d.id === br.to) || { name: 'Space Center' }, tex = canvasTex(1024, 192, (g) => { g.fillStyle = '#0f6b3a'; g.fillRect(0, 0, 1024, 192); g.strokeStyle = '#f4f4f0'; g.lineWidth = 8; g.strokeRect(10, 10, 1004, 172); g.fillStyle = '#f4f4f0'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, `TO ${isl.name.toUpperCase()}`, 512, 74, 940, 84); fitText(g, br.name.toUpperCase(), 512, 146, 900, 44); });
+    const isl = DESTS.find((d) => d.id === br.to) || { name: br.to === 'saratoga' ? 'Saratoga' : 'Space Center' }, tex = canvasTex(1024, 192, (g) => { g.fillStyle = '#0f6b3a'; g.fillRect(0, 0, 1024, 192); g.strokeStyle = '#f4f4f0'; g.lineWidth = 8; g.strokeRect(10, 10, 1004, 172); g.fillStyle = '#f4f4f0'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, `TO ${isl.name.toUpperCase()}`, 512, 74, 940, 84); fitText(g, br.name.toUpperCase(), 512, 146, 900, 44); });
     const board = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.25), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })); board.position.set(cx, h + 6.2, cz); board.rotation.y = Math.atan2(-sg.dx, -sg.dz); scene.add(board);
     const sp = []; for (const sd of [-1, 1]) { sp.push(boxAt(0.35, h + 7.6, 0.35, cx + nx * sd * 8.9, (h + 7.6) / 2 - 0.4, cz + nz * sd * 8.9, 0x6b6f63)); addPost(cx + nx * sd * 8.9, cz + nz * sd * 8.9, 0.3, h + 8); }
     sp.push(boxAt(0.3, 0.3, 18, cx, h + 7.4, cz, 0x6b6f63).rotateY(0)); const gm = new THREE.Mesh(mergeAll(sp.slice(0, 2)), vcolMat); scene.add(gm);
@@ -967,7 +969,7 @@ function buildWorld() {
     if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
   }
   extraZones(addB, roofBoxes, blink);
-  buildSpaceCenter();
+  buildSpaceCenter(); buildSaratoga();
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns();
   addMetroStations(parks);
@@ -2409,7 +2411,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'] };
+const SR_KIND = { home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = shopsData.find((sp) => sp.type === 'home');
@@ -2420,7 +2422,7 @@ function buildPlaces() {
   add('Marisol Beach', -520, 140, 'place', 'beach sand sea ocean swim', { pop: 8 });
   add('Port of Solano', 505, -60, 'place', 'port harbor ships docks cargo', { pop: 9 });
   add('Fort Halcón', 20, -722, 'place', 'army military base fort halcon soldiers duty', { pop: 10 });
-  for (const [t, x, z] of MAP_LABELS) if (!DESTS.some((d) => d.name === t) && !P.some((q) => q.name.startsWith(t.split(' ')[0])) && !/Fort|Solano Freeway|Coastline/.test(t)) add(t, x, z, 'area', 'district neighborhood area', t === 'Downtown Solano' ? { pop: 11 } : {});
+  for (const [t, x, z] of MAP_LABELS) if (!DESTS.some((d) => d.name === t) && !P.some((q) => q.name.startsWith(t.split(' ')[0])) && !/Fort|Solano Freeway|Coastline|Beaumont|Saratoga/.test(t)) add(t, x, z, 'area', 'district neighborhood area', t === 'Downtown Solano' ? { pop: 11 } : {});
   const SK = { mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
   for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '')); }
   for (const st of SKY.stations) add(`Sky Train · ${st.name}`, st.kx, st.kz, 'sky', 'sky train skytrain elevated monorail station rail');
@@ -2428,11 +2430,12 @@ function buildPlaces() {
   for (const gg of GARAGES) add(gg.name, gg.x, gg.z, 'place', 'parking garage park car levels floors ' + gg.name);
   for (const ps of POLICE_ST) add(ps.name, ps.x, ps.z, 'police', 'police station cops pd jail officer sheriff 911');
   for (const hs of HOSPITALS) add(`${hs.name} · ${districtAt(hs.x, hs.z)}`, hs.x, hs.z, 'hospital', 'hospital doctor nurse er emergency medical clinic sick hurt health ambulance medicine');
+  if (SARA_HOMES.length) { add('Saratoga', -1640, 20, 'place', 'saratoga community neighborhood homes houses suburb beaumont avenue', { pop: 14 }); for (const st of SARA_STREETS) add(`${st.name} · Saratoga`, st.ax === 'x' ? (st.a0 + st.a1) / 2 : st.c, st.ax === 'x' ? st.c : (st.a0 + st.a1) / 2, 'place', `${st.name.toLowerCase()} street road saratoga`); for (const h of SARA_HOMES) add(`${h.addr}, Saratoga`, h.x, h.z, 'address', `${h.addr.toLowerCase()} address house home saratoga`); }
   if (SC.built) add('Solano Space Center', SC.x, SC.z, 'space', 'space center rocket launch moon astronaut nasa spaceship space station mission control launch pad', { pop: 13 });
   for (const fs of FIRE_ST) add(`${fs.name} · ${districtAt(fs.x, fs.z)}`, fs.x, fs.z, 'fire', 'fire station firefighter fireman fire truck engine rescue 911');
   if (transit.built) { for (const st of transit.stops) add(`Bus ${st.name}`, st.px, st.pz, 'bus', 'bus stop station', { stop: st }); for (const rk of transit.ranks) add(`Taxi stand · ${districtAt(rk.cx, rk.cz)}`, rk.sx, rk.sz, 'taxi', 'taxi cab stand rank'); }
   for (const st of shopsData) if (st.type === 'metro') add(`Metro · ${st.name}`, st.dx + st.nx * 3, st.dz + st.nz * 3, 'metro', 'metro subway underground train station ' + st.area.toLowerCase(), { station: st });
-  for (const br of BRIDGES) add(br.name, br.pts[0][0], br.pts[0][1], 'place', 'bridge drive road island space ' + (DESTS.find((d) => d.id === br.to) || { name: 'Solano Space Center' }).name, { bridge: br });
+  for (const br of BRIDGES) add(br.name, br.pts[0][0], br.pts[0][1], 'place', 'bridge drive road island space ' + (DESTS.find((d) => d.id === br.to) || { name: br.to === 'saratoga' ? 'Saratoga Beaumont Avenue homes' : 'Solano Space Center' }).name, { bridge: br });
   for (const d of DESTS) add(d.name, (d.rect.x0 + d.rect.x1) / 2, (d.rect.z0 + d.rect.z1) / 2, 'island', 'island fly flight ' + d.blurb + (d.id === 'bay' ? ' ferris wheel' : ''), { dest: d.id, pop: 20 });
   return P;
 }
@@ -2476,7 +2479,7 @@ function renderSearch() {
       acts.push(`<button class="go" data-act="route" data-i="${i}">Route</button>`);
       if (onBus) { const st = pl.stop || stopNear(pl); if (st && inCity(pl.x, pl.z)) acts.push(`<button class="bs" data-act="busoff" data-i="${i}">Get off near</button>`); }
       else {
-        if (rk && pl.kind !== 'space' && !(pl.kind === 'taxi' && dist(pl) < 30)) { const fare = taxiPlan(rk, { name: pl.name, p: { x: pl.x, z: pl.z } }).fare + 3; acts.push(`<button class="tx" data-act="taxi" data-i="${i}" ${wanted ? 'disabled' : ''}>Taxi free</button>`); }
+        if (rk && pl.kind !== 'space' && pl.kind !== 'address' && !/Saratoga/.test(pl.name) && !(pl.kind === 'taxi' && dist(pl) < 30)) { const fare = taxiPlan(rk, { name: pl.name, p: { x: pl.x, z: pl.z } }).fare + 3; acts.push(`<button class="tx" data-act="taxi" data-i="${i}" ${wanted ? 'disabled' : ''}>Taxi free</button>`); }
         const st = pl.stop || stopNear(pl); if (st && inCity(pl.x, pl.z) && inCity(pp.x, pp.z) && dist(pl) > 120) acts.push(`<button class="bs" data-act="bus" data-i="${i}">Bus free</button>`);
         if (mBtn) acts.push(mBtn);
       }
@@ -4049,6 +4052,106 @@ function updateFire(dt) {
   } else { if (fire.water) fire.water.visible = false; if (dc < 40 && !c.hinted) { c.hinted = true; toast(player.car && !truck ? 'Get out, or bring your fire truck, to spray the fire' : 'Get closer to spray the fire', 2800); } }
   if (c.hp <= 0) fireCallDone(true, c.kind === 'car' ? 'The car fire is out' : 'You saved the building!');
 }
+
+// ---------------------------------------------------------------- Saratoga: low homes with yards, driveways, mailboxes and addresses, along Beaumont Avenue and its side streets
+const SARA_STREETS = [
+  { name: 'Beaumont Avenue', short: 'BEAUMONT AVE', ax: 'x', c: 20, a0: -2160, a1: -1600, num: 100 },
+  { name: 'Maple Street', short: 'MAPLE ST', ax: 'x', c: 140, a0: -2068, a1: -1672, num: 600 },
+  { name: 'Cedar Street', short: 'CEDAR ST', ax: 'x', c: -90, a0: -2068, a1: -1672, num: 500 },
+  { name: 'Saratoga Drive', short: 'SARATOGA DR', ax: 'z', c: -1680, a0: -98, a1: 432, num: 200 },
+  { name: 'Oak Lane', short: 'OAK LN', ax: 'z', c: -1880, a0: -98, a1: 148, num: 300 },
+  { name: 'Vista Court', short: 'VISTA CT', ax: 'z', c: -2060, a0: -98, a1: 148, num: 400 },
+];
+const SARA_HOMES = [], saraPeople = [];
+function saraStreet(x, z) { for (const st of SARA_STREETS) { const along = st.ax === 'x' ? x : z, across = st.ax === 'x' ? z : x; if (Math.abs(across - st.c) < 10 && along > st.a0 - 6 && along < st.a1 + 6) return `${st.name}, Saratoga`; } return 'Saratoga'; }
+function gableGeo(w, d, h) {
+  const A = [-w / 2, 0, -d / 2], B = [-w / 2, 0, d / 2], C = [-w / 2, h, 0], D = [w / 2, 0, -d / 2], E = [w / 2, 0, d / 2], F = [w / 2, h, 0], tris = [[A, B, C], [D, F, E], [A, C, F], [A, F, D], [B, E, F], [B, F, C]], pos = new Float32Array(54);
+  tris.forEach((t, i) => { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3 - h / 3, cz = (t[0][2] + t[1][2] + t[2][2]) / 3, u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], v = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const tt = n[0] * cx + n[1] * cy + n[2] * cz < 0 ? [t[0], t[2], t[1]] : t; tt.forEach((q, j) => pos.set(q, i * 9 + j * 3)); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(36), 2)); return g;
+}
+const houseGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 0.2, 0.28) });
+function buildSaratoga() {
+  const rnd = mulberry32(7105), pick = (a) => a[Math.floor(rnd() * a.length)], P = [], G = [], A = [], labels = [];
+  const WALLS = [0xf4efe4, 0xe8dcc4, 0xcfe0ea, 0xc9d8c0, 0xf2e3b3, 0xdedede, 0xe9cfc0, 0xd7d2e8], ROOFS = [0xb5583a, 0x4a4f57, 0x6b4a2f, 0x3a3f46, 0x8a5a44], DOORS = [0xc0392b, 0x1d2b4a, 0x2d6a4f, 0xf4f4f0, 0x8a5a3c], FLOW = [0xff5d8f, 0xffd166, 0x9b5de5, 0xff7b00];
+  // streets, sidewalks and the map
+  for (const st of SARA_STREETS) {
+    const len = st.a1 - st.a0 + 16, mid = (st.a0 + st.a1) / 2, rs = st.ax === 'x' ? roadStrip(len, mid, st.c, true) : roadStrip(len, st.c, mid, false); if (st.ax === 'z') rs.position.y += 0.006;
+    mapPaint.push(st.ax === 'x' ? { x0: st.a0 - 8, x1: st.a1 + 8, z0: st.c - 8, z1: st.c + 8, c: '#8b879c' } : { x0: st.c - 8, x1: st.c + 8, z0: st.a0 - 8, z1: st.a1 + 8, c: '#8b879c' });
+    if (st.ax === 'x') for (const sd of [-1, 1]) P.push(boxAt(len - 4, 0.05, 2.4, mid, 0.025, st.c + sd * 9.2, 0xd9d5cc));
+  }
+  // the atlas with every address number, so all the number plates share one texture
+  const cells = [], atlas = canvasTex(1024, 1024, (g) => { g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 1024, 1024); }), cv = atlas.image, ag = cv.getContext('2d');
+  const cell = (text) => { const i = cells.length, col = i % 8, row = Math.floor(i / 8), x = col * 128, y = row * 64; ag.fillStyle = '#f4efe4'; ag.fillRect(x, y, 128, 64); ag.strokeStyle = '#1d2733'; ag.lineWidth = 4; ag.strokeRect(x + 3, y + 3, 122, 58); ag.fillStyle = '#1d2733'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.font = "800 40px system-ui, sans-serif"; ag.fillText(text, x + 64, y + 34); cells.push(text); return i; };
+  const plate = (i, w, h, m4) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, col = i % 8, row = Math.floor(i / 8), u0 = col / 8, v0 = 1 - (row + 1) * 64 / 1024; for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / 8, v0 + uv.getY(k) * 64 / 1024); g.applyMatrix4(m4); A.push(g); };
+  const M4 = new THREE.Matrix4(), place = (yaw, x, y, z) => M4.makeRotationY(yaw).setPosition(x, y, z).clone();
+  // one home: house, roof, garage, door, windows, porch, driveway, walkway, flowers, a tree, a mailbox, and the address on the house and the mailbox
+  const home = (st, along, side) => {
+    const isX = st.ax === 'x', yaw = isX ? (side < 0 ? 0 : Math.PI) : (side < 0 ? Math.PI / 2 : -Math.PI / 2), c = Math.cos(yaw), sn = Math.sin(yaw);
+    const Wd = 10 + rnd() * 2, Dd = 9 + rnd() * 1.6, two = rnd() < 0.35, H = two ? 6.2 : 3.3, gs = rnd() < 0.5 ? -1 : 1, ox = -gs * 2.2, back = 8 + 2.4 + 6 + Dd / 2;
+    const cx = isX ? along : st.c + side * back, cz = isX ? st.c + side * back : along, W = (lx, lz) => [cx + lx * c + lz * sn, cz - lx * sn + lz * c];
+    const L = [], wall = pick(WALLS), roof = pick(ROOFS), door = pick(DOORS), gx = ox + gs * (Wd / 2 + 2.2), dx = ox - gs * 1.6;
+    L.push(boxAt(Wd, H, Dd, ox, H / 2, 0, wall), colorize(gableGeo(Wd + 0.8, Dd + 0.9, two ? 2.4 : 2.2).translate(ox, H, 0), roof), boxAt(Wd + 0.1, 0.3, Dd + 0.1, ox, 0.15, 0, 0xb5b0a6));
+    L.push(boxAt(4.4, 3.0, 7, gx, 1.5, Dd / 2 - 3.5, wall), boxAt(4.8, 0.25, 7.4, gx, 3.1, Dd / 2 - 3.5, roof), boxAt(3.4, 2.4, 0.08, gx, 1.2, Dd / 2 + 0.04, 0xeceae4));
+    for (let k = 1; k < 5; k++) L.push(boxAt(3.4, 0.04, 0.1, gx, k * 0.5, Dd / 2 + 0.07, 0xc9c5bd));
+    L.push(boxAt(1.1, 2.2, 0.08, dx, 1.1, Dd / 2 + 0.04, door), boxAt(2.4, 0.2, 1.4, dx, 0.1, Dd / 2 + 0.7, 0xb5b0a6), boxAt(0.12, 0.12, 0.12, dx - gs * 0.75, 2.4, Dd / 2 + 0.12, 0xffe08a));
+    L.push(boxAt(3.6, 0.035, 8.4, gx, 0.035, Dd / 2 + 4.2, 0xc9c5bd), boxAt(1.1, 0.03, 7.2, dx, 0.03, Dd / 2 + 4.8, 0xd9d5cc), boxAt(Wd * 0.45, 0.35, 0.8, ox + gs * 0.8 - gs * Wd * 0.1, 0.18, Dd / 2 + 0.6, 0x3f7d3a));
+    for (let k = 0; k < 5; k++) L.push(boxAt(0.3, 0.25, 0.3, ox + gs * 0.8 - gs * Wd * 0.1 + (k - 2) * Wd * 0.09, 0.45, Dd / 2 + 0.6, FLOW[(((k + Math.floor(along)) % 4) + 4) % 4]));
+    const tx = ox - gs * (Wd / 2 + 1.6), tz = Dd / 2 + 3.4, th = 2.6 + rnd() * 1.2; L.push(colorize(new THREE.CylinderGeometry(0.22, 0.3, th, 8).translate(tx, th / 2, tz), 0x6b4a2f), colorize(new THREE.SphereGeometry(2.1, 10, 8).translate(tx, th + 1.4, tz), 0x2e7d32), colorize(new THREE.SphereGeometry(1.5, 10, 8).translate(tx + 0.8, th + 2.4, tz - 0.4), 0x3f8f3a));
+    const mx = dx + 1.4, mz = Dd / 2 + 6.5; L.push(boxAt(0.12, 1.1, 0.12, mx, 0.55, mz, 0x5b6168), boxAt(0.45, 0.32, 0.6, mx, 1.25, mz, 0x2b2e33), boxAt(0.04, 0.2, 0.04, mx + 0.25, 1.45, mz - 0.1, 0xc0392b));
+    const GW = []; for (const wx of [-Wd / 2 + 2, Wd / 2 - 2]) { if (Math.abs(wx + ox - dx) < 1.6) continue; GW.push([ox + wx, 1.7]); if (two) GW.push([ox + wx, 4.7]); } if (two) GW.push([dx, 4.7]);
+    for (const [wx, wy] of GW) { L.push(boxAt(1.6, 1.3, 0.06, wx, wy, Dd / 2 + 0.03, 0xf4f4f0)); G.push(boxAt(1.4, 1.1, 0.06, wx, wy, Dd / 2 + 0.06).rotateY(yaw).translate(cx, 0, cz)); }
+    for (const g of L) { g.rotateY(yaw); g.translate(cx, 0, cz); P.push(g); }
+    const num = st.num + SARA_HOMES.filter((q) => q.st === st && (q.side === side)).length * 2 + (side < 0 ? 1 : 0), ci = cell(String(num));
+    const [hx, hz] = W(dx + gs * 1.05, Dd / 2 + 0.07); plate(ci, 0.7, 0.35, place(yaw, hx, 2.0, hz));
+    const [px, pz] = W(mx, mz + 0.31); plate(ci, 0.42, 0.21, place(yaw, px, 1.25, pz));
+    const hb = (x0, x1, z0, z1, h) => { const a = W(x0, z0), b = W(x1, z1); addBox(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); };
+    hb(ox - Wd / 2, ox + Wd / 2, -Dd / 2, Dd / 2, H + 1.5); hb(gx - 2.2, gx + 2.2, Dd / 2 - 7, Dd / 2, 3.2); { const [ax, az] = W(tx, tz); addPost(ax, az, 0.35, th); } { const [ax, az] = W(mx, mz); addPost(ax, az, 0.15, 1.4); }
+    { const a = W(ox - Wd / 2 - (gs < 0 ? 4.4 : 0), -Dd / 2), b = W(ox + Wd / 2 + (gs > 0 ? 4.4 : 0), Dd / 2); mapPaint.push({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), c: '#' + roof.toString(16).padStart(6, '0') }); }
+    const [fx, fz] = W(dx, Dd / 2 + 7.6), [mbx, mbz] = W(mx, mz); SARA_HOMES.push({ st, side, num, addr: `${num} ${st.name}`, x: fx, z: fz, mx: mbx, mz: mbz, yaw });
+  };
+  const SKIP = (st, a) => SARA_STREETS.some((q) => q !== st && q.ax !== st.ax && Math.abs(q.c - a) < 20 && st.c > q.a0 - 10 && st.c < q.a1 + 10);
+  for (const st of SARA_STREETS.filter((q) => q.ax === 'x')) for (const side of st.name === 'Cedar Street' ? [1] : [-1, 1]) for (let a = st.a1 - (st.name === 'Beaumont Avenue' ? 96 : 14); a > st.a0 + 8; a -= 22) if (!SKIP(st, a)) home(st, a, side);
+  atlas.needsUpdate = true;
+  scene.add(new THREE.Mesh(mergeAll(A), new THREE.MeshBasicMaterial({ map: atlas, color: new THREE.Color(1.15, 1.15, 1.15) })));
+  scene.add(new THREE.Mesh(mergeAll(G), houseGlowMat));
+  // the entrance: a stone welcome sign with flowers, and Saratoga Park with a playground and benches
+  P.push(boxAt(1, 2.2, 7, -1630, 1.1, 40, 0x9a8f80), boxAt(1.4, 0.3, 7.6, -1630, 2.35, 40, 0x7a6f60), boxAt(2.4, 0.6, 9, -1630, 0.3, 40, 0x6b4a2f));
+  for (let k = 0; k < 8; k++) P.push(boxAt(0.4, 0.3, 0.4, -1629 + (k % 2) * 0.9, 0.75, 36 + k, FLOW[k % 4]));
+  P.push(boxAt(62, 0.04, 56, -1640, 0.03, -26, 0x5f9e45));
+  for (const [bx, bz] of [[-1660, -6], [-1640, -6], [-1620, -6]]) P.push(boxAt(2.2, 0.12, 0.6, bx, 0.5, bz, 0x8a5a3c), boxAt(2.2, 0.6, 0.1, bx, 0.8, bz - 0.28, 0x8a5a3c), boxAt(0.1, 0.45, 0.5, bx - 1, 0.22, bz, 0x2b2e33), boxAt(0.1, 0.45, 0.5, bx + 1, 0.22, bz, 0x2b2e33));
+  P.push(boxAt(0.15, 3, 0.15, -1650, 1.5, -34, 0xc0392b), boxAt(0.15, 3, 0.15, -1644, 1.5, -34, 0xc0392b), boxAt(6.3, 0.2, 0.2, -1647, 3, -34, 0xc0392b), boxAt(0.8, 0.08, 0.4, -1648.5, 0.7, -34, 0x1d2b4a), boxAt(0.8, 0.08, 0.4, -1645.5, 0.7, -34, 0x1d2b4a));
+  { const sl = new THREE.BoxGeometry(1, 0.1, 5); sl.rotateX(0.45); sl.translate(-1630, 1.2, -36); P.push(colorize(sl, 0xffd166), boxAt(1.6, 2.4, 1.6, -1630, 1.2, -39.2, 0x2d6a4f)); }
+  for (const [tx, tz] of [[-1664, -40], [-1616, -44], [-1660, -20], [-1618, -18]]) P.push(colorize(new THREE.CylinderGeometry(0.25, 0.32, 3, 8).translate(tx, 1.5, tz), 0x6b4a2f), colorize(new THREE.SphereGeometry(2.4, 10, 8).translate(tx, 4.4, tz), 0x2e7d32));
+  addBox(-1630.7, -1629.3, 36.5, 43.5, 2.5); addBox(-1630.8, -1629.2, -40, -38.4, 2.4);
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const sgn = (mat, w, h, x, y, z, ry) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); q.position.set(x, y, z); q.rotation.y = ry; scene.add(q); return q; };
+  sgn(evTextMat('WELCOME TO SARATOGA', '#ffffff', '#2d4a3a', 1024, 150), 6.6, 0.95, -1629.45, 1.55, 40, Math.PI / 2);
+  sgn(evTextMat('A FRIENDLY COMMUNITY · BEAUMONT AVE', '#ffd166', '#2d4a3a', 1024, 110), 6.4, 0.6, -1629.45, 0.85, 40, Math.PI / 2);
+  sgn(evTextMat('SARATOGA PARK', '#ffffff', '#2d6a4f', 512, 110), 3.4, 0.7, -1640, 1.6, 2.1, 0); { const pp = new THREE.Mesh(boxAt(0.12, 1.6, 0.12, -1640, 0.8, 2.0, 0x5b6168), vcolMat); scene.add(pp); }
+  // street name signs at every corner
+  const nameMat = {}; for (const st of SARA_STREETS) nameMat[st.name] = evTextMat(st.short, '#ffffff', '#2d6a4f', 512, 96);
+  for (const a of SARA_STREETS.filter((q) => q.ax === 'x')) for (const b of SARA_STREETS.filter((q) => q.ax === 'z')) {
+    if (b.c < a.a0 - 10 || b.c > a.a1 + 10 || a.c < b.a0 - 10 || a.c > b.a1 + 10) continue;
+    const x = b.c + 10.2, z = a.c + 10.2; scene.add(new THREE.Mesh(boxAt(0.1, 3.2, 0.1, x, 1.6, z, 0x5b6168), vcolMat)); addPost(x, z, 0.12, 3.2);
+    for (const sd of [1, -1]) { sgn(nameMat[a.name], 2.2, 0.42, x, 3.0, z + sd * 0.03, sd > 0 ? 0 : Math.PI); sgn(nameMat[b.name], 2.2, 0.42, x + sd * 0.03, 2.55, z, sd > 0 ? Math.PI / 2 : -Math.PI / 2); }
+  }
+  MAP_LABELS.push(['Saratoga', -1880, -112, 1], ['Beaumont Ave', -1960, 30, 0]);
+  // a few neighbors out for a walk on Beaumont Avenue
+  for (let k = 0; k < 8; k++) { const sd = k % 2 ? 1 : -1, x = -1700 - rnd() * 440, z = 20 + sd * 9.2, h = makeHuman(randomLook(), false); scene.add(h.root); saraPeople.push({ h, x, z, tx: x, sd, wait: rnd() * 4, yaw: 0 }); }
+}
+function updateSaratoga(dt) {
+  if (!SARA_HOMES.length) return;
+  const nt = sunState.night; houseGlowMat.color.setRGB(lerp(0.15, 2.3, nt), lerp(0.2, 1.75, nt), lerp(0.28, 1.0, nt));
+  const cp = camera.position, near = Math.hypot(cp.x + 1900, cp.z - 20) < 420;
+  for (const q of saraPeople) {
+    q.h.root.visible = near; if (!near) continue;
+    let sp = 0; const dx = q.tx - q.x;
+    if (q.wait > 0) q.wait -= dt; else if (Math.abs(dx) < 0.3) { q.wait = 2 + Math.random() * 5; q.tx = clamp(q.x + (Math.random() - 0.5) * 120, -2150, -1690); }
+    else { const st = Math.min(Math.abs(dx), 1.1 * dt) * Math.sign(dx); q.x += st; q.yaw += angDiff(q.yaw, dx > 0 ? Math.PI / 2 : -Math.PI / 2) * Math.min(1, dt * 6); sp = 1.1; }
+    q.h.root.position.set(q.x, 0.05, q.z); q.h.root.rotation.y = q.yaw; poseHuman(q.h, dt, sp, false, game.time); humanLod(q.h, Math.hypot(cp.x - q.x, cp.z - q.z) > 60);
+  }
+}
+function saraNearHome() { if (player.car || game.inside || rectD(SARA, player.pos.x, player.pos.z) > 10) return null; let best = null, bd = 4.5; for (const h of SARA_HOMES) { const d = Math.min(Math.hypot(player.pos.x - h.mx, player.pos.z - h.mz), Math.hypot(player.pos.x - h.x, player.pos.z - h.z)); if (d < bd) { bd = d; best = h; } } return best; }
 // ---------------------------------------------------------------- the Solano Space Center: launch pad, rocket, Mission Control, the Moon
 const SC = { built: false, pad: { x: -2040, z: 720 }, lz: { x: -1800, z: 780 }, x: 0, z: 0, rocket: null, tasks: [], capsule: null };
 const dayNum = (k) => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
@@ -4090,7 +4193,7 @@ function buildCapsule() {
 }
 function buildSpaceCenter() {
   const S = SPACE, pad = SC.pad, P = [], CT = 0xc9c2b6;
-  islandTerrain(S, [0.44, 0.52, 0.32]);
+  islandTerrain({ x0: S.x0, x1: S.x1, z0: SARA.z0, z1: S.z1 }, [0.44, 0.52, 0.32]);
   // roads: Launch Road from the bridge, the pad road, and the road to the viewing stands
   roadStrip(520, -1860, 440, true); const r2 = roadStrip(200, -2040, 540, false), r3 = roadStrip(252, -1740, 574, false); r2.position.y += 0.006; r3.position.y += 0.006;
   mapPaint.push({ x0: -2120, x1: -1600, z0: 432, z1: 448, c: '#8b879c' }, { x0: -2048, x1: -2032, z0: 440, z1: 640, c: '#8b879c' }, { x0: -1748, x1: -1732, z0: 448, z1: 700, c: '#8b879c' });
@@ -6751,6 +6854,7 @@ function logTxn(n, note) { if (!n) return; (game.txns = game.txns || []).unshift
 function addCash(n, note) { const c0 = game.cash; game.cash = Math.max(0, game.cash + n); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
 function districtAt(x, z) {
   const de = destAt(x, z); if (de) return de.name;
+  if (z < 250 && rectD(SARA, x, z) < 30) return saraStreet(x, z);
   if (rectD(SPACE, x, z) < 30) return 'Solano Space Center';
   if (terrainH(x, z) < 0) return x < -LAND + 20 ? 'Marisol Beach' : 'the Shoreline';
   const zn = zoneAt(x, z); if (zn === 'isla') return 'Isla Verde'; if (zn === 'airport') return 'Solano International'; if (zn === 'port') return 'Port of Solano';
@@ -7144,6 +7248,7 @@ function updateHUD(dt) {
   if (fire.on && !hint) hint = fireHint();
   { const rb = nearRigBay(); if (rb) hint = rigHint(rb); }
   if (!hint) { const ev = evNear(); if (ev) hint = evHint(ev); }
+  if (!hint) { const hh = saraNearHome(); if (hh) hint = `🏠 ${hh.addr} · Saratoga`; }
   if (!hint && player.car && (player.car.type === 'ambulance' || player.car.type === 'fire') && !player.car.toldSiren) { player.car.toldSiren = true; toast(`Your ${player.car.type === 'fire' ? 'fire truck' : 'ambulance'} · ${TOUCH ? 'tap HORN' : 'press H'} for the siren`, 3200); }
   if (!hint || voyage.ride || onMoon()) hint = spaceHint() || hint;
   if (!hint && !game.inside && !player.car) { const hs = HOSPITALS.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 7), fs = FIRE_ST.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 6); if (hs) hint = `${hs.name} · walk in to see a doctor for free, or to work as a nurse`; else if (fs) hint = `${fs.name} · walk in the door${game.fireJoined ? ' to start a fire shift' : ' to join Solano Fire'}`; }
@@ -7369,7 +7474,7 @@ function step(dt) {
   let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy') tc++;
   if (tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
-  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateDrv(dt); updateGarage(dt); updateSky(dt); updateLineMap();
+  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateGarage(dt); updateSky(dt); updateLineMap();
   // pedestrians
   for (const p of peds) {
     const d = p.pos.distanceTo(camera.position);
@@ -7540,7 +7645,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
