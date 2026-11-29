@@ -183,6 +183,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #bAction{width:86px;height:86px;right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);font-size:16px}
 #bCar{width:66px;height:66px;right:calc(env(safe-area-inset-right,0px) + 120px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 #bCar.ready{background:var(--flamingo);border-color:#fff;color:#fff}
+#bCar.long{font-size:10.5px;line-height:1.1;white-space:normal;padding:0 5px;letter-spacing:.03em}
 #bHorn{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 38px);bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}
 #bRadio{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
 #bBlinkL,#bBlinkR{width:52px;height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}
@@ -968,7 +969,7 @@ function buildWorld() {
   extraZones(addB, roofBoxes, blink);
   buildSpaceCenter();
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
-  buildSkyTrain();
+  buildSkyTrain(); skyStopSigns();
   addMetroStations(parks);
   buildShops();
   // building instanced mesh (custom per-instance style + seed attributes)
@@ -2983,7 +2984,7 @@ function metroDriveDone(err) {
 function metroDriveHint() {
   const M = metro.ride, Rm = ROOMS.metro, mph = Math.round(M.v * 2.237), to = M.swapped ? Math.round(M.z - Rm.cz) : Math.round(M.L - M.s);
   if (M.back) return 'Backing up to the platform…';
-  return `🚇 ${mph} mph · ${M.swapped ? (to >= 0 ? `${to} m to the STOP sign` : `${-to} m past the STOP sign`) : `${Math.max(0, to)} m to ${M.dest.name}`} · ${TOUCH ? 'joystick ▲ go · ▼ brake' : 'W go · S brake'}`;
+  return `🚇 ${mph} mph${TOUCH ? '' : ' · F stop driving'} · ${M.swapped ? (to >= 0 ? `${to} m to the STOP sign` : `${-to} m past the STOP sign`) : `${Math.max(0, to)} m to ${M.dest.name}`} · ${TOUCH ? 'joystick ▲ go · ▼ brake' : 'W go · S brake'}`;
 }
 function metroStops(from, dest) {
   const others = shopsData.filter((q) => q.type === 'metro' && q !== from && q !== dest), dx = dest.dx - from.dx, dz = dest.dz - from.dz, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
@@ -3057,14 +3058,16 @@ const nearSky = () => { if (!SKY.built || player.car || game.inside || skyrail.r
 const skyOrder = (a, b) => { const i = SKY.stations.indexOf(a), out = [a]; for (let k = 1; k <= SKY.stations.length; k++) { const q = SKY.stations[(i + k) % SKY.stations.length]; out.push(q); if (q === b) break; } return out; };
 const skyFare = (a, b) => 2 + skyOrder(a, b).length - 1;
 function skyTicketItems() {
-  const from = game.counter.st; return SKY.stations.filter((q) => q !== from).map((q) => { const list = skyOrder(from, q), stops = list.length - 2; return { name: q.name, desc: stops ? `${stops} stop${stops > 1 ? 's' : ''} on the way · ${list.slice(1, -1).map((x) => x.name).join(', ')}` : 'Next stop', price: skyFare(from, q), label: undefined, sw: 0x18b3a6, disabled: game.wanted > 0, buy: () => { closeShopPanel(); startSkyRide(from, q); return null; } }; });
+  const from = game.counter.st, cap = isCaptain();
+  return [{ name: '🚆 Drive the Sky Train · work', desc: `Be the driver: ${cap ? 8 : 4} stations, stop at each STOP sign · riders pay you about $${cap ? '15–60' : '10–40'} a station · tap STOP DRIVING any time and the train's driver takes over`, price: 0, label: 'DRIVE', sw: 0xffd166, disabled: game.wanted > 0, buy: () => { closeShopPanel(); startSkyDrive(from); return null; } }, ...SKY.stations.filter((q) => q !== from).map((q) => { const list = skyOrder(from, q), stops = list.length - 2; return { name: q.name, desc: stops ? `${stops} stop${stops > 1 ? 's' : ''} on the way · ${list.slice(1, -1).map((x) => x.name).join(', ')}` : 'Next stop', price: skyFare(from, q), label: undefined, sw: 0x18b3a6, disabled: game.wanted > 0, buy: () => { closeShopPanel(); startSkyRide(from, q); return null; } }; })];
 }
 function startSkyRide(from, to) {
   skyrail.ride = { from, to, list: skyOrder(from, to), i: 0, phase: 'wait', t: 0 }; const tgt = from.s + 12;
   if (((tgt - SKY.s) % SKY.len + SKY.len) % SKY.len > 260) { SKY.s = tgt - 220; SKY.v = 14; } SKY.target = tgt; SKY.dwell = 0;
   toast(`🎫 Sky Train ticket to ${to.name} · ${skyrail.ride.list.length - 2} stop${skyrail.ride.list.length === 3 ? '' : 's'} on the way · the train is coming`, 4000); sfxChime();
 }
-function skyHint() { const S = skyrail.ride; return S.phase === 'wait' ? `🎫 Sky Train to ${S.to.name} · wait here, the train is coming` : S.phase === 'dwell' ? `🎫 Sky Train · now at ${S.list[S.i].name}` : `🎫 Sky Train · next stop ${S.list[S.i].name}${S.list[S.i] === S.to ? ' (your stop)' : ''}`; }
+function skyHint() { const S = skyrail.ride; if (S.drive) { if (S.phase === 'wait') return `🚆 Sky Train driver · your train is coming to ${S.from.name}`; if (S.phase === 'drive') { const d = Math.round(S.tgt - SKY.s), mph = Math.round(SKY.v * 2.237); return S.back ? 'Backing up to the STOP sign…' : `🚆 ${mph} mph · ${d >= 0 ? d + ' m to STOP' : -d + ' m past STOP'} · ${S.next.name} · ${TOUCH ? '▲ go ▼ brake' : 'W go · S brake · F stop driving'}`; } if (S.phase === 'dwell') return `🚆 Doors open at ${S.cur.name} · riders getting on and off · station ${S.done} of ${S.goal}`; if (S.phase === 'board') return '🚆 Climbing into the cab…'; }
+  return S.phase === 'wait' ? `🎫 Sky Train to ${S.to.name} · wait here, the train is coming` : S.phase === 'dwell' ? `🎫 Sky Train · now at ${S.list[S.i].name}` : `🎫 Sky Train · next stop ${S.list[S.i].name}${S.list[S.i] === S.to ? ' (your stop)' : ''}`; }
 function skyMove(dt, vmax) {
   const d = ((SKY.target - SKY.s) % SKY.len + SKY.len) % SKY.len, want = Math.min(vmax, Math.sqrt(2 * 1.3 * Math.max(0, d)) + 0.4);
   SKY.v = SKY.v < want ? Math.min(want, SKY.v + 2.2 * dt) : want; const st = Math.min(d, SKY.v * dt); SKY.s += st; return d - st < 0.05;
@@ -3076,13 +3079,70 @@ function updateSky(dt) {
   else if (R.phase === 'wait') { if (skyMove(dt, 14)) { R.phase = 'board'; R.t = 0; fadeFlash('Boarding the Sky Train…', 0.8); } }
   skyPlace();
 }
-function updateSkyRide(dt) {
+function updateSkyRide(dt, ay = 0) {
   const R = skyrail.ride, p = player; R.t += dt;
-  if (R.phase === 'board') { if (R.t > 0.4) p.h.root.visible = false; if (R.t > 1.0) { R.phase = 'ride'; R.i = 1; SKY.target = R.list[1].s + 12; } }
+  if (R.phase === 'board') { if (R.t > 0.4) p.h.root.visible = false; if (R.t > 1.0) { if (R.drive) skyDriveNext(R); else { R.phase = 'ride'; R.i = 1; SKY.target = R.list[1].s + 12; } } }
+  else if (R.phase === 'drive') skyDrive(R, dt, ay);
   else if (R.phase === 'ride') { if (skyMove(dt, 17)) { if (R.list[R.i] === R.to) { R.phase = 'alight'; R.t = 0; fadeFlash(`Arriving at ${R.to.name}…`, 0.9); } else { R.phase = 'dwell'; R.t = 0; const nx = R.list[R.i + 1]; toast(`Now stopping at ${R.list[R.i].name} · next stop: ${nx.name}${nx === R.to ? ' (your stop)' : ''}`, 2800); } } }
-  else if (R.phase === 'dwell') { if (R.t > 3) { R.i++; R.phase = 'ride'; SKY.target = R.list[R.i].s + 12; } }
+  else if (R.phase === 'dwell') { if (R.t > 3) { if (R.drive) { if (R.done >= R.goal) skyDriveEnd(R); else skyDriveNext(R); } else { R.i++; R.phase = 'ride'; SKY.target = R.list[R.i].s + 12; } } }
   else if (R.phase === 'alight' && R.t > 0.5) { const st = R.to; p.pos.set(st.kx - st.ix * 2.6, CURB + 0.05, st.kz - st.iz * 2.6); p.vel.set(0, 0, 0); p.yaw = Math.atan2(-st.ix, -st.iz); p.h.root.visible = true; p.onGround = false; cam.yaw = p.yaw + Math.PI; cam.init = false; skyrail.ride = null; SKY.target = null; SKY.dwell = 4; toast(`${st.name} · you're back on the street`, 3000); return; }
   const [x, z] = skyPos(SKY.s - 12); p.pos.set(x, CURB, z); p.vel.set(0, 0, 0);
+}
+
+// ---- Sky Train driver: drive the train station to station and stop at the STOP sign; STOP DRIVING lets the train's own driver take over
+const skyNext = (st) => SKY.stations[(SKY.stations.indexOf(st) + 1) % SKY.stations.length];
+const skyAhead = (sv) => SKY.s + (((sv - SKY.s) % SKY.len) + SKY.len) % SKY.len;
+function skyStopSigns() {
+  const P = [], mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.3, 1.3), side: THREE.DoubleSide, map: canvasTex(128, 128, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#e63946'; g.fillRect(8, 8, 112, 112); g.fillStyle = '#fff'; g.font = '900 44px Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }) });
+  for (const st of SKY.stations) {
+    const [x, z, yaw] = skyPos(st.s + 12 + 5.9), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    for (const sd of [-1, 1]) { const px = x + rx * sd * 2.3, pz = z + rz * sd * 2.3; P.push(boxAt(0.1, 2.0, 0.1, px, SKY.H + 1.6, pz, 0x9aa0a8), colorize(new THREE.BoxGeometry(1.3, 0.08, 0.3).rotateY(yaw).translate(x + rx * sd * 1.75, SKY.H + 0.62, z + rz * sd * 1.75), 0xffd166)); const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), mat); sg.position.set(px, SKY.H + 2.9, pz); sg.rotation.y = yaw + Math.PI; scene.add(sg); }
+  }
+  scene.add(new THREE.Mesh(mergeAll(P), vcolMat));
+}
+function startSkyDrive(from) {
+  if (curJob()) quitCurJob('You changed jobs');
+  const cap = isCaptain(); skyrail.ride = { from, to: from, list: [from], i: 0, phase: 'wait', t: 0, drive: true, goal: cap ? 8 : 4, done: 0, earned: 0, cur: from, next: null, tgt: 0 };
+  const tgt = from.s + 12; if (((tgt - SKY.s) % SKY.len + SKY.len) % SKY.len > 260) { SKY.s = tgt - 220; SKY.v = 14; } SKY.target = tgt; SKY.dwell = 0;
+  toast(`🚆 Sky Train driver · your train is coming · drive ${skyrail.ride.goal} stations and stop at each STOP sign${cap ? ' · Captain ★' : ''}`, 4500); sfxChime();
+}
+function skyDriveNext(R) {
+  R.next = skyNext(R.cur); R.tgt = skyAhead(R.next.s + 12); if (R.tgt - SKY.s < 30) R.tgt += SKY.len;
+  R.phase = 'drive'; R.t = 0; R.eb = false; R.back = false; SKY.v = 0; SKY.target = null;
+  toast(`Next station: ${R.next.name} · ${TOUCH ? 'joystick ▲ to go, ▼ to brake' : 'W to go, S to brake'} · stop at the STOP sign`, 3600);
+}
+function skyDrive(R, dt, ay) {
+  const thr = ay > 0.3 ? 1 : 0, brk = ay < -0.3 || R.eb ? 1 : 0;
+  if (R.back) { SKY.v = 0; SKY.s = Math.max(R.tgt, SKY.s - 2.4 * dt); if (SKY.s <= R.tgt + 0.01) skyDriveStop(R, -1); return; }
+  SKY.v = clamp(SKY.v + (thr * 2.3 - brk * 4.6 - 0.1) * dt, 0, 17); SKY.s += SKY.v * dt;
+  const d = R.tgt - SKY.s;
+  if (d < -12 && !R.eb) { R.eb = true; toast('Too far! Emergency brake', 2200); }
+  if (SKY.v < 0.05 && !thr) { if (R.eb || d < -8) { R.back = true; toast('You went past the STOP sign · backing up', 2400); } else if (d <= 10) skyDriveStop(R, Math.abs(d)); }
+}
+function skyDriveStop(R, err) {
+  const cap = isCaptain(), riders = 2 + Math.floor(Math.random() * 6), tip = err < 0 ? 0 : err < 2 ? 15 : err < 5 ? 8 : 3, pay = Math.round((riders * 4 + tip) * (cap ? 1.5 : 1));
+  addCash(pay, 'Sky Train driver · ' + R.next.name); R.earned += pay; R.done++; R.back = false; R.eb = false; SKY.v = 0;
+  showBanner(err < 0 ? 'ARRIVED' : err < 2 ? 'PERFECT STOP' : 'GOOD STOP', `${R.next.name} · ${riders} riders · +$${pay}${tip ? ` (tip $${tip})` : ''} · station ${R.done} of ${R.goal}`, err < 0 ? '#7dd3ff' : 'var(--money)', 2600); sfxChime();
+  R.cur = R.next; R.phase = 'dwell'; R.t = 0;
+}
+function skyDriveEnd(R) {
+  const bonus = isCaptain() ? 60 : 30; addCash(bonus, 'Sky Train driver · shift bonus');
+  R.drive = false; R.to = R.cur; R.phase = 'alight'; R.t = 0.6; SKY.v = 0;
+  setTimeout(() => showBanner('SHIFT DONE', `Sky Train driver · +$${R.earned + bonus} · ${R.done} stations · $${bonus} bonus`, 'var(--money)', 3400), 900);
+}
+function skyHandOver() {
+  const R = skyrail.ride; if (!R || !R.drive) return;
+  if (R.phase === 'wait') { skyrail.ride = null; SKY.target = null; toast('You stopped · no Sky Train driving today'); return; }
+  R.drive = false; R.back = false; R.eb = false; let st;
+  if (R.phase === 'board' || R.phase === 'dwell') { st = R.cur; R.to = st; R.phase = 'alight'; R.t = 0.6; }
+  else { st = R.tgt - SKY.s < 25 ? skyNext(R.next) : R.next; R.list = [R.cur, st]; R.i = 1; R.to = st; R.phase = 'ride'; R.t = 0; SKY.target = st.s + 12; }
+  showBanner('DRIVER TAKES OVER', `You stopped driving · $${R.earned} earned${R.phase === 'ride' ? ` · you'll get off at ${st.name}` : ''}`, '#7dd3ff', 3000); sfxChime();
+}
+function metroHandOver() {
+  const M = metro.ride; if (!M || !M.drive || M.phase !== 'drive') return;
+  const left = M.swapped ? Math.max(0, M.z - ROOMS.metro.cz) : Math.max(0, M.L - M.s);
+  M.drive = false; M.ebrake = false; M.back = false; M.stops = [M.dest]; M.si = 0; M.phase = 'ride'; M.t = 0; M.rideT = clamp(2 + left / 60, 2, 8); M.v = Math.max(M.v, 6);
+  showBanner('DRIVER TAKES OVER', `You stopped driving · the train's driver takes you to ${M.dest.name}`, '#7dd3ff', 3000); sfxChime();
 }
 function skyCamera(dt) {
   const [fx, fz] = skyPos(SKY.s), [bx, bz, yaw] = skyPos(SKY.s - 46), ox = Math.cos(yaw) * 9, oz = -Math.sin(yaw) * 9;
@@ -3512,8 +3572,8 @@ function drvAct(a) {
   else if (cmd === 'depot') { closePhone(); setWaypoint(DEPOT.x, DEPOT.z); toast('Route set · Driver Depot · your taxi and bus parking', 3000); }
 }
 // ---- JOBS: every job in one list · start here, go there, change jobs, or quit
-function curJob() { return drv.on ? `${drv.kind === 'taxi' ? 'Taxi' : 'Bus'} driver shift` : shift.on ? `${shift.R.name} shift` : duty.on ? `Army · ${duty.name}` : cop.on ? 'Police patrol shift' : fire.on ? 'Fire shift' : sjob.on ? 'Launch-prep shift' : game.job ? 'Delivery' : null; }
-function quitCurJob(why) { if (drv.on) drvEnd(false, why); if (shift.on) { const ct = shift.ct, Rm = shift.R; endShift(false); const dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1; player.pos.x = ct.x + dx / l * 2.6; player.pos.z = ct.z + dz / l * 2.6; shopCD = 3; } if (duty.on) dutyEnd(false, why); if (cop.on) copEndShift(false, why); if (fire.on) fireEndShift(false, why); if (sjob.on) spaceEndShift(false, why); if (game.job) endJob(false); }
+function curJob() { return skyrail.ride && skyrail.ride.drive ? 'Sky Train driver shift' : metro.ride && metro.ride.drive && metro.ride.phase === 'drive' ? 'Metro driver' : drv.on ? `${drv.kind === 'taxi' ? 'Taxi' : 'Bus'} driver shift` : shift.on ? `${shift.R.name} shift` : duty.on ? `Army · ${duty.name}` : cop.on ? 'Police patrol shift' : fire.on ? 'Fire shift' : sjob.on ? 'Launch-prep shift' : game.job ? 'Delivery' : null; }
+function quitCurJob(why) { if (skyrail.ride && skyrail.ride.drive) skyHandOver(); if (metro.ride && metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); if (drv.on) drvEnd(false, why); if (shift.on) { const ct = shift.ct, Rm = shift.R; endShift(false); const dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1; player.pos.x = ct.x + dx / l * 2.6; player.pos.z = ct.z + dz / l * 2.6; shopCD = 3; } if (duty.on) dutyEnd(false, why); if (cop.on) copEndShift(false, why); if (fire.on) fireEndShift(false, why); if (sjob.on) spaceEndShift(false, why); if (game.job) endJob(false); }
 function openJobs() {
   if (game.state === 'shop' && game.counter && game.counter.type === 'jobs') { closeShopPanel(); return; }
   if (game.state !== 'play') return;
@@ -3541,6 +3601,7 @@ function jobsItems() {
   if (game.enlisted) items.push({ name: `Army duty · ${milRank().name}`, desc: 'Pick a duty at the board just inside the Fort Halcón gate', price: 0, label: 'GO', sw: 0x4b5320, buy: go(29.2, -788, 'Go to the duty board inside the Fort Halcón gate') });
   else items.push({ name: 'Soldier · Fort Halcón', desc: 'Enlist at the gate, then pick paid duties', price: 0, label: 'GO', sw: 0x4b5320, buy: go(31.5, -749, 'Go to the Fort Halcón gate and enlist') });
   const ms = nearestMetro(f.x, f.z); if (ms) items.push({ name: 'Metro driver', desc: `Drive a train and stop at the STOP sign for tips · nearest: ${ms.name}`, price: 0, label: 'GO', sw: 0xe63946, buy: go(ms.dx + ms.nx * 3, ms.dz + ms.nz * 3, `Go to ${ms.name} station · tap Drive at the ticket machine`) });
+  if (SKY.built) { const ks = near(SKY.stations, (q) => q.kx, (q) => q.kz), on = !!(skyrail.ride && skyrail.ride.drive); if (ks) items.push({ name: 'Sky Train driver', desc: on ? `Driving now · station ${skyrail.ride.done} of ${skyrail.ride.goal} · $${skyrail.ride.earned} earned` : `Drive the elevated Sky Train station to station · nearest ticket machine: ${ks.name} · ${srDist(dist(ks.kx, ks.kz))}`, price: 0, label: on ? 'ON' : 'GO', sw: 0x18b3a6, disabled: on, buy: go(ks.kx - ks.ix * 2.6, ks.kz - ks.iz * 2.6, `Go to the Sky Train at ${ks.name} · tap TICKET at the machine, then Drive the Sky Train`) }); }
   for (const kind of ['taxi', 'bus']) items.push({ name: `${kind === 'taxi' ? 'Taxi' : 'Bus'} driver${(kind === 'taxi' ? game.ownTaxi : game.ownBus) ? ' · your own ' + kind : ''}`, desc: drv.on && drv.kind === kind ? `On shift · ${drvRemain()} left · $${drv.earned} earned` : `Open DriveWork and choose how long you want to work · ${kind === 'taxi' ? 'riders wave from the sidewalk' : 'drive the bus route stop to stop'}`, price: 0, label: 'APP', sw: kind === 'taxi' ? 0xf4c20d : 0x1f6fb2, buy: () => { closeShopPanel(); drvOpenApp(); return null; } });
   if (SC.built) items.push(game.spaceJoined ? { name: `Launch crew · ${spaceRank().name}${canFly() ? ' · you can fly!' : ''}`, desc: sjob.on ? 'You are on a launch-prep shift now' : `${cap ? 6 : 3} jobs around the Solano Space Center · about $${Math.round(60 * spaceRank().mult)} each${canFly() ? ' · board the rocket at Mission Control' : ''}`, price: 0, label: sjob.on ? 'ON' : 'START', sw: 0x3a86ff, disabled: sjob.on, buy: () => { if (curJob()) quitCurJob('You changed jobs'); closeShopPanel(); spaceStartShift(); if (rectD(SPACE, f.x, f.z) > 60) toast('Head west over the Space Coast Bridge to the Space Center', 4000); return null; } } : { name: 'Launch crew · Solano Space Center', desc: `Join at Mission Control · ${srDist(dist(SC.x, SC.z))} · become Captain and ride the rocket to the Moon`, price: 0, label: 'GO', sw: 0x3a86ff, buy: go(SC.x, SC.z, 'Go to Mission Control at the Solano Space Center · over the Space Coast Bridge from the west beach') });
   for (const h of HOSPITALS) items.push({ name: `🏥 ${h.name}`, desc: `Hospital · ${districtAt(h.x, h.z)} · ${srDist(dist(h.x, h.z))} · work as a nurse, or see a doctor for free`, price: 0, label: 'GO', sw: 0xff4d6d, buy: go(h.x, h.z, `Go to ${h.name} · walk in · the green WORK spot is by the door`) });
@@ -6859,7 +6920,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (voyage.ride) { voyageSkip(); continue; } if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (metro.ride && metro.ride.phase !== 'depart') continue; if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') continue; { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (voyage.ride) { voyageSkip(); continue; } if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { game.radio = !game.radio; store.set('radio', game.radio); radioOn(!!player.car); toast(game.radio ? 'Radio on · Solano 88.4' : 'Radio off'); }
@@ -7042,7 +7103,8 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive ? 'DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? 'RIDING' : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? 'LAND' : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
+  ui.bCar.textContent = nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? 'LAND' : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
+  ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : 'JUMP'; ui.bHorn.hidden = !c; ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
@@ -7283,7 +7345,7 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
-  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (flight.st === 'parked') endRide(); } else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === ROOMS.home) famUpdate(dt); if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); } else { updatePlayerFoot(dt, ax, ay, sprint); if (playing) checkShopDoors(dt); }
+  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (flight.st === 'parked') endRide(); } else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === ROOMS.home) famUpdate(dt); if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); } else { updatePlayerFoot(dt, ax, ay, sprint); if (playing) checkShopDoors(dt); }
   input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit;
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== ROOMS.home) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
@@ -7478,7 +7540,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
