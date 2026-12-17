@@ -47,6 +47,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #pauseBtn svg{width:14px;height:14px;fill:var(--shell)}
 #phoneBtn{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--glass);display:grid;place-items:center;padding:0}
 #phoneBtn svg{width:19px;height:19px;fill:var(--shell);stroke:var(--shell)}
+#viewBtn{flex:none;pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--glass);display:grid;place-items:center;padding:0}#viewBtn[hidden]{display:none}#viewBtn svg{width:20px;height:20px;stroke:var(--shell);fill:none}#viewBtn.on{background:#18b3a6;border-color:#18b3a6}#viewBtn.on svg{stroke:#fff}
 #searchBtn{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--glass);display:grid;place-items:center;padding:0}
 #searchBtn svg{width:19px;height:19px;stroke:var(--shell);fill:none}
 #walletBtn,#jobsBtn{flex:none}#walletBtn{pointer-events:auto;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--glass);display:grid;place-items:center;padding:0}#walletBtn svg{width:19px;height:19px;stroke:var(--shell);fill:none}
@@ -305,6 +306,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <div id="tl"><div id="clock">18:00</div><div id="district">Ocean Row</div></div>
     <div id="tr">
       <div id="cashRow"><div id="cash">$0</div>
+        <button id="viewBtn" aria-label="Inside view" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="3.1" fill="none" stroke-width="2.2"/></svg></button>
         <button id="walletBtn" aria-label="Wallet"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15z" fill="none" stroke-width="2"/><path d="M3.5 7.5l11-3.5v3.5M15.5 12.5h5v3h-5z" fill="none" stroke-width="2"/></svg></button>
         <button id="jobsBtn" aria-label="Jobs"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.2" fill="none" stroke-width="2"/><path d="M9 7.5V5.6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3.5 12.5h17" fill="none" stroke-width="2"/></svg></button>
         <button id="searchBtn" aria-label="Search places"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke-width="2.4"/><path d="M15 15l5.5 5.5" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -1200,7 +1202,7 @@ function buildWorld() {
 
   buildLots();
   buildBridges();
-  buildHighways();
+  buildHighways(); buildRampMeters();
   mapImg = buildMapImage(B, parks);
 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.82 });
@@ -2910,6 +2912,7 @@ document.body.appendChild($('payPop'));
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && game.state === 'passport') passportClose(); });
 { const pw = document.createElement('div'); pw.id = 'pocketW'; pw.hidden = true; pw.innerHTML = '<div class="pw-box"><div class="pw-head"><b>👛 Your wallet</b><button id="pwClose">CLOSE</button></div><div id="pwBody"></div></div>'; document.body.appendChild(pw);
   pw.addEventListener('click', (e) => { if (e.target === pw || e.target.id === 'pwClose') { pocketClose(); return; } if (e.target.closest('[data-pspt]')) { passportShow(); return; } const a = e.target.closest('[data-wal]'); if (a) { walletAct(a.dataset.wal); return; } if (e.target.closest('[data-pwback]')) { pocketW.sel = null; pocketRender(); return; } const sl = e.target.closest('[data-pw]'); if (sl) { pocketW.sel = pocketW.sel === sl.dataset.pw ? null : sl.dataset.pw; pocketRender(); sfxTick(true); } }); }
+$('viewBtn').addEventListener('click', () => { initAudio(); if (game.state === 'play') viewToggle(); });
 $('searchBtn').addEventListener('click', () => { initAudio(); if (game.state === 'search') closeSearch(); else openSearch(); });
 $('bmSearch').addEventListener('click', () => { closeMap(); openSearch(); });
 // ---------------------------------------------------------------- shop shifts: run the register at a 24/7 Mart, Mercado Fresco or Threads
@@ -3084,17 +3087,17 @@ function wingGeo(side, rootC, tipC, span, sweep, th, dih, rootZ = 0) {
   const b = [[0, -th / 2, le0], [0, -th / 2, te0], [xs, yT - th * 0.3, teT], [xs, yT - th * 0.3, leT]], t = b.map(([x, y, z], i) => [x, y + (i < 2 ? th : th * 0.6), z]);
   return prismGeo([...b, ...t], side < 0);
 }
-function planeGeo(livery = 'solano', type = 'narrow') {
-  const key = livery + '|' + type; if (planeGeoCache[key]) return planeGeoCache[key];
+function planeGeo(livery = 'solano', type = 'narrow', nw = false) {
+  const key = livery + '|' + type + (nw ? '|nw' : ''); if (planeGeoCache[key]) return planeGeoCache[key];
   const L = LIVERY[livery] || LIVERY.solano, k = type === 'wide' ? 1.55 : 1, W = 0xf4f6f8, G = 0xc9ced4, D = 0x18202c, parts = [];
   const add = (geo, hex) => { parts.push(colorize(geo, hex)); }, T = (g, x, y, z) => { g.translate(x * k, y * k, z * k); return g; }, S = (g) => g.scale(k, k, k);
   const R = 2.0, half = type === 'wide' ? 16 : 14;
   add(T(S(new THREE.CylinderGeometry(R, R, half * 2, 28).rotateX(Math.PI / 2)), 0, 0, 0), W);
   add(T(S(new THREE.SphereGeometry(R, 28, 16).scale(1, 0.96, 2.3)), 0, -0.1, half), W);
   { const g = S(new THREE.CylinderGeometry(0.42, R, 12, 28).rotateX(-Math.PI / 2)), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i) / k, t = (6 - z) / 12; pa.setY(i, pa.getY(i) + k * 1.05 * t * t); } g.computeVertexNormals(); add(T(g, 0, 0, -half - 6), W); }
-  add(T(S(new THREE.BoxGeometry(2.6, 0.42, 1.25).rotateX(-0.42)), 0, 1.05, half + 2.4), D);
+  if (!nw) add(T(S(new THREE.BoxGeometry(2.6, 0.42, 1.25).rotateX(-0.42)), 0, 1.05, half + 2.4), D);
   for (const sd of [-1, 1]) {
-    for (let z = -half + 2.5; z <= half - 1.5; z += 0.92) add(T(S(new THREE.BoxGeometry(0.06, 0.36, 0.3)), sd * 1.955, 0.5, z), D);
+    if (!nw) for (let z = -half + 2.5; z <= half - 1.5; z += 0.92) add(T(S(new THREE.BoxGeometry(0.06, 0.36, 0.3)), sd * 1.955, 0.5, z), D);
     for (const dz of [half - 2.2, -half + 1.4]) add(T(S(new THREE.BoxGeometry(0.05, 1.8, 0.85)), sd * 1.96, -0.1, dz), 0xb8bec6);
     add(T(S(new THREE.BoxGeometry(0.06, 0.26, half * 2 - 2)), sd * 1.975, -0.42, 0), L.line);
     add(T(S(wingGeo(sd, 6.2, 1.7, 15.5, 0.44, 0.5, 0.09, 0.3)), sd * 1.2, -1.15, 0), G);
@@ -7184,7 +7187,7 @@ function carGeo(type) {
   }
   if (st.sbus) {
     for (let z = -5.25; z <= 3.5; z += 0.96) for (const sd of [-1, 1]) paint.push(T(new THREE.BoxGeometry(0.05, 1.0, 0.13), sd * (hw(2.2) + 0.012), 2.17, z));
-    paint.push(T(new THREE.BoxGeometry(hw(2.8) * 2 + 0.05, 0.38, 9.05), 0, 2.8, -0.925), T(new THREE.BoxGeometry(d.w - 0.02, 0.16, 9.25), 0, 1.7, -0.83));
+    paint.push(T(new THREE.BoxGeometry(hw(2.8) * 2 + 0.05, 0.38, 9.05), 0, 2.8, -0.925), T(new THREE.BoxGeometry(0.14, 0.16, 9.25), W2 - 0.08, 1.7, -0.83), T(new THREE.BoxGeometry(0.14, 0.16, 9.25), -(W2 - 0.08), 1.7, -0.83));
     paint.push(T(new THREE.BoxGeometry(hw(2.2) * 2 + 0.04, 1.3, 0.08), 0, 2.25, -5.52), T(new THREE.BoxGeometry(2.3, 0.4, 0.1), 0, 2.78, 3.84));
     for (const sd of [-1, 1]) TR(T(new THREE.BoxGeometry(0.78, 0.62, 0.02), sd * 0.55, 2.12, -5.57), 0x1a232b);
     TR(T(new THREE.BoxGeometry(0.03, 1.2, 0.03), 0, 2.2, -5.58), 0x15161a); TR(T(new THREE.BoxGeometry(0.06, 1.36, 0.04), 0, 2.3, 3.88), 0x15161a);
@@ -7443,6 +7446,109 @@ function trafficHold(ai, t, len, alongX, vf, dt, node) {
   return Math.max(0, dStop * 0.75);
 }
 // ---- cars on the bridge you are near, both ways, lining up for passport control
+// ---- ramp meters: a small red/green light on each freeway on-ramp lets one car go per green in rush hour · the METER ON sign lights up (and its yellow lights flash) whenever the meter light is working
+const RAMPM = { list: [], scanT: 0, built: false, told: false };
+const RM_LINE = 44, RM_CYCLE = 5.2, RM_GREEN = 1.6;
+const rampOnHours = () => { const h = game.tod ?? 12; return (h >= 6.5 && h < 10) || (h >= 15 && h < 19); };
+const rmOff = { r: new THREE.MeshBasicMaterial({ color: 0x2e0c0c }), g: new THREE.MeshBasicMaterial({ color: 0x0b2412 }), a: new THREE.MeshBasicMaterial({ color: 0x2e2208 }) };
+const rmOn = { r: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.22, 0.18) }), g: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 3.0, 0.8) }), a: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.9, 0.2) }) };
+const rmPanel = (on) => canvasTex(512, 200, (g) => {
+  g.fillStyle = '#0d0f12'; g.fillRect(0, 0, 512, 200); g.strokeStyle = on ? '#ffc300' : '#34373c'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 184);
+  g.fillStyle = on ? '#ffc300' : '#24272b'; let fs = 104; do { g.font = `900 ${fs}px system-ui, sans-serif`; fs -= 4; } while (g.measureText('METER ON').width > 440 && fs > 30); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('METER ON', 256, 104);
+});
+const rmPanelOn = new THREE.MeshBasicMaterial({ map: rmPanel(true), color: new THREE.Color(1.5, 1.5, 1.5) }), rmPanelOff = new THREE.MeshBasicMaterial({ map: rmPanel(false) });
+const rmPlate = (lines, w, h) => new THREE.MeshBasicMaterial({ map: canvasTex(w, h, (g) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111317'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#111317'; g.textAlign = 'center'; g.textBaseline = 'middle'; const fs = Math.min(h / (lines.length + 0.6), w / 9.5); g.font = `900 ${fs | 0}px system-ui, sans-serif`; lines.forEach((t, i) => g.fillText(t, w / 2, h * (i + 0.5 + 0.15) / (lines.length + 0.3))); }) });
+const rmAt = (r, s, o) => [r.bx + r.ux * s - r.uz * o, r.bz + r.uz * s + r.ux * o];
+function buildRampMeters() {
+  if (RAMPM.built || !HWY_RAMPS.length) return; RAMPM.built = true;
+  const P = [], plateHdr = rmPlate(['RAMP METER'], 512, 110), plateOne = rmPlate(['1 CAR', 'PER GREEN'], 256, 200), plateStop = rmPlate(['STOP HERE', 'ON RED'], 256, 180);
+  const face = (m, r) => { m.rotation.y = Math.atan2(-r.ux, -r.uz); };
+  for (const r of HWY_RAMPS) {
+    const yaw = Math.atan2(-r.ux, -r.uz), La = Math.hypot(r.tx - r.bx, r.tz - r.bz), R = { r, La, t: Math.random() * RM_CYCLE, light: '', on: null, used: false, cars: 0 };
+    const [lx, lz] = rmAt(r, RM_LINE, 4), ly = Math.max(0, deckH(lx, lz, 40));
+    { const g = new THREE.BoxGeometry(7.4, 0.03, 0.45); g.rotateY(yaw); g.translate(lx, ly + 0.04, lz); P.push(colorize(g, 0xf4f4f0)); }
+    // the meter light on a pole at the edge of the ramp, facing the cars coming up
+    const [px, pz] = rmAt(r, RM_LINE + 0.6, 8.6), ph = Math.max(0, deckH(...rmAt(r, RM_LINE + 0.6, 7.5), 40)), base = 0;
+    P.push(colorize(new THREE.CylinderGeometry(0.12, 0.14, ph + 3.6 - base, 10).translate(px, base + (ph + 3.6 - base) / 2, pz), 0x5b6168));
+    const head = new THREE.Group(); head.position.set(...(() => { const [hx, hz] = rmAt(r, RM_LINE + 0.6, 7.9); return [hx, ph + 3.0, hz]; })()); head.rotation.y = yaw; scene.add(head);
+    head.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 0.34), new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.6 })));
+    const lens = (mat, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18).rotateX(Math.PI / 2), mat); m.position.set(0, y, 0.19); head.add(m); const v = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.2), new THREE.MeshStandardMaterial({ color: 0x1b1d21 })); v.position.set(0, y + 0.2, 0.27); head.add(v); return m; };
+    R.lr = lens(rmOff.r, 0.25); R.lg = lens(rmOff.g, -0.25);
+    const one = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), plateOne); one.position.set(0, -1.05, 0.18); head.add(one);
+    { const [sx, sz] = rmAt(r, RM_LINE + 0.3, 9.4), st = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.66), plateStop); st.position.set(sx, ph + 1.6, sz); face(st, r); scene.add(st); P.push(colorize(new THREE.BoxGeometry(0.08, ph + 1.3, 0.08).translate(sx - r.ux * 0.06, (ph + 1.3) / 2, sz - r.uz * 0.06), 0x8d949b)); }
+    // the METER ON sign beside the bottom of the ramp, where you turn onto it
+    const [mx, mz] = rmAt(r, 5, 10.6), my = Math.max(0, terrainH(mx, mz));
+    for (const o of [-1.3, 1.3]) { const [qx, qz] = [mx - r.uz * o, mz + r.ux * o]; P.push(colorize(new THREE.CylinderGeometry(0.09, 0.09, 4.4, 8).translate(qx, my + 2.2, qz), 0x8d949b)); }
+    const sg = new THREE.Group(); sg.position.set(mx, my, mz); sg.rotation.y = yaw; scene.add(sg);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(3.3, 2.15, 0.12), new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 0.7 })); back.position.set(0, 3.45, -0.08); sg.add(back);
+    const hdr = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.62), plateHdr); hdr.position.set(0, 4.12, 0); sg.add(hdr);
+    R.panel = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.2), rmPanelOff); R.panel.position.set(0, 3.12, 0); sg.add(R.panel);
+    R.bl = []; for (const o of [-1.25, 1.25]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), rmOff.a); b.position.set(o, 4.72, 0.02); sg.add(b); R.bl.push(b); }
+    R.signX = mx; R.signZ = mz; R.lineX = lx; R.lineZ = lz;
+    RAMPM.list.push(R);
+  }
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+}
+const rampCars = (R) => vehicles.filter((v) => v.driver === 'ai' && v.ai && v.ai.kind === 'ramp' && (!R || v.ai.R === R));
+function rampCarPlace(car, R, s) {
+  const r = R.r, [x, z] = rmAt(r, s, 4);
+  if (vehicles.some((o) => o !== car && Math.hypot(o.pos.x - x, o.pos.z - z) < 7.5)) return false;
+  car.place(x, z, Math.atan2(r.ux, r.uz), Math.max(0, deckH(x, z, 40)) + 0.5); car.ai = { kind: 'ramp', R, cruise: rr(11, 14), passed: false }; car.driver = 'ai'; return true;
+}
+// lights, the sign and the cars that queue at each meter
+function rampTick(dt) {
+  if (!RAMPM.built) return;
+  const on = rampOnHours(), flash = (game.time % 1) < 0.5;
+  for (const R of RAMPM.list) {
+    if (on !== R.on) { R.on = on; R.panel.material = on ? rmPanelOn : rmPanelOff; if (!on) { R.lr.material = rmOff.r; R.lg.material = rmOff.g; R.light = ''; for (const b of R.bl) b.material = rmOff.a; } }
+    if (!on) continue;
+    R.t += dt; const g = (R.t % RM_CYCLE) < RM_GREEN;
+    if (g && R.light !== 'g') { R.light = 'g'; R.used = false; R.lg.material = rmOn.g; R.lr.material = rmOff.r; }
+    else if (!g && R.light !== 'r') { R.light = 'r'; R.lr.material = rmOn.r; R.lg.material = rmOff.g; }
+    R.bl[0].material = flash ? rmOn.a : rmOff.a; R.bl[1].material = flash ? rmOff.a : rmOn.a;
+  }
+  rampPlayer();
+  if ((RAMPM.scanT -= dt) > 0) return; RAMPM.scanT = 1;
+  const f = focusPos();
+  for (const v of vehicles.slice()) if (v.driver === 'ai' && v.ai && v.ai.rampOut && Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 260) v.dispose();
+  for (const R of RAMPM.list) {
+    const d = Math.hypot(R.lineX - f.x, R.lineZ - f.z), mine = rampCars(R);
+    if (game.inside || d > 380) { for (const v of mine) if (Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 200) v.dispose(); continue; }
+    const want = on ? 4 : 1; if (mine.length >= want) continue;
+    if (!mine.length && d > 60) { for (const s of on ? [RM_LINE - 3.2, RM_LINE - 11.2, RM_LINE - 19.2] : [12]) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!rampCarPlace(car, R, s)) car.dispose(); } continue; }
+    const [sx, sz] = rmAt(R.r, 3, 4), pc = player.car ? player.car.pos : player.pos;
+    if (Math.hypot(sx - pc.x, sz - pc.z) < 45) continue;
+    const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!rampCarPlace(car, R, 3)) car.dispose();
+  }
+}
+function aiRamp(car, dt) {
+  const ai = car.ai, R = ai.R, r = R.r, s = (car.pos.x - r.bx) * r.ux + (car.pos.z - r.bz) * r.uz, t = Math.min(s + 16, R.La + 8), [tx, tz] = rmAt(r, t, 4);
+  let want = Math.min(ai.cruise, Math.max(0, freeAhead(car, 28) * 0.9));
+  const toLine = RM_LINE - (s + car.d.l / 2);
+  if (!ai.passed) {
+    if (toLine < -0.6) { ai.passed = true; if (R.on) R.used = true; }
+    else if (R.on && (R.light !== 'g' || R.used)) want = Math.min(want, Math.max(0, (toLine - 0.3) * 0.8));
+    else if (R.on) want = Math.min(want, 7);
+  }
+  steerTo(car, tx, tz, want, dt);
+  if (s > R.La - 12) car.ai = { kind: 'hwy', dir: Math.random() < 0.5 ? 0 : 1, lane: 7, cruise: rr(19, 25), rampOut: true };
+}
+// your car at a meter: a hint, and a friendly reminder if you go on red
+function rampPlayer() {
+  const c = player.car; RAMPM.near = null; if (!c || game.inside) return;
+  for (const R of RAMPM.list) {
+    const r = R.r, ox = c.pos.x - r.bx, oz = c.pos.z - r.bz, s = ox * r.ux + oz * r.uz, lat = -ox * r.uz + oz * r.ux, up = c.vx * r.ux + c.vz * r.uz;
+    if (s < -25 || s > RM_LINE + 4 || Math.abs(lat) > 9) { R.pSide = null; continue; }
+    const front = s + c.d.l / 2, side = front > RM_LINE + 0.4 ? 1 : 0;
+    if (R.pSide === 0 && side === 1 && up > 0.5 && R.on) { if (R.light === 'r' || R.used) toast('🚦 The ramp meter was red! Next time wait at the white line for green', 2600); else { R.used = true; sfxTick(true); } }
+    R.pSide = side; if (side === 0 && up > -0.5) RAMPM.near = R;
+  }
+}
+function rampHint() {
+  const R = RAMPM.near; if (!R) return null;
+  if (!R.on) return '🚦 Ramp meter · off right now (it works 6:30–10 AM and 3–7 PM) · go ahead';
+  return R.light === 'g' && !R.used ? '🟢 METER ON · green · go! One car per green' : '🔴 METER ON · ramp meter is red · stop at the white line and wait for green';
+}
 const BTRAF = { br: null, scanT: 0 };
 function brSegs(br) { if (br._segs) return br._segs; let acc = 0; br._segs = []; for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], l = Math.hypot(bx - ax, bz - az); br._segs.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, l, s0: acc }); acc += l; } br._len = acc; return br._segs; }
 function brPoint(br, s) { const S = brSegs(br); for (let i = 0; i < S.length; i++) { const q = S[i]; if (s <= q.s0 + q.l || i === S.length - 1) { const t = clamp(s - q.s0, 0, q.l); return [q.ax + q.dx * t, q.az + q.dz * t, q.dx, q.dz]; } } }
@@ -7836,16 +7942,16 @@ const CRAFT = {
   jet: { name: 'your jet', gh: 2.0, cruise: 112, slow: 60, climb: 26, vrot: 50, accel: 15, turn: 0.62 },
 };
 const JUMBO = { parked: null, fly: null }, JET = { mesh: null, at: 'solano', x: 400, z: 922, yaw: 0 };
-let jumboGeoCache = null, bizJetGeoCache = null;
-function jumboGeo() {
-  if (jumboGeoCache) return jumboGeoCache;
+let jumboGeoCache = null, bizJetGeoCache = null; const nwGeoCache = {};
+function jumboGeo(nw = false) {
+  if (!nw && jumboGeoCache) return jumboGeoCache; if (nw && nwGeoCache.jumbo) return nwGeoCache.jumbo;
   const W = 0xf4f6f8, G = 0xc9ced4, NV = 0x14284b, GD = 0xc9a227, D = 0x1a2230, parts = [], add = (geo, hex, x, y, z, ry = 0) => { if (ry) geo.rotateY(ry); geo.translate(x, y, z); parts.push(colorize(geo, hex)); };
   const hw = (y) => 3.3 * Math.sqrt(Math.max(0, 1 - (y / 4.29) ** 2));
   add(new THREE.CylinderGeometry(3.3, 3.3, 62, 28).rotateX(Math.PI / 2).scale(1, 1.3, 1), W, 0, 0, 0);
   add(new THREE.SphereGeometry(3.3, 24, 14).scale(1, 1.3, 2.1), W, 0, 0, 31);
   add(new THREE.ConeGeometry(3.3, 15, 24).rotateX(-Math.PI / 2).scale(1, 1.3, 1), W, 0, 0.9, -38.5);
   for (const sd of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.06, 0.5, 40), D, sd * (hw(2.7) + 0.02), 2.7, 6); add(new THREE.BoxGeometry(0.06, 0.45, 52), D, sd * (hw(-0.3) + 0.02), -0.3, 3);
+    if (!nw) { add(new THREE.BoxGeometry(0.06, 0.5, 40), D, sd * (hw(2.7) + 0.02), 2.7, 6); add(new THREE.BoxGeometry(0.06, 0.45, 52), D, sd * (hw(-0.3) + 0.02), -0.3, 3); }
     add(new THREE.BoxGeometry(0.06, 0.9, 60), NV, sd * (hw(-1.6) + 0.03), -1.6, 1); add(new THREE.BoxGeometry(0.06, 0.22, 60), GD, sd * (hw(-0.95) + 0.03), -0.95, 1);
     add(new THREE.BoxGeometry(34, 0.8, 11), G, sd * 18, -2.6, -3, sd * 0.5);
     for (const [ex, ez] of [[11, 3.2], [21.5, -2.2]]) { add(new THREE.CylinderGeometry(1.55, 1.35, 6, 18).rotateX(Math.PI / 2), G, sd * ex, -4.4, ez); add(new THREE.CylinderGeometry(1.25, 1.25, 0.2, 18).rotateX(Math.PI / 2), D, sd * ex, -4.4, ez + 3.0); add(new THREE.BoxGeometry(0.5, 1.6, 3), G, sd * ex, -3.2, ez - 0.6); }
@@ -7853,8 +7959,9 @@ function jumboGeo() {
     add(new THREE.BoxGeometry(0.5, 3.4, 0.5), D, sd * 4, -5.6, -3); add(new THREE.BoxGeometry(1.4, 0.9, 1.4), 0x111111, sd * 4, -7.4, -3);
   }
   add(new THREE.BoxGeometry(0.4, 3.4, 0.4), D, 0, -5.6, 26); add(new THREE.BoxGeometry(1.0, 0.9, 1.0), 0x111111, 0, -7.4, 26);
-  add(new THREE.BoxGeometry(2.6, 0.7, 1.4), D, 0, 2.4, 35.6);
+  if (!nw) add(new THREE.BoxGeometry(2.6, 0.7, 1.4), D, 0, 2.4, 35.6);
   add(new THREE.BoxGeometry(0.7, 13, 11), NV, 0, 10.5, -40.5); add(new THREE.BoxGeometry(0.74, 1.2, 9.6), GD, 0, 8.2, -40.2); add(new THREE.BoxGeometry(0.74, 0.5, 8.8), W, 0, 6.9, -40);
+  if (nw) return (nwGeoCache.jumbo = mergeAll(parts));
   return (jumboGeoCache = mergeAll(parts));
 }
 function makeJumbo() {
@@ -7863,22 +7970,23 @@ function makeJumbo() {
   for (const sd of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(16, 1.7), tm); t.position.set(sd * 3.0, 1.15, 10); t.rotation.y = sd * Math.PI / 2; m.add(t); }
   return m;
 }
-function bizJetGeo() {
-  if (bizJetGeoCache) return bizJetGeoCache;
+function bizJetGeo(nw = false) {
+  if (!nw && bizJetGeoCache) return bizJetGeoCache; if (nw && nwGeoCache.jet) return nwGeoCache.jet;
   const W = 0xf7f7f5, G = 0xc9ced4, NV = 0x14284b, GD = 0xd4af37, D = 0x111827, parts = [], add = (geo, hex, x, y, z, ry = 0) => { if (ry) geo.rotateY(ry); geo.translate(x, y, z); parts.push(colorize(geo, hex)); };
   add(new THREE.CylinderGeometry(1.05, 1.05, 13, 20).rotateX(Math.PI / 2), W, 0, 0, 0);
   add(new THREE.SphereGeometry(1.05, 18, 12).scale(1, 0.95, 2.3), W, 0, -0.05, 6.5);
   add(new THREE.ConeGeometry(1.05, 5.5, 20).rotateX(-Math.PI / 2), W, 0, 0.35, -9.2);
   for (const sd of [-1, 1]) {
-    for (let k = 0; k < 6; k++) add(new THREE.BoxGeometry(0.06, 0.34, 0.5), D, sd * 1.03, 0.25, 3.4 - k * 1.15);
+    if (!nw) for (let k = 0; k < 6; k++) add(new THREE.BoxGeometry(0.06, 0.34, 0.5), D, sd * 1.03, 0.25, 3.4 - k * 1.15);
     add(new THREE.BoxGeometry(0.06, 0.14, 15), NV, sd * 1.04, -0.25, -0.5); add(new THREE.BoxGeometry(0.06, 0.06, 15), GD, sd * 1.045, -0.08, -0.5);
     add(new THREE.BoxGeometry(7.6, 0.24, 2.5), G, sd * 4.6, -0.6, -0.6, sd * 0.35); add(new THREE.BoxGeometry(0.14, 1.2, 1.0), NV, sd * 8.3, -0.05, -2.3);
     add(new THREE.CylinderGeometry(0.58, 0.5, 2.8, 16).rotateX(Math.PI / 2), W, sd * 1.85, 0.5, -5.4); add(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 16).rotateX(Math.PI / 2), D, sd * 1.85, 0.5, -3.95); add(new THREE.BoxGeometry(0.9, 0.2, 1.0), G, sd * 1.25, 0.45, -5.4);
     add(new THREE.BoxGeometry(2.8, 0.18, 1.3), W, sd * 1.4, 3.5, -10.2, sd * 0.25);
     add(new THREE.BoxGeometry(0.16, 0.9, 0.16), D, sd * 1.3, -1.35, -1.0); add(new THREE.BoxGeometry(0.32, 0.5, 0.5), 0x111111, sd * 1.3, -1.7, -1.0);
   }
-  add(new THREE.BoxGeometry(1.5, 0.45, 0.8), D, 0, 0.45, 7.6); add(new THREE.BoxGeometry(0.16, 0.9, 0.16), D, 0, -1.35, 5.2); add(new THREE.BoxGeometry(0.3, 0.45, 0.45), 0x111111, 0, -1.72, 5.2);
+  if (!nw) add(new THREE.BoxGeometry(1.5, 0.45, 0.8), D, 0, 0.45, 7.6); add(new THREE.BoxGeometry(0.16, 0.9, 0.16), D, 0, -1.35, 5.2); add(new THREE.BoxGeometry(0.3, 0.45, 0.45), 0x111111, 0, -1.72, 5.2);
   add(new THREE.BoxGeometry(0.28, 3.2, 2.6), NV, 0, 2.0, -9.4); add(new THREE.BoxGeometry(0.3, 0.5, 2.2), GD, 0, 2.9, -9.6);
+  if (nw) return (nwGeoCache.jet = mergeAll(parts));
   return (bizJetGeoCache = mergeAll(parts));
 }
 function makeJet() { const m = new THREE.Mesh(bizJetGeo(), planeMat); m.castShadow = true; m.receiveShadow = true; m.rotation.order = 'YXZ'; scene.add(m); return m; }
@@ -9100,7 +9208,7 @@ const input = { jx: 0, jy: 0, keys: new Set(), actions: [], jumpQ: false, btnAct
 const joy = { id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }, JR = 58;
 const joyEl = $('joy'), knobEl = $('knob'), stage = $('stage');
 const queue = (a) => input.actions.push(a);
-function rotateCam(dx, dy, k) { cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k * 0.8, -0.25, 1.25); cam.manual = 1.6; }
+function rotateCam(dx, dy, k) { cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k * 0.8, VIEW.on ? -0.95 : -0.25, VIEW.on ? 0.95 : 1.25); cam.manual = 1.6; }
 stage.addEventListener('pointerdown', (e) => {
   initAudio();
   if (game.state !== 'play' || e.target.closest('button') || e.target.closest('.overlay') || e.target.closest('#mapWrap')) return;
@@ -9155,6 +9263,7 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyH') queue('horn');
   if (c === 'KeyR') queue('radio');
   if (c === 'KeyC') queue('cam');
+  if (c === 'KeyV') queue('view');
 });
 addEventListener('keyup', (e) => input.keys.delete(e.code));
 addEventListener('blur', () => input.keys.clear());
@@ -9171,6 +9280,8 @@ function handleActions() {
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { game.radio = !game.radio; store.set('radio', game.radio); radioOn(!!player.car); toast(game.radio ? 'Radio on · Solano 88.4' : 'Radio off'); }
+    else if (a === 'view') viewToggle();
+    else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
     else if (a === 'cam') { cam.yaw = ((game.ride ? flight.yaw : player.car ? player.car.yaw : player.yaw)) + Math.PI; cam.pitch = 0.22; }
   }
 }
@@ -9178,6 +9289,436 @@ function handleActions() {
 // ---------------------------------------------------------------- camera
 const cam = { yaw: Math.PI / 2, pitch: 0.2, dist: 5, cur: 5, manual: 0, shake: 0, tgt: new THREE.Vector3(), init: false };
 let baseFov = 58;
+// ---- inside views: look around inside cars, buses, the school bus, planes, your jet, the Sky Train and the Metro
+const VIEW = { on: false, eye: 0, key: null, ctx: null, told: false, par: null, ins: null, hidden: [], geo0: null, mesh: null };
+const inMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.78, metalness: 0.05 });
+inMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vColor.rgb * 0.24;'); };
+const inGlow = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
+const inV1 = new THREE.Vector3(), inV2 = new THREE.Vector3(), inQ = new THREE.Quaternion();
+function inKit() {
+  const P = [], G = [], H = [];
+  const put = (arr, g, hex, x, y, z, rx, ry, rz) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); arr.push(colorize(g, hex)); };
+  const K = {
+    H,
+    box: (w, h, d, x, y, z, hex, rx = 0, ry = 0, rz = 0) => { if (w > 0.001 && h > 0.001 && d > 0.001) put(P, new THREE.BoxGeometry(w, h, d), hex, x, y, z, rx, ry, rz); },
+    glow: (w, h, d, x, y, z, hex, rx = 0, ry = 0) => put(G, new THREE.BoxGeometry(w, h, d), hex, x, y, z, rx, ry, 0),
+    cyl: (r, h, x, y, z, hex, rx = 0, rz = 0) => put(P, new THREE.CylinderGeometry(r, r, h, 10), hex, x, y, z, rx, 0, rz),
+    ring: (r, t, x, y, z, hex, rx = 0) => put(P, new THREE.TorusGeometry(r, t, 6, 22), hex, x, y, z, rx, 0, 0),
+    beam: (a, b, t, hex) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (l < 0.01) return;
+      const g = new THREE.BoxGeometry(t, t, l); g.applyMatrix4(new THREE.Matrix4().lookAt(inV1.set(...a), inV2.set(...b), Math.abs(b[1] - a[1]) > l * 0.98 ? new THREE.Vector3(0, 0, 1) : Y_UP));
+      g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); P.push(colorize(g, hex));
+    },
+    // a seat facing +z (dir 1) or -z (dir -1): cushion, base, back and headrest
+    seat: (x, z, fl, hex, o = {}) => {
+      const w = o.w ?? 0.5, top = fl + (o.h ?? 0.45), bk = o.back ?? 0.7, s = o.dir ?? 1, dp = o.d ?? 0.48;
+      K.box(w, 0.12, dp, x, top - 0.06, z, hex);
+      K.box(w * 0.8, top - fl - 0.12, dp * 0.6, x, fl + (top - fl - 0.12) / 2, z, o.base ?? 0x2b2e33);
+      K.box(w, bk, 0.12, x, top + bk / 2 - 0.04, z - s * (dp / 2 - 0.04), hex, -s * 0.12);
+      if (o.head) K.box(w * 0.55, 0.18, 0.1, x, top + bk + 0.06, z - s * (dp / 2 + 0.02), o.headC ?? hex);
+    },
+    // a wall at x from fl up to top, with window openings (z centres, width ww) between wy0 and wy1
+    wall: (x, fl, wy0, wy1, top, z0, z1, wins, ww, hex, t = 0.06) => {
+      K.box(t, wy0 - fl, z1 - z0, x, (fl + wy0) / 2, (z0 + z1) / 2, hex); K.box(t, top - wy1, z1 - z0, x, (wy1 + top) / 2, (z0 + z1) / 2, hex);
+      const ws = wins.filter((z) => z - ww / 2 > z0 && z + ww / 2 < z1).sort((a, b) => a - b); let at = z0;
+      for (const z of ws) { K.box(t, wy1 - wy0, z - ww / 2 - at, x, (wy0 + wy1) / 2, (at + z - ww / 2) / 2, hex); at = z + ww / 2; }
+      K.box(t, wy1 - wy0, z1 - at, x, (wy0 + wy1) / 2, (at + z1) / 2, hex);
+    },
+    sit: (look, x, fl, z, yaw, seatH = 0.45, sc = 1) => H.push({ look, x, fl, z, yaw, seatH, sc }),
+    done: (par) => {
+      const g = new THREE.Group(); g.name = 'inside';
+      if (P.length) { const m = new THREE.Mesh(mergeAll(P), inMat); m.frustumCulled = false; g.add(m); }
+      if (G.length) { const m = new THREE.Mesh(mergeAll(G), inGlow); m.frustumCulled = false; g.add(m); }
+      if (H.length) g.add(inPeople(H));
+      g.visible = false; par.add(g); return g;
+    },
+  };
+  return K;
+}
+// seated people baked into a single mesh, so a full plane costs one draw call
+function inPeople(list) {
+  const geos = [];
+  for (const p of list) {
+    const h = makeHuman(p.look || { ...randomLook(), shades: false }, false); poseSit(h, p.seatH + 0.05);
+    h.root.position.set(p.x, p.fl + p.seatH * (1 - p.sc), p.z); h.root.rotation.set(0, p.yaw, 0); h.root.scale.setScalar(p.sc); h.root.updateMatrixWorld(true);
+    for (const m of h.meshes) geos.push(m.geometry.clone().applyMatrix4(m.matrixWorld));
+  }
+  const m = new THREE.Mesh(mergeAll(geos), humanMat); m.frustumCulled = false; return m;
+}
+const inLook = () => ({ ...randomLook(), shades: false });
+function inCockpit(K, o) {
+  const { fl, zb, zp, hw, wy0, wy1, sx } = o, sh = o.seatH ?? 0.42, sz = zp - (o.reach ?? 1.15), dk = 0x2a2d33, pn = 0x3a3e46, wl = 0xd6d8dc, top = wy1 + 0.3;
+  K.box(hw * 2, 0.05, zp - zb + 0.3, 0, fl, (zp + zb) / 2 + 0.15, 0x2f3238);
+  K.box(hw * 2, wy0 - fl - 0.05, 0.45, 0, (wy0 + fl) / 2 - 0.02, zp + 0.06, pn);
+  K.box(hw * 2 + 0.04, 0.07, 0.52, 0, wy0 - 0.02, zp - 0.04, dk);
+  const sw = hw * 0.36, shh = Math.min(0.22, (wy0 - fl) * 0.3);
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+    const x = i * hw * 0.43, y = wy0 - 0.1 - shh / 2;
+    if (Math.abs(i) > 1) { K.glow(sw, shh / 2, 0.02, x, y + shh / 4, zp - 0.18, 0x3d8fe0); K.glow(sw, shh / 2, 0.02, x, y - shh / 4, zp - 0.18, 0x9a6a3a); K.glow(sw * 0.7, 0.012, 0.025, x, y, zp - 0.19, 0xffffff); }
+    else { K.glow(sw, shh, 0.02, x, y, zp - 0.18, 0x0d2440); K.glow(sw * 0.08, shh * 0.7, 0.025, x, y, zp - 0.19, 0xff4fd8); K.glow(sw * 0.5, 0.012, 0.025, x, y - shh * 0.25, zp - 0.19, 0x39d353); }
+  }
+  const ph = Math.max(0.2, wy0 - fl - 0.4);
+  K.box(0.42, ph, 0.95, 0, fl + ph / 2, zp - 0.6, dk);
+  for (const tx of [-0.08, 0.08]) K.box(0.05, 0.16, 0.05, tx, fl + ph + 0.08, zp - 0.72, 0xb5b9bf);
+  K.glow(0.3, 0.02, 0.4, 0, fl + ph + 0.005, zp - 0.45, 0x1a6b3a);
+  for (const sd of [-1, 1]) {
+    K.ring(0.11, 0.018, sd * sx, wy0 - 0.3, zp - 0.55, 0x15161a, 0.25); K.box(0.05, 0.32, 0.05, sd * sx, wy0 - 0.5, zp - 0.46, dk);
+    K.seat(sd * sx, sz, fl, 0x3b3f47, { w: 0.5, h: sh, back: Math.min(0.78, top - fl - sh - 0.25), head: true, d: 0.5 });
+    K.box(0.05, wy0 - 0.08 - fl, zp - zb, sd * hw, (wy0 - 0.08 + fl) / 2, (zp + zb) / 2, wl);
+    K.box(0.05, top - wy1 + 0.1, zp - zb, sd * hw, (wy1 - 0.1 + top) / 2, (zp + zb) / 2, wl);
+    for (const z of [zp - 0.35, zp - 1.05, zb + 0.15]) K.box(0.07, wy1 - wy0 + 0.04, 0.08, sd * hw, (wy0 + wy1) / 2 - 0.09, z, dk);
+    K.box(0.25, 0.05, 0.6, sd * (hw - 0.14), fl + sh + 0.2, sz + 0.05, dk);
+  }
+  K.box(hw * 2, 0.05, zp - zb, 0, top, (zp + zb) / 2 - 0.1, wl);
+  K.box(hw * 1.1, 0.08, 0.8, 0, top - 0.08, zp - 0.45, pn, -0.45);
+  for (let i = 0; i < 5; i++) K.glow(hw * 0.9, 0.015, 0.03, 0, top - 0.11 - i * 0.03, zp - 0.15 - i * 0.12, i % 2 ? 0xffd166 : 0x9be15d, -0.45);
+  K.box(hw * 2, 0.08, 0.1, 0, wy1, zp + 0.1, dk);
+  for (const x of [0, -hw * 0.55, hw * 0.55]) K.box(0.07, wy1 - wy0, 0.08, x, (wy0 + wy1) / 2, zp + 0.12, dk, -0.3);
+  K.box(hw * 2, top - fl, 0.06, 0, (top + fl) / 2, zb, 0xc9ccd1);
+  K.box(0.7, Math.min(1.85, top - fl - 0.1), 0.03, 0, fl + Math.min(1.85, top - fl - 0.1) / 2, zb + 0.04, 0x8d949b);
+  return { pil: [sx, wy0 + 0.17, sz + 0.12], co: [-sx, fl, sz], jump: [0, fl + sh + 0.86, zb + 0.4], sh };
+}
+// ---- cars, taxis, police, fire trucks and ambulances (built from the car's own body profile)
+function carInside(v) {
+  const t = v.type, d = v.d, st = carStyle(t), W2 = d.w / 2, K = inKit();
+  if (st.bus || st.sbus) return busInside(v, K);
+  const c = st.cab, belt = Math.min(c.f[1], c.q[1]), roof = Math.min(c.a[1], c.b[1]), fl = st.y0 + 0.06, wi = W2 - 0.1, zf = c.f[0], zb = c.q[0];
+  const ez = Math.max(Math.min(c.a[0] - 0.45, zf - 0.95), zb + 0.45), ey = clamp(fl + 0.95, belt + 0.28, roof - 0.17), dx = Math.min(0.42, W2 - 0.5), cush = ey - 0.74;
+  const rear = c.b[0] < ez - 0.3 && zb < ez - 1.0 && t !== 'sports', rz = ez - 0.95, dark = 0x232529, mid = 0x3a3d43;
+  const seatC = { lux7: 0xcdbfa6, ecross: 0xe5e2dc, sports: 0x8a1c1c, police: 0x1d1f23, fire: 0x2b2e33, ambulance: 0x3b4650 }[t] ?? 0x34363b;
+  K.box(wi * 2, 0.05, zf - zb + 0.2, 0, fl, (zf + zb) / 2, 0x1e1f22);
+  const dh = belt - fl - 0.25; K.box(wi * 2, dh, 0.6, 0, fl + 0.25 + dh / 2, zf - 0.25, dark);
+  K.box(wi * 2, 0.06, 0.8, 0, belt - 0.01, zf - 0.3, mid, 0.1);
+  K.box(0.5, 0.13, 0.22, dx, belt + 0.06, zf - 0.62, dark);
+  K.glow(0.42, 0.11, 0.02, dx, belt - 0.03, zf - 0.66, 0x0e2236); for (const gx of [-0.12, 0.12]) K.ring(0.045, 0.006, dx + gx, belt - 0.03, zf - 0.672, 0x7fd1ff);
+  K.glow(0.3, 0.17, 0.02, 0, belt - 0.1, zf - 0.56, t === 'police' ? 0x1f8a4c : 0x2f6fd0, -0.2);
+  if (t === 'taxi') { K.box(0.22, 0.1, 0.1, -0.16, belt + 0.06, zf - 0.55, 0x111111); K.glow(0.18, 0.06, 0.02, -0.16, belt + 0.06, zf - 0.61, 0xff3b30); }
+  const wz = Math.min(ez + 0.5, zf - 0.42), wy = Math.max(ey - 0.4, belt - 0.02);
+  K.ring(0.19, 0.022, dx, wy, wz, 0x151618, 0.35); K.box(0.34, 0.035, 0.03, dx, wy, wz, 0x151618, 0.35); K.box(0.08, 0.08, 0.06, dx, wy, wz + 0.02, 0x2a2c30, 0.35);
+  K.beam([dx, wy - 0.03, wz + 0.05], [dx, belt - 0.15, zf - 0.5], 0.06, dark);
+  for (const sx of [dx, -dx]) K.seat(sx, ez - 0.12, fl, seatC, { w: 0.5, h: cush - fl, back: Math.min(0.62, roof - cush - 0.14), head: true, d: 0.5 });
+  if (rear) { const rc = cush - 0.03, rb = Math.min(0.58, Math.min(c.b[1], roof) - rc - 0.16); K.box(wi * 2 - 0.1, 0.13, 0.5, 0, rc - 0.06, rz, seatC); K.box(wi * 2 - 0.2, rc - fl - 0.12, 0.4, 0, fl + (rc - fl - 0.12) / 2, rz, dark); K.box(wi * 2 - 0.1, rb, 0.12, 0, rc + rb / 2, rz - 0.26, seatC, -0.14); }
+  const ch = cush - fl - 0.02; K.box(0.22, ch, Math.max(0.3, zf - 0.5 - (ez - 0.35)), 0, fl + ch / 2, (zf - 0.5 + ez - 0.35) / 2, dark);
+  K.box(0.035, 0.14, 0.035, 0, cush + 0.05, ez + 0.2, 0x111111); K.box(0.06, 0.05, 0.06, 0, cush + 0.13, ez + 0.2, 0x9aa0a8);
+  for (const sd of [1, -1]) {
+    K.box(0.06, belt - fl, zf - zb - 0.1, sd * (wi + 0.02), (belt + fl) / 2, (zf + zb) / 2 - 0.05, mid);
+    K.box(0.08, 0.04, zf - zb - 0.1, sd * (wi + 0.01), belt + 0.01, (zf + zb) / 2 - 0.05, dark);
+    K.box(0.1, 0.05, 0.55, sd * (wi - 0.04), cush + 0.2, ez - 0.05, dark); K.box(0.02, 0.03, 0.12, sd * (wi - 0.01), cush + 0.32, ez + 0.25, 0x9aa0a8);
+    K.beam([sd * wi, belt, zf], [sd * (wi - 0.06), roof - 0.02, c.a[0]], 0.07, dark);
+    if (rear || st.doors > 1) K.beam([sd * wi, belt, ez - 0.52], [sd * (wi - 0.06), roof - 0.02, ez - 0.52], 0.08, dark);
+    K.beam([sd * wi, belt, zb + 0.05], [sd * (wi - 0.06), Math.min(roof, c.b[1]) - 0.02, c.b[0]], 0.08, dark);
+    K.box(0.3, 0.02, 0.17, sd * dx, roof - 0.07, c.a[0] - 0.13, 0xbdb6a8);
+  }
+  K.box(wi * 2 - 0.1, 0.04, Math.max(0.2, c.a[0] - c.b[0] + 0.1), 0, roof - 0.03, (c.a[0] + c.b[0]) / 2, 0xcfcac2);
+  K.box(wi * 2, 0.06, 0.08, 0, roof - 0.03, c.a[0], dark);
+  K.box(0.24, 0.07, 0.03, 0, roof - 0.14, c.a[0] - 0.1, 0x15161a); K.box(0.02, 0.1, 0.02, 0, roof - 0.07, c.a[0] - 0.08, 0x15161a);
+  if (rear) K.box(wi * 2, 0.04, 0.35, 0, belt - 0.02, zb + 0.25, dark);
+  if (t === 'police' && rear) for (const y of [belt + 0.1, belt + 0.35]) K.box(wi * 2 - 0.1, 0.03, 0.03, 0, y, ez - 0.45, 0x55595f);
+  const ins = { g: K.done(v.body), eyes: {} };
+  ins.eyes.driver = { p: [dx, ey, ez], yaw: 0, fov: 72, name: 'Driver seat' };
+  ins.eyes.driverRide = ins.eyes.driver;
+  if (rear) ins.eyes.back = { p: [-dx, ey - 0.03, rz + 0.04], yaw: 0.1, fov: 74, name: 'Back seat' };
+  else ins.eyes.back = { p: [-dx, ey, ez], yaw: 0.1, fov: 74, name: 'Front seat' };
+  const D = inKit(); D.sit(inLook(), dx, fl, ez - 0.06, 0, cush - fl); ins.drv = D.done(ins.g); ins.drv.visible = true; ins.drv.children.forEach((m) => { m.visible = true; });
+  return ins;
+}
+// ---- the city bus and the school bus
+function busInside(v, K) {
+  const sb = v.type === 'schoolbus', d = v.d, W2 = d.w / 2, L2 = d.l / 2, st = carStyle(v.type), fl = sb ? 0.88 : 0.55, belt = sb ? 1.7 : 1.34, roof = sb ? 2.58 : 2.86, wi = W2 - 0.1, zf = st.cab.f[0], zb = -L2 + 0.25;
+  const doors = sb ? [[2.2, 3.15]] : [[3.85, 4.95], [-0.25, 0.85]], inDoor = (z, pad = 0.3) => doors.some(([a, b]) => z > a - pad && z < b + pad);
+  K.box(wi * 2, 0.05, zf - zb, 0, fl, (zf + zb) / 2, sb ? 0x3d4148 : 0x4a4f57);
+  K.box(0.46, 0.012, zf - zb - 1.2, 0, fl + 0.03, (zf + zb) / 2 - 0.4, sb ? 0x2b2e33 : 0x5c636c);
+  for (const sd of [1, -1]) {
+    const cuts = sd < 0 ? doors : [], segs = []; let at = zb;
+    for (const [a, b] of cuts.slice().sort((p, q) => p[0] - q[0])) { segs.push([at, a]); at = b; }
+    segs.push([at, zf - 0.1]);
+    for (const [a, b] of segs) if (b - a > 0.05) { K.box(0.07, belt - fl, b - a, sd * wi, (belt + fl) / 2, (a + b) / 2, sb ? 0xd9d4c7 : 0xc9ccd1); K.box(0.12, 0.05, b - a, sd * (wi - 0.03), belt, (a + b) / 2, 0x5b6168); }
+    if (sd < 0) for (const [a, b] of doors) for (const z of [a + 0.05, b - 0.05]) K.cyl(0.025, roof - fl, -(wi - 0.12), (roof + fl) / 2, z, 0xffc300);
+  }
+  K.box(wi * 2 + 0.1, 0.05, zf - zb, 0, roof, (zf + zb) / 2, sb ? 0xf1efe8 : 0xe9ecef);
+  for (const sd of [-1, 1]) K.glow(0.12, 0.03, zf - zb - 1.6, sd * 0.55, roof - 0.04, (zf + zb) / 2 - 0.3, 0xfff3d6);
+  K.box(wi * 2 + 0.1, roof - fl, 0.06, 0, (roof + fl) / 2, zb - 0.02, sb ? 0xd9d4c7 : 0xc9ccd1);
+  if (sb) { K.box(1.4, 1.0, 0.02, 0, 2.0, zb + 0.02, 0x15161a); K.box(0.6, 1.5, 0.02, 0, fl + 0.75, zb + 0.03, 0xc81d25); }
+  const dx = W2 - 0.62, dz = zf - 1.45, dh = belt - fl;
+  K.box(wi * 2, dh + 0.1, 0.55, 0, fl + (dh + 0.1) / 2, zf - 0.3, 0x26282c);
+  K.box(wi * 2, 0.06, 0.7, 0, belt + 0.1, zf - 0.32, 0x34373c, 0.15);
+  K.glow(0.5, 0.15, 0.02, dx, belt + 0.02, zf - 0.6, 0x0e2236); for (const gx of [-0.14, 0, 0.14]) K.ring(0.05, 0.006, dx + gx, belt + 0.02, zf - 0.612, 0x7fd1ff);
+  K.ring(0.26, 0.025, dx, belt + 0.08, zf - 0.78, 0x151618, 1.1); K.box(0.48, 0.03, 0.03, dx, belt + 0.08, zf - 0.78, 0x151618, 1.1);
+  K.beam([dx, belt + 0.06, zf - 0.74], [dx, fl + 0.3, zf - 0.45], 0.07, 0x2a2c30);
+  K.seat(dx, dz, fl, 0x2b2e33, { w: 0.55, h: 0.5, back: 0.75, head: true });
+  K.box(0.06, roof - belt - 0.4, 0.5, dx - 0.4, belt + (roof - belt - 0.4) / 2 + 0.2, dz - 0.4, 0xc0c4ca);
+  K.box(0.5, 0.12, 0.03, 0, roof - 0.12, zf - 0.32, 0x15161a); K.box(0.1, 0.08, 0.02, 0, roof - 0.05, zf - 0.32, 0x15161a);
+  const seats = [], pick = (n) => { const out = []; const pool = seats.slice(); while (out.length < n && pool.length) out.push(pool.splice((Math.random() * pool.length) | 0, 1)[0]); return out; };
+  if (sb) {
+    for (let z = zf - 1.95; z > zb + 0.4; z -= 0.86) for (const sd of [1, -1]) { if (sd < 0 && inDoor(z, 0.45)) continue; K.seat(sd * 0.66, z, fl, 0x2f6b3a, { w: 0.9, h: 0.42, back: 0.62, d: 0.42 }); seats.push({ x: sd * 0.66, z }); }
+  } else {
+    for (let z = zf - 2.35; z > zb + 0.5; z -= 0.95) for (const sd of [1, -1]) { if (sd < 0 && inDoor(z)) continue; for (const xi of [0.47, 0.93]) { K.seat(sd * xi, z, fl, 0x2c5f9e, { w: 0.44, h: 0.45, back: 0.55, d: 0.44, head: true, headC: 0xd62828 }); seats.push({ x: sd * xi, z }); } }
+    for (const z of [zf - 1.9, 1.6, -1.2, -3.6]) for (const sd of [-1, 1]) K.cyl(0.022, roof - fl, sd * 0.24, (roof + fl) / 2, z, 0xffc300);
+    for (const sd of [-1, 1]) K.cyl(0.02, zf - zb - 1.4, sd * 0.3, roof - 0.28, (zf + zb) / 2 - 0.5, 0xc0c4ca, Math.PI / 2);
+    K.box(0.95, 0.22, 0.05, 0, roof - 0.2, zf - 1.55, 0x15161a); K.glow(0.85, 0.12, 0.02, 0, roof - 0.2, zf - 1.585, 0xff8c1a);
+  }
+  const eyeSeat = seats.filter((q) => q.x < 0).sort((a, b) => Math.abs(a.z + 1.2) - Math.abs(b.z + 1.2))[0] || seats[0];
+  const ins = { g: K.done(v.body), eyes: {}, sb, seats, eyeSeat, fl, kidsN: -1, kids: null, looks: [] };
+  ins.eyes.driver = { p: [dx, fl + 0.5 + 0.74, dz + 0.1], yaw: 0, fov: 74, name: 'Driver seat' };
+  ins.eyes.seat = { p: [eyeSeat.x, fl + (sb ? 0.42 : 0.45) + 0.74, eyeSeat.z + 0.1], yaw: sb ? 0.15 : -0.45, fov: 74, name: sb ? 'Bus seat' : 'Window seat' };
+  ins.eyes.back = ins.eyes.seat; ins.eyes.driverRide = ins.eyes.driver;
+  const D = inKit(); D.sit(inLook(), dx, fl, dz + 0.06, 0, 0.5); ins.drv = D.done(ins.g); ins.drv.visible = true; ins.drv.children.forEach((m) => { m.visible = true; });
+  if (!sb) { const R = inKit(); for (const s of pick(9)) if (s !== eyeSeat) R.sit(inLook(), s.x, fl, s.z + 0.04, 0, 0.45); if (R.H.length) { ins.pax = R.done(ins.g); ins.pax.visible = true; } }
+  return ins;
+}
+// the kids on board the school bus change as you pick them up, so they are rebuilt when the count changes
+function sbInsideKids(ins, n) {
+  if (ins.kidsN === n) return; ins.kidsN = n;
+  if (ins.kids) { ins.kids.parent.remove(ins.kids); ins.kids.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); ins.kids = null; }
+  if (!n) return;
+  const K = inKit(), order = ins.seats.filter((s) => s !== ins.eyeSeat);
+  for (let i = 0; i < Math.min(n, order.length * 2); i++) { const s = order[i % order.length], off = i < order.length ? 0.2 : -0.2; ins.looks[i] = ins.looks[i] || inLook(); K.sit(ins.looks[i], s.x + off, ins.fl, s.z + 0.04, 0, 0.42, 0.66); }
+  ins.kids = K.done(ins.g); ins.kids.visible = true;
+}
+// ---- airliners: a 3+3 cabin and a two-seat cockpit
+function airlinerInside(par) {
+  const K = inKit(), fl = -0.95, wy0 = 0.15, wy1 = 0.62, z0 = -12.4, z1 = 12.65, wins = [];
+  for (let z = -14 + 2.5; z <= 14 - 1.5; z += 0.92) wins.push(z);
+  K.box(3.6, 0.05, z1 - z0, 0, fl, (z0 + z1) / 2, 0x34466e); K.box(0.6, 0.01, z1 - z0, 0, fl + 0.03, (z0 + z1) / 2, 0x26324f);
+  for (const sd of [-1, 1]) {
+    K.wall(sd * 1.84, fl, wy0, wy1, 1.15, z0, z1, wins.filter((z) => Math.abs(z - 11.8) > 0.9), 0.36, 0xeef0f2);
+    K.box(0.62, 0.42, z1 - z0 - 0.3, sd * 1.4, 1.3, (z0 + z1) / 2, 0xf4f5f7); K.box(0.04, 0.4, z1 - z0 - 0.3, sd * 1.08, 1.3, (z0 + z1) / 2, 0xd9dde2);
+    K.glow(0.03, 0.03, z1 - z0 - 0.4, sd * 1.06, 1.07, (z0 + z1) / 2, 0xfff1cc);
+    K.box(0.06, 1.75, 0.95, sd * 1.82, fl + 0.88, 11.8, 0xb8bec6); K.box(0.04, 0.12, 0.3, sd * 1.79, fl + 1.0, 11.6, 0xd62828);
+  }
+  K.box(2.2, 0.05, z1 - z0, 0, 1.6, (z0 + z1) / 2, 0xf7f8fa); K.glow(0.5, 0.02, z1 - z0 - 1, 0, 1.57, (z0 + z1) / 2, 0xfff8e6);
+  for (const sd of [-1, 1]) K.box(1.5, 2.6, 0.08, sd * 1.15, 0.33, z1, 0xe6e8eb);
+  K.box(0.8, 0.5, 0.08, 0, 1.4, z1, 0xe6e8eb); K.box(0.78, 2.0, 0.04, 0, fl + 1.0, z1 + 0.02, 0x9aa3ab);
+  K.box(3.8, 2.6, 0.08, 0, 0.33, z0, 0xe6e8eb); K.box(0.9, 1.9, 0.03, 0, fl + 0.95, z0 + 0.05, 0xb5b9bf);
+  const rows = []; for (let z = 11.0; z > z0 + 0.6; z -= 0.82) rows.push(z);
+  const seatXs = [0.6, 1.07, 1.54];
+  for (const z of rows) for (const sd of [-1, 1]) for (const x of seatXs) K.seat(sd * x, z, fl, 0x24406e, { w: 0.44, h: 0.44, back: 0.72, head: true, headC: 0xf2f2f2, d: 0.46 });
+  const eyeRow = rows.slice().sort((a, b) => Math.abs(a - 2.2) - Math.abs(b - 2.2))[0];
+  const ck = inCockpit(K, { fl: -0.75, zb: 12.85, zp: 15.6, hw: 1.3, wy0: 0.42, wy1: 1.0, sx: 0.6 });
+  const ins = { g: K.done(par), eyes: {} };
+  const P = inKit(); for (const z of rows) { if (Math.abs(z - eyeRow) > 6.5) continue; for (const sd of [-1, 1]) for (const x of seatXs) { if (sd > 0 && x > 1 && z === eyeRow) continue; if (Math.random() < 0.62) P.sit(inLook(), sd * x, fl, z + 0.03, 0, 0.44); } }
+  P.sit(inLook(), ck.co[0], ck.co[1], ck.co[2] + 0.05, 0, ck.sh); ins.pax = P.done(ins.g); ins.pax.visible = true;
+  const C = inKit(); C.sit(inLook(), ck.pil[0], ck.co[1], ck.co[2] + 0.05, 0, ck.sh); ins.cap = C.done(ins.g);
+  ins.eyes.cabin = { p: [1.07, fl + 0.44 + 0.76, eyeRow + 0.1], yaw: 0.95, fov: 72, name: 'Seat by the window' };
+  ins.eyes.cockpit = { p: ck.pil, yaw: 0, fov: 64, name: 'Cockpit' };
+  ins.eyes.jump = { p: ck.jump, yaw: 0, fov: 66, name: 'Cockpit' };
+  return ins;
+}
+// ---- the Super Jumbo: a 3-4-3 main deck and a cockpit up front
+function jumboInside(par) {
+  const K = inKit(), fl = -1.55, wy0 = -0.58, wy1 = -0.05, z0 = -17, z1 = 19, wins = [];
+  for (let z = -22; z <= 27; z += 1.0) wins.push(z);
+  K.box(6.0, 0.05, z1 - z0, 0, fl, (z0 + z1) / 2, 0x3a2f5a);
+  for (const sd of [-1, 1]) {
+    K.wall(sd * 3.02, fl, wy0, wy1, 0.62, z0, z1, wins, 0.4, 0xeef0f2);
+    K.box(0.6, 0.45, z1 - z0, sd * 2.62, 0.85, (z0 + z1) / 2, 0xf4f5f7); K.glow(0.03, 0.03, z1 - z0 - 0.4, sd * 2.3, 0.6, (z0 + z1) / 2, 0xfff1cc);
+    K.box(0.04, 0.2, z1 - z0, sd * 1.15, fl + 0.02, (z0 + z1) / 2, 0x2a2140);
+  }
+  K.box(1.5, 0.42, z1 - z0, 0, 0.98, (z0 + z1) / 2, 0xf4f5f7); K.glow(1.3, 0.02, z1 - z0 - 0.6, 0, 0.76, (z0 + z1) / 2, 0xfff8e6);
+  K.box(6.2, 0.05, z1 - z0, 0, 1.25, (z0 + z1) / 2, 0xf7f8fa);
+  K.box(6.2, 2.8, 0.08, 0, -0.15, z1, 0xe6e8eb); K.box(6.2, 2.8, 0.08, 0, -0.15, z0, 0xe6e8eb);
+  for (const sd of [-1, 1]) K.box(0.9, 1.9, 0.03, sd * 1.15, fl + 0.95, z1 - 0.05, 0xb5b9bf);
+  const rows = []; for (let z = 17.8; z > z0 + 0.7; z -= 0.86) rows.push(z);
+  const xs = [-2.55, -2.07, -1.59, -0.75, -0.27, 0.27, 0.75, 1.59, 2.07, 2.55];
+  for (const z of rows) for (const x of xs) K.seat(x, z, fl, 0x14284b, { w: 0.45, h: 0.44, back: 0.74, head: true, headC: 0xc9a227, d: 0.46 });
+  const eyeRow = rows.slice().sort((a, b) => Math.abs(a - 4.5) - Math.abs(b - 4.5))[0];
+  const ck = inCockpit(K, { fl: 1.3, zb: 32.2, zp: 34.9, hw: 1.45, wy0: 2.47, wy1: 3.05, sx: 0.62 });
+  const ins = { g: K.done(par), eyes: {} };
+  const P = inKit(); for (const z of rows) { if (Math.abs(z - eyeRow) > 5.5) continue; for (const x of xs) { if (x > 2 && z === eyeRow) continue; if (Math.random() < 0.55) P.sit(inLook(), x, fl, z + 0.03, 0, 0.44); } }
+  P.sit(inLook(), ck.co[0], ck.co[1], ck.co[2] + 0.05, 0, ck.sh); ins.pax = P.done(ins.g); ins.pax.visible = true;
+  const C = inKit(); C.sit(inLook(), ck.pil[0], ck.co[1], ck.co[2] + 0.05, 0, ck.sh); ins.cap = C.done(ins.g);
+  ins.eyes.cabin = { p: [2.07, fl + 0.44 + 0.76, eyeRow + 0.1], yaw: 0.95, fov: 72, name: 'Seat by the window' };
+  ins.eyes.cockpit = { p: ck.pil, yaw: 0, fov: 64, name: 'Cockpit' };
+  ins.eyes.jump = { p: ck.jump, yaw: 0, fov: 66, name: 'Cockpit' };
+  return ins;
+}
+// ---- your private jet: cream leather club seats, a sofa, a TV, and a two-seat cockpit
+function jetInside(par) {
+  const K = inKit(), fl = -0.7, wy0 = 0.02, wy1 = 0.46, z0 = -3.6, z1 = 4.9, wins = [], wood = 0x6b4a2e, cream = 0xe8dcc2, wall = 0xf1ece2;
+  for (let k = 0; k < 6; k++) wins.push(3.4 - k * 1.15);
+  K.box(1.9, 0.05, z1 - z0, 0, fl, (z0 + z1) / 2, wood); K.box(1.2, 0.012, z1 - z0 - 0.4, 0, fl + 0.03, (z0 + z1) / 2, 0x8a2a2a);
+  for (const sd of [-1, 1]) { K.wall(sd * 0.96, fl, wy0, wy1, 0.66, z0, z1, wins, 0.46, wall); K.box(0.1, 0.03, z1 - z0, sd * 0.9, wy0 - 0.01, (z0 + z1) / 2, wood); K.glow(0.02, 0.02, z1 - z0 - 0.3, sd * 0.62, 0.78, (z0 + z1) / 2, 0xffe3a8); }
+  K.box(1.4, 0.05, z1 - z0, 0, 0.82, (z0 + z1) / 2, 0xfbf8f2); K.box(0.6, 0.04, z1 - z0, 0, 0.8, (z0 + z1) / 2, 0xe8dcc2);
+  K.box(2.0, 1.6, 0.06, 0, 0.1, z1, wall); K.box(0.6, 1.4, 0.03, 0, fl + 0.7, z1 - 0.04, 0xc9b38c);
+  K.box(2.0, 1.6, 0.06, 0, 0.1, z0, wood); K.glow(0.9, 0.5, 0.02, 0, 0.25, z0 + 0.05, 0x355c9a); K.glow(0.5, 0.03, 0.025, 0, 0.12, z0 + 0.06, 0xffffff);
+  K.box(1.5, 0.5, 0.35, 0, fl + 0.25, z0 + 0.2, wood);
+  const so = { w: 0.58, h: 0.42, back: 0.62, d: 0.56, head: true, base: wood };
+  for (const sd of [-1, 1]) { K.seat(sd * 0.48, 3.05, fl, cream, { ...so, dir: -1 }); K.seat(sd * 0.48, 1.6, fl, cream, so); K.box(0.42, 0.04, 0.55, sd * 0.52, fl + 0.66, 2.33, wood); K.box(0.06, 0.62, 0.06, sd * 0.52, fl + 0.33, 2.33, wood); }
+  K.seat(0.48, -0.9, fl, cream, so);
+  K.box(0.52, 0.4, 1.8, -0.62, fl + 0.2, -1.2, cream); K.box(0.14, 0.48, 1.8, -0.86, fl + 0.6, -1.2, cream); for (const z of [-2.1, -0.3]) K.box(0.5, 0.18, 0.12, -0.62, fl + 0.5, z, cream);
+  for (const z of [-1.6, -0.8]) K.box(0.3, 0.3, 0.1, -0.7, fl + 0.55, z, z < -1 ? 0x18b3a6 : 0xc9a227, 0, 0.6);
+  const ck = inCockpit(K, { fl: -0.75, zb: 5.0, zp: 6.95, hw: 0.8, wy0: 0.33, wy1: 0.72, sx: 0.4, seatH: 0.38, reach: 1.0 });
+  const ins = { g: K.done(par), eyes: {} };
+  const P = inKit(), fam = (game.family || []).filter((f) => f.look).slice(0, 3), spots = [[-0.48, 3.05, Math.PI], [0.48, 3.05, Math.PI], [-0.48, 1.6, 0]];
+  fam.forEach((f, i) => { const [x, z, yaw] = spots[i]; P.sit({ ...f.look }, x, fl, z + (yaw ? -0.04 : 0.04), yaw, 0.42, f.role === 'kid' ? 0.66 : 1); });
+  P.sit(inLook(), ck.co[0], ck.co[1], ck.co[2] + 0.05, 0, ck.sh); ins.pax = P.done(ins.g); ins.pax.visible = true;
+  ins.eyes.cabin = { p: [0.12, fl + 1.32, -2.95], yaw: 0.08, fov: 76, name: 'Cabin' };
+  ins.eyes.cockpit = { p: ck.pil, yaw: 0, fov: 66, name: 'Cockpit' };
+  ins.eyes.jump = ins.eyes.cockpit;
+  return ins;
+}
+// ---- the Sky Train's front car
+function skyInside(par) {
+  const K = inKit(), fl = 0.32, wy0 = 1.45, wy1 = 2.4, top = 2.62, wi = 1.26, z0 = -5.35, z1 = 5.35, wins = [];
+  for (let z = -4.4; z <= 3.7; z += 1.42) wins.push(z);
+  K.box(wi * 2, 0.05, z1 - z0, 0, fl, 0, 0x3b4048); K.box(wi * 2, 0.05, z1 - z0, 0, top, 0, 0xf2f4f6);
+  for (const sd of [-1, 1]) { K.wall(sd * wi, fl, wy0, wy1, top, z0, 4.6, wins, 1.22, 0xe9ecef); K.box(0.06, top - fl, z1 - 4.6, sd * wi, (top + fl) / 2, (z1 + 4.6) / 2, 0xe9ecef); K.glow(0.1, 0.03, 9, sd * 0.6, top - 0.03, -0.3, 0xfff6e0); K.glow(0.02, 0.14, 2.6, sd * (wi - 0.04), wy1 + 0.1, -0.5, 0x18b3a6); }
+  K.box(wi * 2, 1.2 - fl, 0.06, 0, (1.2 + fl) / 2, z1 + 0.02, 0xe9ecef); K.box(wi * 2, top - 2.45, 0.06, 0, (top + 2.45) / 2, z1 + 0.02, 0xe9ecef);
+  for (const x of [-wi + 0.05, wi - 0.05]) K.box(0.1, 1.25, 0.08, x, 1.82, z1, 0x2a2d33);
+  K.box(wi * 2, 0.12, 0.55, 0, 1.15, z1 - 0.3, 0x2a2d33); K.box(wi * 2 - 0.2, 1.15 - fl - 0.06, 0.4, 0, (1.15 + fl) / 2 - 0.03, z1 - 0.3, 0x3a3e46);
+  K.glow(0.42, 0.2, 0.02, 0.35, 1.32, z1 - 0.55, 0x0d2440); K.glow(0.3, 0.03, 0.025, 0.35, 1.3, z1 - 0.56, 0x39d353); K.glow(0.3, 0.16, 0.02, -0.35, 1.3, z1 - 0.55, 0x2a9d8f);
+  K.box(0.05, 0.2, 0.05, 0.05, 1.3, z1 - 0.45, 0xb5b9bf);
+  K.seat(0.35, 4.15, fl, 0x18b3a6, { w: 0.5, h: 0.48, back: 0.62, head: true });
+  K.box(wi * 2, top - fl, 0.06, 0, (top + fl) / 2, z0 - 0.02, 0xe9ecef); K.box(0.7, 1.0, 0.02, 0, 1.8, z0 + 0.02, 0x22303a);
+  for (const sd of [-1, 1]) { K.box(0.45, 0.1, 6.4, sd * 1.0, fl + 0.45, -1.0, 0x18b3a6); K.box(0.08, 0.5, 6.4, sd * 1.2, fl + 0.82, -1.0, 0x18b3a6); K.box(0.36, 0.4, 6.4, sd * 1.04, fl + 0.2, -1.0, 0x5b6168); }
+  for (const z of [-3.6, -0.6, 2.4]) for (const sd of [-1, 1]) K.cyl(0.025, top - fl, sd * 0.45, (top + fl) / 2, z, 0xc0c4ca);
+  for (const sd of [-1, 1]) K.cyl(0.02, 8, sd * 0.45, top - 0.2, -0.6, 0xc0c4ca, Math.PI / 2);
+  const ins = { g: K.done(par), eyes: {} }, P = inKit();
+  for (const [sd, z] of [[1, -3.6], [1, -0.2], [1, 1.4], [-1, -3.1], [-1, 0.6]]) P.sit(inLook(), sd * 0.98, fl, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2, 0.5);
+  ins.pax = P.done(ins.g); ins.pax.visible = true;
+  ins.eyes.front = { p: [0.35, fl + 0.48 + 0.8, 4.27], yaw: 0, fov: 70, name: 'Driver\u2019s window' };
+  ins.eyes.seat = { p: [-0.98, fl + 0.5 + 0.76, -1.6], yaw: Math.PI / 2, fov: 74, name: 'Bench seat' };
+  return ins;
+}
+// ---- the Metro's front car, with the driver's cab
+function metroInside(par) {
+  const K = inKit(), fl = 0.97, wy0 = 1.62, wy1 = 2.42, top = 2.95, wi = 1.36, cz = -16.4, zc = -23.05, ze = -8.55, col = 0xd9dde2, doors = [cz - 5.2, cz, cz + 5.2];
+  K.box(wi * 2, 0.05, ze - zc + 1.3, 0, fl, (ze + zc - 1.3) / 2, 0x4a4f57); K.box(wi * 2, 0.05, ze - zc + 1.3, 0, top, (ze + zc - 1.3) / 2, 0xeef0f2);
+  for (const sd of [-1, 1]) K.glow(0.12, 0.03, ze - zc - 0.4, sd * 0.55, top - 0.03, (ze + zc) / 2, 0xfff6e0);
+  const segs = [[zc, doors[0] - 0.75], [doors[0] + 0.75, doors[1] - 0.75], [doors[1] + 0.75, doors[2] - 0.75], [doors[2] + 0.75, ze]];
+  for (const sd of [-1, 1]) {
+    for (const [a, b] of segs) { const len = b - a; K.wall(sd * wi, fl, wy0, wy1, top, a, b, len > 2 ? [(a + b) / 2] : [], len - 0.5, col); K.glow(0.02, 0.1, len - 0.3, sd * (wi - 0.04), wy1 + 0.12, (a + b) / 2, 0xe63946); if (len > 2) { K.box(0.45, 0.1, len - 0.5, sd * 1.1, fl + 0.45, (a + b) / 2, 0xd64550); K.box(0.08, 0.48, len - 0.5, sd * 1.3, fl + 0.82, (a + b) / 2, 0xd64550); K.box(0.36, 0.4, len - 0.5, sd * 1.12, fl + 0.2, (a + b) / 2, 0x5b6168); } }
+    for (const dz of doors) { K.box(0.05, 2.0, 1.5, sd * (wi + 0.02), fl + 1.0, dz, 0x9aa3ab); for (const o of [-0.37, 0.37]) K.box(0.02, 0.75, 0.5, sd * (wi - 0.01), fl + 1.4, dz + o, 0x1a232b); K.box(0.05, top - fl - 2.0, 1.5, sd * (wi + 0.02), (top + fl + 2.0) / 2, dz, col); K.cyl(0.025, top - fl, sd * 0.5, (top + fl) / 2, dz, 0xffc300); }
+    K.cyl(0.02, ze - zc - 0.6, sd * 0.45, top - 0.22, (ze + zc) / 2, 0xc0c4ca, Math.PI / 2);
+  }
+  K.box(wi * 2, 1.7 - fl, 0.06, 0, (1.7 + fl) / 2, zc, col); K.box(wi * 2, top - 2.5, 0.06, 0, (top + 2.5) / 2, zc, col);
+  for (const sd of [-1, 1]) K.box(wi - 0.5, 0.8, 0.06, sd * (0.5 + (wi - 0.5) / 2), 2.1, zc, col);
+  K.box(wi * 2, top - fl, 0.06, 0, (top + fl) / 2, ze, col); K.box(0.8, 1.9, 0.03, 0, fl + 0.95, ze - 0.04, 0x8d949b);
+  const zf = -24.3;
+  K.box(wi * 2, 1.62 - fl, 0.06, 0, (1.62 + fl) / 2, zf, col); K.box(wi * 2, top - 2.7, 0.06, 0, (top + 2.7) / 2, zf, col);
+  for (const x of [-wi + 0.12, wi - 0.12]) K.box(0.24, 1.1, 0.06, x, 2.16, zf, 0x2a2d33);
+  for (const sd of [-1, 1]) K.box(0.06, top - fl, zc - zf, sd * wi, (top + fl) / 2, (zc + zf) / 2, col);
+  K.box(wi * 2 - 0.1, 0.12, 0.5, 0, 1.55, zf + 0.3, 0x2a2d33); K.box(wi * 2 - 0.3, 1.55 - fl - 0.06, 0.4, 0, (1.55 + fl) / 2 - 0.03, zf + 0.3, 0x3a3e46);
+  for (const x of [-0.42, 0.42]) K.glow(0.4, 0.22, 0.02, x, 1.72, zf + 0.12, x < 0 ? 0x0d2440 : 0x2a9d8f); K.glow(0.3, 0.03, 0.025, -0.42, 1.7, zf + 0.11, 0x39d353);
+  K.box(0.06, 0.22, 0.06, 0.32, 1.7, zf + 0.42, 0xb5b9bf);
+  K.seat(0, zf + 0.85, fl, 0x3b3f47, { dir: -1, h: 0.55, back: 0.65, head: true });
+  const ins = { g: K.done(par), eyes: {} }, P = inKit();
+  for (const [sd, z] of [[1, -19.6], [1, -13.6], [-1, -14.8], [-1, -18.6], [1, -9.6], [-1, -10.2], [-1, -13.1]]) P.sit(inLook(), sd * 1.08, fl, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2, 0.5);
+  ins.pax = P.done(ins.g); ins.pax.visible = true;
+  ins.eyes.car = { p: [0.1, fl + 1.58, -17.6], yaw: Math.PI, fov: 72, name: 'Train car' };
+  ins.eyes.cab = { p: [0, fl + 0.55 + 0.8, zf + 0.95], yaw: Math.PI, fov: 68, name: 'Driver\u2019s cab' };
+  return ins;
+}
+// outside geometry with no painted-on windows, swapped in while you are inside so you can see out
+function inNoWin(kind) {
+  const C = VIEW.nw || (VIEW.nw = {});
+  if (C[kind]) return C[kind];
+  if (kind === 'airliner') return (C[kind] = planeGeo('solano', 'narrow', true));
+  if (kind === 'jumbo') return (C[kind] = jumboGeo(true));
+  if (kind === 'jet') return (C[kind] = bizJetGeo(true));
+  if (kind === 'sky') return (C[kind] = mergeAll([colorize(new RoundedBoxGeometry(2.7, 2.9, 11.2, 2, 0.5).translate(0, 1.45, 0), 0xf1f3f5), boxAt(1.2, 0.3, 1.2, 0, -0.1, 3.8, 0x5b6168), boxAt(1.2, 0.3, 1.2, 0, -0.1, -3.8, 0x5b6168)]));
+  if (kind === 'metro') { const P = [], L = 16; for (const cz of [-16.4, 0, 16.4]) { P.push(colorize(new RoundedBoxGeometry(2.9, 3.2, L, 2, 0.25).translate(0, 1.6, cz), 0xd9dde2), boxAt(2.7, 0.25, L - 1, 0, 3.25, cz, 0xb5b9bf)); if (cz > -10) P.push(boxAt(2.94, 0.34, L - 0.4, 0, 0.95, cz, 0x18b3a6), boxAt(2.95, 0.12, L - 0.4, 0, 1.25, cz, 0xe63946)); } return (C[kind] = mergeAll(P)); }
+  return null;
+}
+// the car body is solid, so while you sit inside, its flat top over the cabin is cut away (the hood and trunk stay)
+function carCutGeo(type) {
+  const C = VIEW.cut || (VIEW.cut = {}); if (C[type]) return C[type];
+  const src = carGeo(type).paint, g = src.index ? src.toNonIndexed() : src, st = carStyle(type), c = st.cab, zq = c.q[0], zf = c.f[0], belt = Math.min(c.f[1], c.q[1]), top = Math.max(c.f[1], c.q[1], st.cowl[1], st.deck[1]) + 0.25;
+  const P = g.attributes.position, n = P.count / 3, keep = [], a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    a.fromBufferAttribute(P, i * 3); b.fromBufferAttribute(P, i * 3 + 1); d.fromBufferAttribute(P, i * 3 + 2);
+    const cy = (a.y + b.y + d.y) / 3, cz = (a.z + b.z + d.z) / 3; e1.subVectors(b, a); e2.subVectors(d, a); e1.cross(e2); const ny = e1.y / (e1.length() || 1);
+    if (cz > zq + 0.03 && cz < zf - 0.03 && cy > belt - 0.35 && cy < top && ny > 0.3) continue;
+    keep.push(i);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) { const A = g.attributes[name], k = A.itemSize, arr = new A.array.constructor(keep.length * 3 * k); keep.forEach((t, j) => { for (let q = 0; q < 3 * k; q++) arr[j * 3 * k + q] = A.array[t * 3 * k + q]; }); out.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized)); }
+  return (C[type] = out);
+}
+function viewCtx() {
+  if (game.wheel || voyage.ride || onMoon() || game.heli) return null;
+  if (game.inside) {
+    const M = metro.ride, Rm = ROOMS.metro;
+    if (M && Rm && Rm.train && ['ride', 'drive', 'dwell', 'stopin'].includes(M.phase)) return { key: 'metro', kind: 'metro', par: Rm.train, mesh: Rm.train.children[0], eyes: M.phase === 'drive' ? ['cab', 'car'] : ['car', 'cab'] };
+    return null;
+  }
+  const S = skyrail.ride;
+  if (S && SKY.cars[0] && ['ride', 'dwell', 'drive'].includes(S.phase)) return { key: 'sky', kind: 'sky', par: SKY.cars[0], mesh: SKY.cars[0], eyes: S.phase === 'drive' ? ['front', 'seat'] : ['seat', 'front'] };
+  if (game.ride) {
+    const pil = !!(game.ride.pilot && PILOT.on), craft = pil ? PILOT.craft || 'airliner' : 'airliner', par = (game.ride.pilot && PILOT.mesh) || flight.m;
+    if (!par) return null;
+    return { key: 'plane:' + craft + (pil ? ':p' : ''), kind: craft, par, mesh: par, pilot: pil, eyes: pil ? ['cockpit', 'cabin'] : ['cabin', 'jump'] };
+  }
+  if (transit.ride) { const bus = transit.ride.kind === 'bus', v = bus ? transit.ride.bus && transit.ride.bus.v : transit.ride.v; if (!v || !v.body) return null; return { key: 'ride:' + v.type, kind: 'car', v, par: v.body, ride: true, eyes: bus ? ['seat', 'driverRide'] : ['back', 'driverRide'] }; }
+  const c = player.car;
+  if (c && c.driver === 'player' && c.body) return { key: 'car:' + c.type, kind: 'car', v: c, par: c.body, eyes: c.type === 'bus' || c.type === 'schoolbus' ? ['driver', 'seat'] : ['driver'] };
+  return null;
+}
+function viewBuild(ctx) {
+  const u = ctx.par.userData; if (u.inside) return u.inside;
+  const k = ctx.kind;
+  u.inside = k === 'car' ? carInside(ctx.v) : k === 'metro' ? metroInside(ctx.par) : k === 'sky' ? skyInside(ctx.par) : k === 'jumbo' ? jumboInside(ctx.par) : k === 'jet' ? jetInside(ctx.par) : airlinerInside(ctx.par);
+  return u.inside;
+}
+function viewOn(ctx, eye) {
+  if (VIEW.on) viewOff(true);
+  const ins = viewBuild(ctx);
+  VIEW.on = true; VIEW.ctx = ctx; VIEW.key = ctx.key; VIEW.eye = eye; VIEW.ins = ins; VIEW.par = ctx.par; ins.g.visible = true;
+  VIEW.hidden = []; VIEW.mesh = null;
+  if (ctx.kind === 'car') { const pg = carGeo(ctx.v.type).paint, pm = ctx.v.body.children.find((m) => m.geometry === pg); if (pm) { VIEW.mesh = pm; VIEW.geo0 = pm.geometry; pm.geometry = carCutGeo(ctx.v.type); } }
+  if (ctx.kind !== 'car') {
+    const nw = inNoWin(ctx.kind), m = ctx.mesh;
+    if (nw && m && m.geometry) { VIEW.mesh = m; VIEW.geo0 = m.geometry; m.geometry = nw; }
+    for (const ch of ctx.par.children) if (ch !== ins.g && ch !== m && ch.visible && (ch.isMesh || ch.isGroup)) { ch.visible = false; VIEW.hidden.push(ch); }
+  }
+  if (ins.cap) ins.cap.visible = !ctx.pilot;
+  if (ins.drv) ins.drv.visible = !!ctx.ride && ctx.eyes[VIEW.eye] !== 'driverRide';
+  cam.yaw = 0; cam.pitch = 0; cam.manual = 0;
+  viewLabel();
+}
+function viewOff(quiet) {
+  if (!VIEW.on) return;
+  if (VIEW.ins) VIEW.ins.g.visible = false;
+  if (VIEW.mesh && VIEW.geo0) VIEW.mesh.geometry = VIEW.geo0;
+  for (const ch of VIEW.hidden) ch.visible = true;
+  VIEW.hidden = []; VIEW.mesh = VIEW.geo0 = null; VIEW.on = false; VIEW.ins = null; VIEW.par = null; VIEW.ctx = null; VIEW.key = null;
+  camera.up.set(0, 1, 0); cam.init = false; cam.pitch = 0.22; cam.manual = 0;
+  const c = player.car, base = game.ride ? flight.yaw : c ? c.yaw : transit.ride && transit.ride.kind === 'bus' && transit.ride.bus ? transit.ride.bus.v.yaw : transit.ride && transit.ride.v ? transit.ride.v.yaw : player.yaw;
+  cam.yaw = base + Math.PI;
+  if (!quiet) toast('👁 Outside view', 1200);
+  viewLabel();
+}
+function viewLabel() { const b = $('viewBtn'); if (b) b.classList.toggle('on', VIEW.on); }
+function viewToggle() {
+  const ctx = viewCtx();
+  if (!ctx) { if (VIEW.on) viewOff(); else toast('👁 Inside view works in a car, bus, school bus, plane, your jet, the Sky Train or the Metro', 2600); return; }
+  const eyeName = (i) => (VIEW.ins.eyes[ctx.eyes[i]] || VIEW.ins.eyes[ctx.eyes[0]] || { name: 'Inside' }).name;
+  if (!VIEW.on || VIEW.key !== ctx.key) { viewOn(ctx, 0); toast(`👁 Inside · ${eyeName(0)}${ctx.eyes.length > 1 ? ' · tap 👁 again to move' : ''} · drag to look around`, 2600); return; }
+  if (VIEW.eye + 1 < ctx.eyes.length) { VIEW.eye++; cam.yaw = 0; cam.pitch = 0; cam.manual = 0; if (VIEW.ins.drv) VIEW.ins.drv.visible = !!ctx.ride && ctx.eyes[VIEW.eye] !== 'driverRide'; toast(`👁 ${eyeName(VIEW.eye)}`, 1400); return; }
+  viewOff();
+}
+// called every frame before the normal camera; returns true when the inside camera is in charge
+function viewCamera(dt) {
+  const btn = VIEW.btn || (VIEW.btn = $('viewBtn')), ctx = game.state === 'play' ? viewCtx() : VIEW.ctx;
+  if (btn && game.state === 'play') { const show = !!ctx; if (btn.hidden === show) btn.hidden = !show; }
+  if (!VIEW.on) return false;
+  if (!ctx || ctx.key !== VIEW.key || ctx.par !== VIEW.par) { viewOff(true); return false; }
+  VIEW.ctx = ctx;
+  const ins = VIEW.ins, e = ins.eyes[ctx.eyes[Math.min(VIEW.eye, ctx.eyes.length - 1)]] || ins.eyes[ctx.eyes[0]];
+  if (ins.sb && SBUS.on && SBUS.v === ctx.v) sbInsideKids(ins, SBUS.riders | 0); else if (ins.sb) sbInsideKids(ins, 0);
+  cam.manual -= dt;
+  if (cam.manual <= 0) { cam.yaw = damp(cam.yaw, 0, 1.6, dt); cam.pitch = damp(cam.pitch, 0, 1.6, dt); }
+  const par = ctx.par; par.updateMatrixWorld(true);
+  camera.position.set(e.p[0], e.p[1], e.p[2]); par.localToWorld(camera.position);
+  const a = e.yaw + cam.yaw, cp = Math.cos(cam.pitch);
+  par.getWorldQuaternion(inQ);
+  inV1.set(Math.sin(a) * cp, -Math.sin(cam.pitch), Math.cos(a) * cp).applyQuaternion(inQ);
+  camera.up.set(0, 1, 0).applyQuaternion(inQ);
+  camera.lookAt(inV2.copy(camera.position).add(inV1));
+  cam.init = false;
+  if (Math.abs(camera.fov - e.fov) > 0.05) { camera.fov = e.fov; camera.updateProjectionMatrix(); }
+  return true;
+}
 function updateCamera(dt) {
   if (game.state === 'title' || game.state === 'boot') {
     const t = game.time * 0.05, dz = Math.sin(t) * 45;
@@ -9186,6 +9727,7 @@ function updateCamera(dt) {
     if (Math.abs(camera.fov - 50) > 0.01) { camera.fov = 50; camera.updateProjectionMatrix(); }
     return;
   }
+  if (viewCamera(dt)) return;
   if (game.wheel) {
     const g = game.wheel.pos, cp = Math.cos(cam.pitch); cam.manual -= dt;
     camera.position.set(g.x, g.y + 0.25, g.z); camera.lookAt(g.x - Math.sin(cam.yaw) * cp * 10, g.y + 0.25 - Math.sin(cam.pitch) * 10, g.z - Math.cos(cam.yaw) * cp * 10); cam.init = false;
@@ -9406,6 +9948,7 @@ function updateHUD(dt) {
   if (!hint && !game.inside && !player.car) { const hs = HOSPITALS.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 7), fs = FIRE_ST.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 6); if (hs) hint = `${hs.name} · walk in to see a doctor for free, or to work as a nurse`; else if (fs) hint = `${fs.name} · walk in the door${game.fireJoined ? ' to start a fire shift' : ' to join Solano Fire'}`; }
   if (!hint && player.car && player.car.type === 'schoolbus') hint = sbusHint();
   if (!hint) hint = nearSchoolBusHint();
+  if (!hint) hint = rampHint();
   if (drv.on && !hint) hint = drvHint();
   if (skyrail.ride) hint = skyHint(); else if (!hint) { const ks = nearSky(); if (ks) hint = `Sky Train · ${ks.name} · ${TOUCH ? 'tap TICKET' : 'press F'} to buy a ticket`; else { const gp = nearGaragePed(); if (gp) hint = `${GPED_NAME[gp.kind]} · you're on P${gp.L + 1} · ${TOUCH ? 'tap ' + GPED_LABEL[gp.kind] : 'press F'} to ${gp.kind === 'lift' ? 'pick a floor' : 'go up or down'}`; } }
   if (!hint && game.inside && game.inside.room === ROOMS.suite && stayActive()) hint = `Room ${game.stay.room} · Floor ${game.stay.floor} · ${HOTELS[game.stay.h].name}`;
@@ -9606,7 +10149,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
   } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, ax, ay, sprint); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit;
+  bikeTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit;
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -9614,7 +10157,7 @@ function step(dt) {
   for (const v of vehicles) {
     const d = v.pos.distanceTo(f);
     if (v.scripted) { v.root.visible = d < 420; v.lodSwap(d); continue; }
-    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
+    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
     else if (v.driver === 'police') copAI(v, dt);
     else if (v.driver === 'resp') respAI(v, dt);
     else if (v.driver === null) { v.thr = 0; v.hb = true; if (d > 300 && v !== starterCar && !v.keep) { v.dispose(); continue; } }
@@ -9830,7 +10373,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);

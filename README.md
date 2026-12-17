@@ -13,6 +13,7 @@ Open `index.html` in Safari (or any modern browser). Landscape works best on a p
 | Move / drive | Left thumb (stick) | WASD / arrows |
 | Look | Drag right side | Mouse (click to lock) |
 | Get in / out (carjack) | GET IN | F |
+| Inside view (look out from the driver's seat, a bus seat, the cockpit or a window seat) | 👁 button at the top | V |
 | Jump / handbrake drift | JUMP / DRIFT | Space |
 | Sprint | Push stick to the edge | Shift |
 | Horn, radio | HORN, RADIO | H, R |
@@ -59,6 +60,7 @@ Open `index.html` in Safari (or any modern browser). Landscape works best on a p
 | Super Jumbo: an original double-decker four-engine superjet (Thames Skyways) parked at a remote stand on the Solano International apron · the SolanoAir crew desk at Solano International offers Super Jumbo flights with 380–520 passengers and bigger pay · it is big and slower to turn | crew desk | — |
 | Planes at the airports: realistic airliners with swept wings, winglets, underwing engines and a proper tail, in four made-up airlines (SolanoAir, Sunburst Air, Pacific Star, Coastline Airways), plus a twin-aisle widebody and the Thames Skyways Super Jumbo | – | – |
 | Traffic: traffic lights on the main avenues (green, yellow, red, and the cars stop at the line) and stop signs at quieter corners, where cars stop, wait and go · light traffic in the city and in Saratoga, not everywhere · cars drive both ways over the bridges, and at every border station they stop at the gate, show their passport and wait in line | – | – |
+| Ramp meters: each freeway on-ramp has a small red/green meter light at a white line, a "1 CAR PER GREEN" sign and a "RAMP METER · METER ON" sign at the bottom · in rush hour (6:30–10 AM and 3–7 PM) the METER ON sign lights up with flashing yellow lights, which means the meter light is working: cars wait at the line and go one at a time on green · the rest of the day the sign and the light are dark and you just drive up | | |
 | Solano AI (first app on your phone): ask anything about the game, like where to go, how to fly or what to do, and it answers in a few friendly sentences · it knows where you are, your cash, your jet, passport and pilot rank, and can put a purple route on your map ("Take me to the mall") · it uses your own Claude account, so the first time it asks your OK · works when you play on claude.ai or in the Claude app | phone → Solano AI | type and Enter |
 | Delete apps: Edit on the home screen (or hold an icon), tap ×; or Delete in the App Shop | Edit / × | same |
 | Search places: type where you want to go, then Route, Taxi, Bus (drops you at the nearest stop), Metro, Drive (to an island bridge) or Fly | magnifier button, or Search on the map | / or K |
