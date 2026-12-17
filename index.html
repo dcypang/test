@@ -3227,14 +3227,14 @@ function updateGarage(dt) {
   if (inside && !garage.inside && !garage.told) { garage.told = true; toast(player.car ? 'Your garage · leave a car here and it stays parked, even after a restart' : 'Your garage · the side door leads to the house', 3600); }
   garage.inside = inside;
 }
-function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
+function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && v.type !== 'schoolbus' && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
 function restoreGarage() {
   const list = store.get('garageCars', null); if (!Array.isArray(list)) return;
   for (const v of [...vehicles]) if (!v.scripted && v.driver === null && inGarage(v.pos.x, v.pos.z)) v.dispose();
   for (const c of list) {
     const cat = c.owned && CATALOG.find((x) => x.id === c.owned);
     if (cat) spawnOwned(cat, c.x, c.z, c.yaw);
-    else { const t = DIMS[c.type] && c.type !== 'bus' && (c.type !== 'police' || c.issued) ? c.type : 'sedan', v = new Vehicle(t, t === 'taxi' ? 0xf4c20d : c.color ?? 0xffc857); v.place(c.x, c.z, c.yaw); v.keep = true; if (c.army) v.army = true; if (c.issued && t === 'police') v.issued = true; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; }
+    else { const t = DIMS[c.type] && c.type !== 'bus' && c.type !== 'schoolbus' && (c.type !== 'police' || c.issued) ? c.type : 'sedan', v = new Vehicle(t, t === 'taxi' ? 0xf4c20d : c.color ?? 0xffc857); v.place(c.x, c.z, c.yaw); v.keep = true; if (c.army) v.army = true; if (c.issued && t === 'police') v.issued = true; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; }
   }
   const have = new Set(list.map((c) => c.owned).filter(Boolean)), free = GARAGE_BAYS.filter(([x, z]) => !list.some((c) => Math.hypot(c.x - x, c.z - z) < 2.2));
   for (const id of game.garage) if (!have.has(id)) { const cat = CATALOG.find((x) => x.id === id), b = free.shift(); if (cat && b) spawnOwned(cat, b[0], b[1], b[2]); }
@@ -3631,15 +3631,173 @@ function lotFrame(blk, fx, fz) {
 // ---- schools: Solano Elementary next to the beach villa, Saratoga Elementary near your home on Beaumont Avenue · open every day from 8:30 AM
 const SCHOOLS = [], schoolOpen = () => game.tod >= 8.5 && game.tod < 15.5, inClass = () => game.tod >= 8.5 && game.tod < 15, kidsAway = () => game.tod >= 8.25 && game.tod < 15.25;
 const schoolSignMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, map: canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); g.fillStyle = '#c6e000'; g.strokeStyle = '#1d1f24'; g.lineWidth = 8; g.beginPath(); g.moveTo(128, 10); g.lineTo(246, 100); g.lineTo(246, 246); g.lineTo(10, 246); g.lineTo(10, 100); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#1d1f24'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 52px system-ui, sans-serif'; g.fillText('SCHOOL', 128, 150); g.font = '800 30px system-ui, sans-serif'; g.fillText('SLOW · KIDS', 128, 205); }) });
-function schoolBusParts(yaw, x, y, z) {
-  const Y = 0xffb703, K = 0x1d1f24, GL = 0x22303c, P = [];
-  P.push(boxAt(2.5, 2.25, 8.7, 0, 1.78, -0.7, Y), boxAt(2.4, 0.14, 8.6, 0, 2.97, -0.7, 0xf4efe4), boxAt(2.3, 1.15, 1.9, 0, 1.22, 4.55, Y));
-  P.push(boxAt(2.52, 0.1, 8.72, 0, 1.45, -0.7, K), boxAt(2.52, 0.1, 8.72, 0, 1.95, -0.7, K), boxAt(2.6, 0.32, 0.3, 0, 0.66, 5.55, K), boxAt(2.6, 0.32, 0.3, 0, 0.66, -5.1, K));
-  for (let k = 0; k < 7; k++) P.push(boxAt(2.54, 0.72, 0.9, 0, 2.42, -4.4 + k * 1.1, GL));
-  P.push(boxAt(2.3, 0.95, 0.08, 0, 2.4, 3.67, GL), boxAt(2.0, 0.9, 0.08, 0, 2.35, -5.07, GL), boxAt(0.06, 1.9, 0.9, 1.27, 1.6, 3.0, GL), boxAt(0.05, 0.5, 0.5, -1.3, 2.05, 2.6, 0xd62828));
-  for (const sx of [-1, 1]) { P.push(boxAt(0.25, 0.2, 0.06, sx * 0.9, 1.35, 5.72, 0xfff3c4)); for (const zz of [3.71, -5.11]) P.push(boxAt(0.22, 0.22, 0.06, sx * 0.85, 2.95, zz, zz > 0 ? 0xff9f1c : 0xd62828)); }
-  for (const [wx, wz] of [[-1.2, 3.9], [1.2, 3.9], [-1.2, -3.4], [1.2, -3.4]]) P.push(colorize(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 14).rotateZ(Math.PI / 2).translate(wx, 0.52, wz), K));
-  return P.map((g) => g.rotateY(yaw).translate(x, y, z));
+// ---------------------------------------------------------------- school buses you can drive, and a morning pick-up route
+let sbTexCache = null;
+function sbTex() {
+  if (sbTexCache) return sbTexCache;
+  const font = (n) => `800 ${n}px Impact, 'Arial Black', sans-serif`;
+  const stop = canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); const oct = (r, col) => { g.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.closePath(); g.fillStyle = col; g.fill(); }; oct(124, '#ffffff'); oct(110, '#d62828'); g.fillStyle = '#ffffff'; g.font = font(74); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 128, 134); });
+  const sign = canvasTex(512, 96, (g) => { g.fillStyle = '#f7b500'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#16171a'; g.font = font(66); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SCHOOL BUS', 256, 52); });
+  sbTexCache = { stopMat: new THREE.MeshBasicMaterial({ map: stop, transparent: true }), signMat: new THREE.MeshBasicMaterial({ map: sign }), names: {}, lit: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.22, 0.16) }), dim: new THREE.MeshBasicMaterial({ color: 0x4a1210 }) };
+  return sbTexCache;
+}
+// the signs, the red flashers and the STOP arm that swings out on the driver's side (local +x is the bus's left)
+function sbDress(v, add) {
+  const T = sbTex(), W2 = v.d.w / 2, pl = (mat, w, h, x, y, z, ry, par = v.body) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; par.add(m); return m; };
+  pl(T.signMat, 1.5, 0.28, 0, 2.78, 3.9, 0); pl(T.signMat, 1.5, 0.28, 0, 2.66, -5.575, Math.PI);
+  v.sbName = [pl(T.signMat, 4.4, 0.36, W2 + 0.012, 1.42, -0.9, Math.PI / 2), pl(T.signMat, 4.4, 0.36, -(W2 + 0.012), 1.42, -1.1, -Math.PI / 2)];
+  const fl = (x, y, z, ry) => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.1, 14), T.dim); m.position.set(x, y, z); m.rotation.y = ry; v.body.add(m); return m; };
+  v.sbFl = [[fl(0.95, 2.78, 3.905, 0), fl(-0.95, 2.66, -5.58, Math.PI)], [fl(-0.95, 2.78, 3.905, 0), fl(0.95, 2.66, -5.58, Math.PI)]];
+  const piv = new THREE.Group(); piv.position.set(W2 + 0.03, 1.46, 2.95); v.body.add(piv);
+  pl(T.stopMat, 0.58, 0.58, 0.012, 0, -0.38, Math.PI / 2, piv); pl(T.stopMat, 0.58, 0.58, -0.012, 0, -0.38, -Math.PI / 2, piv);
+  const hb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.12), trimMat); hb.position.z = -0.03; piv.add(hb);
+  v.sbArm = piv; v.sbArmA = 0; v.sbStill = 0;
+}
+const SB = { list: [], t: 0, boot: true };
+function sbLabel(v) {
+  const S = SCHOOLS[v.schoolBus], T = sbTex(); if (!S || !v.sbName) return;
+  let m = T.names[S.id]; if (!m) m = T.names[S.id] = new THREE.MeshBasicMaterial({ map: textTex(S.name.toUpperCase(), 1024, 96, '#0b0b0c'), transparent: true, color: new THREE.Color(0.6, 0.6, 0.6) });
+  for (const q of v.sbName) q.material = m;
+}
+function sbHome(v) {
+  const s = SCHOOLS[v.schoolBus].bus;
+  for (const q of [...vehicles]) if (q !== v && q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - s.x, q.pos.z - s.z) < 8) q.dispose();
+  v.place(s.x, s.z, s.yaw, s.y); v.hb = true;
+}
+function schoolBusesEnsure() {
+  const saved = SB.boot ? store.get('schoolBuses', null) : null; SB.boot = false;
+  SCHOOLS.forEach((S, i) => {
+    if (!S.bus) return;
+    let v = SB.list[i]; if (v && vehicles.includes(v)) return;
+    v = vehicles.find((q) => q.type === 'schoolbus' && q.schoolBus === i);
+    if (!v) { v = new Vehicle('schoolbus', 0xf7b500); v.schoolBus = i; const q = Array.isArray(saved) && saved[i]; if (q && isFinite(q.x) && isFinite(q.z)) v.place(q.x, q.z, q.yaw || 0, q.y || 0); else sbHome(v); }
+    v.keep = true; sbLabel(v); SB.list[i] = v;
+  });
+}
+function sbSave() { const r2 = (n) => Math.round(n * 100) / 100; store.set('schoolBuses', SB.list.map((v) => (v && vehicles.includes(v) && v !== player.car ? { x: r2(v.pos.x), z: r2(v.pos.z), y: r2(v.y), yaw: r2(v.yaw) } : null))); }
+function updateSchoolBus(dt) {
+  const T = sbTexCache, ph = (game.time % 0.9) < 0.45;
+  for (const v of SB.list) {
+    if (!v || !v.sbArm) continue;
+    v.sbStill = v.driver === 'player' && v.speed() < 0.7 && !v.air ? v.sbStill + dt : 0;
+    const on = v.sbStill > 0.5, a0 = v.sbArmA;
+    v.sbArmA = clamp(a0 + (on ? dt * 2.5 : -dt * 3), 0, 1);
+    if (v.sbArmA !== a0) v.sbArm.rotation.y = -Math.PI / 2 * (v.sbArmA * v.sbArmA * (3 - 2 * v.sbArmA));
+    for (let k = 0; k < 2; k++) { const m = on && (k === 0) === ph ? T.lit : T.dim; for (const q of v.sbFl[k]) q.material = m; }
+  }
+  SB.t -= dt;
+  if (SB.t <= 0 && game.restored) {
+    SB.t = 2.5; schoolBusesEnsure();
+    if (!game.inside) { const pp = player.car ? player.car.pos : player.pos; for (const v of SB.list) { if (!v || v.driver) continue; const s = SCHOOLS[v.schoolBus].bus; if (Math.hypot(v.pos.x - s.x, v.pos.z - s.z) > 25 && Math.hypot(pp.x - v.pos.x, pp.z - v.pos.z) > 300 && Math.hypot(pp.x - s.x, pp.z - s.z) > 300) { if (SBUS.v === v) sbusStop(); sbHome(v); } } }
+  }
+  sbusTick(dt);
+}
+function nearSchoolBusHint() {
+  if (player.car || game.inside) return null;
+  for (const v of SB.list) if (v && !v.driver && Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) < 9) return `🚌 ${SCHOOLS[v.schoolBus].name} school bus · ${TOUCH ? 'tap GET IN' : 'press F'} to drive it`;
+  return null;
+}
+// the route: kids wait with their backpacks at 3 stops, climb in when you stop next to them, and walk into school when you get there
+const SBUS = { on: false, v: null, S: null, stops: [], i: 0, riders: 0, earned: 0, mk: null, wp: false, drop: null, again: 0 };
+function sbusKid(x, z, y, face) {
+  const h = makeHuman({ ...randomLook(), shades: false, bag: mpick([0xd62828, 0x2a7de1, 0x2d8f4e, 0xffb703, 0x7b2cbf, 0xff5fa2]) }, false);
+  h.root.scale.setScalar(0.66); h.root.position.set(x, y, z); h.root.rotation.set(0, face, 0, 'YXZ'); scene.add(h.root);
+  return { h, x, z, y, state: 'wait', jit: Math.random() * 6, t: 0 };
+}
+function sbusStops(S) {
+  const out = [], spot = S.bus;
+  if (S.id === 'saratoga') {
+    const hs = SARA_HOMES.filter((h) => !h.mine && h.drop && Math.hypot(h.x - spot.x, h.z - spot.z) > 60).sort(() => Math.random() - 0.5);
+    for (const h of hs) { if (out.length >= 3) break; if (out.some((o) => Math.hypot(o.x - h.mx, o.z - h.mz) < 70)) continue; const dx = h.drop[0] - h.mx, dz = h.drop[1] - h.mz, l = Math.hypot(dx, dz) || 1; out.push({ x: h.mx, z: h.mz, bx: h.drop[0], bz: h.drop[1], ax: -dz / l, az: dx / l, name: h.addr }); }
+  } else {
+    for (let k = 0; out.length < 3 && k < 80; k++) {
+      const [nx, nz] = drvPick(spot, 90 + out.length * 60, 430), d = mpick([[1, 0], [-1, 0], [0, 1], [0, -1]]), sd = mpick([-1, 1]);
+      if (Math.abs(nx + d[0] * 80) > 480 || Math.abs(nz + d[1] * 80) > 480) continue;
+      const mx = nx + d[0] * 36, mz = nz + d[1] * 36, kx = mx + d[1] * sd * 10.6, kz = mz - d[0] * sd * 10.6;
+      if (out.some((o) => Math.hypot(o.x - kx, o.z - kz) < 90)) continue;
+      out.push({ x: kx, z: kz, bx: mx + d[1] * sd * 4, bz: mz - d[0] * sd * 4, ax: d[0], az: d[1], name: null });
+    }
+  }
+  for (const st of out) {
+    st.y = surfaceH(st.x, st.z, 2); const n = 2 + ((Math.random() * 3) | 0), face = Math.atan2(st.bx - st.x, st.bz - st.z);
+    st.kids = []; for (let j = 0; j < n; j++) { const o = (j - (n - 1) / 2) * 0.85; st.kids.push(sbusKid(st.x + st.ax * o, st.z + st.az * o, st.y, face)); }
+  }
+  return out;
+}
+function sbusGuide() {
+  if (SBUS.mk) { scene.remove(SBUS.mk); SBUS.mk = null; }
+  if (!SBUS.on) return;
+  const st = SBUS.stops[SBUS.i];
+  if (st) { SBUS.mk = makeMarker(0xffd166, false); SBUS.mk.position.set(st.x, st.y, st.z); setWaypoint(st.bx, st.bz); }
+  else { const s = SBUS.S.bus; setWaypoint(s.x, s.z); }
+  SBUS.wp = true;
+}
+function sbusStop() {
+  for (const st of SBUS.stops) for (const k of st.kids) scene.remove(k.h.root);
+  for (const k of SBUS.drop || []) scene.remove(k.h.root);
+  if (SBUS.mk) { scene.remove(SBUS.mk); SBUS.mk = null; }
+  if (SBUS.wp) { setWaypoint(null); SBUS.wp = false; }
+  Object.assign(SBUS, { on: false, v: null, S: null, stops: [], i: 0, riders: 0, earned: 0, drop: null, again: 0 });
+}
+function sbusStart(v) {
+  sbusStop();
+  const S = SCHOOLS[v.schoolBus ?? 0]; if (!S || !S.bus) return false;
+  const stops = sbusStops(S); if (!stops.length) return false;
+  Object.assign(SBUS, { on: true, v, S, stops, i: 0, riders: 0, earned: 0, drop: null, again: 0 });
+  sbusGuide(); return true;
+}
+function sbusEnter(c) {
+  if (c.schoolBus == null) c.schoolBus = 0;
+  if (SBUS.on && SBUS.v === c) { sbusGuide(); toast(SBUS.i < SBUS.stops.length ? '🚌 Back on your route · follow the purple line to the kids' : `🚌 Back on your route · drive the kids to ${SBUS.S.name}`, 3200); return; }
+  if (sbusStart(c)) toast(`🚌 ${SBUS.S.name} school bus · pick up the kids at ${SBUS.stops.length} yellow stops, then drive them to school · or just drive around`, 4600);
+}
+function sbusTick(dt) {
+  if (!SBUS.on) return;
+  const v = SBUS.v; if (!vehicles.includes(v)) { sbusStop(); return; }
+  const t = game.time, drive = player.car === v, slow = drive && v.speed() < 1.2 && !v.air, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), lx = Math.cos(v.yaw), lz = -Math.sin(v.yaw), off = v.d.w / 2 + 0.45;
+  const door = [v.pos.x + fx * 2.66 - lx * off, v.pos.z + fz * 2.66 - lz * off], cp = camera.position;
+  const walk = (k, tx, tz, sp) => { const dx = tx - k.x, dz = tz - k.z, dd = Math.hypot(dx, dz); if (dd < 0.05) return 0; const st = Math.min(dd, sp * dt); k.x += dx / dd * st; k.z += dz / dd * st; k.y = surfaceH(k.x, k.z, k.y + 0.6); k.h.root.position.set(k.x, k.y, k.z); k.h.root.rotation.y = Math.atan2(dx, dz); poseHuman(k.h, dt, sp, false, t); return dd; };
+  SBUS.stops.forEach((st, si) => {
+    const near = Math.hypot(v.pos.x - st.x, v.pos.z - st.z), vis = Math.hypot(cp.x - st.x, cp.z - st.z) < 170;
+    for (const k of st.kids) {
+      if (k.state === 'gone') continue;
+      k.h.root.visible = vis; if (!vis) continue;
+      if (k.state === 'walk') {
+        if (!slow || near > 16) { k.state = 'wait'; poseHuman(k.h, dt, 0, false, t); continue; }
+        if (walk(k, door[0], door[1], 1.9) < 0.6) {
+          k.state = 'gone'; scene.remove(k.h.root); SBUS.riders++; SBUS.earned += 5; addCash(5, 'School bus'); sfxTick(true);
+          const left = st.kids.filter((q) => q.state !== 'gone').length;
+          if (!left) { SBUS.i++; sbusGuide(); const more = SBUS.stops.length - SBUS.i; showBanner('ALL ABOARD!', more ? `${SBUS.riders} kids on the bus · ${more} more stop${more === 1 ? '' : 's'} · follow the purple line` : `${SBUS.riders} kids on the bus · now drive them to ${SBUS.S.name}`, '#ffd166', 2600); sfxChime(); }
+          else toast(`🎒 ${SBUS.riders} on board · +$5`, 1100);
+        }
+      } else {
+        poseHuman(k.h, dt, 0, false, t);
+        if (si === SBUS.i && near < 45) { k.h.armR.rotation.x = -2.7 + Math.sin(t * 9 + k.jit) * 0.3; k.h.armR.rotation.z = -0.3; }
+        if (si === SBUS.i && slow && near < 13) { k.t += dt; if (k.t > 0.4 + k.jit * 0.12) k.state = 'walk'; } else k.t = 0;
+      }
+    }
+  });
+  const S = SBUS.S;
+  if (SBUS.i >= SBUS.stops.length && !SBUS.drop && slow && Math.min(Math.hypot(v.pos.x - S.bus.x, v.pos.z - S.bus.z), Math.hypot(v.pos.x - S.x, v.pos.z - S.z)) < 20) {
+    const n = SBUS.riders, bonus = 20 + 4 * n; addCash(bonus, 'School bus route'); SBUS.earned += bonus; game.sbusRoutes = (game.sbusRoutes || 0) + 1; store.set('sbusRoutes', game.sbusRoutes);
+    showBanner('KIDS AT SCHOOL!', `${n} kids delivered · +$${bonus} · $${SBUS.earned} this route · thanks, driver!`, '#ffd166', 3400); sfxChime();
+    SBUS.drop = []; for (let j = 0; j < n; j++) { const k = sbusKid(door[0] - fx * j * 0.5, door[1] - fz * j * 0.5, surfaceH(door[0], door[1], v.y + 0.6), v.yaw); k.wait = j * 0.45; SBUS.drop.push(k); }
+    if (SBUS.mk) { scene.remove(SBUS.mk); SBUS.mk = null; } if (SBUS.wp) { setWaypoint(null); SBUS.wp = false; } SBUS.again = 7;
+  }
+  if (SBUS.drop) {
+    for (const k of SBUS.drop) { if (k.state === 'gone') continue; if (k.wait > 0) { k.wait -= dt; poseHuman(k.h, dt, 0, false, t); continue; } k.t += dt; if (walk(k, S.x, S.z, 2.1) < 0.8 || k.t > 30) { k.state = 'gone'; scene.remove(k.h.root); } }
+    SBUS.again -= dt;
+    if (SBUS.again <= 0 && SBUS.drop.every((k) => k.state === 'gone')) { if (drive) { sbusStart(v); toast(`🚌 New route · ${SBUS.stops.length} more stops with kids waiting · follow the purple line`, 3600); } else sbusStop(); }
+  }
+}
+function sbusHint() {
+  const v = player.car, S = SCHOOLS[v.schoolBus ?? 0];
+  if (!SBUS.on || SBUS.v !== v) return `🚌 ${S ? S.name : 'School'} school bus`;
+  if (SBUS.drop) return `🚌 The kids are walking into ${S.name} · great driving!`;
+  const st = SBUS.stops[SBUS.i];
+  if (st) { const d = Math.hypot(v.pos.x - st.x, v.pos.z - st.z), w = st.kids.filter((k) => k.state !== 'gone').length; return d < 16 ? (v.speed() < 1.2 ? `🚌 The kids are getting on · ${SBUS.riders} on board` : '🚌 Stop next to the kids so they can get on') : `🚌 Stop ${SBUS.i + 1} of ${SBUS.stops.length} · ${w} kid${w === 1 ? '' : 's'} waiting · ${Math.round(d)} m · follow the purple line`; }
+  const d = Math.min(Math.hypot(v.pos.x - S.bus.x, v.pos.z - S.bus.z), Math.hypot(v.pos.x - S.x, v.pos.z - S.z));
+  return d < 20 ? `🚌 Stop the bus here so the kids can get off` : `🚌 ${SBUS.riders} kids on board · drive them to ${S.name} · ${Math.round(d)} m`;
 }
 function playgroundParts(px, pz, y) {
   const P = [], RD = 0xd62828, BL = 0x2a7de1, YL = 0xffd166, GR = 0x2d8f4e, M = 0x9aa0a8, tx = px - 4, tz = pz - 3, sx0 = px + 3.5;
@@ -3690,22 +3848,22 @@ function buildSchool(F, o) {
   SCHOOLS.push({ name, x: ex, z: ez, area: o.area, id: o.id });
 }
 function schoolExtras(F, y0, o) {
-  const P = [...playgroundParts(o.play[0], o.play[1], y0 + 0.04), ...schoolBusParts(o.bus[2], o.bus[0], y0, o.bus[1])];
+  const P = [...playgroundParts(o.play[0], o.play[1], y0 + 0.04)], [bx, bz, by] = o.bus, C = Math.cos(by), S = Math.sin(by), bl = (lx, lz, w, d) => boxAt(Math.abs(C) > 0.5 ? w : d, 0.012, Math.abs(C) > 0.5 ? d : w, bx + lx * C + lz * S, y0 + 0.06, bz - lx * S + lz * C, 0xffd166);
+  P.push(bl(-1.9, 0, 0.14, 12.6), bl(1.9, 0, 0.14, 12.6), bl(0, -6.3, 3.9, 0.14));
   if (o.court) P.push(...courtParts(o.court[0], o.court[1], y0 + 0.04));
   for (const [bx, bz] of o.benches || []) P.push(boxAt(2.2, 0.12, 0.6, bx, y0 + 0.5, bz, 0x8a5a3c), boxAt(2.2, 0.6, 0.1, bx, y0 + 0.8, bz - 0.28, 0x8a5a3c), boxAt(0.1, 0.45, 0.5, bx - 1, y0 + 0.22, bz, 0x2b2e33), boxAt(0.1, 0.45, 0.5, bx + 1, y0 + 0.22, bz, 0x2b2e33));
   P.push(boxAt(0.08, 2.6, 0.08, o.sign[0], y0 + 1.3, o.sign[1], 0x9aa0a8));
   F.mesh(P);
   F.plane(schoolSignMat, 1.1, 1.1, o.sign[0], y0 + 2.4, o.sign[1] + 0.06);
-  const bm = new THREE.MeshBasicMaterial({ map: textTex('SCHOOL BUS', 512, 72, '#1d1f24'), transparent: true }), [bx, bz, by] = o.bus, C = Math.cos(by), S = Math.sin(by);
-  for (const sd of [-1, 1]) { const qx = sd * 1.275, qz = -1.2; F.plane(bm, 3.2, 0.42, bx + qx * C + qz * S, y0 + 1.7, bz - qx * S + qz * C, by + sd * Math.PI / 2); }
+  { const m = F.plane(new THREE.MeshBasicMaterial({ map: textTex('SCHOOL BUS ONLY', 512, 80, '#ffd166'), transparent: true, depthWrite: false }), 3.4, 0.55, bx + 4 * S, y0 + 0.075, bz + 4 * C, by); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; }
+  { const [wx, wz] = F.W(bx, bz); SCHOOLS[SCHOOLS.length - 1].bus = { x: wx, z: wz, yaw: F.yaw + by, y: y0 }; }
   { const pl = o.play, tx = pl[0] - 4, tz = pl[1] - 3; F.box(tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3, 4); }
-  { const along = Math.abs(Math.sin(by)) > 0.5, hx = along ? 5.7 : 1.35, hz = along ? 1.35 : 5.7; F.box(bx - hx, bx + hx, bz - hz, bz + hz, 3.1); }
 }
 function buildSchoolLot(blk, fx, fz) {
   const F = lotFrame(blk, fx, fz), y0 = CURB;
-  F.mesh([boxAt(48, 0.04, 40, 0, y0 + 0.02, 8, 0x5f9e45), boxAt(3, 0.05, 35, 0, y0 + 0.045, 10.5, 0xd6d2ca)]);
+  F.mesh([boxAt(48, 0.04, 40, 0, y0 + 0.02, 8, 0x5f9e45), boxAt(3, 0.05, 35, 0, y0 + 0.045, 10.5, 0xd6d2ca), boxAt(5, 0.03, 19.6, -14, y0 + 0.045, 22.2, 0x3a3b3e)]);
   buildSchool(F, { name: 'Solano Elementary', y0, zb: -28, zf: -12, w: 46, brick: 0xb5583f, flag: [-4.5, -4], area: 'beach villa solano', id: 'solano' });
-  schoolExtras(F, y0, { play: [13, 2], court: [-13, 2], bus: [-13, 21.5, Math.PI / 2], benches: [[8, 12], [18, 12]], sign: [20, 27] });
+  schoolExtras(F, y0, { play: [13, 2], court: [-13, 2], bus: [-14, 18.6, 0], benches: [[8, 12], [18, 12]], sign: [20, 27] });
 }
 function buildSaraSchool() {
   const F = lotFrame({ cx: -1880, cz: -114 }, 0, 1);
@@ -6890,6 +7048,7 @@ DIMS.bus = { w: 2.55, l: 11.2, h: 1.0, ride: 0.38, ch: 1.6, cl: 10.6, cz: 0, wb:
 DIMS.fire = { w: 2.5, l: 8.6, h: 1.0, ride: 0.42, ch: 1.6, cl: 8.0, cz: 0, wb: 4.6, r: 0.52 };
 DIMS.ambulance = { w: 2.2, l: 6.2, h: 1.0, ride: 0.4, ch: 1.5, cl: 5.8, cz: 0, wb: 3.7, r: 0.42 };
 DIMS.ecross = { w: 1.98, l: 4.75, h: 0.72, ride: 0.4, ch: 0.6, cl: 2.7, cz: -0.3, wb: 2.9, r: 0.41 };
+DIMS.schoolbus = { w: 2.5, l: 11.2, h: 1.0, ride: 0.4, ch: 1.6, cl: 10.6, cz: 0, wb: 7.6, r: 0.52 };
 DIMS.lux7 = { w: 2.02, l: 5.15, h: 0.9, ride: 0.48, ch: 0.72, cl: 3.3, cz: -0.3, wb: 3.1, r: 0.46 };
 const SPECS = {
   sedan: { acc: 10, top: 44, rev: 11, grip: 9, steer: 0.62, wb: 2.75 },
@@ -6900,6 +7059,7 @@ const SPECS = {
   hatch: { acc: 10.5, top: 42, rev: 11, grip: 9.2, steer: 0.66, wb: 2.55 },
   pickup: { acc: 9, top: 42, rev: 10, grip: 8.2, steer: 0.55, wb: 3.3 },
   bus: { acc: 8, top: 26, rev: 7, grip: 12, steer: 0.82, wb: 5.2 },
+  schoolbus: { acc: 8, top: 27, rev: 7, grip: 12, steer: 0.82, wb: 5.2 },
   fire: { acc: 8.5, top: 34, rev: 7, grip: 11.5, steer: 0.78, wb: 4.4 },
   ambulance: { acc: 11, top: 46, rev: 9, grip: 10.5, steer: 0.7, wb: 3.7 },
   ecross: { acc: 15, top: 58, rev: 12, grip: 10.5, steer: 0.62, wb: 2.9 },
@@ -6937,6 +7097,7 @@ const CAR_STYLE = {
   ambulance: { y0: 0.38, arch: 0.08, bump: 0.7, nose: 1.05, hood: [2.9, 1.2], cowl: [2.25, 1.38], deck: [-2.95, 1.38], trunk: [-3.08, 1.38], tail: 1.32, cab: { f: [2.25, 1.38], a: [1.45, 2.42], b: [0.95, 2.46], q: [0.8, 1.38] }, ra: 0.22, rb: 0.1, gw: 0.96, tap: 0.05, doors: 1, rim: 0xc9ccd1, bev: 0.1 },
   fire: { y0: 0.4, arch: 0.08, bump: 0.75, nose: 1.2, hood: [4.2, 1.45], cowl: [4.15, 1.5], deck: [-4.1, 1.5], trunk: [-4.25, 1.5], tail: 1.45, cab: { f: [4.2, 1.5], a: [4.0, 2.85], b: [2.05, 2.9], q: [1.9, 1.5] }, ra: 0.25, rb: 0.12, gw: 0.97, tap: 0.04, doors: 1, rim: 0xb5b9bf, bev: 0.12 },
   bus: { y0: 0.38, arch: 0.08, bump: 0.75, nose: 1.15, hood: [5.5, 1.3], cowl: [5.45, 1.32], deck: [-5.4, 1.32], trunk: [-5.55, 1.32], tail: 1.3, cab: { f: [5.5, 1.3], a: [5.42, 3.05], b: [-5.45, 3.05], q: [-5.55, 1.3] }, ra: 0.3, rb: 0.3, gw: 0.985, tap: 0.03, doors: 0, rim: 0xb5b9bf, bev: 0.12, bus: true },
+  schoolbus: { y0: 0.4, arch: 0.08, bump: 0.72, nose: 1.32, hood: [5.1, 1.5], cowl: [3.95, 1.62], deck: [-5.4, 1.62], trunk: [-5.55, 1.62], tail: 1.6, cab: { f: [3.95, 1.62], a: [3.76, 3.0], b: [-5.45, 3.0], q: [-5.55, 1.62] }, ra: 0.3, rb: 0.3, gw: 0.985, tap: 0.03, doors: 0, rim: 0xb5b9bf, bev: 0.12, sbus: true },
 };
 const carStyle = (type) => CAR_STYLE[type] || CAR_STYLE.sedan;
 function bodyShape(d, st) {
@@ -7033,6 +7194,17 @@ function carGeo(type) {
     for (const dz of [L2 - 1.2, 0.3]) TR(T(new THREE.BoxGeometry(0.03, 2.3, 1.1), -(W2 + 0.012), 1.55, dz), 0x16202a);
     head.push(T(new THREE.BoxGeometry(1.7, 0.24, 0.03), 0, 2.8, st.cab.f[0] + 0.03));
   }
+  if (st.sbus) {
+    for (let z = -5.25; z <= 3.5; z += 0.96) for (const sd of [-1, 1]) paint.push(T(new THREE.BoxGeometry(0.05, 1.0, 0.13), sd * (hw(2.2) + 0.012), 2.17, z));
+    paint.push(T(new THREE.BoxGeometry(hw(2.8) * 2 + 0.05, 0.38, 9.05), 0, 2.8, -0.925), T(new THREE.BoxGeometry(d.w - 0.02, 0.16, 9.25), 0, 1.7, -0.83));
+    paint.push(T(new THREE.BoxGeometry(hw(2.2) * 2 + 0.04, 1.3, 0.08), 0, 2.25, -5.52), T(new THREE.BoxGeometry(2.3, 0.4, 0.1), 0, 2.78, 3.84));
+    for (const sd of [-1, 1]) TR(T(new THREE.BoxGeometry(0.78, 0.62, 0.02), sd * 0.55, 2.12, -5.57), 0x1a232b);
+    TR(T(new THREE.BoxGeometry(0.03, 1.2, 0.03), 0, 2.2, -5.58), 0x15161a); TR(T(new THREE.BoxGeometry(0.06, 1.36, 0.04), 0, 2.3, 3.88), 0x15161a);
+    TR(T(new THREE.BoxGeometry(0.03, 2.1, 0.9), -(W2 + 0.012), 1.56, 2.66), 0x1d1f24);
+    for (const z of [2.45, 2.87]) TR(T(new THREE.BoxGeometry(0.02, 1.9, 0.36), -(W2 + 0.03), 1.58, z), 0x22303c);
+    for (const sd of [-1, 1]) { TR(T(new THREE.BoxGeometry(0.1, 0.62, 0.06), sd * (W2 + 0.2), 2.05, 3.82), 0x15161a); TR(T(new THREE.BoxGeometry(0.22, 0.05, 0.05), sd * (W2 + 0.1), 2.3, 3.84), 0x15161a); }
+    head.push(T(new THREE.BoxGeometry(0.2, 0.08, 0.03), -0.7, 0.98, -5.62), T(new THREE.BoxGeometry(0.2, 0.08, 0.03), 0.7, 0.98, -5.62));
+  }
   if (type === 'fire') {
     paint.push(T(new RoundedBoxGeometry(d.w - 0.04, 1.45, 6.0, 2, 0.06), 0, 2.2, -1.25));
     for (const sd of [-1, 1]) { for (const z of [-3.7, -2.25, -0.8, 0.65]) CH(T(new THREE.BoxGeometry(0.02, 1.15, 0.03), sd * (W2 + 0.01), 2.15, z)); CH(T(new THREE.BoxGeometry(0.02, 0.03, 5.7), sd * (W2 + 0.01), 1.62, -1.25)); }
@@ -7068,6 +7240,7 @@ function carGeo(type) {
     out.barB = T(new THREE.BoxGeometry(0.5, 0.12, 0.26), -0.29, roofY + 0.13, (st.cab.a[0] + st.cab.b[0]) / 2);
   }
   if (type === 'bus') out.livery = mergeAll([-1, 1].map((sd) => T(new THREE.BoxGeometry(0.012, 0.3, d.l - 0.6), sd * (W2 + 0.004), 0.95, 0)));
+  if (type === 'schoolbus') out.livery = mergeAll([-1, 1].flatMap((sd) => [T(new THREE.BoxGeometry(0.012, 0.07, 10.8), sd * (W2 + 0.004), 1.2, -0.05), ...[[-5.45, -4.5], [-3.1, 3.1], [4.5, 5.35]].map(([a, b]) => T(new THREE.BoxGeometry(0.012, 0.07, b - a), sd * (W2 + 0.004), 0.82, (a + b) / 2))]));
   if (type === 'ambulance') {
     out.livery = mergeAll([-1, 1].map((sd) => T(new THREE.BoxGeometry(0.012, 0.24, d.l - 0.5), sd * (W2 + 0.004), 1.2, 0)));
     out.barBase = T(new THREE.BoxGeometry(1.8, 0.08, 0.3), 0, 2.88, 0.62);
@@ -7104,9 +7277,10 @@ class Vehicle {
     add(G.paint, paintMat(this.isCop ? 0x0b0d12 : color), true); add(G.glass, glassMat, true); add(G.trim, carTrimMat, true); add(G.chrome, chromeMat, false);
     add(G.head, headMat, false);
     this.tailMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a }); add(G.tail, this.tailMat, false);
-    if (G.livery) add(G.livery, paintMat(type === 'bus' ? 0x18b3a6 : type === 'ambulance' ? 0xd62828 : 0xf2f2f2), false);
+    if (G.livery) add(G.livery, paintMat(type === 'schoolbus' ? 0x16171a : type === 'bus' ? 0x18b3a6 : type === 'ambulance' ? 0xd62828 : 0xf2f2f2), false);
     if (G.barBase) { add(G.barBase, trimMat, false); add(G.barR, type === 'fire' ? fireLightR : type === 'ambulance' ? ambLightR : copRedMat, false); add(G.barB, type === 'fire' ? fireLightW : type === 'ambulance' ? ambLightW : copBlueMat, false); }
     if (G.sign) add(G.sign, taxiSignMat, false);
+    if (type === 'schoolbus') sbDress(this, add);
     this.blkL = add(G.blinkL, blinkOnMat, false); this.blkR = add(G.blinkR, blinkOnMat, false); this.blkL.visible = this.blkR.visible = false; this.blink = 0; this.blinkPh = Math.random();
     this.wheels = [];
     const wg = wheelGeo(this.d.r, carStyle(type).rim);
@@ -7514,7 +7688,7 @@ function focusY() { return game.heli || transit.ride ? 0.2 : game.wheel ? surfac
 
 function nearestEnterable(range) {
   let best = null, bd = range;
-  for (const v of vehicles) { const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z); if (d < bd && !v.scripted && v.speed() < 9) { bd = d; best = v; } }
+  for (const v of vehicles) { let d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z); if (v.d.l > 7 && d < 12) { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), ox = player.pos.x - v.pos.x, oz = player.pos.z - v.pos.z, h = v.d.l / 2 - v.d.w / 2, t = clamp(ox * fx + oz * fz, -h, h); d = Math.max(0, Math.hypot(ox - fx * t, oz - fz * t) - v.d.w / 2 + 0.9); } if (d < bd && !v.scripted && v.speed() < 9) { bd = d; best = v; } }
   return best;
 }
 function enterCar(c) {
@@ -7527,6 +7701,7 @@ function enterCar(c) {
   if (c.isCop) { const i = police.indexOf(c); if (i >= 0) police.splice(i, 1); }
   c.driver = 'player'; c.ai = null; c.leaving = false; c.blink = 0; player.car = c; player.h.root.visible = false;
   if (game.radio) radioOn(true);
+  if (c.type === 'schoolbus') sbusEnter(c);
 }
 function ejectDriver(c) {
   let far = null, fd = -1; for (const p of peds) { const d = p.pos.distanceTo(player.pos); if (d > fd && p.state !== 'down') { fd = d; far = p; } }
@@ -9163,6 +9338,7 @@ function drawMinimap() {
   for (const ps of POLICE_ST) { const p = W(ps.x, ps.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#8b5a2b'); }
   for (const hs of HOSPITALS) { const p = W(hs.x, hs.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#ff4d6d'); }
   for (const fs of FIRE_ST) { const p = W(fs.x, fs.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#d62828'); }
+  for (const v of SB.list) if (v && v !== player.car) { const p = W(v.pos.x, v.pos.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.032, '#ffb703'); }
   if (!j) for (const m of markers) if (m.m.visible) dot(clampEdge(W(m.x, m.z), S * 0.05), S * 0.032, '#ff3f8e');
   if (j) dot(clampEdge(W(j.x, j.z), S * 0.05), S * 0.04, '#ffc857');
   if (game.waypoint) dot(clampEdge(W(game.waypoint.x, game.waypoint.z), S * 0.05), S * 0.04, '#b18cff');
@@ -9240,6 +9416,8 @@ function updateHUD(dt) {
   if (!hint && player.car && (player.car.type === 'ambulance' || player.car.type === 'fire') && !player.car.toldSiren) { player.car.toldSiren = true; toast(`Your ${player.car.type === 'fire' ? 'fire truck' : 'ambulance'} · ${TOUCH ? 'tap HORN' : 'press H'} for the siren`, 3200); }
   if (!hint || voyage.ride || onMoon()) hint = spaceHint() || hint;
   if (!hint && !game.inside && !player.car) { const hs = HOSPITALS.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 7), fs = FIRE_ST.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 6); if (hs) hint = `${hs.name} · walk in to see a doctor for free, or to work as a nurse`; else if (fs) hint = `${fs.name} · walk in the door${game.fireJoined ? ' to start a fire shift' : ' to join Solano Fire'}`; }
+  if (!hint && player.car && player.car.type === 'schoolbus') hint = sbusHint();
+  if (!hint) hint = nearSchoolBusHint();
   if (drv.on && !hint) hint = drvHint();
   if (skyrail.ride) hint = skyHint(); else if (!hint) { const ks = nearSky(); if (ks) hint = `Sky Train · ${ks.name} · ${TOUCH ? 'tap TICKET' : 'press F'} to buy a ticket`; else { const gp = nearGaragePed(); if (gp) hint = `${GPED_NAME[gp.kind]} · you're on P${gp.L + 1} · ${TOUCH ? 'tap ' + GPED_LABEL[gp.kind] : 'press F'} to ${gp.kind === 'lift' ? 'pick a floor' : 'go up or down'}`; } }
   if (!hint && game.inside && game.inside.room === ROOMS.suite && stayActive()) hint = `Room ${game.stay.room} · Floor ${game.stay.floor} · ${HOTELS[game.stay.h].name}`;
@@ -9406,7 +9584,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ga
 $('playBtn').addEventListener('click', () => {
   initAudio(); keepAwake(); $('title').hidden = true; $('hud').hidden = false; $('touch').hidden = !TOUCH; game.state = 'play'; cam.init = false; cam.yaw = Math.PI / 2; cam.pitch = 0.2;
   renderStars(); game.seenDistrict = '';
-  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
+  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); schoolBusesEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
   setTimeout(() => toast(back ? 'Welcome back · everything is right where you left it' : 'Your home is the white villa just down the promenade. Pink markers are delivery jobs.', 4800), 600);
   const sm = Math.min(window.devicePixelRatio || 1, 3); mmCanvas.width = mmCanvas.height = Math.round(116 * sm);
 });
@@ -9463,7 +9641,7 @@ function step(dt) {
   let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy' && v.ai.kind !== 'bridge' && v.ai.kind !== 'path') tc++;
   if (tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
-  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateGarage(dt); updateSky(dt); updateLineMap();
+  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
   // pedestrians
   for (const p of peds) {
     const d = p.pos.distanceTo(camera.position);
@@ -9573,13 +9751,13 @@ function snapshotWorld() {
   else if (game.heli) w.at = foot(290, -1254, Math.PI);
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
-  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null }; }
+  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
   else w.at = { kind: 'foot', x: r2(player.pos.x), y: r2(player.pos.y), z: r2(player.pos.z), yaw: r2(player.yaw) };
   return w;
 }
 function saveGame(force) {
   if (cloud.resetting || game.state === 'boot' || game.state === 'title') return;
-  store.set('cash', game.cash); bikeSave(); const w = snapshotWorld(); if (w) { store.set('world', w); store.set('garageCars', snapshotGarage()); } store.set('savedAt', Date.now());
+  store.set('cash', game.cash); bikeSave(); sbSave(); const w = snapshotWorld(); if (w) { store.set('world', w); store.set('garageCars', snapshotGarage()); } store.set('savedAt', Date.now());
   cloudSave(force);
 }
 function saveWhere(w) { const a = w && w.at; if (!a) return ''; if (a.kind === 'moon') return a.phase === 'moon' ? `On the Moon · ${(a.trip && a.trip.rocks) || 0} moon rocks` : a.phase === 'home' ? 'In space · flying home' : 'In space · flying to the Moon'; if (a.kind === 'shop') { const sp = shopsData[a.i]; return sp ? (sp.type === 'home' ? 'At home' : sp.type === 'metro' ? 'Metro · ' + sp.name : sp.type === 'restaurant' ? RESTAURANTS[sp.brand].name : sp.type === 'police' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' ? sp.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name) : ''; } return (a.kind === 'car' ? 'Driving · ' : '') + districtAt(a.x, a.z); }
@@ -9625,7 +9803,7 @@ function restoreWorld() {
     let v = null;
     if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
     else if (a.army && mil.trucks) v = mil.trucks.find((x) => x.driver !== 'player') || null;
-    if (!v) { const t = (a.type === 'police' && !a.issued) || !DIMS[a.type] || (a.type === 'bus' && a.own !== 'bus') ? 'sedan' : a.type; v = new Vehicle(t, a.type === 'police' ? 0x111317 : t === 'taxi' ? 0xf4c20d : a.color ?? mpick(PAINTS)); v.keep = true; if (a.issued && t === 'police') v.issued = true; if (a.own && t === a.own) v.own = a.own; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; }
+    if (!v) { const t = (a.type === 'police' && !a.issued) || !DIMS[a.type] || (a.type === 'bus' && a.own !== 'bus') ? 'sedan' : a.type; v = new Vehicle(t, a.type === 'police' ? 0x111317 : t === 'taxi' ? 0xf4c20d : a.color ?? mpick(PAINTS)); v.keep = true; if (a.issued && t === 'police') v.issued = true; if (a.own && t === a.own) v.own = a.own; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; if (t === 'schoolbus') { v.schoolBus = a.sb ?? 0; const old = SB.list[v.schoolBus]; if (old && old !== v) old.dispose(); for (const q of [...vehicles]) if (q !== v && q.type === 'schoolbus' && q.schoolBus === v.schoolBus) q.dispose(); SB.list[v.schoolBus] = v; } }
     v.place(a.x, a.z, a.yaw || 0, a.y || 0); player.pos.set(a.x, a.y || 0, a.z); enterCar(v);
   } else if (Number.isFinite(a.x)) { player.pos.set(a.x, surfaceH(a.x, a.z, (a.y || 0) + 0.5) + 0.05, a.z); player.vel.set(0, 0, 0); player.yaw = a.yaw || 0; player.onGround = false; }
   if (w.waypoint) setWaypoint(w.waypoint.x, w.waypoint.z);
@@ -9664,7 +9842,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
