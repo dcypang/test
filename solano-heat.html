@@ -9243,7 +9243,8 @@ function carScrTick(dt) {
   if (!player.car || game.state !== 'play') { carScrClose(); return; }
   const playing = SCR.page === 'games' && SCR.game;
   if (playing) { SCR.gameLock = Math.abs(player.car.vf || 0) > 2.3; if (!SCR.gameLock) SCR.game.G.step(Math.min(dt, 0.05)); }
-  if (!playing && (SCR.ot -= dt) > 0) return; SCR.ot = 0.08;
+  const live = playing || (SCR.page === 'movies' && SCR.movie && !SCR.movie.paused && !SCR.gameLock);
+  if (!live && (SCR.ot -= dt) > 0) return; SCR.ot = 0.08;
   const cv = $('carScrCv'), r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1), Wp = Math.max(256, Math.round(r.width * dpr)), Hp = Math.round(Wp * 320 / 512);
   if (cv.width !== Wp) { cv.width = Wp; cv.height = Hp; }
   drawCarScreen(player.car, SCR.og || (SCR.og = cv.getContext('2d')), Wp / 512);
@@ -9294,6 +9295,7 @@ function scrIcon(g, kind, cx, cy, r, col) {
   else if (kind === 'pause') { g.fillRect(cx - r * 0.42, cy - r * 0.48, r * 0.3, r * 0.96); g.fillRect(cx + r * 0.12, cy - r * 0.48, r * 0.3, r * 0.96); }
   else if (kind === 'next' || kind === 'prev') { const d = kind === 'next' ? 1 : -1; g.beginPath(); g.moveTo(cx - d * r * 0.45, cy - r * 0.45); g.lineTo(cx + d * r * 0.25, cy); g.lineTo(cx - d * r * 0.45, cy + r * 0.45); g.closePath(); g.fill(); g.fillRect(cx + (d > 0 ? r * 0.25 : -r * 0.4), cy - r * 0.45, r * 0.15, r * 0.9); }
   else if (kind === 'map') { g.lineWidth = r * 0.16; g.beginPath(); g.moveTo(cx - r * 0.6, cy - r * 0.4); g.lineTo(cx - r * 0.2, cy - r * 0.55); g.lineTo(cx + r * 0.2, cy - r * 0.4); g.lineTo(cx + r * 0.6, cy - r * 0.55); g.lineTo(cx + r * 0.6, cy + r * 0.45); g.lineTo(cx + r * 0.2, cy + r * 0.6); g.lineTo(cx - r * 0.2, cy + r * 0.45); g.lineTo(cx - r * 0.6, cy + r * 0.6); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(cx - r * 0.2, cy - r * 0.55); g.lineTo(cx - r * 0.2, cy + r * 0.45); g.moveTo(cx + r * 0.2, cy - r * 0.4); g.lineTo(cx + r * 0.2, cy + r * 0.6); g.stroke(); }
+  else if (kind === 'film') { g.lineWidth = r * 0.12; scrRound(g, cx - r * 0.6, cy - r * 0.2, r * 1.2, r * 0.75, r * 0.1); g.stroke(); g.save(); g.translate(cx - r * 0.6, cy - r * 0.28); g.rotate(-0.28); g.fillRect(0, -r * 0.2, r * 1.2, r * 0.22); g.restore(); g.beginPath(); g.moveTo(cx - r * 0.15, cy - r * 0.02); g.lineTo(cx + r * 0.25, cy + r * 0.18); g.lineTo(cx - r * 0.15, cy + r * 0.38); g.closePath(); g.fill(); }
   else if (kind === 'pad') { g.lineWidth = r * 0.14; scrRound(g, cx - r * 0.62, cy - r * 0.32, r * 1.24, r * 0.7, r * 0.3); g.stroke(); g.fillRect(cx - r * 0.42, cy - r * 0.04, r * 0.3, r * 0.1); g.fillRect(cx - r * 0.32, cy - r * 0.14, r * 0.1, r * 0.3); g.beginPath(); g.arc(cx + r * 0.22, cy + r * 0.04, r * 0.07, 0, 7); g.arc(cx + r * 0.38, cy - r * 0.08, r * 0.07, 0, 7); g.fill(); }
   else if (kind === 'note') { g.beginPath(); g.ellipse(cx - r * 0.22, cy + r * 0.38, r * 0.26, r * 0.19, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(cx - r * 0.02, cy - r * 0.6, r * 0.13, r * 1.0); g.beginPath(); g.moveTo(cx + r * 0.1, cy - r * 0.6); g.quadraticCurveTo(cx + r * 0.55, cy - r * 0.35, cx + r * 0.45, cy - r * 0.05); g.quadraticCurveTo(cx + r * 0.4, cy - r * 0.3, cx + r * 0.1, cy - r * 0.32); g.fill(); }
 }
@@ -9301,11 +9303,11 @@ const scrBtn = (x, y, w, h, fn) => SCR.hits.push({ x, y, w, h, fn });
 // the strip on the left of the screen: Map, Music and play/pause
 function scrDock(g, TB, DK, Hd) {
   g.fillStyle = 'rgba(6,11,20,.94)'; g.fillRect(0, TB, DK, Hd - TB); g.fillStyle = 'rgba(74,168,255,.25)'; g.fillRect(DK - 1, TB, 1, Hd - TB);
-  const items = [['map', 'map', TB + 10], ['note', 'music', TB + 66], ['pad', 'games', TB + 122]];
-  for (const [ic, pg, y] of items) {
-    const on = SCR.page === pg || (pg === 'map' && SCR.page !== 'music' && SCR.page !== 'games'); if (on) { g.fillStyle = 'rgba(74,168,255,.28)'; scrRound(g, 6, y, DK - 12, 48, 10); g.fill(); }
-    scrIcon(g, ic, DK / 2, y + 24, 24, on ? '#ffffff' : '#8fa3bd'); scrBtn(0, y - 4, DK, 56, () => { SCR.page = pg; });
-  }
+  const items = [['map', 'map'], ['note', 'music'], ['pad', 'games'], ['film', 'movies']];
+  items.forEach(([ic, pg], i) => {
+    const y = TB + 6 + i * 50, on = SCR.page === pg || (pg === 'map' && !['music', 'games', 'movies'].includes(SCR.page)); if (on) { g.fillStyle = 'rgba(74,168,255,.28)'; scrRound(g, 6, y, DK - 12, 44, 10); g.fill(); }
+    scrIcon(g, ic, DK / 2, y + 22, 22, on ? '#ffffff' : '#8fa3bd'); scrBtn(0, y - 3, DK, 50, () => { SCR.page = pg; });
+  });
   const pl = !!game.radio, y = Hd - 58; g.fillStyle = pl ? '#2f8cff' : 'rgba(143,163,189,.25)'; g.beginPath(); g.arc(DK / 2, y + 24, 20, 0, Math.PI * 2); g.fill();
   scrIcon(g, pl ? 'pause' : 'play', DK / 2 + (pl ? 0 : 2), y + 24, 22, '#fff'); scrBtn(0, y - 4, DK, 56, () => musicSet(!game.radio));
 }
@@ -9572,7 +9574,7 @@ function drawCarScreen(v, g0, s = 1) {
   const inside = (p, m = 0) => p[0] > -m && p[0] < Wd + m && p[1] > TB - m && p[1] < Hd + m;
   const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < DK + m) t = Math.min(t, (CX - DK - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
   g.setTransform(s, 0, 0, s, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
-  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else {
+  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else if (SCR.page === 'movies') scrMovies(g, TB, DK, Wd, Hd); else {
   // the map
   g.save(); g.beginPath(); g.rect(0, TB, Wd, Hd - TB); g.clip();
   g.setTransform(s, 0, 0, s, CX * s, CY * s); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
@@ -9655,7 +9657,7 @@ function drawCarScreen(v, g0, s = 1) {
   g.textBaseline = 'middle'; g.fillStyle = '#f2f6fb';
   g.font = "700 24px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.fillText((ui.clock.textContent || '').replace(/^\w+ /, ''), 14, TB / 2 + 1);
   if ((SCR.placeT -= 1) <= 0) { SCR.placeT = 5; const pl = hudPlace(f.x, f.z); SCR.place = pl.split(' · ')[0]; }
-  if (SCR.page === 'games' && SCR.game) { g.font = "700 18px 'Barlow Condensed', sans-serif"; const lb = '‹  All games', bw = g.measureText(lb).width + 30; g.fillStyle = 'rgba(74,168,255,.25)'; scrRound(g, Wd / 2 - bw / 2, 9, bw, TB - 18, 15); g.fill(); g.fillStyle = '#e6f0ff'; g.textAlign = 'center'; g.fillText(lb, Wd / 2, TB / 2 + 1); scrBtn(Wd / 2 - bw / 2 - 12, 0, bw + 24, TB, () => { SCR.game = null; }); }
+  if ((SCR.page === 'games' && SCR.game) || (SCR.page === 'movies' && SCR.movie)) { g.font = "700 18px 'Barlow Condensed', sans-serif"; const lb = SCR.page === 'movies' ? '‹  All movies' : '‹  All games', bw = g.measureText(lb).width + 30; g.fillStyle = 'rgba(74,168,255,.25)'; scrRound(g, Wd / 2 - bw / 2, 9, bw, TB - 18, 15); g.fill(); g.fillStyle = '#e6f0ff'; g.textAlign = 'center'; g.fillText(lb, Wd / 2, TB / 2 + 1); scrBtn(Wd / 2 - bw / 2 - 12, 0, bw + 24, TB, () => { if (SCR.page === 'movies') { movieSave(); SCR.movie = null; } else SCR.game = null; }); }
   else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(SCR.place, Wd / 2, TB / 2 + 1, 250); }
   g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
   g.font = "700 28px 'Barlow Condensed', sans-serif"; g.fillStyle = '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
@@ -9814,6 +9816,241 @@ function scrGames(g, TB, DK, Wd, Hd) {
     g.fillStyle = '#ffd166'; g.font = "600 13px 'Barlow Condensed', sans-serif"; g.fillText(`Best ${store.get(d.best, 0)}`, x + tw / 2, ty + th - 11, tw - 6);
     g.restore(); scrBtn(x, ty, tw, th, () => carGameStart(i));
   });
+}
+// ---- car movies: the five Solano Cinemas films, drawn live (original cartoons, 2.5 minutes each, 5 scenes of 30 seconds)
+const MOVIE_LEN = 150;
+const mEll = (g, x, y, rx, ry, col, rot = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2); g.fill(); };
+const mCirc = (g, x, y, r, col) => mEll(g, x, y, r, r, col);
+const mSky = (g, W, H, a, b) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, a); s.addColorStop(1, b); g.fillStyle = s; g.fillRect(0, 0, W, H); };
+const mStars = (g, W, H, t, n = 50, dy = 0) => { g.fillStyle = '#fff'; for (let i = 0; i < n; i++) { const x = (i * 97.3) % W, y = ((((i * 57.1) % H) + dy * (1 + (i % 3))) % H + H) % H; g.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.7 + i)); g.fillRect(x, y, 2, 2); } g.globalAlpha = 1; };
+const mConfetti = (g, W, H, t) => { const C = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#f72585']; for (let i = 0; i < 60; i++) { const x = (i * 83.7 + Math.sin(t + i) * 12) % W, y = ((i * 41.3 + t * (60 + (i % 5) * 18)) % (H + 20)) - 10; g.fillStyle = C[i % 5]; g.save(); g.translate(x, y); g.rotate(t * 3 + i); g.fillRect(-3, -1.5, 6, 3); g.restore(); } };
+function mBig(g, W, txt, y, col = '#fff', px = 54) { g.font = `900 ${px}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = px / 8; g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeText(txt, W / 2, y); g.fillStyle = col; g.fillText(txt, W / 2, y); }
+// Rocket Pups 3
+function mPup(g, x, y, s, col, ear, t) {
+  mEll(g, x - 9 * s, y - 1 * s, 4 * s, 9 * s, ear, 0.35); mEll(g, x + 9 * s, y - 1 * s, 4 * s, 9 * s, ear, -0.35);
+  mCirc(g, x, y, 10 * s, col); mEll(g, x, y + 4 * s, 5.5 * s, 4 * s, '#fff5e6');
+  const bl = Math.sin(t * 2.3 + x * 0.1) > 0.96 ? 0.2 : 1; mEll(g, x - 4 * s, y - 2.5 * s, 1.7 * s, 2 * s * bl, '#111'); mEll(g, x + 4 * s, y - 2.5 * s, 1.7 * s, 2 * s * bl, '#111'); mCirc(g, x, y + 2 * s, 2 * s, '#111');
+}
+function mPupBody(g, x, y, s, col, ear, t) {
+  g.strokeStyle = col; g.lineWidth = 3 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 12 * s, y + 4 * s); g.lineTo(x - 21 * s, y - 4 * s + Math.sin(t * 12) * 3 * s); g.stroke();
+  g.fillStyle = col; for (const lx of [-9, -4, 4, 9]) g.fillRect(x + lx * s - 1.5 * s, y + 10 * s, 3 * s, 9 * s);
+  mEll(g, x, y + 6 * s, 14 * s, 9 * s, col); mPup(g, x + 12 * s, y - 6 * s, 0.9 * s, col, ear, t);
+}
+const PUPS = [['#c68642', '#7f4f24'], ['#f1f1f1', '#3a3a3a'], ['#3b3b3b', '#151515']];
+function mRocket(g, x, y, s, t, flame) {
+  if (flame) { const f = 1 + Math.sin(t * 40) * 0.15; mEll(g, x, y + 50 * s, 9 * s, 22 * s * f, '#ff9f1c'); mEll(g, x, y + 46 * s, 5 * s, 13 * s * f, '#ffe66d'); }
+  g.fillStyle = '#e63946'; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * 16 * s, y + 18 * s); g.lineTo(x + d * 31 * s, y + 42 * s); g.lineTo(x + d * 16 * s, y + 38 * s); g.fill(); }
+  g.fillStyle = '#f1f3f8'; g.beginPath(); g.roundRect(x - 17 * s, y - 34 * s, 34 * s, 74 * s, 14 * s); g.fill();
+  g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(x - 17 * s, y - 24 * s); g.quadraticCurveTo(x, y - 72 * s, x + 17 * s, y - 24 * s); g.fill();
+  PUPS.forEach(([c, e], i) => { const wy = y - 14 * s + i * 20 * s; mCirc(g, x, wy, 8.5 * s, '#8ecae6'); mPup(g, x, wy + s, 0.62 * s, c, e, t + i); });
+}
+function drawPupsMovie(g, W, H, t, sc, lt) {
+  if (sc === 0) {
+    mSky(g, W, H, '#5ec8ff', '#d7f3ff'); mEll(g, 90 + Math.sin(t * 0.2) * 10, 50, 34, 12, '#fff'); mEll(g, 390, 36, 40, 13, '#fff');
+    g.fillStyle = '#57a773'; g.fillRect(0, 236, W, 52); g.fillStyle = '#9aa0a8'; g.fillRect(206, 226, 100, 12);
+    g.fillStyle = '#6c757d'; g.fillRect(318, 80, 8, 148); for (let y = 92; y < 226; y += 22) g.fillRect(296, y, 30, 3);
+    const up = Math.max(0, lt - 24), ry = 172 - up * up * 26; mRocket(g, 256, ry, 1.25, t, lt > 23.6);
+    if (lt > 23.6) for (let i = 0; i < 7; i++) mCirc(g, 206 + i * 17, 236 - Math.min(20, (lt - 23.6) * 14) * Math.abs(Math.sin(i)), 14 + (lt - 23.6) * 6, 'rgba(230,230,235,.85)');
+    if (lt < 15) PUPS.forEach(([c, e], i) => mPupBody(g, 90 + i * 36, 212 - Math.abs(Math.sin(t * 4 + i)) * 6, 1, c, e, t + i));
+    if (lt > 20 && lt < 24) mBig(g, W, String(3 - Math.min(2, Math.floor((lt - 20) / 1.34))), 70, '#ffd166', 64);
+  } else if (sc === 1) {
+    mSky(g, W, H, '#05061a', '#1b1f4a'); mStars(g, W, H, t, 80, t * 90);
+    mCirc(g, 256, 330 + lt * 4, Math.max(10, 150 - lt * 4), '#2a9df4'); mEll(g, 220, 300 + lt * 4, Math.max(4, 40 - lt), Math.max(3, 18 - lt * 0.4), '#57a773');
+    if (lt > 10 && lt < 22) { const cx = 560 - (lt - 10) * 55, cy = 40 + (lt - 10) * 6; g.strokeStyle = 'rgba(180,220,255,.6)'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 70, cy - 12); g.stroke(); mCirc(g, cx, cy, 7, '#e0f7ff'); }
+    g.save(); g.translate(256, 130 + Math.sin(t * 2) * 6); g.rotate(Math.sin(t * 1.3) * 0.08); mRocket(g, 0, 0, 1.1, t, true); g.restore();
+  } else if (sc === 2 || sc === 3) {
+    mSky(g, W, H, '#f4a261', '#e9c46a'); mCirc(g, 420, 50, 18, '#fff1c1'); g.fillStyle = '#b5532c'; g.fillRect(0, 230, W, 58);
+    for (const [cx, r] of [[70, 16], [330, 10], [460, 22]]) mEll(g, cx, 252, r, r * 0.3, '#8f3f1f');
+    if (sc === 2) {
+      const ry = 40 + Math.min(1, lt / 20) * 146; mRocket(g, 256, ry, 1.1, t, lt < 20);
+      if (lt > 18 && lt < 28) for (let i = 0; i < 6; i++) mCirc(g, 210 + i * 18, 230, 10 + (lt - 18) * 4, `rgba(205,120,80,${0.7 - (lt - 18) * 0.07})`);
+      if (lt > 22) PUPS.forEach(([c, e], i) => mPupBody(g, 300 + i * 34, 212, 0.9, c, e, t + i));
+    } else {
+      mRocket(g, 70, 186, 0.9, t, false);
+      PUPS.forEach(([c, e], i) => mPupBody(g, 170 + i * 80 + Math.sin(t * 0.8 + i) * 24, 208 - Math.abs(Math.sin(t * 1.6 + i * 1.3)) * 70, 1.1, c, e, t + i));
+      if (lt > 9) { const bx = Math.max(140, 470 - (lt - 9) * 16), by = 222 - Math.abs(Math.sin(t * 2.4)) * 40; for (let k = 3; k > 0; k--) mCirc(g, bx, by, 6 + k * 5, `rgba(120,220,255,${0.12 * (4 - k)})`); mCirc(g, bx, by, 8, '#9ef0ff'); }
+    }
+  } else {
+    if (lt < 18) { mSky(g, W, H, '#05061a', '#1b1f4a'); mStars(g, W, H, t, 60); mCirc(g, 256, 420 - lt * 3, 130 + lt * 9, '#2a9df4'); mEll(g, 200, 330 - lt * 2, 60 + lt * 3, 26 + lt, '#57a773'); g.save(); g.translate(256, 90 + lt * 4); g.rotate(Math.PI); mRocket(g, 0, 0, 0.9, t, true); g.restore(); }
+    else { mSky(g, W, H, '#5ec8ff', '#d7f3ff'); g.fillStyle = '#219ebc'; g.fillRect(0, 200, W, 88); g.save(); g.translate(256, 196 + Math.sin(t * 2) * 4); g.rotate(1.35); mRocket(g, 0, 0, 0.9, t, false); g.restore();
+      PUPS.forEach(([c, e], i) => mPupBody(g, 120 + i * 140, 178 - Math.abs(Math.sin(t * 5 + i)) * 16, 1, c, e, t + i)); g.fillStyle = '#8d6e63'; for (const x of [96, 236, 376]) g.fillRect(x, 196, 48, 8); mConfetti(g, W, H, t); }
+  }
+}
+// Sea Dragons
+function mDragon(g, x, y, s, t, col, dir = 1) {
+  const N = 12; for (let i = N; i >= 0; i--) { const px = x - dir * i * 9 * s, py = y + Math.sin(t * 3 - i * 0.6) * 7 * s, r = (13 - i * 0.7) * s; mCirc(g, px, py, r, i % 2 ? col : '#7bd389'); if (i % 3 === 1) { g.fillStyle = '#ffd166'; g.beginPath(); g.moveTo(px - 4 * s, py - r); g.lineTo(px, py - r - 7 * s); g.lineTo(px + 4 * s, py - r); g.fill(); } }
+  mCirc(g, x + dir * 10 * s, y - 2 * s, 15 * s, col); mEll(g, x + dir * 22 * s, y + 2 * s, 9 * s, 7 * s, col);
+  mCirc(g, x + dir * 14 * s, y - 7 * s, 4.5 * s, '#fff'); mCirc(g, x + dir * 15 * s, y - 7 * s, 2.4 * s, '#111');
+  g.strokeStyle = '#ffd166'; g.lineWidth = 3 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + dir * 4 * s, y - 15 * s); g.lineTo(x - dir * 2 * s, y - 26 * s); g.moveTo(x + dir * 12 * s, y - 16 * s); g.lineTo(x + dir * 10 * s, y - 28 * s); g.stroke();
+}
+function mFish(g, x, y, s, col, dir) { mEll(g, x, y, 9 * s, 5 * s, col); g.fillStyle = col; g.beginPath(); g.moveTo(x - dir * 8 * s, y); g.lineTo(x - dir * 15 * s, y - 5 * s); g.lineTo(x - dir * 15 * s, y + 5 * s); g.fill(); mCirc(g, x + dir * 5 * s, y - 1 * s, 1.4 * s, '#111'); }
+function drawSeaMovie(g, W, H, t, sc, lt) {
+  const deep = [0.2, 0.35, 0.8, 0.7, 0.4][sc]; mSky(g, W, H, `hsl(195,80%,${55 - deep * 35}%)`, `hsl(215,80%,${30 - deep * 20}%)`);
+  if (sc === 0) { g.fillStyle = '#bde0fe'; g.fillRect(0, 0, W, 40 - Math.min(40, lt * 2)); }
+  for (let i = 0; i < 14; i++) { const x = (i * 41 + Math.sin(t + i) * 8) % W, y = H - ((t * 30 + i * 53) % H); mCirc(g, x, y, 2 + (i % 3), 'rgba(255,255,255,.35)'); }
+  g.fillStyle = '#e9d8a6'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 32) g.lineTo(x, 262 + Math.sin(x * 0.03) * 6); g.lineTo(W, H); g.fill();
+  for (let i = 0; i < 9; i++) { const x = 20 + i * 60; g.strokeStyle = '#2d6a4f'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 268); g.quadraticCurveTo(x + Math.sin(t * 1.5 + i) * 14, 230, x + Math.sin(t * 1.2 + i) * 8, 196 + (i % 3) * 14); g.stroke(); }
+  if (sc === 1) { const C = ['#ff6b6b', '#f72585', '#ffbe0b', '#fb5607']; for (let i = 0; i < 8; i++) mEll(g, 30 + i * 64, 262, 22, 30, C[i % 4]); for (let i = 0; i < 10; i++) { const a = t * 1.4 + i * 0.6; mFish(g, 256 + Math.cos(a) * (140 + i * 4), 140 + Math.sin(a * 1.3) * 50, 1, ['#ffbe0b', '#4cc9f0', '#f72585'][i % 3], Math.sin(a) < 0 ? 1 : -1); } if (lt > 20) { g.fillStyle = `rgba(0,0,20,${(lt - 20) / 20})`; g.fillRect(0, 0, W, H); } }
+  if (sc === 2) { g.fillStyle = '#1b263b'; g.beginPath(); g.arc(256, 300, 230, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) { const x = 90 + i * 85, y = 80 + Math.sin(t * 1.2 + i) * 20; mEll(g, x, y, 18, 12, 'rgba(255,140,255,.75)'); g.strokeStyle = 'rgba(255,140,255,.5)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x + k * 6, y + 8); g.quadraticCurveTo(x + k * 6 + Math.sin(t * 3 + k) * 5, y + 24, x + k * 6, y + 36); g.stroke(); } }
+    if (lt > 20) { const o = Math.min(1, (lt - 20) / 3); g.fillStyle = '#8d5524'; g.fillRect(330, 224, 70, 40); g.fillStyle = '#ffd166'; g.fillRect(330, 220 - o * 16, 70, 8); for (let k = 0; k < 6; k++) mCirc(g, 345 + k * 9, 222 - o * 10, 4, '#ffe66d'); } }
+  if (sc === 3 || sc === 4) { g.fillStyle = '#8d5524'; g.fillRect(380, 228, 70, 36); g.fillStyle = '#ffd166'; g.fillRect(380, 206, 70, 8); }
+  const mx = sc === 0 ? 120 + lt * 6 : sc === 1 ? 256 + Math.sin(t * 0.7) * 120 : sc === 2 ? 60 + Math.min(lt, 24) * 10 : 170, my = sc === 0 ? 40 + lt * 4 : 150 + Math.sin(t * 0.9) * 20;
+  mDragon(g, mx, my, sc === 4 ? 1.0 : 1.1, t, '#2a9d8f', sc === 1 && Math.cos(t * 0.7) < 0 ? -1 : 1);
+  if (sc >= 3) { const bx = sc === 3 ? 330 - Math.max(0, lt - 10) * 3 : 300, by = 200 + Math.sin(t * 2) * 8; mDragon(g, bx, by, 0.55, t * 1.4, '#48cae4', -1); }
+  if (sc === 3 && lt > 20 || sc === 4) { const ox = sc === 3 ? 600 - (lt - 20) * 22 : 380; mDragon(g, ox, 110 + Math.sin(t) * 10, 1.6, t * 0.8, '#577590', -1); }
+  if (sc === 4) for (let i = 0; i < 6; i++) { const hx = 180 + i * 40, hy = 80 - ((t * 25 + i * 30) % 80); g.fillStyle = '#ff4d6d'; g.beginPath(); g.moveTo(hx, hy + 6); g.bezierCurveTo(hx - 10, hy - 4, hx - 4, hy - 10, hx, hy - 3); g.bezierCurveTo(hx + 4, hy - 10, hx + 10, hy - 4, hx, hy + 6); g.fill(); }
+}
+// Midnight Racers
+function mCar(g, x, y, col, t, wob = 0) {
+  g.save(); g.translate(x, y); g.rotate(wob); g.fillStyle = col; g.beginPath(); g.roundRect(-46, -14, 92, 22, 8); g.fill(); g.beginPath(); g.roundRect(-24, -28, 44, 18, 8); g.fill();
+  g.fillStyle = '#1b1f3b'; g.beginPath(); g.roundRect(-18, -24, 16, 11, 3); g.fill(); g.beginPath(); g.roundRect(2, -24, 15, 11, 3); g.fill();
+  g.fillStyle = '#fff8c0'; g.fillRect(40, -9, 6, 5); g.fillStyle = '#ff2b2b'; g.fillRect(-46, -9, 5, 5);
+  for (const wx of [-26, 26]) { mCirc(g, wx, 9, 10, '#111'); mCirc(g, wx, 9, 4, '#adb5bd'); g.strokeStyle = '#495057'; g.lineWidth = 2; g.beginPath(); g.moveTo(wx + Math.cos(t * 20) * 4, 9 + Math.sin(t * 20) * 4); g.lineTo(wx - Math.cos(t * 20) * 4, 9 - Math.sin(t * 20) * 4); g.stroke(); }
+  g.fillStyle = col; g.globalAlpha = 0.3; g.fillRect(-40, 16, 80, 4); g.globalAlpha = 1; g.restore();
+}
+function drawRacersMovie(g, W, H, t, sc, lt) {
+  mSky(g, W, H, '#0b0326', '#3a0ca3'); mStars(g, W, 120, t, 30);
+  const scroll = sc === 0 ? t * 6 : sc === 1 && lt < 10 ? 0 : t * (sc === 4 && lt > 14 ? 60 : 260);
+  if (sc === 3) { mCirc(g, 410, 60, 30, '#fff3c4'); g.fillStyle = '#14213d'; g.fillRect(0, 150, W, 40); g.strokeStyle = '#f72585'; g.lineWidth = 3; for (let x = -(scroll % 80); x < W; x += 80) { g.beginPath(); g.moveTo(x, 190); g.lineTo(x + 40, 130); g.lineTo(x + 80, 190); g.stroke(); } g.fillStyle = '#4cc9f0'; g.fillRect(0, 128, W, 4); }
+  else for (let i = 0; i < 14; i++) { const bw = 50 + (i * 37) % 40, bh = 70 + (i * 53) % 110, bx = ((i * 64 - scroll * 0.5) % (W + 100) + W + 100) % (W + 100) - 60; g.fillStyle = ['#240046', '#3c096c', '#10002b'][i % 3]; g.fillRect(bx, 190 - bh, bw, bh); for (let wy = 196 - bh; wy < 180; wy += 14) for (let wx = bx + 6; wx < bx + bw - 6; wx += 12) if ((wx * 7 + wy * 3 + i) % 5 < 3) { g.fillStyle = (wx + wy + i) % 3 ? '#ffd166' : '#4cc9f0'; g.fillRect(wx, wy, 6, 6); } }
+  if (sc === 0) { g.fillStyle = '#f72585'; g.font = '900 30px system-ui, sans-serif'; g.textAlign = 'center'; g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 6); g.fillText('NEON CITY', 256, 70); g.globalAlpha = 1; }
+  g.fillStyle = '#1b1b2f'; g.fillRect(0, 190, W, 98); g.fillStyle = '#f72585'; g.fillRect(0, 190, W, 3); g.fillStyle = '#4cc9f0'; g.fillRect(0, 284, W, 4);
+  g.fillStyle = 'rgba(255,255,255,.6)'; for (let x = -(scroll % 60); x < W; x += 60) g.fillRect(x, 238, 30, 3);
+  if (sc === 1 && lt < 12) { g.fillStyle = '#222'; g.fillRect(392, 90, 30, 80); const on = lt < 5 ? 0 : lt < 10 ? 1 : 2; ['#ff2b2b', '#ffd166', '#38b000'].forEach((c, i) => mCirc(g, 407, 104 + i * 24, 9, i === on ? c : '#444')); }
+  if (sc === 4 && lt > 10) { for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff' : '#111'; g.fillRect(400, 192 + k * 12, 10, 12); g.fillStyle = k % 2 ? '#111' : '#fff'; g.fillRect(410, 192 + k * 12, 10, 12); } }
+  const go = sc === 0 ? 0 : sc === 1 ? Math.max(0, lt - 10) : 1, lead = Math.sin(t * 0.6) * 40 * Math.min(1, go);
+  let px = 150 + lead, zx = 190 - lead; if (sc === 0) { px = 160; zx = 330; } if (sc === 1) { px = 150 + Math.min(1, go / 4) * 40; zx = 150 + Math.min(1, go / 4) * 80; }
+  const fix = sc === 3 && lt < 20; if (fix) { zx = 260; px = 180; } if (sc === 4) { px = zx = 230 + Math.min(lt, 14) * 8; }
+  if (go > 0 && !fix) for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(((k * 97 - t * 500) % W + W) % W, 200 + k * 13, 40, 2); }
+  mCar(g, px, 204, '#f72585', fix ? 0 : t); mCar(g, zx, 226, '#4cc9f0', fix ? 0 : t, fix && lt < 8 ? Math.sin(t * 20) * 0.05 : 0);
+  if (fix && lt > 8) mBig(g, W, 'FIXED!', 120, '#38b000', 30 + Math.min(1, lt - 8) * 10);
+  if (sc === 4 && lt > 14) for (let f = 0; f < 4; f++) { const ft = (t * 0.8 + f * 0.25) % 1, fx = 80 + f * 120, fy = 140 - ft * 80; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; mCirc(g, fx + Math.cos(a) * ft * 60, fy - 30 + Math.sin(a) * ft * 60, 3, ['#f72585', '#4cc9f0', '#ffd166', '#38b000'][f]); } }
+}
+// The Moon Base Mystery
+function mCat(g, x, y, s, t, helmet = true) {
+  g.strokeStyle = '#f4a261'; g.lineWidth = 4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10 * s, y + 10 * s); g.quadraticCurveTo(x - 26 * s, y + 4 * s, x - 22 * s, y - 10 * s + Math.sin(t * 3) * 3 * s); g.stroke();
+  mEll(g, x, y + 10 * s, 12 * s, 14 * s, '#eae2b7'); mCirc(g, x, y - 12 * s, 11 * s, '#f4a261');
+  g.fillStyle = '#f4a261'; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x + d * 4 * s, y - 20 * s); g.lineTo(x + d * 10 * s, y - 28 * s); g.lineTo(x + d * 11 * s, y - 16 * s); g.fill(); }
+  mCirc(g, x - 4 * s, y - 13 * s, 2 * s, '#111'); mCirc(g, x + 4 * s, y - 13 * s, 2 * s, '#111'); mCirc(g, x, y - 9 * s, 1.5 * s, '#e76f51');
+  if (helmet) { g.strokeStyle = 'rgba(200,240,255,.8)'; g.lineWidth = 2 * s; g.beginPath(); g.arc(x, y - 13 * s, 17 * s, 0, Math.PI * 2); g.stroke(); g.fillStyle = 'rgba(200,240,255,.15)'; g.fill(); }
+}
+function mBot(g, x, y, s, t, lit) {
+  g.fillStyle = '#adb5bd'; g.beginPath(); g.roundRect(x - 12 * s, y - 10 * s, 24 * s, 20 * s, 5 * s); g.fill(); g.beginPath(); g.roundRect(x - 9 * s, y - 26 * s, 18 * s, 14 * s, 4 * s); g.fill();
+  mCirc(g, x - 4 * s, y - 19 * s, 2.5 * s, '#4cc9f0'); mCirc(g, x + 4 * s, y - 19 * s, 2.5 * s, '#4cc9f0'); g.fillStyle = '#6c757d'; g.fillRect(x - 1, y - 34 * s, 2, 8 * s); mCirc(g, x, y - 35 * s, 3 * s, lit ? '#ffd166' : '#ff4d6d');
+  for (const wx of [-8, 8]) mCirc(g, x + wx * s, y + 12 * s, 5 * s, '#343a40');
+}
+function drawMoonMovie(g, W, H, t, sc, lt) {
+  mSky(g, W, H, '#03045e', '#0b1d51'); mStars(g, W, H, t, 70);
+  if (sc === 0) {
+    mCirc(g, 380, 80, 50, '#f1f3f8'); for (const [cx, cy, r] of [[364, 70, 8], [396, 96, 6], [372, 104, 5]]) mCirc(g, cx, cy, r, '#d6dae3'); if (Math.sin(t * 5) > 0) { mCirc(g, 398, 64, 6, 'rgba(255,214,102,.4)'); mCirc(g, 398, 64, 3, '#ffd166'); }
+    g.fillStyle = '#1d3557'; for (let i = 0; i < 6; i++) g.fillRect(i * 90, 200 - (i % 3) * 20, 80, 100); g.fillStyle = '#ffd166'; for (let i = 0; i < 6; i++) g.fillRect(i * 90 + 20, 216 - (i % 3) * 20, 12, 12);
+    if (lt > 18) { mCat(g, 120, 172, 1.1, t, false); g.strokeStyle = '#8d6e63'; g.lineWidth = 3; g.beginPath(); g.moveTo(134, 168); g.lineTo(150, 150); g.stroke(); g.strokeStyle = '#ccc'; g.beginPath(); g.arc(156, 144, 8, 0, 7); g.stroke(); }
+  } else {
+    mCirc(g, 420, 60, 26, '#2a9df4'); mEll(g, 412, 54, 10, 6, '#57a773');
+    g.fillStyle = '#ced4da'; g.beginPath(); g.moveTo(0, 210); for (let x = 0; x <= W; x += 32) g.lineTo(x, 206 + Math.sin(x * 0.05) * 5); g.lineTo(W, H); g.lineTo(0, H); g.fill(); for (const [cx, r] of [[60, 18], [210, 10], [470, 24]]) mEll(g, cx, 246, r, r * 0.3, '#adb5bd');
+    const baseX = sc === 1 ? 470 : 330; if (sc >= 1 && (sc > 1 || lt > 20)) { for (const [dx, r] of [[0, 46], [62, 30], [-58, 26]]) { g.fillStyle = '#e9ecef'; g.beginPath(); g.arc(baseX + dx, 214, r, Math.PI, 0); g.fill(); } for (let k = 0; k < 5; k++) { const on = sc === 3 ? Math.sin(t * 6 + k) > 0 : true; g.fillStyle = on ? '#ffd166' : '#495057'; g.fillRect(baseX - 30 + k * 14, 196, 8, 8); } }
+    if (sc === 1) { const sy = Math.min(150, 20 + lt * 12); g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(140, sy - 40); g.lineTo(166, sy); g.lineTo(114, sy); g.fill(); g.fillStyle = '#f1f3f8'; g.fillRect(118, sy, 44, 30); if (lt < 11) mEll(g, 140, sy + 44, 10, 18, '#ff9f1c'); if (lt > 11) mCat(g, 200 + (lt - 11) * 6, 186 - Math.abs(Math.sin(t * 2)) * 30, 1, t); }
+    if (sc === 2) { for (let k = 0; k < 8; k++) mEll(g, 140 + k * 22, 236, 3, 2, '#adb5bd'); g.strokeStyle = '#adb5bd'; g.lineWidth = 2; g.beginPath(); g.moveTo(80, 250); g.lineTo(260, 250); g.moveTo(80, 256); g.lineTo(260, 256); g.stroke();
+      const cx = 100 + Math.min(lt, 20) * 4; g.fillStyle = 'rgba(255,245,200,.25)'; g.beginPath(); g.moveTo(cx + 14, 186); g.lineTo(cx + 120, 160); g.lineTo(cx + 120, 230); g.fill(); mCat(g, cx, 192, 1.1, t);
+      if (lt > 20) mBot(g, 270, 222 - Math.max(0, 6 - (lt - 20)) * 6, 1.2, t, false); }
+    if (sc >= 3) { mCat(g, 180, 192, 1.1, t); mBot(g, 250, 222, 1.2, t, Math.sin(t * 6) > 0); if (sc === 3 && Math.sin(t * 4) > 0) { g.fillStyle = 'rgba(255,245,200,.3)'; g.beginPath(); g.moveTo(194, 180); g.lineTo(260, 60); g.lineTo(300, 70); g.fill(); }
+      if (sc === 4) { for (let i = 0; i < 5; i++) { const hx = 215 + Math.sin(i * 2) * 30, hy = 160 - ((t * 20 + i * 20) % 90); g.fillStyle = '#ff4d6d'; g.beginPath(); g.moveTo(hx, hy + 6); g.bezierCurveTo(hx - 10, hy - 4, hx - 4, hy - 10, hx, hy - 3); g.bezierCurveTo(hx + 4, hy - 10, hx + 10, hy - 4, hx, hy + 6); g.fill(); } } }
+  }
+}
+// Turbo Turtle
+function mTurtle(g, x, y, s, t, turbo) {
+  if (turbo) { const f = 1 + Math.sin(t * 40) * 0.2; mEll(g, x - 30 * s, y - 6 * s, 20 * s * f, 7 * s, '#ff9f1c'); mEll(g, x - 26 * s, y - 6 * s, 11 * s * f, 4 * s, '#ffe66d'); g.fillStyle = '#6c757d'; g.fillRect(x - 22 * s, y - 12 * s, 12 * s, 12 * s); }
+  for (const lx of [-12, 12]) mEll(g, x + lx * s, y + 8 * s + Math.sin(t * 10 + lx) * 2 * s, 5 * s, 7 * s, '#80b918');
+  mEll(g, x + 24 * s, y - 2 * s, 10 * s, 8 * s, '#80b918'); mCirc(g, x + 28 * s, y - 5 * s, 2 * s, '#111');
+  g.fillStyle = '#e63946'; g.beginPath(); g.arc(x + 23 * s, y - 6 * s, 9 * s, Math.PI * 1.05, Math.PI * 1.95); g.fill();
+  g.fillStyle = '#2b9348'; g.beginPath(); g.arc(x, y + 4 * s, 22 * s, Math.PI, 0); g.fill(); g.fillStyle = '#55a630'; for (const [hx, hy] of [[-10, -6], [4, -10], [12, -2], [-2, 0]]) mCirc(g, x + hx * s, y + hy * s, 4.5 * s, '#55a630');
+  g.fillStyle = '#ffd166'; g.font = `900 ${10 * s}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText('1', x, y - 2 * s);
+}
+function mRabbit(g, x, y, s, t, sleep) {
+  mEll(g, x, y, 16 * s, 12 * s, '#f8f9fa'); mCirc(g, x + (sleep ? 12 : 14) * s, y - (sleep ? 4 : 14) * s, 10 * s, '#f8f9fa');
+  for (const d of [-3, 4]) mEll(g, x + (sleep ? 20 : 12 + d) * s, y - (sleep ? 6 : 30) * s, 3.5 * s, 11 * s, '#f8f9fa', sleep ? 1.4 : d * 0.05);
+  if (!sleep) mCirc(g, x + 17 * s, y - 16 * s, 1.8 * s, '#111'); else { g.fillStyle = '#495057'; g.font = `800 ${14 * s}px system-ui, sans-serif`; g.textAlign = 'left'; g.fillText('z', x + 26 * s, y - 24 * s - Math.sin(t) * 4); g.fillText('Z', x + 36 * s, y - 38 * s - Math.sin(t + 1) * 4); }
+  mCirc(g, x + 22 * s, y - (sleep ? 2 : 12) * s, 2 * s, '#ff8fab'); mCirc(g, x - 16 * s, y - 2 * s, 5 * s, '#fff');
+}
+function drawTurtleMovie(g, W, H, t, sc, lt) {
+  mSky(g, W, H, '#8ecae6', '#e0fbfc'); mCirc(g, 70, 50, 24, '#ffd166'); mEll(g, (300 - t * 8) % 600 + 100, 46, 36, 12, '#fff');
+  g.fillStyle = '#90be6d'; g.beginPath(); g.moveTo(0, 200); g.quadraticCurveTo(140, 160, 280, 196); g.quadraticCurveTo(400, 220, W, 186); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = '#d4a373'; g.fillRect(0, 228, W, 34); g.fillStyle = 'rgba(255,255,255,.6)'; const sp = sc === 3 ? 600 : sc >= 1 ? 40 : 0; for (let x = -((t * sp) % 50); x < W; x += 50) g.fillRect(x, 244, 24, 2);
+  for (let i = 0; i < 12; i++) mCirc(g, (((i * 47 + 10 - t * sp * 0.3) % (W + 40)) + W + 40) % (W + 40) - 20, 272, 4, ['#ff595e', '#ffca3a', '#fff'][i % 3]);
+  if (sc === 0) { g.fillStyle = '#bc6c25'; g.fillRect(360, 150, 110, 80); g.fillStyle = '#9d0208'; g.beginPath(); g.moveTo(350, 150); g.lineTo(415, 110); g.lineTo(480, 150); g.fill(); mTurtle(g, 150 + Math.sin(t * 0.5) * 20, 226, 1.3, t, lt > 22 && Math.sin(t * 3) > 0); if (lt > 20) { g.fillStyle = '#ffd166'; mBig(g, W, 'TURBO SHELL!', 80, '#ffd166', 28); } }
+  if (sc === 1) { g.fillStyle = '#fff'; g.fillRect(60, 226, 4, 30); mTurtle(g, 110 + Math.max(0, lt - 18) * 2, 226, 1.3, t, false); mRabbit(g, lt < 18 ? 120 : 120 + (lt - 18) * 80, 214, 1.3, t, false); if (lt > 10 && lt < 18) mBig(g, W, lt < 12.7 ? 'READY...' : lt < 15.4 ? 'SET...' : 'GO!', 90, '#ffd166', 40); }
+  if (sc === 2) { g.fillStyle = '#6b4226'; g.fillRect(372, 120, 16, 100); mCirc(g, 380, 110, 44, '#2d6a4f'); mCirc(g, 350, 126, 30, '#40916c'); mRabbit(g, 410, 222, 1.2, t, true); mTurtle(g, 60 + lt * 4, 226, 1.3, t, false); }
+  if (sc === 3) { mTurtle(g, 140 + Math.sin(t * 2) * 30, 220, 1.4, t, true); for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(((k * 90 - t * 700) % W + W) % W, 190 + k * 10, 50, 2); } if (lt > 20) mRabbit(g, 40 + (lt - 20) * 6, 214, 1.1, t, false); }
+  if (sc === 4) { for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#fff' : '#111'; g.fillRect(330, 222 + k * 7, 8, 7); g.fillStyle = k % 2 ? '#111' : '#fff'; g.fillRect(338, 222 + k * 7, 8, 7); } mTurtle(g, Math.min(400, 200 + lt * 30), 226, 1.3, t, false); mRabbit(g, Math.min(300, 60 + lt * 14), 214, 1.2, t, false);
+    if (lt > 8) { g.fillStyle = '#ffd166'; g.beginPath(); g.moveTo(236, 60); g.lineTo(276, 60); g.lineTo(268, 96); g.lineTo(244, 96); g.fill(); g.fillRect(250, 96, 12, 14); g.fillRect(238, 110, 36, 8); mConfetti(g, W, H, t); } }
+}
+const CAR_MOVIES = [
+  { id: 'pups', name: 'Rocket Pups 3', kind: 'movie', col: '#ffb703', song: 5, draw: drawPupsMovie, thumb: 52, lines: ['Three puppies dream of visiting Mars...', 'Captain Biscuit checks the rocket. Ready!', '3... 2... 1... BLAST OFF!', 'Woo-hoo! Zooming past the stars!', 'Pepper spots a comet. It has a tail too!', 'Next stop: the red planet!', 'Gentle now... touchdown on Mars!', 'Everything is red and dusty here.', 'Boing! Mars has super bouncy jumps!', 'What is that glowing ball?', 'A Mars fetch ball! Best game ever!', 'Time to fly home for dinner.', 'Hello, Earth! We missed you!', 'Splashdown! Everyone cheers!', ''] },
+  { id: 'sea', name: 'Sea Dragons', kind: 'movie', col: '#4cc9f0', song: 3, draw: drawSeaMovie, thumb: 40, lines: ['Deep under the sea lives a dragon named Marlo.', 'Splash! Marlo dives down, down, down.', 'Hello, little fish! Want to race?', 'The coral reef is full of colors.', 'Swish! The fish zoom around Marlo.', 'But what is that sound in the dark cave?', 'Glowing jellyfish light the way.', 'Brave Marlo swims inside...', 'A treasure chest! And... a baby dragon!', 'The baby is lost and wants his mom.', 'Marlo knows what to do. Follow me!', 'Mom! The baby found his mom!', 'Big dragon hugs for everyone.', 'Best ocean adventure ever!', ''] },
+  { id: 'night', name: 'Midnight Racers', kind: 'movie', col: '#f72585', song: 2, draw: drawRacersMovie, thumb: 70, lines: ['In Neon City, the streets glow all night.', 'Pinky and Zip are best friends... and racers!', 'Tonight is the Midnight Cup!', 'Red light... yellow light...', 'GREEN! And they are off!', 'Vroom! Zip takes the lead!', 'Through the city, past the shining towers.', 'Pinky catches up! Neck and neck!', 'Over the big bridge by the moon.', 'Zip has a wobbly tire! Uh-oh!', 'Pinky stops to help her friend.', 'Together they fix it and race again!', 'They cross the finish line side by side!', 'A tie! Fireworks for two winners!', ''] },
+  { id: 'moon', name: 'The Moon Base Mystery', kind: 'movie', col: '#90e0ef', song: 5, draw: drawMoonMovie, thumb: 100, lines: ['Every night, a light blinks on the Moon.', 'Who left the lights on up there?', 'Detective Whiskers will find out!', 'Whoosh! Her space ship lands softly.', 'Hop, hop! Walking on the Moon is bouncy.', 'The Moon Base! All the windows glow.', 'Footprints... and tiny wheel tracks...', 'A clue! Somebody small was here.', 'Peek-a-boo! It is a little robot named Beep!', 'Beep blinks the lights to say hi to the stars.', 'He was lonely all by himself.', 'Whiskers blinks her flashlight back: Hi, Beep!', 'Now they are best friends.', 'Mystery solved! Goodnight, Moon!', ''] },
+  { id: 'turtle', name: 'Turbo Turtle', kind: 'movie', col: '#06d6a0', song: 1, draw: drawTurtleMovie, thumb: 100, lines: ['Meet Shelly, the slowest turtle in the meadow.', 'But Shelly has a big dream: to race!', 'She builds a TURBO shell in her garage.', 'Race day! Shelly against speedy Rabbit.', 'Ready... set... GO!', 'Zoom! Rabbit is already far away.', 'Rabbit thinks: I have time for a nap.', 'Slow and steady, Shelly keeps going.', 'Snore... Rabbit is still sleeping!', 'Time for the TURBO button!', 'Shelly flies across the meadow!', 'Rabbit wakes up: Hey, wait for me!', 'Shelly crosses the finish line first!', 'Rabbit gives her a high five. Good race!', ''] },
+  ...STREAM_SHOWS.map((S, i) => ({ id: S.id, name: S.name, kind: 'show', col: STREAM_APPS[S.app].col, song: [2, 1, 0, 3][i], show: S, thumb: 20 })),
+];
+const movieLen = (M) => M.kind === 'show' ? EP_LEN * 4 : MOVIE_LEN;
+function movieCard(g, W, H, title, sub, col, a) { g.save(); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = 'rgba(8,6,18,.88)'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.font = '900 42px system-ui, sans-serif'; g.fillText(title, W / 2, H / 2 - 14, W - 30); g.fillStyle = '#fff'; g.font = '700 17px system-ui, sans-serif'; g.fillText(sub, W / 2, H / 2 + 28, W - 30); g.restore(); }
+// draws one frame of a movie or show into a 512 x 288 picture
+function movieFrame(M, g, t, cap = true) {
+  const W = 512, H = 288;
+  if (M.kind === 'show') { M.show.draw(g, W, H, t); return; }
+  const sc = Math.min(4, Math.floor(t / 30)), lt = t - sc * 30;
+  g.save(); M.draw(g, W, H, t, sc, lt); g.restore(); g.globalAlpha = 1; g.lineWidth = 1;
+  if (!cap) return;
+  if (t < 3.5) movieCard(g, W, H, M.name, 'A Solano Pictures film', M.col, t < 2.8 ? 1 : (3.5 - t) / 0.7);
+  else if (t > MOVIE_LEN - 5) movieCard(g, W, H, 'The End', `Thanks for watching ${M.name}!`, M.col, (t - (MOVIE_LEN - 5)) / 0.8);
+  else showCaption(g, W, H, M.lines[Math.min(M.lines.length - 1, Math.floor(t / 10))]);
+}
+function movieDraw(M, g, x, y, w, h, t, cap) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); g.scale(w / 512, h / 288); movieFrame(M, g, t, cap); g.restore(); }
+const movieT = {};
+function movieOpen(i) {
+  const M = CAR_MOVIES[i]; let t = M.kind === 'show' ? (streamT[M.show.id] || 0) % movieLen(M) : movieT[M.id] || 0; if (t > movieLen(M) - 2) t = 0;
+  SCR.movie = { M, t, paused: false }; SCR.page = 'movies'; musicPick(M.song); toast(`🎬 ${M.name}`, 1400);
+}
+function movieSave() { const V = SCR.movie; if (!V) return; if (V.M.kind === 'show') streamT[V.M.show.id] = V.t; else movieT[V.M.id] = V.t; }
+function moviePause(p) { const V = SCR.movie; if (!V) return; V.paused = p; musicSet(!p); movieSave(); }
+// runs every frame: a movie plays while you sit in the car, and pauses while the car is moving
+function movieTick(dt) {
+  const V = SCR.movie; if (!V || SCR.page !== 'movies' || !player.car || game.state !== 'play') return;
+  SCR.gameLock = Math.abs(player.car.vf || 0) > 2.3; if (V.paused || SCR.gameLock) return;
+  V.t += dt; const L = movieLen(V.M); if (V.t >= L) { V.t = L; V.paused = true; musicSet(false); }
+  if ((V.st = (V.st || 0) + dt) > 2) { V.st = 0; movieSave(); }
+}
+// the Movies page: posters, or the movie that is playing
+function scrMovies(g, TB, DK, Wd, Hd) {
+  const V = SCR.movie, gw = Wd - DK, gh = Hd - TB, tm = game.time;
+  g.fillStyle = '#000'; g.fillRect(DK, TB, gw, gh);
+  if (V) {
+    const vh = gw * 9 / 16, L = movieLen(V.M); movieDraw(V.M, g, DK, TB, gw, vh, V.t, true);
+    if (V.paused || SCR.gameLock) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(DK, TB, gw, vh); const end = V.t >= L - 0.01;
+      if (SCR.gameLock && !V.paused) { phText(g, 'Paused while you drive', DK + gw / 2, TB + vh * 0.42, 24); phText(g, 'Stop the car to keep watching', DK + gw / 2, TB + vh * 0.58, 16, '#9be15d'); }
+      else { g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(DK + gw / 2, TB + vh / 2, 30, 0, 7); g.fill(); scrIcon(g, 'play', DK + gw / 2 + 4, TB + vh / 2, 30, '#0d1726'); if (end) phText(g, 'Watch again', DK + gw / 2, TB + vh / 2 + 50, 18); } }
+    scrBtn(DK, TB, gw, vh, () => { if (SCR.gameLock) return; if (V.t >= L - 0.01) V.t = 0; moviePause(!V.paused); });
+    const by = TB + vh + Math.max(6, (gh - vh) / 2), bx0 = DK + 64, bx1 = Wd - 64, frac = clamp(V.t / L, 0, 1), mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(bx0, by - 2, bx1 - bx0, 4); g.fillStyle = V.M.col; g.fillRect(bx0, by - 2, (bx1 - bx0) * frac, 4); mCirc(g, bx0 + (bx1 - bx0) * frac, by, 5, '#fff');
+    g.font = "600 13px 'Barlow Condensed', sans-serif"; g.textBaseline = 'middle'; g.fillStyle = '#cfd8e6'; g.textAlign = 'right'; g.fillText(mmss(V.t), bx0 - 8, by); g.textAlign = 'left'; g.fillText(mmss(L), bx1 + 8, by);
+    scrBtn(bx0 - 6, by - 9, bx1 - bx0 + 12, 18, (x) => { V.t = clamp((x - bx0) / (bx1 - bx0), 0, 0.995) * L; movieSave(); if (V.paused) moviePause(false); });
+    return;
+  }
+  const bg = g.createLinearGradient(0, TB, 0, Hd); bg.addColorStop(0, '#2b0f1e'); bg.addColorStop(1, '#0a1220'); g.fillStyle = bg; g.fillRect(DK, TB, gw, gh);
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = "700 21px 'Barlow Condensed', sans-serif"; g.fillText('Movies', DK + 12, TB + 16); const mw = g.measureText('Movies').width;
+  g.fillStyle = '#a9bad0'; g.font = "600 13px 'Barlow Condensed', sans-serif"; g.fillText('From Solano Cinemas · they pause while the car is moving', DK + 22 + mw, TB + 17, gw - 34 - mw);
+  const row = (list, y, tw, th, gap, x0) => list.forEach(({ M, i }, k) => {
+    const x = x0 + k * (tw + gap), ph = th - 30; g.save(); scrRound(g, x, y, tw, th, 8); g.clip(); g.fillStyle = '#111'; g.fillRect(x, y, tw, th);
+    const fw = ph * 16 / 9; movieDraw(M, g, x + (tw - fw) / 2, y, fw, ph, M.thumb + (M.kind === 'show' ? 0 : Math.sin(tm * 0.3 + k) * 2), false);
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y + ph, tw, 30); g.fillStyle = M.col; g.fillRect(x, y + ph, tw, 2);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = "700 13px 'Barlow Condensed', sans-serif"; g.fillText(M.name, x + tw / 2, y + ph + 12, tw - 6);
+    const prog = (M.kind === 'show' ? (streamT[M.show.id] || 0) % movieLen(M) : movieT[M.id] || 0) / movieLen(M); g.fillStyle = '#9fb0c6'; g.font = "600 10.5px 'Barlow Condensed', sans-serif"; g.fillText(M.kind === 'show' ? 'TV show · 4 episodes' : prog > 0.02 && prog < 0.98 ? `${Math.round(prog * 100)}% watched` : 'Movie · 2 min', x + tw / 2, y + ph + 23, tw - 6);
+    g.restore(); scrBtn(x, y, tw, th, () => movieOpen(i));
+  });
+  const movies = CAR_MOVIES.map((M, i) => ({ M, i })).filter((o) => o.M.kind === 'movie'), shows = CAR_MOVIES.map((M, i) => ({ M, i })).filter((o) => o.M.kind === 'show');
+  row(movies, TB + 30, (gw - 24 - 4 * 6) / 5, 112, 6, DK + 12);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = "700 15px 'Barlow Condensed', sans-serif"; g.fillText('TV shows from Tiki TV and Starlight', DK + 12, TB + 156);
+  row(shows, TB + 166, (gw - 24 - 3 * 6) / 4, gh - 166 - 8, 6, DK + 12);
 }
 function carInside(v) {
   const t = v.type, d = v.d, st = carStyle(t), W2 = d.w / 2, K = inKit();
@@ -10142,7 +10379,7 @@ function viewCamera(dt) {
   if (!VIEW.on) return false;
   if (!ctx || ctx.key !== VIEW.key || ctx.par !== VIEW.par) { viewOff(true); return false; }
   VIEW.ctx = ctx;
-  if (VIEW.ins.scr && ctx.v && (SCR.t -= dt) <= 0) { SCR.t = 0.1; drawCarScreen(ctx.v); }
+  if (VIEW.ins.scr && ctx.v && (SCR.t -= dt) <= 0) { SCR.t = SCR.page === 'movies' && SCR.movie && !SCR.movie.paused ? 0.06 : 0.1; drawCarScreen(ctx.v); }
   const ins = VIEW.ins, e = ins.eyes[ctx.eyes[Math.min(VIEW.eye, ctx.eyes.length - 1)]] || ins.eyes[ctx.eyes[0]];
   if (ins.sb && SBUS.on && SBUS.v === ctx.v) sbInsideKids(ins, SBUS.riders | 0); else if (ins.sb) sbInsideKids(ins, 0);
   cam.manual -= dt;
@@ -10629,6 +10866,7 @@ function step(dt) {
   smokeMat.uniforms.uScale.value = innerHeight * curPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   updateAudio(dt);
   if (game.state === 'play' || game.state === 'down') updateHUD(dt);
+  if (SCR.movie) movieTick(dt);
   if (SCR.open) carScrTick(dt);
   game.saveT -= dt; if (game.saveT <= 0) { game.saveT = 5; saveGame(false); }
 }
@@ -10813,7 +11051,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);

@@ -17,7 +17,7 @@ Open `index.html` in Safari (or any modern browser). Landscape works best on a p
 | Jump / handbrake drift | JUMP / DRIFT | Space |
 | Sprint | Push stick to the edge | Shift |
 | Horn, music on/off | HORN | H, R |
-| Car screen with a map, a Music app (6 songs to pick, play/pause, skip) and Games (Lane Dash, Balloon Pop, Sky Hopper, Stack Up, Neon Snake; they pause while the car is moving) | MUSIC button, or tap the screen on the dashboard in the inside view | N (arrow keys and Space play the games) |
+| Car screen with a map, a Music app (6 songs to pick, play/pause, skip), Games (Lane Dash, Balloon Pop, Sky Hopper, Stack Up, Neon Snake) and Movies (5 cartoon movies: Rocket Pups 3, Sea Dragons, Midnight Racers, The Moon Base Mystery, Turbo Turtle, plus 4 TV shows; tap to pause, tap the bar to skip ahead, each with its own soundtrack). Games and movies pause while the car is moving, and the movie also plays on the dashboard in the inside view | MUSIC button, or tap the screen on the dashboard in the inside view | N (arrow keys and Space play the games) |
 | Left / right blinker (tap again to turn off; switches off by itself after the turn) | arrow buttons above the stick | Q / E (while driving) |
 | Full map (pan, zoom, tap to set a waypoint) | Tap the minimap | M |
 | Enter a shop or the airport terminal | Walk through a lit doorway | same |
