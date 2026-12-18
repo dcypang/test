@@ -211,6 +211,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #hnInput{font-size:22px;padding:10px 12px;border-radius:10px;border:2px solid #c9c5bd;text-align:center;font-weight:800}.hn-row{display:flex;gap:8px}.hn-row button{flex:1;padding:10px;border-radius:10px;border:0;font-weight:800;background:#e9e4d8;color:#1d2733}#hnSave{background:#2d6a4f!important;color:#fff!important}
 #bCar.long{font-size:10.5px;line-height:1.1;white-space:normal;padding:0 5px;letter-spacing:.03em}
 #bHorn{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 38px);bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}
+#carScr{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);width:min(480px,56vw,calc((100vh - 120px) * 1.6));aspect-ratio:512/320;z-index:25;pointer-events:auto;border-radius:16px;border:5px solid #0b0c0f;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);text-shadow:none}#carScr[hidden]{display:none}#carScrCv{display:block;width:100%;height:100%;border-radius:11px;touch-action:none;cursor:pointer}#carScrX{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#11151c;color:#fff;font:700 16px system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
 #bRadio{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
 #bBlinkL,#bBlinkR{width:52px;height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}
 #bBlinkL{left:calc(env(safe-area-inset-left,0px) + 50px)}
@@ -316,6 +317,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
       <div id="stars"></div>
     </div>
     <div id="radioTag" hidden>Solano 88.4 · Night Drive</div>
+    <div id="carScr" hidden><canvas id="carScrCv" width="512" height="320" aria-label="Car screen"></canvas><button id="carScrX" aria-label="Close the car screen">✕</button></div>
     <div id="mission" hidden><div id="mTitle"></div><div id="mTimer"></div></div>
     <div id="toast"></div>
     <div id="payPop" hidden></div>
@@ -329,7 +331,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <button class="tbtn" id="bAction">JUMP</button>
     <button class="tbtn" id="bCar">GET IN</button>
     <button class="tbtn" id="bHorn" hidden>HORN</button>
-    <button class="tbtn" id="bRadio" hidden>RADIO</button>
+    <button class="tbtn" id="bRadio" hidden>MUSIC</button>
     <button class="tbtn blinkbtn" id="bBlinkL" hidden aria-label="Left blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></button>
     <button class="tbtn blinkbtn" id="bBlinkR" hidden aria-label="Right blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></button>
   </div>
@@ -2912,6 +2914,8 @@ document.body.appendChild($('payPop'));
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && game.state === 'passport') passportClose(); });
 { const pw = document.createElement('div'); pw.id = 'pocketW'; pw.hidden = true; pw.innerHTML = '<div class="pw-box"><div class="pw-head"><b>👛 Your wallet</b><button id="pwClose">CLOSE</button></div><div id="pwBody"></div></div>'; document.body.appendChild(pw);
   pw.addEventListener('click', (e) => { if (e.target === pw || e.target.id === 'pwClose') { pocketClose(); return; } if (e.target.closest('[data-pspt]')) { passportShow(); return; } const a = e.target.closest('[data-wal]'); if (a) { walletAct(a.dataset.wal); return; } if (e.target.closest('[data-pwback]')) { pocketW.sel = null; pocketRender(); return; } const sl = e.target.closest('[data-pw]'); if (sl) { pocketW.sel = pocketW.sel === sl.dataset.pw ? null : sl.dataset.pw; pocketRender(); sfxTick(true); } }); }
+$('carScrCv').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); const r = e.currentTarget.getBoundingClientRect(); scrHit((e.clientX - r.left) / r.width * 512, (e.clientY - r.top) / r.height * 320); });
+$('carScrX').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); carScrClose(); });
 $('viewBtn').addEventListener('click', () => { initAudio(); if (game.state === 'play') viewToggle(); });
 $('searchBtn').addEventListener('click', () => { initAudio(); if (game.state === 'search') closeSearch(); else openSearch(); });
 $('bmSearch').addEventListener('click', () => { closeMap(); openSearch(); });
@@ -9151,10 +9155,8 @@ function sfxHorn(vol, at) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14 * v, t + 0.02); g.gain.setValueAtTime(0.14 * v, t + 0.32); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
   for (const fq of [392, 494]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq; o.connect(f); o.start(t); o.stop(t + 0.45); }
 }
-// in-car radio: an original synth groove (A minor, 104 bpm) scheduled step by step
+// in-car music: original synth songs (see SONGS) scheduled step by step
 const radio = { on: false, step: 0, next: 0, bpm: 104 };
-const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
-const BASS = [45, 41, 36, 43];
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 function note(type, fq, t, dur, vol, cutoff, dest) {
   const ctx = audio.ctx, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = type; o.frequency.value = fq; f.type = 'lowpass'; f.frequency.value = cutoff;
@@ -9168,22 +9170,173 @@ function drum(kind, t) {
   s.connect(f); f.connect(g); g.connect(audio.music); env(g, t, 0.002, kind === 'snare' ? 0.45 : 0.12, kind === 'snare' ? 0.16 : 0.04); s.start(t, Math.random() * 0.5); s.stop(t + 0.25);
 }
 function scheduleRadio() {
-  const ctx = audio.ctx; if (!ctx || !radio.on) return; const spb = 60 / radio.bpm / 4;
+  const ctx = audio.ctx; if (!ctx || !radio.on) return; const S = SONGS[radio.song] || SONGS[0], spb = songSpb(S), len = S.bars * 16, nc = S.chords.length;
   if (radio.next < ctx.currentTime) radio.next = ctx.currentTime + 0.05;
   while (radio.next < ctx.currentTime + 0.18) {
-    const st = radio.step, t = radio.next, bar = Math.floor(st / 16) % 4, s16 = st % 16, ch = CHORDS[bar];
-    if (s16 % 4 === 0) drum('kick', t);
-    if (s16 === 4 || s16 === 12) drum('snare', t);
-    if (s16 % 2 === 1) drum('hat', t);
-    if ([0, 3, 6, 8, 10, 11, 14].includes(s16)) note('sawtooth', midi(BASS[bar] + (s16 === 11 ? 12 : 0)), t, spb * 1.6, 0.16, 520);
-    if (s16 === 0) for (const n of ch) { note('sawtooth', midi(n), t, spb * 15, 0.035, 1500); note('sawtooth', midi(n) * 1.005, t, spb * 15, 0.03, 1500); }
-    if (s16 % 2 === 0) note('square', midi(ch[(s16 / 2) % 3] + 12), t, spb * 0.9, 0.03, 2600);
-    radio.next += spb; radio.step = (st + 1) % 64;
+    const st = radio.step, t = radio.next, barN = Math.floor(st / 16), bar = barN % nc, s16 = st % 16, ch = S.chords[bar], root = S.bass[bar];
+    const brk = barN === 12 || barN === 13, fill = barN === S.bars - 1 && s16 >= 12;
+    if (!brk && S.kick[s16] === 'x') drum('kick', t);
+    if (S.snare[s16] === 'x' || fill) drum('snare', t);
+    if (S.hat[s16] === 'x') drum('hat', t);
+    const bp = S.bassPat[s16]; if (bp !== '.') note('sawtooth', midi(root + (bp === 'o' ? 12 : bp === '5' ? 7 : 0)), t, spb * 1.6, 0.16, 520);
+    if (S.style === 'pad') { if (s16 === 0) for (const n of ch) { note('sawtooth', midi(n), t, spb * 15, 0.035, 1500); note('sawtooth', midi(n) * 1.005, t, spb * 15, 0.03, 1500); } }
+    else if (S.chordPat[s16] === 'x') { const stab = S.style === 'stab'; for (const n of ch) note(stab ? 'square' : 'triangle', midi(n + 12), t, spb * (stab ? 0.7 : 2.2), stab ? 0.026 : 0.04, stab ? 1800 : 2600); }
+    if (barN >= 2) { const mel = barN % 2 ? S.melB : S.melA, c = mel[s16]; if (c >= '0' && c <= '9') { let d = 1; while (mel[s16 + d] === '-') d++; const tones = [ch[0], ch[1], ch[2], ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[0] + 24]; note(S.lead, midi(tones[+c]), t, spb * (d === 1 ? 0.9 : d * 0.95), S.lvol, S.lcut); } }
+    radio.next += spb; radio.step = st + 1;
+    if (radio.step >= len) { radio.step = 0; radio.song = (radio.song + 1) % SONGS.length; radioSongChanged(false); return; }
   }
 }
 function radioOn(on) {
   radio.on = on && game.radio; $('radioTag').hidden = !radio.on;
   if (audio.music) audio.music.gain.setTargetAtTime(radio.on ? 0.42 : 0, audio.ctx.currentTime, 0.2);
+}
+// ---- songs for the car's Music app: original synth tunes, made step by step like the old radio groove
+// chords hold [root, 3rd, 5th]; melody digits pick chord notes (0-2, 3-5 an octave up, 6 two octaves up), '-' holds, '.' rests
+const SONGS = [
+  { title: 'Night Drive', artist: 'Solano Synth Club', tag: 'Synthwave', bpm: 104, bars: 24, col: ['#2a1250', '#ff3f8e'], art: 'sun',
+    chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bass: [45, 41, 36, 43], bassPat: 'x..x..x.x.xo..x.',
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '.x.x.x.x.x.x.x.x', style: 'pad',
+    lead: 'square', lcut: 2600, lvol: 0.03, melA: '3.4.5.3.4.5.3.4.', melB: '5.4.3.5.4.3.4.5.' },
+  { title: 'Beach Day', artist: 'Sunny Side Kids', tag: 'Pop', bpm: 120, bars: 24, col: ['#ff9f1c', '#2ec4b6'], art: 'wave',
+    chords: [[60, 64, 67], [53, 57, 60], [57, 60, 64], [55, 59, 62]], bass: [48, 41, 45, 43], bassPat: 'x...x.o.x...x.o.',
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', style: 'pluck', chordPat: 'x..x..x...x..x..',
+    lead: 'square', lcut: 3200, lvol: 0.032, melA: '3.3.4.5---4.3...', melB: '5.5.4.3.2---0...' },
+  { title: 'Turbo Lane', artist: 'Coastline Racers', tag: 'Racing', bpm: 136, bars: 24, col: ['#0b0f2a', '#00e5ff'], art: 'road',
+    chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], bass: [40, 36, 43, 38], bassPat: 'x.x.x.x.x.x.x.o.',
+    kick: 'x...x...x...x...', snare: '....x.......x.x.', hat: '.xxx.xxx.xxx.xxx', style: 'pad',
+    lead: 'sawtooth', lcut: 2100, lvol: 0.028, melA: '3.3.3.4.5.4.3.2.', melB: '4-3-2.0.2---....' },
+  { title: 'Island Breeze', artist: 'Isla Verde Band', tag: 'Island', bpm: 92, bars: 24, col: ['#06d6a0', '#ffd166'], art: 'palm',
+    chords: [[55, 59, 62], [52, 55, 60], [50, 54, 57], [48, 52, 55]], bass: [43, 48, 38, 48], bassPat: 'x..x....x.5.x...',
+    kick: 'x.......x.......', snare: '........x.......', hat: 'x.x.x.x.x.x.x.x.', style: 'stab', chordPat: '..x...x...x...x.',
+    lead: 'triangle', lcut: 3000, lvol: 0.05, melA: '3---4.5.4---3...', melB: '2---3.4.3.2.0...' },
+  { title: 'Rainbow Bridge', artist: 'The Coral Notes', tag: 'Chill', bpm: 98, bars: 24, col: ['#7b2ff7', '#f107a3'], art: 'rainbow',
+    chords: [[53, 57, 60], [50, 53, 57], [46, 50, 53], [48, 52, 55]], bass: [41, 38, 46, 36], bassPat: 'x.....x...x.....',
+    kick: 'x.....x...x.....', snare: '....x.......x...', hat: '..x...x...x...x.', style: 'pad',
+    lead: 'triangle', lcut: 2400, lvol: 0.05, melA: '3...5...4-3-2...', melB: '4...3...2-0-1...' },
+  { title: 'Moon Base', artist: 'Space Coast Crew', tag: 'Dreamy', bpm: 84, bars: 24, col: ['#03045e', '#90e0ef'], art: 'moon',
+    chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], bass: [38, 34, 41, 36], bassPat: 'x.......x.......',
+    kick: 'x.........x.....', snare: '........x.......', hat: '.......x.......x', style: 'pad',
+    lead: 'triangle', lcut: 2200, lvol: 0.026, melA: '3456543234565432', melB: '3454345434543454' },
+];
+radio.song = 0;
+const songSpb = (S) => 60 / S.bpm / 4;
+function radioSongChanged(msg) {
+  const S = SONGS[radio.song]; store.set('song', radio.song);
+  const tg = $('radioTag'); if (tg) tg.textContent = `♪ ${S.title} · ${S.artist}`;
+  if (msg && player.car) toast(`♪ ${S.title} · ${S.artist}`, 1600);
+}
+function musicSet(on) { game.radio = on; store.set('radio', on); radioOn(!!player.car); }
+function musicPick(i) { radio.song = (i + SONGS.length) % SONGS.length; radio.step = 0; if (audio.ctx) radio.next = audio.ctx.currentTime + 0.06; radioSongChanged(true); if (!game.radio) musicSet(true); }
+function musicPrev() { const S = SONGS[radio.song]; if (radio.step * songSpb(S) > 3) musicPick(radio.song); else musicPick(radio.song - 1); }
+// ---- the big car screen: opens over the game so you can tap it (MUSIC button, N key, or tap the dashboard screen)
+function carScrOpen(page) {
+  if (!player.car || game.state !== 'play') return;
+  initAudio(); SCR.open = true; if (page) SCR.page = page; $('carScr').hidden = false;
+  if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) { /* ignore */ } }
+  SCR.ot = 0; carScrTick(0);
+}
+function carScrClose() { SCR.open = false; const el = $('carScr'); if (el) el.hidden = true; }
+function carScrTick(dt) {
+  if (!SCR.open) return;
+  if (!player.car || game.state !== 'play') { carScrClose(); return; }
+  if ((SCR.ot -= dt) > 0) return; SCR.ot = 0.08;
+  const cv = $('carScrCv'), r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1), Wp = Math.max(256, Math.round(r.width * dpr)), Hp = Math.round(Wp * 320 / 512);
+  if (cv.width !== Wp) { cv.width = Wp; cv.height = Hp; }
+  drawCarScreen(player.car, SCR.og || (SCR.og = cv.getContext('2d')), Wp / 512);
+}
+function scrHit(x, y) {
+  const h = (SCR.hits || []).slice().reverse().find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  if (!h) return false;
+  sfxTick(true); h.fn(x, y); SCR.ot = 0; SCR.t = 0; carScrTick(0); return true;
+}
+// a tap on the dashboard screen in the inside view opens the big screen
+const scrRay = new THREE.Raycaster(), scrNdc = new THREE.Vector2();
+function scrTap3D(cx, cy) {
+  if (!VIEW.on || !VIEW.ins || !VIEW.ins.scr || !player.car || game.state !== 'play') return false;
+  const r = canvas.getBoundingClientRect(); scrNdc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  scrRay.setFromCamera(scrNdc, camera);
+  if (!scrRay.intersectObject(VIEW.ins.scr, true).length) return false;
+  carScrOpen(); return true;
+}
+// little pictures for each song
+function scrArt(g, x, y, w, S, tm) {
+  g.save(); scrRound(g, x, y, w, w, w * 0.1); g.clip();
+  const gr = g.createLinearGradient(x, y, x, y + w); gr.addColorStop(0, S.col[0]); gr.addColorStop(1, S.col[1]); g.fillStyle = gr; g.fillRect(x, y, w, w);
+  const cx = x + w / 2, u = w / 100;
+  if (S.art === 'sun' || S.art === 'wave' || S.art === 'palm') {
+    g.fillStyle = S.art === 'sun' ? '#ffd23f' : '#fff3b0'; g.beginPath(); g.arc(cx, y + 58 * u, 24 * u, 0, Math.PI * 2); g.fill();
+    if (S.art === 'sun') { g.fillStyle = S.col[0]; for (let i = 0; i < 4; i++) g.fillRect(x, y + (52 + i * 7) * u, w, (1.5 + i) * u); g.strokeStyle = 'rgba(255,63,142,.8)'; g.lineWidth = 1.5 * u; for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(cx + i * 4 * u, y + 82 * u); g.lineTo(cx + i * 18 * u, y + w); g.stroke(); } for (const yy of [84, 90, 97]) { g.beginPath(); g.moveTo(x, y + yy * u); g.lineTo(x + w, y + yy * u); g.stroke(); } }
+    if (S.art === 'wave') { g.fillStyle = '#1b98e0'; g.beginPath(); g.moveTo(x, y + w); for (let i = 0; i <= 20; i++) g.lineTo(x + i * 5 * u, y + (74 + Math.sin(i * 0.9 + tm * 2) * 4) * u); g.lineTo(x + w, y + w); g.fill(); g.fillStyle = '#f4d58d'; g.fillRect(x, y + 92 * u, w, 8 * u); }
+    if (S.art === 'palm') { g.fillStyle = '#1b4332'; g.fillRect(x, y + 86 * u, w, 14 * u); g.strokeStyle = '#2d1e12'; g.lineWidth = 4 * u; g.beginPath(); g.moveTo(x + 30 * u, y + 88 * u); g.quadraticCurveTo(x + 36 * u, y + 55 * u, x + 26 * u, y + 30 * u); g.stroke(); g.fillStyle = '#1b4332'; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.beginPath(); g.ellipse(x + 26 * u + Math.cos(a) * 12 * u, y + 30 * u + Math.sin(a) * 6 * u, 14 * u, 4 * u, a, 0, Math.PI * 2); g.fill(); } }
+  } else if (S.art === 'road') {
+    g.fillStyle = '#05060f'; g.fillRect(x, y + 50 * u, w, 50 * u); g.fillStyle = '#ff006e'; g.fillRect(x, y + 49 * u, w, 2 * u);
+    g.fillStyle = '#2b2d42'; g.beginPath(); g.moveTo(cx - 4 * u, y + 50 * u); g.lineTo(cx + 4 * u, y + 50 * u); g.lineTo(cx + 45 * u, y + w); g.lineTo(cx - 45 * u, y + w); g.fill();
+    g.fillStyle = '#00e5ff'; for (let i = 0; i < 5; i++) { const s0 = ((i + tm * 2) % 5) / 5, yy = y + (52 + s0 * s0 * 48) * u; g.fillRect(cx - (0.5 + s0 * 2) * u, yy, (1 + s0 * 4) * u, (1 + s0 * 6) * u); }
+  } else if (S.art === 'rainbow') {
+    const cols = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93']; g.lineWidth = 7 * u;
+    cols.forEach((c, i) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, y + 90 * u, (44 - i * 7) * u, Math.PI, 0); g.stroke(); });
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (const [a, b, r] of [[22, 82, 9], [32, 80, 7], [74, 84, 9], [84, 82, 6]]) { g.beginPath(); g.arc(x + a * u, y + b * u, r * u, 0, Math.PI * 2); g.fill(); }
+  } else if (S.art === 'moon') {
+    g.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const sx = (i * 37 % 97) * u, sy0 = (i * 53 % 61) * u, tw = 0.6 + 0.4 * Math.sin(tm * 3 + i); g.globalAlpha = tw; g.fillRect(x + sx, y + sy0, 1.6 * u, 1.6 * u); } g.globalAlpha = 1;
+    g.fillStyle = '#f1f3f8'; g.beginPath(); g.arc(cx + 6 * u, y + 46 * u, 26 * u, 0, Math.PI * 2); g.fill(); g.fillStyle = S.col[0]; g.beginPath(); g.arc(cx + 18 * u, y + 40 * u, 22 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c9ced8'; g.beginPath(); g.ellipse(cx, y + 100 * u, 70 * u, 18 * u, 0, Math.PI, 0); g.fill();
+  }
+  g.restore();
+}
+function scrEq(g, x, y, h, on, tm, col) { g.fillStyle = col; for (let i = 0; i < 4; i++) { const k = on ? 0.3 + 0.7 * Math.abs(Math.sin(tm * (5 + i * 1.7) + i * 1.3)) : 0.25; g.fillRect(x + i * 5, y + h * (1 - k), 3.2, h * k); } }
+function scrIcon(g, kind, cx, cy, r, col) {
+  g.fillStyle = col; g.strokeStyle = col; g.lineJoin = 'round';
+  if (kind === 'play') { g.beginPath(); g.moveTo(cx - r * 0.35, cy - r * 0.5); g.lineTo(cx + r * 0.55, cy); g.lineTo(cx - r * 0.35, cy + r * 0.5); g.closePath(); g.fill(); }
+  else if (kind === 'pause') { g.fillRect(cx - r * 0.42, cy - r * 0.48, r * 0.3, r * 0.96); g.fillRect(cx + r * 0.12, cy - r * 0.48, r * 0.3, r * 0.96); }
+  else if (kind === 'next' || kind === 'prev') { const d = kind === 'next' ? 1 : -1; g.beginPath(); g.moveTo(cx - d * r * 0.45, cy - r * 0.45); g.lineTo(cx + d * r * 0.25, cy); g.lineTo(cx - d * r * 0.45, cy + r * 0.45); g.closePath(); g.fill(); g.fillRect(cx + (d > 0 ? r * 0.25 : -r * 0.4), cy - r * 0.45, r * 0.15, r * 0.9); }
+  else if (kind === 'map') { g.lineWidth = r * 0.16; g.beginPath(); g.moveTo(cx - r * 0.6, cy - r * 0.4); g.lineTo(cx - r * 0.2, cy - r * 0.55); g.lineTo(cx + r * 0.2, cy - r * 0.4); g.lineTo(cx + r * 0.6, cy - r * 0.55); g.lineTo(cx + r * 0.6, cy + r * 0.45); g.lineTo(cx + r * 0.2, cy + r * 0.6); g.lineTo(cx - r * 0.2, cy + r * 0.45); g.lineTo(cx - r * 0.6, cy + r * 0.6); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(cx - r * 0.2, cy - r * 0.55); g.lineTo(cx - r * 0.2, cy + r * 0.45); g.moveTo(cx + r * 0.2, cy - r * 0.4); g.lineTo(cx + r * 0.2, cy + r * 0.6); g.stroke(); }
+  else if (kind === 'note') { g.beginPath(); g.ellipse(cx - r * 0.22, cy + r * 0.38, r * 0.26, r * 0.19, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(cx - r * 0.02, cy - r * 0.6, r * 0.13, r * 1.0); g.beginPath(); g.moveTo(cx + r * 0.1, cy - r * 0.6); g.quadraticCurveTo(cx + r * 0.55, cy - r * 0.35, cx + r * 0.45, cy - r * 0.05); g.quadraticCurveTo(cx + r * 0.4, cy - r * 0.3, cx + r * 0.1, cy - r * 0.32); g.fill(); }
+}
+const scrBtn = (x, y, w, h, fn) => SCR.hits.push({ x, y, w, h, fn });
+// the strip on the left of the screen: Map, Music and play/pause
+function scrDock(g, TB, DK, Hd) {
+  g.fillStyle = 'rgba(6,11,20,.94)'; g.fillRect(0, TB, DK, Hd - TB); g.fillStyle = 'rgba(74,168,255,.25)'; g.fillRect(DK - 1, TB, 1, Hd - TB);
+  const items = [['map', 'map', TB + 10], ['note', 'music', TB + 66]];
+  for (const [ic, pg, y] of items) {
+    const on = SCR.page === pg || (pg === 'map' && SCR.page !== 'music'); if (on) { g.fillStyle = 'rgba(74,168,255,.28)'; scrRound(g, 6, y, DK - 12, 48, 10); g.fill(); }
+    scrIcon(g, ic, DK / 2, y + 24, 24, on ? '#ffffff' : '#8fa3bd'); scrBtn(0, y - 4, DK, 56, () => { SCR.page = pg; });
+  }
+  const pl = !!game.radio, y = Hd - 58; g.fillStyle = pl ? '#2f8cff' : 'rgba(143,163,189,.25)'; g.beginPath(); g.arc(DK / 2, y + 24, 20, 0, Math.PI * 2); g.fill();
+  scrIcon(g, pl ? 'pause' : 'play', DK / 2 + (pl ? 0 : 2), y + 24, 22, '#fff'); scrBtn(0, y - 4, DK, 56, () => musicSet(!game.radio));
+}
+// the Music page
+function scrMusic(g, TB, DK, Wd, Hd) {
+  const S = SONGS[radio.song], tm = game.time, spb = songSpb(S), len = S.bars * 16, el = radio.step * spb, tot = len * spb, playing = radio.on && game.radio;
+  const bg = g.createLinearGradient(0, TB, 0, Hd); bg.addColorStop(0, S.col[0]); bg.addColorStop(1, '#0a1220'); g.fillStyle = bg; g.fillRect(DK, TB, Wd - DK, Hd - TB);
+  g.fillStyle = 'rgba(6,11,20,.45)'; g.fillRect(DK, TB, Wd - DK, Hd - TB);
+  scrArt(g, 72, TB + 12, 116, S, tm);
+  const X = 204, R = Wd - 16;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = "700 28px 'Barlow Condensed', sans-serif"; g.fillText(S.title, X, TB + 26, R - X - 30);
+  scrEq(g, R - 20, TB + 14, 22, playing, tm, '#4aa8ff');
+  g.fillStyle = '#c3d2e6'; g.font = "600 19px 'Barlow Condensed', sans-serif"; g.fillText(S.artist, X, TB + 54, R - X);
+  g.font = "700 14px 'Barlow Condensed', sans-serif"; const tag = S.tag.toUpperCase() + ' · ' + (playing ? 'PLAYING' : game.radio ? 'IN THE CAR' : 'PAUSED'), tw = g.measureText(tag).width + 18;
+  g.fillStyle = 'rgba(255,255,255,.14)'; scrRound(g, X, TB + 70, tw, 22, 11); g.fill(); g.fillStyle = '#e6eef8'; g.fillText(tag, X + 9, TB + 81);
+  const by = TB + 110, frac = clamp(el / tot, 0, 1); g.fillStyle = 'rgba(255,255,255,.22)'; scrRound(g, X, by - 3, R - X, 6, 3); g.fill(); g.fillStyle = '#4aa8ff'; scrRound(g, X, by - 3, Math.max(6, (R - X) * frac), 6, 3); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(X + (R - X) * frac, by, 7, 0, Math.PI * 2); g.fill();
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; g.font = "600 14px 'Barlow Condensed', sans-serif"; g.fillStyle = '#a9bad0'; g.fillText(mmss(el), X, by + 16); g.textAlign = 'right'; g.fillText(mmss(tot), R, by + 16);
+  scrBtn(X - 4, by - 14, R - X + 8, 28, (x) => { radio.step = Math.floor(clamp((x - X) / (R - X), 0, 0.98) * len); if (audio.ctx) radio.next = audio.ctx.currentTime + 0.05; if (!game.radio) musicSet(true); });
+  const cyb = TB + 160;
+  for (const [ic, x, r, fn] of [['prev', 262, 21, musicPrev], [game.radio ? 'pause' : 'play', 330, 27, () => musicSet(!game.radio)], ['next', 398, 21, () => musicPick(radio.song + 1)]]) {
+    const big = r > 25; g.fillStyle = big ? '#ffffff' : 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(x, cyb, r, 0, Math.PI * 2); g.fill();
+    scrIcon(g, ic, x + (ic === 'play' ? 3 : 0), cyb, r * 0.95, big ? '#0d1726' : '#ffffff'); scrBtn(x - r - 6, cyb - r - 6, r * 2 + 12, r * 2 + 12, fn);
+  }
+  const ty = Hd - 70, tw2 = 66, gap = 7;
+  SONGS.forEach((s, i) => {
+    const x = 70 + i * (tw2 + gap), cur = i === radio.song;
+    g.save(); scrRound(g, x, ty, tw2, 62, 9); g.clip(); const gr = g.createLinearGradient(x, ty, x + tw2, ty + 62); gr.addColorStop(0, s.col[0]); gr.addColorStop(1, s.col[1]); g.fillStyle = gr; g.fillRect(x, ty, tw2, 62);
+    g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x, ty + 30, tw2, 32);
+    g.fillStyle = '#fff'; g.font = "700 13px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; const words = s.title.split(' ');
+    g.fillText(words[0], x + tw2 / 2, ty + 40, tw2 - 6); if (words[1]) g.fillText(words.slice(1).join(' '), x + tw2 / 2, ty + 53, tw2 - 6);
+    if (cur) scrEq(g, x + tw2 / 2 - 9, ty + 8, 16, playing, tm, '#ffffff');
+    g.restore();
+    if (cur) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; scrRound(g, x, ty, tw2, 62, 9); g.stroke(); }
+    scrBtn(x, ty, tw2, 62, () => musicPick(i));
+  });
 }
 function updateAudio(dt) {
   const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime, e = audio.engine, c = player.car;
@@ -9211,23 +9364,27 @@ const queue = (a) => input.actions.push(a);
 function rotateCam(dx, dy, k) { cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k * 0.8, VIEW.on ? -0.95 : -0.25, VIEW.on ? 0.95 : 1.25); cam.manual = 1.6; }
 stage.addEventListener('pointerdown', (e) => {
   initAudio();
-  if (game.state !== 'play' || e.target.closest('button') || e.target.closest('.overlay') || e.target.closest('#mapWrap')) return;
+  if (game.state !== 'play' || e.target.closest('button') || e.target.closest('.overlay') || e.target.closest('#mapWrap') || e.target.closest('#carScr')) return;
   if (e.pointerType === 'mouse') {
     if (!document.pointerLockElement && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) { /* refused */ } }
-    look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; return;
+    look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.sx = e.clientX; look.sy = e.clientY; look.t0 = performance.now(); look.mv = 0; return;
   }
   if (e.clientX < innerWidth * 0.42 && joy.id === null) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.classList.add('active'); input.usingKeys = false; }
-  else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; }
+  else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.sx = e.clientX; look.sy = e.clientY; look.t0 = performance.now(); look.mv = 0; }
   e.preventDefault();
 }, { passive: false });
 addEventListener('pointermove', (e) => {
   if (e.pointerId === joy.id) { let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const l = Math.hypot(dx, dy); if (l > JR) { dx *= JR / l; dy *= JR / l; } input.jx = dx / JR; input.jy = -dy / JR; knobEl.style.transform = `translate(${dx}px, ${dy}px)`; }
   else if (e.pointerId === look.id && !document.pointerLockElement) { const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY; rotateCam(dx, dy, e.pointerType === 'mouse' ? 0.0045 : 0.0068); }
 }, { passive: true });
-addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas && game.state === 'play') rotateCam(e.movementX, e.movementY, 0.0026); });
+addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas && game.state === 'play') { rotateCam(e.movementX, e.movementY, 0.0026); look.mv = (look.mv || 0) + Math.abs(e.movementX) + Math.abs(e.movementY); } });
 const endPtr = (e) => {
   if (e.pointerId === joy.id) { joy.id = null; input.jx = input.jy = 0; knobEl.style.transform = ''; joyEl.classList.remove('active'); joyEl.style.left = joyEl.style.top = ''; }
-  if (e.pointerId === look.id) look.id = null;
+  if (e.pointerId === look.id) {
+    look.id = null;
+    // a quick tap (not a drag) on the dashboard screen opens the big car screen
+    if (VIEW.on && player.car && performance.now() - (look.t0 || 0) < 400 && (look.mv || 0) < 12 && Math.hypot(e.clientX - (look.sx ?? e.clientX), e.clientY - (look.sy ?? e.clientY)) < 12) { const lk = !!document.pointerLockElement; scrTap3D(lk ? innerWidth / 2 : e.clientX, lk ? innerHeight / 2 : e.clientY); }
+  }
 };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
 document.addEventListener('touchmove', (e) => { if (game.state === 'play' && !e.target.closest('.overlay')) e.preventDefault(); }, { passive: false });
@@ -9240,7 +9397,7 @@ function holdBtn(el, on, off) {
 holdBtn($('bAction'), () => { input.btnAction = true; input.jumpQ = true; }, () => { input.btnAction = false; });
 holdBtn($('bCar'), () => queue('car'));
 holdBtn($('bHorn'), () => queue('horn'));
-holdBtn($('bRadio'), () => queue('radio'));
+holdBtn($('bRadio'), () => queue('music'));
 holdBtn($('bBlinkL'), () => queue('blinkL'));
 holdBtn($('bBlinkR'), () => queue('blinkR'));
 addEventListener('keydown', (e) => {
@@ -9262,6 +9419,7 @@ addEventListener('keydown', (e) => {
   if (c === 'Space') input.jumpQ = true;
   if (c === 'KeyH') queue('horn');
   if (c === 'KeyR') queue('radio');
+  if (c === 'KeyN' && player.car) queue('music');
   if (c === 'KeyC') queue('cam');
   if (c === 'KeyV') queue('view');
 });
@@ -9279,7 +9437,8 @@ function handleActions() {
     if (a === 'car') { if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
-    else if (a === 'radio') { game.radio = !game.radio; store.set('radio', game.radio); radioOn(!!player.car); toast(game.radio ? 'Radio on · Solano 88.4' : 'Radio off'); }
+    else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
+    else if (a === 'music') { if (SCR.open) carScrClose(); else carScrOpen('music'); }
     else if (a === 'view') viewToggle();
     else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
     else if (a === 'cam') { cam.yaw = ((game.ride ? flight.yaw : player.car ? player.car.yaw : player.yaw)) + Math.PI; cam.pitch = 0.22; }
@@ -9380,7 +9539,7 @@ function inCockpit(K, o) {
 }
 // ---- cars, taxis, police, fire trucks and ambulances (built from the car's own body profile)
 // ---- the dashboard screen in cars and buses: a live map that turns with the car (heading up)
-const SCR = { cv: null, g: null, tex: null, mat: null, bezMat: null, t: 0, place: '', placeT: 0 };
+const SCR = { cv: null, g: null, tex: null, mat: null, bezMat: null, t: 0, place: '', placeT: 0, page: 'map', hits: [], open: false, ot: 0, og: null };
 function scrInit() {
   if (SCR.cv) return;
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320;
@@ -9399,19 +9558,20 @@ function scrMount(par, w, h, x, y, z, turn) {
   par.add(grp); return grp;
 }
 function scrRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function drawCarScreen(v) {
-  scrInit();
-  const g = SCR.g, Wd = 512, Hd = 320, TB = 48, f = v.pos, mph = Math.round(Math.abs(v.vf || 0) * 2.237);
+function drawCarScreen(v, g0, s = 1) {
+  scrInit(); SCR.hits = [];
+  const g = g0 || SCR.g, Wd = 512, Hd = 320, TB = 48, DK = 58, f = v.pos, mph = Math.round(Math.abs(v.vf || 0) * 2.237);
   const rot = v.yaw + Math.PI, cy = Math.cos(rot), sy = Math.sin(rot), k = MAP.w / MAP.px;
-  const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = Wd / 2, CY = TB + (Hd - TB) * 0.68;
+  const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = (DK + Wd) / 2, CY = TB + (Hd - TB) * 0.68;
   const W = (x, z) => { const rx = x - f.x, rz = z - f.z; return [CX + (rx * cy - rz * sy) * scale, CY + (rx * sy + rz * cy) * scale]; };
   const inside = (p, m = 0) => p[0] > -m && p[0] < Wd + m && p[1] > TB - m && p[1] < Hd + m;
-  const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < m) t = Math.min(t, (CX - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
+  const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < DK + m) t = Math.min(t, (CX - DK - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
+  g.setTransform(s, 0, 0, s, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
+  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else {
   // the map
   g.save(); g.beginPath(); g.rect(0, TB, Wd, Hd - TB); g.clip();
-  g.setTransform(1, 0, 0, 1, CX, CY); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.setTransform(s, 0, 0, s, CX * s, CY * s); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
+  g.setTransform(s, 0, 0, s, 0, 0);
   const night = game.tod < 6.5 || game.tod > 19.5; g.fillStyle = night ? 'rgba(4,8,20,.42)' : 'rgba(22,32,50,.16)'; g.fillRect(0, TB, Wd, Hd - TB);
   // sharp streets on top of the picture map, with their names
   const span = (Wd + Hd) / scale, near = [];
@@ -9434,7 +9594,7 @@ function drawCarScreen(v) {
   for (const { st, along } of near.slice(0, 6)) {
     if (seen.has(st.name)) continue; seen.add(st.name);
     const at = clamp(along + (fwd(st) >= 0 ? 45 : -45), st.a0 + 20, st.a1 - 20), p = st.ax === 'x' ? W(at, st.c) : W(st.c, at);
-    if (p[0] < 30 || p[0] > Wd - 30 || p[1] < TB + 14 || p[1] > Hd - 56 || put.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 70)) continue;
+    if (p[0] < DK + 30 || p[0] > Wd - 30 || p[1] < TB + 14 || p[1] > Hd - 56 || put.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 70)) continue;
     put.push(p);
     let ang = st.ax === 'x' ? Math.atan2(sy, cy) : Math.atan2(cy, -sy); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
     g.save(); g.translate(p[0], p[1]); g.rotate(ang); const tx = shortSt(st.name);
@@ -9473,12 +9633,18 @@ function drawCarScreen(v) {
     g.fillStyle = '#fff'; g.font = "700 13px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', clamp(cx + nx * 28, 8, Wd - 8), clamp(cyy + ny * 28, TB + 8, Hd - 8)); }
   // the card at the bottom: how far to go, or how to get a route
   g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const msg = tg ? `${left < 950 ? Math.max(10, Math.round(left / 10) * 10) + ' m' : (left / 1000).toFixed(1) + ' km'} to ${j ? 'your job' : 'your pin'}` : 'No route · pick a place on the map';
-  const tw = Math.min(Wd - 24, g.measureText(msg).width + 44);
-  g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, 12, Hd - 46, tw, 34, 10); g.fill();
-  g.fillStyle = tg ? (j ? '#ffc857' : '#4aa8ff') : '#8fa3bd'; g.beginPath(); g.arc(31, Hd - 29, 7, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#f2f6fb'; g.fillText(msg, 46, Hd - 28, Wd - 70);
+  const msg = tg ? `${left < 950 ? Math.max(10, Math.round(left / 10) * 10) + ' m' : (left / 1000).toFixed(1) + ' km'} to ${j ? 'your job' : 'your pin'}` : game.radio ? 'Pick a place on the map' : 'No route · pick a place on the map';
+  const tw = Math.min(game.radio ? 250 : Wd - DK - 24, g.measureText(msg).width + 44);
+  g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, DK + 10, Hd - 46, tw, 34, 10); g.fill();
+  g.fillStyle = tg ? (j ? '#ffc857' : '#4aa8ff') : '#8fa3bd'; g.beginPath(); g.arc(DK + 29, Hd - 29, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f2f6fb'; g.fillText(msg, DK + 44, Hd - 28, tw - 50);
+  // what is playing: tap it to open the Music page
+  if (game.radio) { const S = SONGS[radio.song]; g.font = "600 17px 'Barlow Condensed', sans-serif"; const pw = Math.min(170, g.measureText(S.title).width + 50), px = Wd - 12 - pw, py = Hd - 46;
+    g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, px, py, pw, 34, 10); g.fill(); scrEq(g, px + 10, py + 9, 16, radio.on, game.time, '#4aa8ff');
+    g.fillStyle = '#f2f6fb'; g.textAlign = 'left'; g.fillText(S.title, px + 36, py + 18, pw - 44); scrBtn(px, py, pw, 34, () => { SCR.page = 'music'; }); }
   g.restore();
+  }
+  scrDock(g, TB, DK, Hd);
   // top bar: time · street · speed
   g.fillStyle = '#060b14'; g.fillRect(0, 0, Wd, TB); g.fillStyle = 'rgba(74,168,255,.55)'; g.fillRect(0, TB - 2, Wd, 2);
   g.textBaseline = 'middle'; g.fillStyle = '#f2f6fb';
@@ -9487,7 +9653,7 @@ function drawCarScreen(v) {
   g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(SCR.place, Wd / 2, TB / 2 + 1, 250);
   g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
   g.font = "700 28px 'Barlow Condensed', sans-serif"; g.fillStyle = '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
-  SCR.tex.needsUpdate = true;
+  if (g === SCR.g) SCR.tex.needsUpdate = true;
 }
 function carInside(v) {
   const t = v.type, d = v.d, st = carStyle(t), W2 = d.w / 2, K = inKit();
@@ -10303,6 +10469,7 @@ function step(dt) {
   smokeMat.uniforms.uScale.value = innerHeight * curPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   updateAudio(dt);
   if (game.state === 'play' || game.state === 'down') updateHUD(dt);
+  if (SCR.open) carScrTick(dt);
   game.saveT -= dt; if (game.saveT <= 0) { game.saveT = 5; saveGame(false); }
 }
 function collideVehicles() {
@@ -10477,7 +10644,7 @@ async function start(data) {
     game.luggage = store.get('luggage', null); attachLuggage();
     game.cash = game.shownCash = Number.isFinite(data.cash) ? data.cash : store.get('cash', 500);
     if (Number.isFinite(data.tod)) game.tod = data.tod;
-    game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound);
+    game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
@@ -10486,7 +10653,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);

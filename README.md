@@ -16,7 +16,8 @@ Open `index.html` in Safari (or any modern browser). Landscape works best on a p
 | Inside view (look out from the driver's seat, a bus seat, the cockpit or a window seat; cars and buses have a dashboard screen with a live map that turns with you, your route, street names, the time and your speed) | 👁 button at the top | V |
 | Jump / handbrake drift | JUMP / DRIFT | Space |
 | Sprint | Push stick to the edge | Shift |
-| Horn, radio | HORN, RADIO | H, R |
+| Horn, music on/off | HORN | H, R |
+| Car screen with a Music app (6 songs to pick, play/pause, skip, and a map page) | MUSIC button, or tap the screen on the dashboard in the inside view | N |
 | Left / right blinker (tap again to turn off; switches off by itself after the turn) | arrow buttons above the stick | Q / E (while driving) |
 | Full map (pan, zoom, tap to set a waypoint) | Tap the minimap | M |
 | Enter a shop or the airport terminal | Walk through a lit doorway | same |
