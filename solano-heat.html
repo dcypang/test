@@ -221,6 +221,15 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 .blinkbtn.flash{background:rgba(255,170,30,.9);border-color:#fff;color:#1b1204}
 #speedo .blk{align-self:center;display:grid;place-items:center;width:26px;height:26px;margin:0 6px;color:rgba(255,243,232,.16)}
 #speedo .blk svg{width:24px;height:24px;fill:currentColor}
+#slim{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:36px;height:46px;margin-left:2px;background:#fff;color:#111;border:2px solid #111;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.45);border-radius:6px}
+#slim[hidden],#camFlash[hidden]{display:none}
+#slim b{font-size:7.5px;line-height:1.05;font-weight:800;text-align:center;letter-spacing:.02em;width:28px}
+#slim i{font-style:normal;font-size:21px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#slim.school{background:linear-gradient(#ffd400 0 34%,#fff 34%)}
+#speedo.over #spd{color:#ff5a5a}
+#speedo.over #slim{animation:slimBlink .6s steps(2,jump-none) infinite}
+@keyframes slimBlink{0%{box-shadow:0 0 0 2px #fff,0 0 0 rgba(255,59,59,0)}100%{box-shadow:0 0 0 3px #ff3b3b,0 0 14px rgba(255,59,59,.9)}}
+#camFlash{position:absolute;inset:0;background:#fff;pointer-events:none;z-index:40;opacity:0}
 #speedo .blk.on{color:#ffb020;filter:drop-shadow(0 0 6px rgba(255,176,32,.95))}
 
 /* ---------- title + menus ---------- */
@@ -320,10 +329,11 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <div id="carScr" hidden><canvas id="carScrCv" width="512" height="320" aria-label="Car screen"></canvas><button id="carScrX" aria-label="Close the car screen">✕</button></div>
     <div id="mission" hidden><div id="mTitle"></div><div id="mTimer"></div></div>
     <div id="toast"></div>
+    <div id="camFlash" hidden></div>
     <div id="payPop" hidden></div>
     <div id="banner" hidden><div class="big" id="bBig"></div><div class="sub" id="bSub"></div></div>
     <div id="hint" hidden></div>
-    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span></div>
+    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span><span id="slim" hidden><b id="slimT">SPEED LIMIT</b><i id="slimN">25</i></span></div>
   </div>
 
   <div id="touch" hidden>
@@ -1204,7 +1214,7 @@ function buildWorld() {
 
   buildLots();
   buildBridges();
-  buildHighways(); buildRampMeters();
+  buildHighways(); buildRampMeters(); buildSpeedSigns();
   mapImg = buildMapImage(B, parks);
 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.82 });
@@ -1235,6 +1245,95 @@ function hudPlace(x, z) {
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
   if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
 }
+// ---- speed limits: city streets 25, big boulevards and Airport Road 35, bridges and freeway ramps 45, the freeway 65, 20 by the schools (8 AM to 3:45 PM)
+const SL_BIG = new Set(['Beach Boulevard', 'Ocean Boulevard', 'Main Street', 'Central Avenue', 'Sunset Avenue', 'Airport Road']);
+const schoolZoneOn = () => game.tod >= 8 && game.tod < 15.75;
+const SPEED = { lim: 0, kind: '', t: 0, over: false, shown: -1, cls: '', cd: 0, flash: 0 }, CAMS = [];
+function speedLimitAt(x, z, y = 0) {
+  if (game.inside) return null;
+  const d = deckFind(x, z, y);
+  if (d) { if (d.garage) return { mph: 10, kind: 'parking' }; if (d.bridge) return { mph: 45, kind: 'bridge' }; if (d.w === RING_W) return { mph: 65, kind: 'freeway' }; if (d.h0 > 1 || d.h1 > 1) return { mph: 45, kind: 'ramp' }; }
+  if (schoolZoneOn()) for (const s of SCHOOLS) if (Math.hypot(s.x - x, s.z - z) < 75) return { mph: 20, kind: 'school' };
+  let hit = null, n = 0; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { hit = st; if (++n > 1) break; } }
+  if (n > 1) return { mph: 0, kind: 'corner' };
+  if (hit) return { mph: SL_BIG.has(hit.name) ? 35 : 25, kind: 'street' };
+  if (terrainH(x, z) < -0.5) return null;
+  return { mph: 25, kind: 'town' };
+}
+// one shared picture with every sign on it: 25, 35, 45, 65, the school sign, the speed camera plate and the grey back
+const SL_TILE = { 25: 0, 35: 1, 45: 2, 65: 3, 20: 4 };
+function speedSignAtlas() {
+  return canvasTex(1024, 160, (g) => {
+    g.clearRect(0, 0, 1024, 160); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const F = (px) => `800 ${px}px 'Arial Black', Arial, sans-serif`, plate = (x, bg) => { g.fillStyle = bg; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(x + 11, 11, 106, 138, 8); g.stroke(); };
+    [25, 35, 45, 65].forEach((n, i) => { const x = i * 128; plate(x, '#ffffff'); g.fillStyle = '#111'; g.font = F(23); g.fillText('SPEED', x + 64, 38); g.fillText('LIMIT', x + 64, 64); g.font = F(60); g.fillText(String(n), x + 64, 114); });
+    { const x = 4 * 128; plate(x, '#ffffff'); g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x + 64, 12); g.lineTo(x + 116, 34); g.lineTo(x + 116, 56); g.lineTo(x + 12, 56); g.lineTo(x + 12, 34); g.closePath(); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#111'; g.font = F(19); g.fillText('SCHOOL', x + 64, 43); g.font = F(14); g.fillText('SPEED LIMIT', x + 64, 72); g.font = F(46); g.fillText('20', x + 64, 106); g.font = F(12); g.fillText('8 AM – 3:45 PM', x + 64, 138); }
+    { const x = 5 * 128; g.fillStyle = '#1d3557'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x + 10, 10, 108, 140, 8); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + 34, 36, 60, 40, 6); g.fill(); g.fillRect(x + 54, 28, 20, 10); g.fillStyle = '#1d3557'; g.beginPath(); g.arc(x + 64, 56, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 64, 56, 7, 0, 7); g.fill();
+      g.font = F(22); g.fillText('SPEED', x + 64, 104); g.fillText('CAMERA', x + 64, 130); }
+    { const x = 6 * 128; g.fillStyle = '#8d949c'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.fillStyle = '#6c737b'; g.fillRect(x + 58, 20, 12, 120); }
+  }, false, false);
+}
+function buildSpeedSigns() {
+  const S = [], P = [], M = new THREE.Matrix4(), tex = speedSignAtlas(); tex.anisotropy = MAX_ANISO;
+  const plane = (tile, w, h, m4) => { const g2 = new THREE.PlaneGeometry(w, h), uv = g2.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (tile + 0.01 + uv.getX(k) * 0.98) / 8); g2.applyMatrix4(m4); S.push(g2); };
+  const free = (x, z, y) => !insideBuilding(x, y + 1, z, 0.4) && !nearBridge(x, z, 1) || y > 2;
+  // a sign on the right side of the road for traffic going along (dx, dz), facing the drivers who are coming
+  const sign = (cx, cz, y, dx, dz, tile, side = 9.6) => { const x = cx - dz * side, z = cz + dx * side; if (y === undefined) y = surfaceH(x, z); if (!free(x, z, y)) return false; const yaw = Math.atan2(-dx, -dz);
+    P.push(boxAt(0.1, 3.4, 0.1, x, y + 1.7, z, 0x8d949c)); plane(tile, 1.2, 1.5, M.makeRotationY(yaw).setPosition(x - dx * 0.06, y + 3.0, z - dz * 0.06)); plane(6, 1.2, 1.5, M.makeRotationY(yaw + Math.PI).setPosition(x, y + 3.0, z)); if (y < 2) addPost(x, z, 0.1, 3.6); return true; };
+  const along = (st, a, dir, tile, side) => { const cx = st.ax === 'x' ? a : st.c, cz = st.ax === 'x' ? st.c : a, dx = st.ax === 'x' ? dir : 0, dz = st.ax === 'x' ? 0 : dir; for (const k of [0, 6, -6, 12]) if (sign(cx + dx * k, cz + dz * k, undefined, dx, dz, tile, side)) return; };
+  for (const st of STREET_REG) {
+    const tile = SL_TILE[SL_BIG.has(st.name) ? 35 : 25];
+    if (st.area === 'Solano') for (const j of [1, 5, 9]) { const b = roadC(j); along(st, b + 33, 1, tile); along(st, b + 47, -1, tile); }
+    else { const L = st.a1 - st.a0; along(st, st.a0 + L * 0.25, 1, tile); along(st, st.a0 + L * 0.75, -1, tile); }
+  }
+  for (const st of SARA_STREETS) { const L = st.a1 - st.a0; along(st, st.a0 + L * 0.2, 1, SL_TILE[25], 8.6); along(st, st.a0 + L * 0.8, -1, SL_TILE[25], 8.6); }
+  // the freeway: 65 on every side of the loop, both ways
+  const R = RING_R, cn = [[-R, -R], [R, -R], [R, R], [-R, R]];
+  for (let i = 0; i < 4; i++) { const [ax, az] = cn[i], [bx, bz] = cn[(i + 1) % 4], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+    for (const t of [0.3, 0.7]) { sign(ax + dx * L * t, az + dz * L * t, RING_H, dx, dz, SL_TILE[65], 10.2); sign(ax + dx * L * (1 - t + 0.04), az + dz * L * (1 - t + 0.04), RING_H, -dx, -dz, SL_TILE[65], 10.2); } }
+  // bridges: 45 just after the climb at each end
+  for (const br of BRIDGES) { const segs = []; let tot = 0; for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, s0: tot, l }); tot += l; }
+    const at = (s) => { const sg = segs.find((q) => s >= q.s0 && s <= q.s0 + q.l) || segs[segs.length - 1]; return [sg.ax + sg.dx * (s - sg.s0), sg.az + sg.dz * (s - sg.s0), sg.dx, sg.dz]; };
+    { const [x, z, dx, dz] = at(175); sign(x, z, Math.max(0, deckH(x, z, 99)), dx, dz, SL_TILE[45], 7.3); } { const [x, z, dx, dz] = at(tot - 175); sign(x, z, Math.max(0, deckH(x, z, 99)), -dx, -dz, SL_TILE[45], 7.3); } }
+  // school zones: a yellow SCHOOL 20 sign each way on the road in front of each school, and a speed camera
+  const camAt = (cx, cz, y, dx, dz, side, w) => { const x = cx - dz * side, z = cz + dx * side, yaw = Math.atan2(-dx, -dz), yy = y === undefined ? surfaceH(x, z) : y;
+    P.push(boxAt(0.16, 5, 0.16, x, yy + 2.5, z, 0x6c757d)); const h = [boxAt(0.55, 0.5, 0.85, 0, 5.15, 0, 0xffc300), boxAt(0.34, 0.34, 0.08, 0, 5.15, 0.45, 0x111418), boxAt(0.09, 0.09, 0.06, 0.18, 5.34, 0.44, 0xff2b2b), boxAt(0.62, 0.08, 0.95, 0, 5.43, 0, 0x2b2f36)];
+    for (const g of h) { g.applyMatrix4(M.makeRotationY(yaw).setPosition(x, yy, z)); P.push(g); }
+    plane(5, 1.0, 1.25, M.makeRotationY(yaw).setPosition(x - dx * 0.1, yy + 3.3, z - dz * 0.1)); plane(5, 1.0, 1.25, M.makeRotationY(yaw + Math.PI).setPosition(x + dx * 0.1, yy + 3.3, z + dz * 0.1)); if (yy < 2) addPost(x, z, 0.14, 5);
+    CAMS.push({ x: cx, z: cz, y: y === undefined ? 0 : y, dx, dz, w: w || 10, cd: 0 }); };
+  for (const s of SCHOOLS) { let best = null, bd = 40; for (const st of [...STREET_REG, ...SARA_STREETS]) { const ac = Math.abs((st.ax === 'x' ? s.z : s.x) - st.c), al = st.ax === 'x' ? s.x : s.z; if (al > st.a0 && al < st.a1 && ac < bd) { bd = ac; best = st; } }
+    if (!best) continue; const al = best.ax === 'x' ? s.x : s.z, sd = best.c < (best.ax === 'x' ? s.z : s.x) ? 1 : -1, side = SARA_STREETS.includes(best) ? 8.6 : 9.6;
+    along(best, al - 60, 1, SL_TILE[20], side); along(best, al + 60, -1, SL_TILE[20], side);
+    const cx = best.ax === 'x' ? al + 24 : best.c, cz = best.ax === 'x' ? best.c : al + 24, dx = best.ax === 'x' ? 1 : 0, dz = best.ax === 'x' ? 0 : 1, flip = (-dz * sd > 0 || dx * sd > 0) ? 1 : -1; camAt(cx, cz, undefined, dx * flip, dz * flip, side + 0.4); }
+  // speed cameras on the big streets, the freeway and the Saratoga Bridge
+  camAt(-280, 0, undefined, 1, 0, 10); camAt(-480, 120, undefined, 0, 1, 10); camAt(320, -200, undefined, 0, -1, 10); camAt(-120, 320, undefined, -1, 0, 10); camAt(0, -280, undefined, 0, 1, 10);
+  camAt(200, -R, RING_H, 1, 0, 10.4, 13); camAt(R, -250, RING_H, 0, 1, 10.4, 13);
+  { const x = -1050, z = 20; camAt(x, z, Math.max(0, deckH(x, z, 99)), -1, 0, 7.6, 9); }
+  if (P.length) { const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; scene.add(m); }
+  if (S.length) scene.add(new THREE.Mesh(mergeAll(S), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, color: new THREE.Color(1.05, 1.05, 1.05) })));
+}
+function sfxShutter() { const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime; for (const k of [0, 0.09]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 1900 - k * 4000; g.gain.setValueAtTime(0.0001, t + k); g.gain.exponentialRampToValueAtTime(0.12, t + k + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + k + 0.05); o.connect(g); g.connect(audio.master); o.start(t + k); o.stop(t + k + 0.06); } }
+function speedExempt(c) { return !c || c.isCop || sirenOn() || game.wanted > 0 || game.state !== 'play' || game.inside || c.scripted; }
+// the limit shown by the speedometer, the car screen and the speed cameras
+function updateSpeed(dt, c) {
+  if (SPEED.cd > 0) SPEED.cd -= dt;
+  if (!c) { SPEED.lim = 0; SPEED.over = false; } else {
+    if ((SPEED.t -= dt) <= 0) { SPEED.t = 0.25; const r = speedLimitAt(c.pos.x, c.pos.z, c.y); if (!r) { SPEED.lim = 0; SPEED.kind = ''; } else if (r.mph) { SPEED.lim = r.mph; SPEED.kind = r.kind; } else if (!SPEED.lim) { SPEED.lim = 25; SPEED.kind = 'street'; } }
+    const mph = Math.round(Math.abs(c.vf) * 2.237); SPEED.over = SPEED.lim > 0 && mph > SPEED.lim + 4;
+    for (const k of CAMS) { if (k.cd > 0) { k.cd -= dt; continue; } const ox = c.pos.x - k.x, oz = c.pos.z - k.z; if (Math.abs(ox * k.dx + oz * k.dz) > 9 || Math.abs(-ox * k.dz + oz * k.dx) > k.w + 1 || Math.abs(c.y - k.y) > 3) continue;
+      const r = speedLimitAt(k.x, k.z, k.y), lim = r && r.mph ? r.mph : SPEED.lim; if (!lim || mph < lim + 10 || speedExempt(c)) continue;
+      k.cd = 6; if (SPEED.cd > 0) continue; SPEED.cd = 3; const fine = mph >= lim + 25 ? 80 : 40; addCash(-fine, 'Speeding ticket'); sfxShutter(); SPEED.flash = 1;
+      toast(`📸 Speed camera! ${mph} mph in a ${lim}${r && r.kind === 'school' ? ' school zone' : ''} · $${fine} ticket · slow down!`, 4200); }
+  }
+  if (SPEED.flash > 0) { SPEED.flash = Math.max(0, SPEED.flash - dt * 3.5); ui.camFlash.style.opacity = SPEED.flash.toFixed(2); ui.camFlash.hidden = SPEED.flash <= 0; }
+  const show = SPEED.lim || 0; if (show !== SPEED.shown) { SPEED.shown = show; ui.slim.hidden = !show; if (show) ui.slimN.textContent = show; }
+  const cls = SPEED.kind === 'school' ? 'school' : ''; if (cls !== SPEED.cls) { SPEED.cls = cls; ui.slim.classList.toggle('school', !!cls); ui.slimT.textContent = cls ? 'SCHOOL' : 'SPEED LIMIT'; }
+  ui.speedo.classList.toggle('over', SPEED.over);
+}
+// traffic keeps to the limit too
+function slCap(car, dt) { const ai = car.ai; if ((ai.slT = (ai.slT || 0) - dt) <= 0) { ai.slT = 0.6 + Math.random() * 0.4; const r = speedLimitAt(car.pos.x, car.pos.z, car.y); if (r && r.mph) ai.slV = r.mph * 0.447 + 0.3; } return Math.min(ai.cruise, ai.slV || 99); }
 function buildStreetSigns() {
   const names = [...new Set(STREET_REG.map((st) => st.name))], cv = document.createElement('canvas'), rows = Math.ceil(names.length / 2); cv.width = 1024; cv.height = 64 * rows; const g = cv.getContext('2d');
   names.forEach((n, i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 64; g.fillStyle = '#1f6b4a'; g.fillRect(x, y, 512, 64); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(x + 5, y + 5, 502, 54); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, shortSt(n), x + 256, y + 35, 460, 40); });
@@ -7622,7 +7721,7 @@ function aiPath(car, dt) {
   const ai = car.ai, G = SGRAPH; let A = G.nodes[ai.a], Bn = G.nodes[ai.b], len = Math.hypot(Bn.x - A.x, Bn.z - A.z), dx = (Bn.x - A.x) / len, dz = (Bn.z - A.z) / len, lx = A.x - dz * 2.6, lz = A.z + dx * 2.6, t = (car.pos.x - lx) * dx + (car.pos.z - lz) * dz;
   if (t > len - 7) { const opts = G.adj[ai.b].filter((n) => n !== ai.a), nb = opts.length ? mpick(opts) : ai.a; ai.a = ai.b; ai.b = nb; ai.stopAt = null; A = G.nodes[ai.a]; Bn = G.nodes[ai.b]; len = Math.hypot(Bn.x - A.x, Bn.z - A.z); dx = (Bn.x - A.x) / len; dz = (Bn.z - A.z) / len; lx = A.x - dz * 2.6; lz = A.z + dx * 2.6; t = (car.pos.x - lx) * dx + (car.pos.z - lz) * dz; }
   const look = clamp(t + 9, 0, len), tx = lx + dx * look, tz = lz + dz * look;
-  let want = Math.min(ai.cruise, Math.max(0, freeAhead(car, 18) * 0.9));
+  let want = Math.min(slCap(car, dt), Math.max(0, freeAhead(car, 18) * 0.9));
   if (G.adj[ai.b].length >= 3) { const dStop = len - 10.6 - t; if (dStop > -1.5 && ai.stopAt !== ai.b) { want = Math.min(want, Math.max(0, dStop * 0.75)); if (dStop < 1.8 && Math.abs(car.vf) < 0.7) { ai.stopT += dt; if (ai.stopT > 1.1) { ai.stopAt = ai.b; ai.stopT = 0; } } } }
   steerTo(car, tx, tz, want, dt);
 }
@@ -7646,7 +7745,7 @@ function aiTraffic(car, dt) {
   const look = clamp(t + 10, 0, s.len), tx = lx + s.dx * look, tz = lz + s.dz * look;
   const free = freeAhead(car, 16);
   const turn = Math.abs(angDiff(car.yaw, Math.atan2(tx - car.pos.x, tz - car.pos.z)));
-  let want = Math.min(ai.cruise * (1 - Math.min(0.55, turn * 0.9)), Math.max(0, free * 0.9));
+  let want = Math.min(slCap(car, dt) * (1 - Math.min(0.55, turn * 0.9)), Math.max(0, free * 0.9));
   want = Math.min(want, trafficHold(ai, t, s.len, Math.abs(s.dx) > 0.5, car.vf, dt, ai.b));
   const d = steerTo(car, tx, tz, want, dt);
   if (free < 3) { ai.blocked += dt; ai.honkCD -= dt; if (ai.blocked > 1.8 && ai.honkCD <= 0 && car.pos.distanceTo(focusPos()) < 40) { sfxHorn(0.35, car.pos); ai.honkCD = rr(3, 6); } } else ai.blocked = 0;
@@ -9660,7 +9759,9 @@ function drawCarScreen(v, g0, s = 1) {
   if ((SCR.page === 'games' && SCR.game) || (SCR.page === 'movies' && SCR.movie)) { g.font = "700 18px 'Barlow Condensed', sans-serif"; const lb = SCR.page === 'movies' ? '‹  All movies' : '‹  All games', bw = g.measureText(lb).width + 30; g.fillStyle = 'rgba(74,168,255,.25)'; scrRound(g, Wd / 2 - bw / 2, 9, bw, TB - 18, 15); g.fill(); g.fillStyle = '#e6f0ff'; g.textAlign = 'center'; g.fillText(lb, Wd / 2, TB / 2 + 1); scrBtn(Wd / 2 - bw / 2 - 12, 0, bw + 24, TB, () => { if (SCR.page === 'movies') { movieSave(); SCR.movie = null; } else SCR.game = null; }); }
   else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(SCR.place, Wd / 2, TB / 2 + 1, 250); }
   g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
-  g.font = "700 28px 'Barlow Condensed', sans-serif"; g.fillStyle = '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
+  g.font = "700 28px 'Barlow Condensed', sans-serif"; const mine = v === player.car && SPEED.lim > 0; g.fillStyle = mine && SPEED.over ? '#ff6b6b' : '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
+  if (mine) { const nw = g.measureText(String(mph)).width, sx = Wd - 14 - ms - 2 - nw - 36, sy = 7, sch = SPEED.kind === 'school'; g.fillStyle = '#fff'; scrRound(g, sx, sy, 26, 34, 4); g.fill(); if (sch) { g.fillStyle = '#ffd400'; g.fillRect(sx + 2, sy + 2, 22, 11); } g.strokeStyle = SPEED.over && Math.floor(game.time * 3) % 2 ? '#ff3b3b' : '#111'; g.lineWidth = 2; scrRound(g, sx + 2.5, sy + 2.5, 21, 29, 3); g.stroke();
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.font = "800 6.5px Arial, sans-serif"; g.fillText(sch ? 'SCHOOL' : 'LIMIT', sx + 13, sy + 9.5); g.font = "800 15px Arial, sans-serif"; g.fillText(String(SPEED.lim), sx + 13, sy + 23); }
   if (g === SCR.g) SCR.tex.needsUpdate = true;
 }
 // ---- games on the car screen (they pause while the car is moving): two made for the wide screen, three from the phone
@@ -10498,7 +10599,7 @@ function updateCamera(dt) {
 }
 
 // ---------------------------------------------------------------- HUD + minimap
-const ui = { bBlinkL: $('bBlinkL'), bBlinkR: $('bBlinkR'), blkL: $('blkL'), blkR: $('blkR'), cash: $('cash'), clock: $('clock'), district: $('district'), spd: $('spd'), speedo: $('speedo'), mission: $('mission'), mTitle: $('mTitle'), mTimer: $('mTimer'), toast: $('toast'), banner: $('banner'), hint: $('hint'), bCar: $('bCar'), bAction: $('bAction'), bHorn: $('bHorn'), bRadio: $('bRadio') };
+const ui = { bBlinkL: $('bBlinkL'), bBlinkR: $('bBlinkR'), blkL: $('blkL'), blkR: $('blkR'), cash: $('cash'), clock: $('clock'), district: $('district'), spd: $('spd'), speedo: $('speedo'), slim: $('slim'), slimN: $('slimN'), slimT: $('slimT'), camFlash: $('camFlash'), mission: $('mission'), mTitle: $('mTitle'), mTimer: $('mTimer'), toast: $('toast'), banner: $('banner'), hint: $('hint'), bCar: $('bCar'), bAction: $('bAction'), bHorn: $('bHorn'), bRadio: $('bRadio') };
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.9 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
 function renderStars() { const el = $('stars'); let html = ''; for (let i = 0; i < 5; i++) html += STAR_SVG.replace('<svg ', `<svg class="${i < game.wanted ? 'on' : ''}" `); el.innerHTML = html; }
 let toastT = null;
@@ -10571,7 +10672,7 @@ function updateHUD(dt) {
   const f = focusPos(), dn = onMoon() ? 'The Moon' : voyage.ride && (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home') ? 'Outer space' : hudPlace(f.x, f.z);
   if (dn !== game.seenDistrict) { game.seenDistrict = dn; ui.district.textContent = dn; ui.district.classList.add('show'); clearTimeout(districtT); districtT = setTimeout(() => ui.district.classList.remove('show'), 3500); }
   const c = player.car;
-  ui.speedo.hidden = !c; if (c) { const mph = Math.round(Math.abs(c.vf) * 2.237); if (mph !== lastSpd) { lastSpd = mph; ui.spd.textContent = mph; } }
+  ui.speedo.hidden = !c; if (c) { const mph = Math.round(Math.abs(c.vf) * 2.237); if (mph !== lastSpd) { lastSpd = mph; ui.spd.textContent = mph; } } updateSpeed(dt, c);
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
@@ -11051,7 +11152,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
