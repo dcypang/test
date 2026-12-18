@@ -13,7 +13,7 @@ Open `index.html` in Safari (or any modern browser). Landscape works best on a p
 | Move / drive | Left thumb (stick) | WASD / arrows |
 | Look | Drag right side | Mouse (click to lock) |
 | Get in / out (carjack) | GET IN | F |
-| Inside view (look out from the driver's seat, a bus seat, the cockpit or a window seat) | 👁 button at the top | V |
+| Inside view (look out from the driver's seat, a bus seat, the cockpit or a window seat; cars and buses have a dashboard screen with a live map that turns with you, your route, street names, the time and your speed) | 👁 button at the top | V |
 | Jump / handbrake drift | JUMP / DRIFT | Space |
 | Sprint | Push stick to the edge | Shift |
 | Horn, radio | HORN, RADIO | H, R |

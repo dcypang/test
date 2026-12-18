@@ -9391,6 +9391,116 @@ function inCockpit(K, o) {
   return { pil: [sx, wy0 + 0.17, sz + 0.12], co: [-sx, fl, sz], jump: [0, fl + sh + 0.86, zb + 0.4], sh };
 }
 // ---- cars, taxis, police, fire trucks and ambulances (built from the car's own body profile)
+// ---- the dashboard screen in cars and buses: a live map that turns with the car (heading up)
+const SCR = { cv: null, g: null, tex: null, mat: null, bezMat: null, t: 0, place: '', placeT: 0 };
+function scrInit() {
+  if (SCR.cv) return;
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320;
+  SCR.cv = cv; SCR.g = cv.getContext('2d');
+  SCR.tex = new THREE.CanvasTexture(cv); SCR.tex.colorSpace = THREE.SRGBColorSpace; SCR.tex.anisotropy = 4;
+  SCR.mat = new THREE.MeshBasicMaterial({ map: SCR.tex, toneMapped: false });
+  SCR.bezMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: 0.35, metalness: 0.3 });
+}
+// a w x h metre screen in a thin black frame, facing the driver (-z), leaning back a little and turned toward the driver
+function scrMount(par, w, h, x, y, z, turn) {
+  scrInit();
+  const grp = new THREE.Group(); grp.name = 'screen'; grp.rotation.order = 'YXZ'; grp.position.set(x, y, z); grp.rotation.set(0.16, turn, 0);
+  const bez = new THREE.Mesh(new THREE.BoxGeometry(w + 0.028, h + 0.028, 0.024), SCR.bezMat); bez.position.z = 0.0135; bez.frustumCulled = false; grp.add(bez);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), SCR.bezMat); stem.position.set(0, -h / 2 - 0.02, 0.03); stem.frustumCulled = false; grp.add(stem);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(Math.PI), SCR.mat); pl.frustumCulled = false; grp.add(pl);
+  par.add(grp); return grp;
+}
+function scrRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawCarScreen(v) {
+  scrInit();
+  const g = SCR.g, Wd = 512, Hd = 320, TB = 48, f = v.pos, mph = Math.round(Math.abs(v.vf || 0) * 2.237);
+  const rot = v.yaw + Math.PI, cy = Math.cos(rot), sy = Math.sin(rot), k = MAP.w / MAP.px;
+  const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = Wd / 2, CY = TB + (Hd - TB) * 0.68;
+  const W = (x, z) => { const rx = x - f.x, rz = z - f.z; return [CX + (rx * cy - rz * sy) * scale, CY + (rx * sy + rz * cy) * scale]; };
+  const inside = (p, m = 0) => p[0] > -m && p[0] < Wd + m && p[1] > TB - m && p[1] < Hd + m;
+  const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < m) t = Math.min(t, (CX - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
+  // the map
+  g.save(); g.beginPath(); g.rect(0, TB, Wd, Hd - TB); g.clip();
+  g.setTransform(1, 0, 0, 1, CX, CY); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const night = game.tod < 6.5 || game.tod > 19.5; g.fillStyle = night ? 'rgba(4,8,20,.42)' : 'rgba(22,32,50,.16)'; g.fillRect(0, TB, Wd, Hd - TB);
+  // sharp streets on top of the picture map, with their names
+  const span = (Wd + Hd) / scale, near = [];
+  g.lineCap = 'butt';
+  for (const pass of [0, 1]) {
+    g.strokeStyle = pass ? (night ? '#9aa7b8' : '#f7f9fc') : (night ? 'rgba(0,0,0,.6)' : 'rgba(60,72,92,.55)'); g.lineWidth = ROAD * 0.78 * scale + (pass ? 0 : 4);
+    g.beginPath();
+    for (const st of STREET_REG) {
+      const fixed = st.ax === 'x' ? f.z : f.x, along = st.ax === 'x' ? f.x : f.z, dPerp = Math.abs(fixed - st.c);
+      if (dPerp > span || along < st.a0 - span || along > st.a1 + span) continue;
+      const a = st.ax === 'x' ? W(st.a0, st.c) : W(st.c, st.a0), b = st.ax === 'x' ? W(st.a1, st.c) : W(st.c, st.a1);
+      g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      if (pass && dPerp > 9 && dPerp < span * 0.6) near.push({ st, dPerp, along });
+    }
+    g.stroke();
+  }
+  near.sort((p, q) => p.dPerp - q.dPerp);
+  g.font = "700 15px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const fwd = st => st.ax === 'x' ? Math.sin(v.yaw) : Math.cos(v.yaw), seen = new Set(), put = [[CX, CY]];
+  for (const { st, along } of near.slice(0, 6)) {
+    if (seen.has(st.name)) continue; seen.add(st.name);
+    const at = clamp(along + (fwd(st) >= 0 ? 45 : -45), st.a0 + 20, st.a1 - 20), p = st.ax === 'x' ? W(at, st.c) : W(st.c, at);
+    if (p[0] < 30 || p[0] > Wd - 30 || p[1] < TB + 14 || p[1] > Hd - 56 || put.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 70)) continue;
+    put.push(p);
+    let ang = st.ax === 'x' ? Math.atan2(sy, cy) : Math.atan2(cy, -sy); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+    g.save(); g.translate(p[0], p[1]); g.rotate(ang); const tx = shortSt(st.name);
+    g.lineWidth = 4; g.strokeStyle = night ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.95)'; g.strokeText(tx, 0, 0); g.fillStyle = night ? '#e8eef6' : '#3b4656'; g.fillText(tx, 0, 0); g.restore();
+  }
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
+  let left = 0;
+  if (tg) {
+    const pts = [[f.x, f.z]]; if (path) for (const n of path) pts.push([nodeX(n), nodeZ(n)]); pts.push([tg.x, tg.z]);
+    for (let i = 1; i < pts.length; i++) left += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (path && path.length) {
+      g.lineJoin = g.lineCap = 'round';
+      for (const [lw, col] of [[16, 'rgba(10,20,40,.75)'], [10, j ? '#ffc857' : '#4aa8ff']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let p = W(pts[0][0], pts[0][1]); g.moveTo(p[0], p[1]); for (let i = 1; i < pts.length; i++) { p = W(pts[i][0], pts[i][1]); g.lineTo(p[0], p[1]); } g.stroke(); }
+    }
+  }
+  const dot = (p, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); };
+  for (const sp of shopsData) { const p = W(sp.dx, sp.dz); if (inside(p)) { g.fillStyle = SHOP_COL[sp.type]; g.fillRect(p[0] - 6, p[1] - 6, 12, 12); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeRect(p[0] - 6, p[1] - 6, 12, 12); } }
+  for (const ps of POLICE_ST) { const p = W(ps.x, ps.z); if (inside(p)) dot(p, 7, '#8b5a2b'); }
+  for (const hs of HOSPITALS) { const p = W(hs.x, hs.z); if (inside(p)) dot(p, 7, '#ff4d6d'); }
+  for (const fs of FIRE_ST) { const p = W(fs.x, fs.z); if (inside(p)) dot(p, 7, '#d62828'); }
+  if (transit.built) for (const st of transit.stops) { const p = W(st.sx, st.sz); if (inside(p)) dot(p, 5, '#3fa9f5'); }
+  // the place you are going: a pin (kept at the screen edge when it is far away)
+  if (tg) {
+    const p = edge(W(tg.x, tg.z), 22), col = j ? '#ffc857' : '#b18cff';
+    g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(p[0], p[1] - 16, 11, Math.PI * 0.85, Math.PI * 0.15); g.lineTo(p[0], p[1]); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1] - 16, 4, 0, Math.PI * 2); g.fill();
+  }
+  // you: a blue arrow that always points up the screen
+  g.fillStyle = 'rgba(74,168,255,.22)'; g.beginPath(); g.arc(CX, CY, 26, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2f8cff'; g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(CX, CY - 17); g.lineTo(CX + 12, CY + 13); g.lineTo(CX, CY + 6); g.lineTo(CX - 12, CY + 13); g.closePath(); g.fill(); g.stroke();
+  // compass in the top-right corner of the map
+  { const cx = Wd - 30, cyy = TB + 30, nx = sy, ny = -cy; g.fillStyle = 'rgba(8,14,26,.78)'; g.beginPath(); g.arc(cx, cyy, 19, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(cx + nx * 15, cyy + ny * 15); g.lineTo(cx - ny * 5, cyy + nx * 5); g.lineTo(cx + ny * 5, cyy - nx * 5); g.closePath(); g.fill();
+    g.fillStyle = '#dfe7f2'; g.beginPath(); g.moveTo(cx - nx * 15, cyy - ny * 15); g.lineTo(cx - ny * 5, cyy + nx * 5); g.lineTo(cx + ny * 5, cyy - nx * 5); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.font = "700 13px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', clamp(cx + nx * 28, 8, Wd - 8), clamp(cyy + ny * 28, TB + 8, Hd - 8)); }
+  // the card at the bottom: how far to go, or how to get a route
+  g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const msg = tg ? `${left < 950 ? Math.max(10, Math.round(left / 10) * 10) + ' m' : (left / 1000).toFixed(1) + ' km'} to ${j ? 'your job' : 'your pin'}` : 'No route · pick a place on the map';
+  const tw = Math.min(Wd - 24, g.measureText(msg).width + 44);
+  g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, 12, Hd - 46, tw, 34, 10); g.fill();
+  g.fillStyle = tg ? (j ? '#ffc857' : '#4aa8ff') : '#8fa3bd'; g.beginPath(); g.arc(31, Hd - 29, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f2f6fb'; g.fillText(msg, 46, Hd - 28, Wd - 70);
+  g.restore();
+  // top bar: time · street · speed
+  g.fillStyle = '#060b14'; g.fillRect(0, 0, Wd, TB); g.fillStyle = 'rgba(74,168,255,.55)'; g.fillRect(0, TB - 2, Wd, 2);
+  g.textBaseline = 'middle'; g.fillStyle = '#f2f6fb';
+  g.font = "700 24px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.fillText((ui.clock.textContent || '').replace(/^\w+ /, ''), 14, TB / 2 + 1);
+  if ((SCR.placeT -= 1) <= 0) { SCR.placeT = 5; const pl = hudPlace(f.x, f.z); SCR.place = pl.split(' · ')[0]; }
+  g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(SCR.place, Wd / 2, TB / 2 + 1, 250);
+  g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
+  g.font = "700 28px 'Barlow Condensed', sans-serif"; g.fillStyle = '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
+  SCR.tex.needsUpdate = true;
+}
 function carInside(v) {
   const t = v.type, d = v.d, st = carStyle(t), W2 = d.w / 2, K = inKit();
   if (st.bus || st.sbus) return busInside(v, K);
@@ -9403,8 +9513,8 @@ function carInside(v) {
   K.box(wi * 2, 0.06, 0.8, 0, belt - 0.01, zf - 0.3, mid, 0.1);
   K.box(0.5, 0.13, 0.22, dx, belt + 0.06, zf - 0.62, dark);
   K.glow(0.42, 0.11, 0.02, dx, belt - 0.03, zf - 0.66, 0x0e2236); for (const gx of [-0.12, 0.12]) K.ring(0.045, 0.006, dx + gx, belt - 0.03, zf - 0.672, 0x7fd1ff);
-  K.glow(0.3, 0.17, 0.02, 0, belt - 0.1, zf - 0.56, t === 'police' ? 0x1f8a4c : 0x2f6fd0, -0.2);
-  if (t === 'taxi') { K.box(0.22, 0.1, 0.1, -0.16, belt + 0.06, zf - 0.55, 0x111111); K.glow(0.18, 0.06, 0.02, -0.16, belt + 0.06, zf - 0.61, 0xff3b30); }
+  K.glow(0.26, 0.05, 0.02, 0, belt - 0.11, zf - 0.56, t === 'police' ? 0x1f8a4c : 0x16324f, -0.2);
+  if (t === 'taxi') { K.box(0.22, 0.1, 0.1, -0.38, belt + 0.06, zf - 0.55, 0x111111); K.glow(0.18, 0.06, 0.02, -0.38, belt + 0.06, zf - 0.61, 0xff3b30); }
   const wz = Math.min(ez + 0.5, zf - 0.42), wy = Math.max(ey - 0.4, belt - 0.02);
   K.ring(0.19, 0.022, dx, wy, wz, 0x151618, 0.35); K.box(0.34, 0.035, 0.03, dx, wy, wz, 0x151618, 0.35); K.box(0.08, 0.08, 0.06, dx, wy, wz + 0.02, 0x2a2c30, 0.35);
   K.beam([dx, wy - 0.03, wz + 0.05], [dx, belt - 0.15, zf - 0.5], 0.06, dark);
@@ -9427,6 +9537,7 @@ function carInside(v) {
   if (rear) K.box(wi * 2, 0.04, 0.35, 0, belt - 0.02, zb + 0.25, dark);
   if (t === 'police' && rear) for (const y of [belt + 0.1, belt + 0.35]) K.box(wi * 2 - 0.1, 0.03, 0.03, 0, y, ez - 0.45, 0x55595f);
   const ins = { g: K.done(v.body), eyes: {} };
+  ins.scr = scrMount(ins.g, 0.32, 0.2, 0, belt + 0.13, zf - 0.58, -0.22);
   ins.eyes.driver = { p: [dx, ey, ez], yaw: 0, fov: 72, name: 'Driver seat' };
   ins.eyes.driverRide = ins.eyes.driver;
   if (rear) ins.eyes.back = { p: [-dx, ey - 0.03, rz + 0.04], yaw: 0.1, fov: 74, name: 'Back seat' };
@@ -9471,6 +9582,7 @@ function busInside(v, K) {
   }
   const eyeSeat = seats.filter((q) => q.x < 0).sort((a, b) => Math.abs(a.z + 1.2) - Math.abs(b.z + 1.2))[0] || seats[0];
   const ins = { g: K.done(v.body), eyes: {}, sb, seats, eyeSeat, fl, kidsN: -1, kids: null, looks: [] };
+  ins.scr = scrMount(ins.g, 0.32, 0.2, dx - 0.62, belt + 0.25, zf - 0.6, -0.38);
   ins.eyes.driver = { p: [dx, fl + 0.5 + 0.74, dz + 0.1], yaw: 0, fov: 74, name: 'Driver seat' };
   ins.eyes.seat = { p: [eyeSeat.x, fl + (sb ? 0.42 : 0.45) + 0.74, eyeSeat.z + 0.1], yaw: sb ? 0.15 : -0.45, fov: 74, name: sb ? 'Bus seat' : 'Window seat' };
   ins.eyes.back = ins.eyes.seat; ins.eyes.driverRide = ins.eyes.driver;
@@ -9716,6 +9828,7 @@ function viewCamera(dt) {
   if (!VIEW.on) return false;
   if (!ctx || ctx.key !== VIEW.key || ctx.par !== VIEW.par) { viewOff(true); return false; }
   VIEW.ctx = ctx;
+  if (VIEW.ins.scr && ctx.v && (SCR.t -= dt) <= 0) { SCR.t = 0.1; drawCarScreen(ctx.v); }
   const ins = VIEW.ins, e = ins.eyes[ctx.eyes[Math.min(VIEW.eye, ctx.eyes.length - 1)]] || ins.eyes[ctx.eyes[0]];
   if (ins.sb && SBUS.on && SBUS.v === ctx.v) sbInsideKids(ins, SBUS.riders | 0); else if (ins.sb) sbInsideKids(ins, 0);
   cam.manual -= dt;
@@ -10385,7 +10498,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
