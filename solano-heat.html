@@ -7955,6 +7955,8 @@ function exitShop() {
   if (game.order) restLeave(); if (shift.on) endShift(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
   if (s.type === 'home' && fam.trip && game.family.length) { famGoOut(); toast('Family trip! Everyone has a suitcase · head to the airport together'); }
+  else if (s.type === 'home' && fam.come && famHere().length) { const n = famHere(); famGoOut(true); toast(`${famNames(n)} ${n.length > 1 ? 'come' : 'comes'} with you${fam.dest && fam.dest.name !== 'home' ? ` · follow the purple route to ${fam.dest.name}` : ''} · say “Wait here” or “Go home” any time`, 4500); }
+  fam.come = false; fam.dest = null;
   player.pos.set(s.dx + s.nx * 2.6, CURB, s.dz + s.nz * 2.6); player.vel.set(0, 0, 0); player.yaw = Math.atan2(s.nx, s.nz); cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 2;
 }
 function pushBox(p, r, c) {
@@ -8387,7 +8389,9 @@ function famChoose(m) {
 function famArrive(m) {
   m.route = null; const g = m.goal; m.goal = null;
   if (g === 'bed') { famSleep(m); return; }
-  if (m.seat && (g === 'seat' || g === 'dine' || g === 'tv')) { m.mode = 'sit'; m.t = g === 'seat' ? 12 + Math.random() * 18 : 4; return; }
+  if (g === 'play' && m.playT > game.time) { famGo(m, { node: famPickNode(m).i }, 'play'); return; }
+  if (m.seat && (g === 'seat' || g === 'dine' || g === 'tv')) { m.mode = 'sit'; m.t = m.sitFor || (g === 'seat' ? 12 + Math.random() * 18 : 4); m.sitFor = 0; return; }
+  if (g === 'come') { famFree(m); m.mode = 'idle'; m.wait = 10; m.yaw = Math.atan2(player.pos.x - m.x, player.pos.z - m.z); return; }
   famFree(m); m.mode = 'idle'; m.wait = 2 + Math.random() * 5;
 }
 function famWalk(m, dt) {
@@ -8395,7 +8399,7 @@ function famWalk(m, dt) {
   if (!wp) { famArrive(m); return 0; }
   const dx = wp.x - m.x, dz = wp.z - m.z, l = Math.hypot(dx, dz);
   if (l < 0.2) { m.route.shift(); m.stuck = 0; if (!m.route.length) famArrive(m); return 0; }
-  const v = m.kid ? 1.6 : 1.25, st = Math.min(l, v * dt), nx = m.x + dx / l * st, nz = m.z + dz / l * st, h = roomFloor(R, nx, nz, m.y);
+  const v = m.goal === 'play' ? 3.4 : m.goal === 'come' ? 2.2 : m.kid ? 1.6 : 1.25, st = Math.min(l, v * dt), nx = m.x + dx / l * st, nz = m.z + dz / l * st, h = roomFloor(R, nx, nz, m.y);
   if (h !== null && h > m.y - 0.6) { m.x = nx; m.z = nz; m.y = h; }
   const pt = { x: m.x, z: m.z }; for (const o of R.obst) if (hitsY(o, m.y)) pushBox(pt, 0.22, o); m.x = pt.x; m.z = pt.z;
   m.yaw += angDiff(m.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt));
@@ -8405,6 +8409,7 @@ function famWalk(m, dt) {
 }
 function famPose(m, dt, sp) {
   const h = m.h, r = h.root;
+  if (m.mode === 'act' && m.act) { famActPose(m, m.x, IY + m.y, m.z, dt); return; }
   if (m.mode === 'sleep') { const b = famBed(m); r.position.set(b.x, IY + b.y + b.top, b.z); r.rotation.set(-Math.PI / 2, b.yaw, 0, 'YXZ'); poseSit(h, 0.6, true); return; }
   if (m.mode === 'sit') {
     const st = m.seat; r.position.set(st.x, IY + st.y + (1 - m.sc) * (st.top - 0.05), st.z); r.rotation.set(0, st.yaw, 0, 'YXZ'); poseSit(h, st.top, false);
@@ -8422,22 +8427,23 @@ function famUpdate(dt) {
     m.cd -= dt; let sp = 0;
     if (m.kid && away !== !!m.away) { if (away) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } else { m.away = false; m.h.root.visible = true; famPlace(m, R.famNodes[3]); } }
     if (m.away) continue;
-    if (night && m.mode !== 'sleep' && m.goal !== 'bed') { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; m.y = m.seat.y; } famFree(m); const b = famBed(m); famGo(m, { node: b.node, x: b.ax, z: b.az, y: b.y }, 'bed'); }
-    else if (!night && (m.mode === 'sleep' || m.goal === 'bed')) { m.mode = 'idle'; m.goal = null; m.route = null; m.wait = 1 + Math.random() * 3; }
-    else if (m.mode !== 'sleep' && m.mode !== 'hug' && m.mode !== 'talk') {
+    if (night && m.mode !== 'sleep' && m.goal !== 'bed' && !(m.wakeT > game.time)) { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; m.y = m.seat.y; } famFree(m); const b = famBed(m); famGo(m, { node: b.node, x: b.ax, z: b.az, y: b.y }, 'bed'); }
+    else if (!night && !(m.napT > game.time) && (m.mode === 'sleep' || m.goal === 'bed')) { m.mode = 'idle'; m.goal = null; m.route = null; m.wait = 1 + Math.random() * 3; }
+    else if (m.mode !== 'sleep' && m.mode !== 'hug' && m.mode !== 'talk' && m.mode !== 'act' && m.goal !== 'play' && m.goal !== 'come') {
       const want = game.eat ? 'dine' : game.tvWatch ? 'tv' : null, has = m.seat && ((want === 'dine' && m.seat.dine) || (want === 'tv' && (m.seat.tv || m.seat.famTv)));
       if (want && !has && m.goal !== want) { const st = R.famSeats.find((x) => !x.taken && (want === 'dine' ? x.dine : x.tv || x.famTv)); if (st) { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; } famSeatGo(m, st, want); } }
     }
     if (m.mode === 'idle') { m.wait -= dt; if (m.wait <= 0) famChoose(m); }
     else if (m.mode === 'walk') sp = famWalk(m, dt);
     else if (m.mode === 'sit') { const st = m.seat; m.t -= dt; if ((game.eat && st.dine) || (game.tvWatch && (st.tv || st.famTv))) m.t = Math.max(m.t, 3); if (m.t <= 0) { m.x = st.out[0]; m.z = st.out[1]; m.y = st.y; famFree(m); m.mode = 'idle'; m.wait = 1 + Math.random() * 2; } }
+    else if (m.mode === 'act') { if (!m.act || game.time > m.act.t) { m.act = null; m.mode = 'idle'; m.wait = 2; } else if (m.act.k !== 'dance') m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-8 * dt)); }
     else if (m.mode === 'hug' || m.mode === 'talk') { m.t -= dt; m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-10 * dt)); if (m.t <= 0) { m.mode = m.after === 'walk' && m.route ? 'walk' : 'idle'; m.wait = 1.5; } }
     famPose(m, dt, sp);
     if (m.mode !== 'sleep' && Math.abs(m.y - (p.y - IY)) < 1) { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } }
   }
 }
 function famEnter() {
-  const R = famRoom(), wasOut = fam.out; fam.out = false; fam.trip = false;
+  const R = famRoom(), wasOut = fam.out; fam.out = false; fam.trip = false; fam.hold = false;
   for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d);
   for (const m of fam.list) { R.group.add(m.h.root); m.h.root.visible = true; m.hugT = 0; m.away = false; if (m.bag) m.bag.visible = false; famPlace(m, wasOut ? R.famNodes[3] : null); if (m.kid && kidsAway()) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } }
   fam.kidsAway = kidsAway(); const atSchool = fam.list.filter((m) => m.away), sch = atSchool.length ? ` · ${famNames(atSchool)} ${atSchool.length > 1 ? 'are' : 'is'} at school until 3:15` : '';
@@ -8485,7 +8491,10 @@ function talkCanned(t, text) {
   return P(kid ? FAM_LINES.kid : FAM_LINES.partner);
 }
 function talkHello(t) { return t.school ? `${t.d.name} waves at you from the front row.` : t.mode === 'sleep' ? `${t.d.name} is sleepy… say something quietly.` : `${t.d.name} smiles at you.`; }
-function talkQuick(t) { const kid = t.d.role === 'kid'; return ['Hi! 👋', 'I love you', 'How was your day?', 'What do you want to do?', t.school ? 'Have a great day at school!' : kid ? 'Good job today!' : 'Want to go on a date?', famNight() ? 'Good night!' : 'Let’s go to the beach!']; }
+function talkQuick(t) { const kid = t.d.role === 'kid';
+  if (t.school) return ['Hi! 👋', 'I love you', 'How was your day?', 'Have a great day at school!'];
+  if (fam.out) return ['I love you', fam.hold ? 'Follow me!' : 'Wait here', 'Let’s go to the mall!', 'Dance party!', 'High five!', kid ? 'Let’s play tag!' : 'Sit down', 'Go home'];
+  return ['Hi! 👋', 'I love you', 'Follow me!', 'Let’s go to the beach!', 'Dance party!', 'Watch TV', famNight() ? 'Good night!' : 'Take a nap', kid ? 'Let’s play tag!' : 'Want to go on a date?']; }
 function talkRender() {
   const t = TALK.t; if (!t) return; const d = t.d, L = TALK.logs[d.name] || [], av = $('tkAv');
   $('tkName').textContent = d.name; $('tkRole').textContent = `${d.role === 'kid' ? 'Your kid' : 'Your partner'} · ${talkWhere(t)}`;
@@ -8506,22 +8515,143 @@ function talkClose() {
   const t = TALK.t; $('talkBox').hidden = true; $('tkIn').blur(); TALK.t = null; if (game.state === 'talk') game.state = 'play';
   if (t && t.mode === 'talk') t.t = 1.2;
 }
+// ---- say it and it happens: what you ask your family to do, they really do (follow you, wait, go home, go somewhere, sit, watch TV, eat, sleep, wake up, dance, jump, high five, hug, play)
+const FAM_DEST = [[/\b(beach|swim|swimming|sandcastle|surf|surfing)\b/, 'beach'], [/\b(mall|shopping|ice ?cream|toy ?store|food court)\b/, 'mall'], [/\b(jet|fly|flying|plane)\b/, 'jet'], [/\bferris\b/, 'ferris wheel'], [/\b(space|rocket)\b/, 'space center'], [/\bairport\b/, 'airport'], [/\b(movies?|cinema)\b/, 'cinema'], [/\b(date|restaurant|eat out)\b/, 'restaurant'], [/\bschool\b/, 'school']];
+const FAM_TAGS = ['follow', 'wait', 'home', 'come', 'sit', 'tv', 'dinner', 'bed', 'wakeup', 'dance', 'jump', 'hug', 'highfive', 'play', 'go'];
+const FAM_SAY = {
+  follow: [['Yay! I’m coming!', 'Wait for me! Here I come!'], ['I’m right behind you!', 'Let’s go together!']],
+  wait: [['Okay, I’ll wait right here!', 'I won’t move one bit!'], ['Sure, I’ll wait here for you.', 'Okay, I’ll be right here.']],
+  home: [['Okay, see you at home!', 'Bye! I’ll go home.'], ['Okay, we’ll head home. See you there!', 'See you at home, love.']],
+  come: [['Coming!', 'Here I come!'], ['On my way!', 'Coming!']],
+  sit: [['Okay, I’ll sit down.', 'Ahh, comfy!'], ['Good idea, let me sit down.', 'Ahh, that’s nice.']],
+  tv: [['TV time! I’ll grab the sofa!', 'Cartoons! Yay!'], ['Movie night! Save me a spot.', 'Sure, let’s watch something.']],
+  dinner: [['Coming to the table!', 'Yum! What’s for dinner?'], ['Coming! I’m hungry too.', 'Let’s eat together.']],
+  bed: [['Okay… good night! 😴', 'Nap time… night night!'], ['Good night, love.', 'A little nap sounds perfect.']],
+  wakeup: [['Yawn… I’m up!', 'Good morning! I’m awake!'], ['Mmm… okay, I’m up.', 'Good morning, sunshine.']],
+  dance: [['Dance party! 💃', 'Watch my moves!'], ['Let’s dance! 💃', 'Watch this move!']],
+  jump: [['Boing! Boing!', 'Look how high I can jump!'], ['Okay, here I go!', 'Boing!']],
+  hug: [['Big hug! 🤗', 'Hug time!'], ['Come here, you. 🤗', 'Best hug ever.']],
+  highfive: [['High five! ✋', 'Up high!'], ['High five! ✋', 'Up top!']],
+  play: [['Tag! You’re it!', 'Catch me if you can!'], ['You’re on!', 'Ready, set, go!']],
+};
+const famSay = (act, kid) => mpick(FAM_SAY[act][kid ? 0 : 1]);
+const famHere = () => fam.list.filter((m) => !m.away);
+function famHomePlace() { const rn = famRoom() === ROOMS.ranch, s = shopsData.find((q) => q.type === 'home' && !!q.beaumont === rn) || shopsData.find((q) => q.type === 'home'); return s ? { name: 'home', x: s.dx, z: s.dz } : null; }
+function famDest(text) {
+  const q = text.toLowerCase(); let ph = null;
+  const m = q.match(/\b(?:go|going|head|drive|fly|walk|ride|come|run|take us)\s+(?:back\s+|over\s+)?(?:to|into)\s+(?:the\s+|a\s+|an\s+|my\s+|our\s+|your\s+)?([a-z0-9' ]{2,32}?)\s*(?:\b(?:with|together|now|please|today|tonight|later|right|and|for)\b|[!.?,]|$)/);
+  if (m) ph = m[1].trim();
+  if (ph && /^(home|house|our house)$/.test(ph)) return famHomePlace();
+  if (!ph && /\b(go|going|head|come) (back )?home\b/.test(q)) return famHomePlace();
+  for (const [re, key] of FAM_DEST) if (re.test(ph || q)) { ph = key; break; }
+  if (!ph) return null;
+  const p = aiFind(ph === 'restaurant' ? 'restaurant food' : ph)[0]; return p ? { name: famShort(p), x: p.x, z: p.z } : null;
+}
+const famShort = (p) => p.kind === 'jet' ? 'the jet' : String(p.name).split(' · ')[0];
+// what did you ask for? (null when it is just chatting)
+function famParse(text) {
+  const q = text.toLowerCase().replace(/[’‘]/g, "'"), all = /\b(everyone|everybody|all of you|you guys|you all|y'all|kids|family)\b/.test(q);
+  const A = (act, extra) => ({ act, all, ...extra });
+  if (/\b(hug|cuddle)\b/.test(q)) return A('hug');
+  if (/\bhigh ?(five|5)\b|\bhi ?5\b|\bup top\b/.test(q)) return A('highfive');
+  if (/\bdanc(e|ing)\b/.test(q)) return A('dance');
+  if (/\b(jump|jumping|hop|bounce)\b/.test(q)) return A('jump');
+  if (/\b(wake up|wakey|get up|rise and shine|time to get up)\b/.test(q)) return A('wakeup');
+  if (/\b(go to (bed|sleep)|bed ?time|time for bed|nap ?time|take a nap|go nap|have a nap|good ?night|go sleep|sleep now|get some sleep)\b/.test(q)) return A('bed');
+  if (/\b(watch|turn on|put on)\b.{0,14}\b(tv|television|cartoons?|a show|a movie)\b|\btv\b/.test(q)) return A('tv');
+  if (/\b(let'?s eat|time (to|for) (eat|dinner|lunch|breakfast)|(dinner|lunch|breakfast) ?time|come (and |to )?eat|go eat|sit at the table|dinner is ready|food is ready)\b/.test(q)) return A('dinner');
+  if (/\b(sit|have a seat|take a seat)\b/.test(q)) return A('sit');
+  if (/\b(play tag|let'?s play|play with me|go play|play a game|play outside|you'?re it)\b/.test(q)) return A('play');
+  if (/\b(come here|come over here|come to me|over here)\b/.test(q)) return A('come');
+  const dest = famDest(q);
+  if (/\b(let'?s|we|us|together)\b.{0,12}\bhome\b/.test(q) && dest) return A('go', { dest });
+  if (/\b(go (back )?home|stay (at )?home|head home|go back to the house)\b/.test(q)) return A('home');
+  if (/\b(wait( here| for me| there)?|stay( here| there| put)?|stop following|don'?t move|stand still|freeze)\b/.test(q) && !/\bcan'?t wait\b/.test(q)) return A('wait');
+  if (/\b(follow me|come with me|come along|let'?s go|come on|let'?s (head|walk|drive|fly|ride|take)|join me|you coming|(want to|wanna|should we|can we|shall we|do you want to) (go|come)|go on a date)\b/.test(q)) return dest ? A('go', { dest }) : A('follow');
+  if (dest && /\b(go|going|head|drive|fly|take)\b/.test(q)) return A('go', { dest });
+  return null;
+}
+function famStand(m) { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; m.y = m.seat.y; } famFree(m); m.route = null; m.goal = null; m.act = null; }
+function famAct(m, k, dur) { m.act = { k, t0: game.time, t: game.time + dur }; if (!fam.out) { famStand(m); m.act = { k, t0: game.time, t: game.time + dur }; m.mode = 'act'; } }
+// do it · returns the words for the reply and whether to close the chat so you can watch
+function famDo(t, cmd) {
+  const kid = t.d.role === 'kid', k = cmd.act, say = (a = k) => famSay(a, kid);
+  if (t.school) return { ok: false, desc: k, why: 'class is on and kids stay in class until 3:00', reply: kid ? mpick(['Shh! We’re in class. After school, okay?', 'I can’t right now, we’re in class! School ends at 3:00.']) : 'After class, okay?' };
+  const ctx = fam.out ? 'out' : 'home', R = famRoom(), p = player.pos, who = cmd.all || ['follow', 'wait', 'home', 'go'].includes(k) ? famHere() : [t];
+  if (ctx === 'home') {
+    if (k === 'go' && cmd.dest && cmd.dest.name === 'home') return { ok: false, desc: 'go home', why: 'you are already at home', reply: kid ? 'We’re already home, silly!' : 'We’re already home, love.' };
+    if (k === 'follow' || k === 'go') { fam.come = true; fam.dest = cmd.dest || null; if (cmd.dest) setWaypoint(cmd.dest.x, cmd.dest.z);
+      return { ok: true, desc: cmd.dest ? `come with you to ${cmd.dest.name}` : 'come with you', reply: cmd.dest ? `${cmd.dest.name[0].toUpperCase() + cmd.dest.name.slice(1)}? Yay, let’s go!` : say('follow'), close: true, note: `${famNames(famHere())} will come with you · walk out the front door together${cmd.dest ? ' · follow the purple route' : ''}` }; }
+    if (k === 'home') return { ok: false, desc: 'go home', why: 'you are already at home', reply: kid ? 'I’m already home, silly!' : 'We’re already home, love.' };
+    if (k === 'wait') { fam.come = false; for (const m of who) if (m.mode === 'walk' || m.mode === 'idle' || m.mode === 'talk') { famStand(m); m.mode = 'idle'; m.wait = 40; } return { ok: true, desc: 'stay here', reply: say('wait'), close: false }; }
+    for (const m of who) {
+      if (k === 'wakeup') { if (m.mode === 'sleep' || m.goal === 'bed') { m.mode = 'idle'; m.route = null; m.goal = null; m.wait = 3; } m.napT = 0; m.wakeT = game.time + 240; continue; }
+      if (k === 'bed') { famStand(m); const b = famBed(m); m.napT = game.time + 150; m.wakeT = 0; famGo(m, { node: b.node, x: b.ax, z: b.az, y: b.y }, 'bed'); continue; }
+      if (m.mode === 'sleep') { m.mode = 'idle'; m.wakeT = game.time + 240; }
+      if (k === 'sit' || k === 'tv' || k === 'dinner') { const want = k === 'tv' ? (x) => x.tv || x.famTv : k === 'dinner' ? (x) => x.dine : (x) => !x.dine, free = R.famSeats.filter((x) => (!x.taken || x.taken === m) && want(x)), st = free.length ? free[0] : R.famSeats.find((x) => !x.taken);
+        famStand(m); if (st) { m.sitFor = 45; famSeatGo(m, st, k === 'tv' ? 'tv' : k === 'dinner' ? 'dine' : 'seat'); } continue; }
+      if (k === 'come') { famStand(m); const fy = p.y - IY, a = Math.atan2(m.x - p.x, m.z - p.z), n = famNear(R, p.x, p.z, fy); famGo(m, { node: n, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9, y: fy }, 'come'); continue; }
+      if (k === 'play') { famStand(m); m.playT = game.time + 25; famGo(m, { node: famPickNode(m).i }, 'play'); continue; }
+      if (k === 'dance') famAct(m, 'dance', 8); else if (k === 'jump') famAct(m, 'jump', 4.5); else if (k === 'highfive') famAct(m, 'five', 2.4);
+    }
+    if (k === 'hug') return { ok: true, desc: 'give you a hug', reply: say('hug'), close: true, after: () => hugFamily(t) };
+    const desc = { wakeup: 'wake up', bed: 'go to bed', sit: 'sit down', tv: 'watch TV on the sofa', dinner: 'come sit at the dinner table', come: 'come over to you', play: 'play tag and run around', dance: 'dance', jump: 'jump', highfive: 'give you a high five' }[k];
+    return { ok: true, desc, reply: say(k), close: true };
+  }
+  // out and about with you
+  if (k === 'follow' || k === 'come') { const was = fam.hold; fam.hold = false; for (const m of famHere()) { m.act = null; m.run = true; } if (k === 'follow' && cmd.dest) setWaypoint(cmd.dest.x, cmd.dest.z); return { ok: true, desc: k === 'come' ? 'come over to you' : 'follow you', reply: was || k === 'come' ? say(k) : kid ? 'I’m right behind you!' : 'Right behind you!', close: true }; }
+  if (k === 'go') { fam.hold = false; for (const m of famHere()) { m.act = null; m.run = true; } setWaypoint(cmd.dest.x, cmd.dest.z); return { ok: true, desc: `go with you to ${cmd.dest.name}`, reply: cmd.dest.name === 'home' ? (kid ? 'Yay, home time!' : 'Let’s go home.') : `${cmd.dest.name[0].toUpperCase() + cmd.dest.name.slice(1)}? Yay, let’s go!`, close: true, note: `🧭 Route to ${cmd.dest.name === 'home' ? 'home' : cmd.dest.name} · the family follows you` }; }
+  if (k === 'wait') { fam.hold = true; for (const m of famHere()) m.act = null; return { ok: true, desc: 'wait right here', reply: say('wait'), close: true, note: `${famNames(famHere())} ${famHere().length > 1 ? 'wait' : 'waits'} here · say “Follow me” or “Come here” to bring them along` }; }
+  if (k === 'home') { const n = famNames(famHere()); return { ok: true, desc: 'go home without you', reply: say('home'), close: true, after: () => famEndTrip(`${n} ${famHere().length > 1 ? 'head' : 'heads'} home · they’ll be there when you get back`) }; }
+  if (k === 'bed') { const h = famHomePlace(); if (h) setWaypoint(h.x, h.z); return { ok: false, desc: 'go to bed', why: 'you are out, not at home', reply: kid ? 'We’re not home yet! Let’s go home first. 😴' : 'Let’s go home first, then bed.', close: true, note: '🧭 Route home' }; }
+  if (k === 'tv' || k === 'dinner') { const d = k === 'dinner' ? aiFind('restaurant food')[0] : null; if (d) setWaypoint(d.x, d.z); return { ok: false, desc: k === 'tv' ? 'watch TV' : 'eat', why: k === 'tv' ? 'the TV is at home' : 'you are out', reply: k === 'tv' ? (kid ? 'The TV is at home! Can we go home?' : 'The TV’s at home. Later?') : d ? `Let’s eat at ${d.name}!` : 'Let’s find something to eat!', close: !!d, note: d ? `🧭 Route to ${d.name}` : '' }; }
+  if (k === 'wakeup') return { ok: false, desc: 'wake up', why: 'they are already awake', reply: kid ? 'I’m awake! See?' : 'I’m awake, silly.' };
+  if (k === 'hug') return { ok: true, desc: 'give you a hug', reply: say('hug'), close: true, after: () => hugFamily(t) };
+  for (const m of who) { if (k === 'sit') famAct(m, 'sit', 30); else if (k === 'dance') famAct(m, 'dance', 8); else if (k === 'jump') famAct(m, 'jump', 4.5); else if (k === 'highfive') famAct(m, 'five', 2.4); else if (k === 'play') famAct(m, 'play', 10); }
+  return { ok: true, desc: { sit: 'sit down on the ground', dance: 'dance', jump: 'jump', highfive: 'give you a high five', play: 'play tag and run circles around you' }[k], reply: say(k), close: true };
+}
+// what Claude's tag means
+function famTagCmd(tag, arg) {
+  const k = { dinner: 'dinner', wakeup: 'wakeup', highfive: 'highfive' }[tag] || tag; if (!FAM_TAGS.includes(tag)) return null;
+  if (k === 'go') { const dest = arg ? (/^(home|house)$/i.test(arg.trim()) ? famHomePlace() : (() => { const p = aiFind(arg)[0]; return p ? { name: famShort(p), x: p.x, z: p.z } : null; })()) : null; return dest ? { act: 'go', dest, all: true } : { act: 'follow', all: true }; }
+  return { act: k, all: false };
+}
+const FAM_TAG_HELP = 'You can really do things in the game. When the player asks you to do one of these, start your reply with exactly one matching tag, then talk: [follow] come along with the player · [wait] wait right here · [home] go back home without the player · [come] walk over to the player · [sit] sit down · [tv] watch TV on the sofa · [dinner] sit at the dinner table · [bed] go to bed · [wakeup] wake up · [dance] dance · [jump] jump · [hug] give a hug · [highfive] high five · [play] play tag · [go:PLACE] come along to a place, like [go:Solano Mall] or [go:home]. Only use a tag when the player asked for that, and never explain the tag.';
+// the pose for dancing, jumping, a high five, sitting on the ground or running around
+function famActPose(m, x, y, z, dt) {
+  const h = m.h, r = h.root, A = m.act, tt = game.time - A.t0; let yo = 0, yaw = m.yaw;
+  if (A.k === 'dance') { yo = Math.abs(Math.sin(tt * 7)) * 0.09; yaw = m.yaw + Math.sin(tt * 2.4) * 0.8; }
+  if (A.k === 'jump') yo = Math.max(0, Math.sin(((tt * 2.2) % 1) * Math.PI)) * 0.55 * (m.kid ? 1 : 0.7);
+  r.position.set(x, y + yo, z); r.rotation.set(0, yaw, 0, 'YXZ');
+  if (A.k === 'sit') { poseSit(h, 0.32, false); h.kneeL.rotation.x = h.kneeR.rotation.x = 0.4; h.legL.rotation.x = h.legR.rotation.x = -1.45; return; }
+  poseHuman(h, dt, A.k === 'play' ? 5 : 0, A.k === 'jump' && yo > 0.05, game.time);
+  if (A.k === 'dance') { const w = Math.sin(tt * 7); h.armL.rotation.x = -2.4 + w * 0.5; h.armR.rotation.x = -2.4 - w * 0.5; h.armL.rotation.z = 0.55; h.armR.rotation.z = -0.55; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.35; }
+  if (A.k === 'jump') { const u = Math.min(1, yo * 3); h.armL.rotation.x = h.armR.rotation.x = -2.7 * u; h.armL.rotation.z = 0.35 * u; h.armR.rotation.z = -0.35 * u; }
+  if (A.k === 'five') { h.armR.rotation.x = -2.95; h.armR.rotation.z = -0.12; h.elbowR.rotation.x = -0.08; }
+}
 async function talkSay(text) {
   const t = TALK.t; text = String(text || '').trim().slice(0, 200); if (!t || TALK.busy || !text) return;
   const d = t.d, L = TALK.logs[d.name] || (TALK.logs[d.name] = []);
   L.push({ role: 'user', content: text }); if (L.length > 16) L.splice(0, L.length - 16);
   TALK.busy = true; TALK.live = ''; TALK.note = ''; talkRender();
-  let reply = '';
+  const cmd = famParse(text); let did = cmd ? famDo(t, cmd) : null, reply = '';
+  const untag = (x) => String(x || '').replace(/^\s*\[[a-z]+(?::[^\]]{1,40})?\]\s*/i, '');
   const C = window.claude, sample = C && typeof C.use === 'function' ? await C.use('sample').catch(() => null) : null;
   if (sample) {
-    try { const r = await sample([{ role: 'user', content: talkBrief(t) }, ...L], { modelTier: 'quick', cache: false, onText: ({ text: tx }) => { TALK.live = aiClean(tx); const el = $('tkLive'); if (el) el.textContent = TALK.live; } }); reply = aiClean(r && r.text); }
-    catch (e) { if (e && e.text) reply = aiClean(e.text); else if (e && e.code && !['cancelled', 'not_granted'].includes(e.code)) TALK.note = e.code === 'rate_limited' ? 'Lots of chatting today · simple replies for a little while' : ''; }
+    const extra = did ? `The player just asked you to ${did.desc}. ${did.ok ? 'The game is making you do it right now, so say yes happily in your own words. Do not use a tag.' : `You can't do that right now because ${did.why}. Say so kindly.`}` : FAM_TAG_HELP;
+    try { const r = await sample([{ role: 'user', content: talkBrief(t) + '\n' + extra }, ...L], { modelTier: 'quick', cache: false, onText: ({ text: tx }) => { TALK.live = aiClean(untag(tx)); const el = $('tkLive'); if (el) el.textContent = TALK.live; } });
+      const raw = String((r && r.text) || ''), tg = raw.match(/^\s*\[([a-z]+)(?::([^\]]{1,40}))?\]/i); reply = aiClean(untag(raw));
+      if (!did && tg) { const c2 = famTagCmd(tg[1].toLowerCase(), tg[2]); if (c2) did = famDo(t, c2); } }
+    catch (e) { if (e && e.text) reply = aiClean(untag(e.text)); else if (e && e.code && !['cancelled', 'not_granted'].includes(e.code)) TALK.note = e.code === 'rate_limited' ? 'Lots of chatting today · simple replies for a little while' : ''; }
   }
-  if (!reply) reply = talkCanned(t, text);
+  if (!reply) reply = did ? did.reply : talkCanned(t, text);
   L.push({ role: 'assistant', content: reply.slice(0, 400) });
   TALK.busy = false; TALK.live = '';
   if ((t.tk || 0) <= game.time) { t.tk = game.time + 25; heal(5); }
+  if (did && did.note && !did.close) TALK.note = did.note;
   if (TALK.t === t && game.state === 'talk') talkRender();
+  // it happens: close the chat so you can watch them do it
+  if (did && did.close) setTimeout(() => { if (TALK.t === t && game.state === 'talk') talkClose(); if (did.after) did.after(); if (!did.after) toast(`${d.name}: “${reply.slice(0, 90)}”${did.note ? ' · ' + did.note : ''}`, 4200); }, 1500);
 }
 { const el = document.createElement('div'); el.id = 'talkBox'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Talk to your family');
   el.innerHTML = '<div class="tk-card"><div class="tk-head"><span class="tk-av" id="tkAv"></span><div><b id="tkName"></b><small id="tkRole"></small></div><button type="button" class="tk-x" id="tkClose" aria-label="Close">✕</button></div><div class="tk-log" id="tkLog"></div><div class="tk-quick" id="tkQuick"></div><form class="tk-row" id="tkForm"><input id="tkIn" maxlength="200" placeholder="Say something…" autocomplete="off" enterkeyhint="send"><button id="tkSend">SAY</button></form><div class="tk-note" id="tkNote"></div></div>';
@@ -8543,17 +8673,17 @@ function planTrip() {
   return 'Trip time! Everyone packs a suitcase · walk out the front door together';
 }
 function famEndTrip(msg) {
-  const R = famRoom(); fam.trip = false; fam.out = false; game.nearFam = null;
+  const R = famRoom(); fam.trip = false; fam.out = false; fam.hold = false; game.nearFam = null;
   for (const m of fam.list) { famFree(m); R.group.add(m.h.root); m.mode = 'idle'; m.route = null; m.goal = null; if (m.bag) m.bag.visible = false; }
   if (msg) toast(msg, 4000);
 }
-function famGoOut() {
+function famGoOut(onlyHere) {
   for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d);
   if (!fam.list.length) return;
-  fam.out = true; fam.snap = true;
-  for (const m of fam.list) { famFree(m); m.route = null; m.goal = null; m.mode = 'out'; m.hugT = 0; m.fx = undefined; m.away = false; m.h.root.visible = true; scene.add(m.h.root); }
+  fam.out = true; fam.snap = true; fam.hold = false;
+  for (const m of fam.list) { if (onlyHere && m.away) { m.h.root.visible = false; continue; } m.act = null; m.run = false; famFree(m); m.route = null; m.goal = null; m.mode = 'out'; m.hugT = 0; m.fx = undefined; m.away = false; m.h.root.visible = true; scene.add(m.h.root); }
 }
-function trailReset() { const p = player.pos; trail.pts = [{ x: p.x, y: p.y, z: p.z }]; trail.yaw = player.yaw; for (const m of fam.list) m.fx = undefined; }
+function trailReset() { const p = player.pos; trail.pts = [{ x: p.x, y: p.y, z: p.z }]; trail.yaw = player.yaw; for (const m of fam.list) if (!fam.hold) m.fx = undefined; }
 function trailPush() { const p = player.pos, l = trail.pts[trail.pts.length - 1]; if (l && (Math.hypot(p.x - l.x, p.z - l.z) > 4 || Math.abs(p.y - l.y) > 2.5)) { trailReset(); return; } if (!l || Math.hypot(p.x - l.x, p.z - l.z) > 0.25 || Math.abs(p.y - l.y) > 0.3) { trail.pts.push({ x: p.x, y: p.y, z: p.z }); if (trail.pts.length > 80) trail.pts.shift(); } }
 function trailAt(d) {
   const p = player.pos; let px = p.x, py = p.y, pz = p.z, acc = 0;
@@ -8568,14 +8698,15 @@ function followUpdate(dt) {
   game.nearFam = null; game.famD = 1.3;
   if (game.wheel) { // everyone sits on the gondola benches with you
     const c = game.wheel.pos; fam.snap = true; for (const m of fam.list) if (m.bag) m.bag.visible = false;
-    fam.list.forEach((m, i) => { const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
+    fam.list.forEach((m, i) => { if (m.away) { m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
     return;
   }
-  if (player.car || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; if (m.seat) famFree(m); } fam.snap = true; return; }
+  if (player.car || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
   const Rm = game.inside && game.inside.room;
   if (!player.sit && (Rm || player.onGround)) trailPush();
   fam.list.forEach((m, i) => {
+    if (m.away) { m.h.root.visible = false; return; }
     const h = m.h, S = FAM_SLOTS[i % FAM_SLOTS.length]; h.root.visible = true; m.hugT = Math.max(0, (m.hugT || 0) - dt);
     const carry = fam.trip && !game.bagChecked && !player.sit;
     if (carry && !m.bag) { m.bag = new THREE.Mesh(suitcaseGeo([0x2a9d8f, 0x9b5de5, 0xff7aa8, 0xf4a261][i % 4], m.kid ? 0.8 : 0.9), vcolMat); m.bag.castShadow = true; m.bag.position.set(-0.42, 0, -0.06); h.root.add(m.bag); }
@@ -8590,11 +8721,24 @@ function followUpdate(dt) {
         return;
       }
     } else if (m.seat) { m.fx = m.seat.out[0]; m.fz = m.seat.out[1]; famFree(m); }
+    const near = () => { if (Math.abs(m.fy - player.pos.y) < 1) { const d = Math.hypot(m.fx - player.pos.x, m.fz - player.pos.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } } };
+    if (m.act && game.time < m.act.t && m.fx !== undefined) { // dancing, jumping, a high five, sitting on the ground or running circles around you
+      if (m.act.k === 'play') { const a = (game.time - m.act.t0) * 2.3 + i * 1.6, ox = m.fx, oz = m.fz; m.fx = player.pos.x + Math.sin(a) * 2.6; m.fz = player.pos.z + Math.cos(a) * 2.6; const g = surfaceH(m.fx, m.fz, player.pos.y + 0.5); m.fy = Math.abs(g - player.pos.y) < 1.2 ? g : player.pos.y; m.yaw = Math.atan2(m.fx - ox, m.fz - oz); }
+      else if (m.act.k !== 'dance') m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-8 * dt));
+      if (m.act.k === 'sit' && Math.hypot(player.pos.x - m.fx, player.pos.z - m.fz) > 7) m.act.t = 0;
+      famActPose(m, m.fx, m.fy, m.fz, dt); near(); return;
+    }
+    if (m.act) { m.act = null; m.run = true; }
+    if (fam.hold && m.fx !== undefined) { // waiting right where you told them to
+      m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-3 * dt)); h.root.position.set(m.fx, m.fy, m.fz); h.root.rotation.set(0, m.yaw, 0, 'YXZ'); poseHuman(h, dt, 0, false, game.time); near(); return;
+    }
     const tp = trailAt(S.d); let tx, tz;
     if (tp.short) { tx = tp.x + Math.cos(trail.yaw) * S.ls; tz = tp.z - Math.sin(trail.yaw) * S.ls; }
     else { const l = Math.hypot(tp.dx, tp.dz) || 1; tx = tp.x + tp.dz / l * S.lat; tz = tp.z - tp.dx / l * S.lat; }
-    if (m.fx === undefined || Math.hypot(m.fx - tx, m.fz - tz) > 14 || Math.abs(m.fy - tp.y) > 6) { m.fx = tx; m.fz = tz; m.fy = tp.y; }
-    const k = 1 - Math.exp(-7 * dt), ox = m.fx, oz = m.fz; m.fx += (tx - m.fx) * k; m.fz += (tz - m.fz) * k;
+    const gap = m.fx === undefined ? 1e9 : Math.hypot(m.fx - tx, m.fz - tz);
+    if (m.fx === undefined || (gap > 14 && !(m.run && gap < 160)) || Math.abs(m.fy - tp.y) > 6) { m.fx = tx; m.fz = tz; m.fy = tp.y; m.run = false; }
+    const k = 1 - Math.exp(-7 * dt), ox = m.fx, oz = m.fz;
+    if (m.run && gap > 2.5 && gap < 1e8) { const st = Math.min(gap, 6.5 * dt); m.fx += (tx - m.fx) / gap * st; m.fz += (tz - m.fz) / gap * st; } else { m.run = false; m.fx += (tx - m.fx) * k; m.fz += (tz - m.fz) * k; }
     if (Rm) { const pt = { x: m.fx, z: m.fz }; for (const o of Rm.obst) if (hitsY(o, tp.y - IY)) pushBox(pt, 0.22, o); m.fx = pt.x; m.fz = pt.z; m.fy += (tp.y - m.fy) * Math.min(1, k * 2); }
     else { const g = surfaceH(m.fx, m.fz, tp.y + 0.5); m.fy = Math.abs(g - tp.y) < 1.2 ? g : tp.y; }
     const sp = Math.hypot(m.fx - ox, m.fz - oz) / Math.max(dt, 1e-3);
@@ -8610,7 +8754,7 @@ function hugFamily(m) {
   const mx = m.mode === 'out' ? m.fx : m.x, mz = m.mode === 'out' ? m.fz : m.z; game.hugT = 1.4; m.hugT = 1.4; sfxChime(); player.yaw = Math.atan2(mx - player.pos.x, mz - player.pos.z);
   if (m.mode === 'walk' || m.mode === 'idle') { m.after = m.mode; m.mode = 'hug'; m.t = 1.4; }
 }
-function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'kid' && !fam.out && kidsAway()) return inClass() ? 'At school · in class until 3:00' : 'At school · home at 3:15'; return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
+function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'kid' && (!fam.out || (m && m.away)) && kidsAway()) return inClass() ? 'At school · in class until 3:00' : 'At school · home at 3:15'; return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
 function refreshDishes() {
   for (const Q of [ROOMS.home, ROOMS.ranch]) if (Q) { for (const m of Q.dishMeshes || []) { Q.group.remove(m); m.geometry.dispose(); } Q.dishMeshes = []; }
   const R = game.inside && isHomeRoom(game.inside.room) ? game.inside.room : famRoom(); if (!R || !R.dishPlaces) return;
@@ -11152,7 +11296,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
