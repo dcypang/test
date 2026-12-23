@@ -345,7 +345,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <div id="payPop" hidden></div>
     <div id="banner" hidden><div class="big" id="bBig"></div><div class="sub" id="bSub"></div></div>
     <div id="hint" hidden></div>
-    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span><span id="slim" hidden><b id="slimT">SPEED LIMIT</b><i id="slimN">25</i></span></div>
+    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span><span id="slim" hidden><b id="slimT">SPEED LIMIT</b><i id="slimN">35</i></span></div>
   </div>
 
   <div id="touch" hidden>
@@ -1257,34 +1257,34 @@ function hudPlace(x, z) {
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
   if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
 }
-// ---- speed limits: city streets 25, big boulevards and Airport Road 35, bridges and freeway ramps 45, the freeway 65, 20 by the schools (8 AM to 3:45 PM)
+// ---- speed limits: city and town streets 35, big boulevards and Airport Road 45, freeway ramps 55, bridges 60, the freeway 80, 20 by the schools (8 AM to 3:45 PM)
 const SL_BIG = new Set(['Beach Boulevard', 'Ocean Boulevard', 'Main Street', 'Central Avenue', 'Sunset Avenue', 'Airport Road']);
 const schoolZoneOn = () => game.tod >= 8 && game.tod < 15.75;
 const SPEED = { lim: 0, kind: '', t: 0, over: false, shown: -1, cls: '', cd: 0, flash: 0 }, CAMS = [];
 function speedLimitAt(x, z, y = 0) {
   if (game.inside) return null;
   const d = deckFind(x, z, y);
-  if (d) { if (d.garage) return { mph: 10, kind: 'parking' }; if (d.bridge) return { mph: 45, kind: 'bridge' }; if (d.w === RING_W) return { mph: 65, kind: 'freeway' }; if (d.h0 > 1 || d.h1 > 1) return { mph: 45, kind: 'ramp' }; }
+  if (d) { if (d.garage) return { mph: 10, kind: 'parking' }; if (d.bridge) return { mph: 60, kind: 'bridge' }; if (d.w === RING_W) return { mph: 80, kind: 'freeway' }; if (d.h0 > 1 || d.h1 > 1) return { mph: 55, kind: 'ramp' }; }
   if (schoolZoneOn()) for (const s of SCHOOLS) if (Math.hypot(s.x - x, s.z - z) < 75) return { mph: 20, kind: 'school' };
   let hit = null, n = 0; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { hit = st; if (++n > 1) break; } }
   if (n > 1) return { mph: 0, kind: 'corner' };
-  if (hit) return { mph: SL_BIG.has(hit.name) ? 35 : 25, kind: 'street' };
+  if (hit) return { mph: SL_BIG.has(hit.name) ? 45 : 35, kind: 'street' };
   if (terrainH(x, z) < -0.5) return null;
-  return { mph: 25, kind: 'town' };
+  return { mph: 35, kind: 'town' };
 }
 // one shared picture with every sign on it: 25, 35, 45, 65, the school sign, the speed camera plate and the grey back
-const SL_TILE = { 25: 0, 35: 1, 45: 2, 65: 3, 20: 4 };
+const SL_TILE = { 35: 0, 45: 1, 55: 2, 60: 3, 80: 4, 20: 5 };
 function speedSignAtlas() {
   return canvasTex(1024, 160, (g) => {
     g.clearRect(0, 0, 1024, 160); g.textAlign = 'center'; g.textBaseline = 'middle';
     const F = (px) => `800 ${px}px 'Arial Black', Arial, sans-serif`, plate = (x, bg) => { g.fillStyle = bg; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.roundRect(x + 11, 11, 106, 138, 8); g.stroke(); };
-    [25, 35, 45, 65].forEach((n, i) => { const x = i * 128; plate(x, '#ffffff'); g.fillStyle = '#111'; g.font = F(23); g.fillText('SPEED', x + 64, 38); g.fillText('LIMIT', x + 64, 64); g.font = F(60); g.fillText(String(n), x + 64, 114); });
-    { const x = 4 * 128; plate(x, '#ffffff'); g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x + 64, 12); g.lineTo(x + 116, 34); g.lineTo(x + 116, 56); g.lineTo(x + 12, 56); g.lineTo(x + 12, 34); g.closePath(); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke();
+    [35, 45, 55, 60, 80].forEach((n, i) => { const x = i * 128; plate(x, '#ffffff'); g.fillStyle = '#111'; g.font = F(23); g.fillText('SPEED', x + 64, 38); g.fillText('LIMIT', x + 64, 64); g.font = F(60); g.fillText(String(n), x + 64, 114); });
+    { const x = 5 * 128; plate(x, '#ffffff'); g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x + 64, 12); g.lineTo(x + 116, 34); g.lineTo(x + 116, 56); g.lineTo(x + 12, 56); g.lineTo(x + 12, 34); g.closePath(); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke();
       g.fillStyle = '#111'; g.font = F(19); g.fillText('SCHOOL', x + 64, 43); g.font = F(14); g.fillText('SPEED LIMIT', x + 64, 72); g.font = F(46); g.fillText('20', x + 64, 106); g.font = F(12); g.fillText('8 AM – 3:45 PM', x + 64, 138); }
-    { const x = 5 * 128; g.fillStyle = '#1d3557'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x + 10, 10, 108, 140, 8); g.stroke();
+    { const x = 6 * 128; g.fillStyle = '#1d3557'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.roundRect(x + 10, 10, 108, 140, 8); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + 34, 36, 60, 40, 6); g.fill(); g.fillRect(x + 54, 28, 20, 10); g.fillStyle = '#1d3557'; g.beginPath(); g.arc(x + 64, 56, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 64, 56, 7, 0, 7); g.fill();
       g.font = F(22); g.fillText('SPEED', x + 64, 104); g.fillText('CAMERA', x + 64, 130); }
-    { const x = 6 * 128; g.fillStyle = '#8d949c'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.fillStyle = '#6c737b'; g.fillRect(x + 58, 20, 12, 120); }
+    { const x = 7 * 128; g.fillStyle = '#8d949c'; g.beginPath(); g.roundRect(x + 4, 4, 120, 152, 12); g.fill(); g.fillStyle = '#6c737b'; g.fillRect(x + 58, 20, 12, 120); }
   }, false, false);
 }
 function buildSpeedSigns() {
@@ -1293,27 +1293,29 @@ function buildSpeedSigns() {
   const free = (x, z, y) => !insideBuilding(x, y + 1, z, 0.4) && !nearBridge(x, z, 1) || y > 2;
   // a sign on the right side of the road for traffic going along (dx, dz), facing the drivers who are coming
   const sign = (cx, cz, y, dx, dz, tile, side = 9.6) => { const x = cx - dz * side, z = cz + dx * side; if (y === undefined) y = surfaceH(x, z); if (!free(x, z, y)) return false; const yaw = Math.atan2(-dx, -dz);
-    P.push(boxAt(0.1, 3.4, 0.1, x, y + 1.7, z, 0x8d949c)); plane(tile, 1.2, 1.5, M.makeRotationY(yaw).setPosition(x - dx * 0.06, y + 3.0, z - dz * 0.06)); plane(6, 1.2, 1.5, M.makeRotationY(yaw + Math.PI).setPosition(x, y + 3.0, z)); if (y < 2) addPost(x, z, 0.1, 3.6); return true; };
+    P.push(boxAt(0.1, 3.4, 0.1, x, y + 1.7, z, 0x8d949c)); plane(tile, 1.2, 1.5, M.makeRotationY(yaw).setPosition(x - dx * 0.06, y + 3.0, z - dz * 0.06)); plane(7, 1.2, 1.5, M.makeRotationY(yaw + Math.PI).setPosition(x, y + 3.0, z)); if (y < 2) addPost(x, z, 0.1, 3.6); return true; };
   const along = (st, a, dir, tile, side) => { const cx = st.ax === 'x' ? a : st.c, cz = st.ax === 'x' ? st.c : a, dx = st.ax === 'x' ? dir : 0, dz = st.ax === 'x' ? 0 : dir; for (const k of [0, 6, -6, 12]) if (sign(cx + dx * k, cz + dz * k, undefined, dx, dz, tile, side)) return; };
   for (const st of STREET_REG) {
-    const tile = SL_TILE[SL_BIG.has(st.name) ? 35 : 25];
+    const tile = SL_TILE[SL_BIG.has(st.name) ? 45 : 35];
     if (st.area === 'Solano') for (const j of [1, 5, 9]) { const b = roadC(j); along(st, b + 33, 1, tile); along(st, b + 47, -1, tile); }
     else { const L = st.a1 - st.a0; along(st, st.a0 + L * 0.25, 1, tile); along(st, st.a0 + L * 0.75, -1, tile); }
   }
-  for (const st of SARA_STREETS) { const L = st.a1 - st.a0; along(st, st.a0 + L * 0.2, 1, SL_TILE[25], 8.6); along(st, st.a0 + L * 0.8, -1, SL_TILE[25], 8.6); }
+  for (const st of SARA_STREETS) { const L = st.a1 - st.a0; along(st, st.a0 + L * 0.2, 1, SL_TILE[35], 8.6); along(st, st.a0 + L * 0.8, -1, SL_TILE[35], 8.6); }
   // the freeway: 65 on every side of the loop, both ways
   const R = RING_R, cn = [[-R, -R], [R, -R], [R, R], [-R, R]];
   for (let i = 0; i < 4; i++) { const [ax, az] = cn[i], [bx, bz] = cn[(i + 1) % 4], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
-    for (const t of [0.3, 0.7]) { sign(ax + dx * L * t, az + dz * L * t, RING_H, dx, dz, SL_TILE[65], 10.2); sign(ax + dx * L * (1 - t + 0.04), az + dz * L * (1 - t + 0.04), RING_H, -dx, -dz, SL_TILE[65], 10.2); } }
+    for (const t of [0.3, 0.7]) { sign(ax + dx * L * t, az + dz * L * t, RING_H, dx, dz, SL_TILE[80], 10.2); sign(ax + dx * L * (1 - t + 0.04), az + dz * L * (1 - t + 0.04), RING_H, -dx, -dz, SL_TILE[80], 10.2); } }
+  // freeway ramps: 55 going up and coming down
+  for (const r of HWY_RAMPS) { for (const [s0, dir] of [[45, 1], [150, -1]]) { const x = r.bx + r.ux * s0, z = r.bz + r.uz * s0; sign(x, z, Math.max(0, deckH(x, z, 99)), r.ux * dir, r.uz * dir, SL_TILE[55], 7.3); } }
   // bridges: 45 just after the climb at each end
   for (const br of BRIDGES) { const segs = []; let tot = 0; for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, s0: tot, l }); tot += l; }
     const at = (s) => { const sg = segs.find((q) => s >= q.s0 && s <= q.s0 + q.l) || segs[segs.length - 1]; return [sg.ax + sg.dx * (s - sg.s0), sg.az + sg.dz * (s - sg.s0), sg.dx, sg.dz]; };
-    { const [x, z, dx, dz] = at(175); sign(x, z, Math.max(0, deckH(x, z, 99)), dx, dz, SL_TILE[45], 7.3); } { const [x, z, dx, dz] = at(tot - 175); sign(x, z, Math.max(0, deckH(x, z, 99)), -dx, -dz, SL_TILE[45], 7.3); } }
+    { const [x, z, dx, dz] = at(175); sign(x, z, Math.max(0, deckH(x, z, 99)), dx, dz, SL_TILE[60], 7.3); } { const [x, z, dx, dz] = at(tot - 175); sign(x, z, Math.max(0, deckH(x, z, 99)), -dx, -dz, SL_TILE[60], 7.3); } }
   // school zones: a yellow SCHOOL 20 sign each way on the road in front of each school, and a speed camera
   const camAt = (cx, cz, y, dx, dz, side, w) => { const x = cx - dz * side, z = cz + dx * side, yaw = Math.atan2(-dx, -dz), yy = y === undefined ? surfaceH(x, z) : y;
     P.push(boxAt(0.16, 5, 0.16, x, yy + 2.5, z, 0x6c757d)); const h = [boxAt(0.55, 0.5, 0.85, 0, 5.15, 0, 0xffc300), boxAt(0.34, 0.34, 0.08, 0, 5.15, 0.45, 0x111418), boxAt(0.09, 0.09, 0.06, 0.18, 5.34, 0.44, 0xff2b2b), boxAt(0.62, 0.08, 0.95, 0, 5.43, 0, 0x2b2f36)];
     for (const g of h) { g.applyMatrix4(M.makeRotationY(yaw).setPosition(x, yy, z)); P.push(g); }
-    plane(5, 1.0, 1.25, M.makeRotationY(yaw).setPosition(x - dx * 0.1, yy + 3.3, z - dz * 0.1)); plane(5, 1.0, 1.25, M.makeRotationY(yaw + Math.PI).setPosition(x + dx * 0.1, yy + 3.3, z + dz * 0.1)); if (yy < 2) addPost(x, z, 0.14, 5);
+    plane(6, 1.0, 1.25, M.makeRotationY(yaw).setPosition(x - dx * 0.1, yy + 3.3, z - dz * 0.1)); plane(6, 1.0, 1.25, M.makeRotationY(yaw + Math.PI).setPosition(x + dx * 0.1, yy + 3.3, z + dz * 0.1)); if (yy < 2) addPost(x, z, 0.14, 5);
     CAMS.push({ x: cx, z: cz, y: y === undefined ? 0 : y, dx, dz, w: w || 10, cd: 0 }); };
   for (const s of SCHOOLS) { let best = null, bd = 40; for (const st of [...STREET_REG, ...SARA_STREETS]) { const ac = Math.abs((st.ax === 'x' ? s.z : s.x) - st.c), al = st.ax === 'x' ? s.x : s.z; if (al > st.a0 && al < st.a1 && ac < bd) { bd = ac; best = st; } }
     if (!best) continue; const al = best.ax === 'x' ? s.x : s.z, sd = best.c < (best.ax === 'x' ? s.z : s.x) ? 1 : -1, side = SARA_STREETS.includes(best) ? 8.6 : 9.6;
@@ -7648,7 +7650,7 @@ function aiRamp(car, dt) {
     else if (R.on) want = Math.min(want, 7);
   }
   steerTo(car, tx, tz, want, dt);
-  if (s > R.La - 12) car.ai = { kind: 'hwy', dir: Math.random() < 0.5 ? 0 : 1, lane: 7, cruise: rr(19, 25), rampOut: true };
+  if (s > R.La - 12) car.ai = { kind: 'hwy', dir: Math.random() < 0.5 ? 0 : 1, lane: 7, cruise: rr(22, 28), rampOut: true };
 }
 // your car at a meter: a hint, and a friendly reminder if you go on red
 function rampPlayer() {
@@ -7674,7 +7676,7 @@ const bridgeCars = () => vehicles.filter((v) => v.driver === 'ai' && v.ai && v.a
 function bridgeCarPlace(car, br, dir, sAt) {
   const [x, z, dx, dz] = brPoint(br, sAt), fx = dx * dir, fz = dz * dir, lane = 3.6, px = x - fz * lane, pz = z + fx * lane;
   if (vehicles.some((o) => o !== car && Math.hypot(o.pos.x - px, o.pos.z - pz) < 16)) return false;
-  car.place(px, pz, Math.atan2(fx, fz), 30); car.ai = { kind: 'bridge', br, dir, lane, cruise: rr(11, 15), cleared: false, waitT: 0, stuck: 0 }; car.driver = 'ai'; car.vx = fx * 8; car.vz = fz * 8; return true;
+  car.place(px, pz, Math.atan2(fx, fz), 30); car.ai = { kind: 'bridge', br, dir, lane, cruise: rr(15, 21), cleared: false, waitT: 0, stuck: 0 }; car.driver = 'ai'; car.vx = fx * 8; car.vz = fz * 8; return true;
 }
 function bridgeTrafficTick(dt) {
   if ((BTRAF.scanT -= dt) > 0) return; BTRAF.scanT = 1;
@@ -7787,14 +7789,14 @@ function placeHwy(car, near) {
     const x = sg.ax + sg.dx * t - sg.dz * lane, z = sg.az + sg.dz * t + sg.dx * lane;
     if (near) { const f = focusPos(), d = Math.hypot(x - f.x, z - f.z); if (d < 130 || d > 430) continue; }
     if (vehicles.some((o) => o !== car && Math.abs(o.y - RING_H) < 3 && Math.hypot(o.pos.x - x, o.pos.z - z) < 14)) continue;
-    car.place(x, z, Math.atan2(sg.dx, sg.dz), RING_H); car.ai = { kind: 'hwy', dir, lane, cruise: 19 + Math.random() * 9 }; car.driver = 'ai';
+    car.place(x, z, Math.atan2(sg.dx, sg.dz), RING_H); car.ai = { kind: 'hwy', dir, lane, cruise: 24 + Math.random() * 9 }; car.driver = 'ai';
     car.vx = sg.dx * 18; car.vz = sg.dz * 18; return true;
   }
   return false;
 }
 function aiHwy(car, dt) {
   const ai = car.ai, [tx, tz] = ringTarget(RING_LOOPS[ai.dir], car.pos.x, car.pos.z, ai.lane, 24);
-  const free = freeAhead(car, 32), turn = Math.abs(angDiff(car.yaw, Math.atan2(tx - car.pos.x, tz - car.pos.z)));
+  const free = freeAhead(car, 42), turn = Math.abs(angDiff(car.yaw, Math.atan2(tx - car.pos.x, tz - car.pos.z)));
   steerTo(car, tx, tz, Math.min(ai.cruise * (1 - Math.min(0.7, turn * 1.3)), Math.max(0, free * 0.8)), dt);
   if (car.y < RING_H - 3) recycleCar(car);
 }
@@ -11308,7 +11310,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
