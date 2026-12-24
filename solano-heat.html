@@ -214,6 +214,8 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #bHorn{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 38px);bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}
 #carScr{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);width:min(480px,56vw,calc((100vh - 120px) * 1.6));aspect-ratio:512/320;z-index:25;pointer-events:auto;border-radius:16px;border:5px solid #0b0c0f;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);text-shadow:none}#carScr[hidden]{display:none}#carScrCv{display:block;width:100%;height:100%;border-radius:11px;touch-action:none;cursor:pointer}#carScrX{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#11151c;color:#fff;font:700 16px system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
 #bRadio{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
+#bAuto{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 172px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
+#bAuto.on{background:#2d8f4e;border-color:#b6ffcb;color:#fff}
 #bBlinkL,#bBlinkR{width:52px;height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}
 #bBlinkL{left:calc(env(safe-area-inset-left,0px) + 50px)}
 #bBlinkR{left:calc(env(safe-area-inset-left,0px) + 122px)}
@@ -343,6 +345,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <button class="tbtn" id="bCar">GET IN</button>
     <button class="tbtn" id="bHorn" hidden>HORN</button>
     <button class="tbtn" id="bRadio" hidden>MUSIC</button>
+    <button class="tbtn" id="bAuto" hidden>AUTO</button>
     <button class="tbtn blinkbtn" id="bBlinkL" hidden aria-label="Left blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></button>
     <button class="tbtn blinkbtn" id="bBlinkR" hidden aria-label="Right blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></button>
   </div>
@@ -1081,10 +1084,12 @@ function buildWorld() {
         if (sideX) neon.push({ x: lx + sgn * (w / 2 + dep / 2), y, z: lz + along, sx: dep, sy, sz: len, c });
         else neon.push({ x: lx + along, y, z: lz + sgn * (d / 2 + dep / 2), sx: len, sy, sz: dep, c });
       };
+      const nSB = shopsData.length;
       if ((style !== 0 && h < 60 && rand() < 0.11 && shopsData.length < 18) || (bi === 0 && bj === 6 && a === 0 && b === 0)) {
         const dx = sideX ? lx + sgn * (w / 2) : lx, dz = sideX ? lz : lz + sgn * (d / 2);
         shopsData.push({ dx, dz, nx: sideX ? sgn : 0, nz: sideX ? 0 : sgn, type: bi === 0 && bj === 6 && a === 0 && b === 0 ? 'grocery' : ['mart', 'threads', 'grocery'][shopsData.length % 3] });
       }
+      if (!ghost && shopsData.length === nSB && faceLen > 13 && (sideX ? (sgn > 0 ? a === nx - 1 : a === 0) : (sgn > 0 ? b === nz - 1 : b === 0))) ORBIT_CAND.push({ dx: sideX ? lx + sgn * (w / 2) : lx, dz: sideX ? lz : lz + sgn * (d / 2), nx: sideX ? sgn : 0, nz: sideX ? 0 : sgn });
       if (style === 2) {
         if (rand() < 0.85) putF(rr(-faceLen * 0.2, faceLen * 0.2), CURB + rr(4.4, 5.6), rr(0.45, 0.8), rr(3.5, Math.min(9, faceLen * 0.6)), pick(NEON));
         if (rand() < 0.6) putF(0, h - 0.12, 0.14, faceLen, pick(NEON), 0.12);
@@ -1115,6 +1120,7 @@ function buildWorld() {
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
+  placeOrbitStores();
   buildShops();
   // building instanced mesh (custom per-instance style + seed attributes)
   const bGeo = new THREE.BoxGeometry(1, 1, 1); bGeo.translate(0, 0.5, 0);
@@ -1382,6 +1388,7 @@ function townZone(addB, d) {
       const tall = T.style === 0 ? 1 - Math.min(1, Math.hypot(i - 1, j - 1) / 1.8) : rand();
       const fl = Math.max(1, Math.round(lerp(T.fl[0], T.fl[1], tall * rr(0.6, 1)))), h = fl * FLOOR[T.style] + 1;
       addB(lx, lz, w, dd, h, T.style, pick(T.cols), 0); addBox(lx - w / 2, lx + w / 2, lz - dd / 2, lz + dd / 2, h);
+      if (i === 1 && j === 0 && a === 0 && b === nz - 1 && w > 13) shopsData.push({ dx: lx, dz: lz + dd / 2, nx: 0, nz: 1, type: 'orbit' });
     }
   }));
   for (let k = 0; k < 30; k++) { const x = rr(I.x0 + 12, I.x1 - 12), z = rr(I.z1 - 40, I.z1 - 10); trees.push([x, z]); }
@@ -1973,7 +1980,7 @@ HOW THE GAME WORKS
 - Jobs: cashier, grocery checkout, clothes shop, restaurant server, hotel front desk, nurse, police officer, firefighter, taxi and bus driver, Metro and Sky Train driver, soldier at Fort Halcón, launch crew at the Space Center, and pilot.
 - Pilot: the SolanoAir crew desk is inside Solano International (left of the front door) and in every island airstrip. You fly the plane yourself: hold the stick UP to take off, UP climbs, DOWN dives, LEFT and RIGHT turn, follow the yellow arrow, land gently on the runway (25% bonus) or press AUTO-LAND near the airport. The Super Jumbo, a big double-decker superjet, also flies from Solano International.
 - The player's own jet: a private jet at their hangar at the east end of the Solano International apron (or wherever they last landed it). Walk up to it and press FLY JET, fly anywhere, land on any airport runway and it stays there. "My jet" is in search and on the map.
-- Solano Mall, in the middle of the city on Main Street: two floors (UP escalator by the fountain, or the elevator), Orbit phones, Pedal & Spoke bikes (ride them, put them in a car trunk with BIKE IN), toys, sports, shoes, caps and sunglasses, books, ice cream, candy, clothes, gadgets, music, pets, a food court, a cinema and an arcade.
+- Orbit Stores (20 phone stores: 15 around the city, one in each island town and on Isla Verde) sell 20 phones, earbuds, watches and cases. Solano Mall, in the middle of the city on Main Street: two floors (UP escalator by the fountain, or the elevator), Orbit phones, Pedal & Spoke bikes (ride them, put them in a car trunk with BIKE IN), toys, sports, shoes, caps and sunglasses, books, ice cream, candy, clothes, gadgets, music, pets, a food court, a cinema and an arcade.
 - Passport: free at the Passport Office in Solano International. You need it to fly to the islands; borders on every bridge (Saratoga, the islands, the Space Coast) stamp it. Type your name on it from the wallet or the Passport app.
 - Home: a one-floor house on Beaumont Avenue in Saratoga with the family and two cars in the garage; also a two-floor beach villa in the city.
 - More: five islands (San Marco, Port Coral, Santa Luz, Isla Verde, Bayside) by plane or bridge, the Space Center with rocket launches and Moon trips, hospitals, fire stations, police stations, hotels, the Metro and the Sky Train, a pocket wallet with bank cards, TV and streaming apps on the phone, and calendar events in the city.
@@ -2901,7 +2908,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
+const SR_KIND = { orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
@@ -2913,8 +2920,8 @@ function buildPlaces() {
   add('Port of Solano', 505, -60, 'place', 'port harbor ships docks cargo', { pop: 9 });
   add('Fort Halcón', 20, -722, 'place', 'army military base fort halcon soldiers duty', { pop: 10 });
   for (const [t, x, z] of MAP_LABELS) if (!DESTS.some((d) => d.name === t) && !P.some((q) => q.name.startsWith(t.split(' ')[0])) && !/Fort|Solano Freeway|Coastline|Beaumont|Saratoga/.test(t)) add(t, x, z, 'area', 'district neighborhood area', t === 'Downtown Solano' ? { pop: 11 } : {});
-  const SK = { mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
-  for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '')); }
+  const SK = { orbit: 'orbit store phone phones cell mobile smartphone iphone apple app store tech shop', mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
+  for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel' || sp.type === 'orbit')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '')); }
   for (const st of SKY.stations) add(`Sky Train · ${st.name}`, st.kx, st.kz, 'sky', 'sky train skytrain elevated monorail station rail');
   if (DEPOT.x !== undefined) add('Driver Depot', DEPOT.x, DEPOT.z, 'place', 'depot taxi bus parking driver my taxi my bus drivework', { pop: 12 });
   for (const gg of GARAGES) add(gg.name, gg.x, gg.z, 'place', 'parking garage park car levels floors ' + gg.name);
@@ -3164,10 +3171,10 @@ function islandZone(addB) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(40, 5), signMat.clone()); sign.material.map = textTex('ISLA VERDE', 1024, 128, '#ffffff'); sign.position.set(-2420, 11.5, -687.6); scene.add(sign); signs.push(sign);
   const hotels = [[-2420, -420, 50, 22, 6, 0xf7b8c8], [-2300, -416, 44, 22, 8, 0xa6e8d8], [-2180, -420, 50, 22, 5, 0xfde6a0]];
   for (const [x, z, w, d, fl, c] of hotels) { const h = fl * 3.3 + 1; addB(x, z, w, d, h, 2, c, 0); addBox(x - w / 2, x + w / 2, z - d / 2, z + d / 2, h); }
-  shopsData.push({ dx: -2300, dz: -427, nx: 0, nz: -1, type: 'mart' });
+  shopsData.push({ dx: -2300, dz: -427, nx: 0, nz: -1, type: 'mart' }, { dx: -2420, dz: -431, nx: 0, nz: -1, type: 'orbit' });
   for (let x = -2464; x <= -2136; x += 16) extraPalms.push([x + rr(-2, 2), -398 + rr(-1, 1)]);
   for (let x = -2470; x <= -2370; x += 18) extraPalms.push([x, -680]);
-  for (let k = 0; k < 40; k++) { const x = rr(I.x0 + 15, I.x1 - 15), z = rr(I.z0 + 15, I.z1 - 60); if (Math.abs(z + 790) < 34 || Math.abs(x + 2300) < 14 || Math.abs(z + 472) < 14 || (x < -2380 && x > -2460 && z > -770 && z < -680)) continue; extraPalms.push([x, z]); }
+  for (let k = 0; k < 40; k++) { const x = rr(I.x0 + 15, I.x1 - 15), z = rr(I.z0 + 15, I.z1 - 60); if (Math.abs(z + 790) < 34 || Math.abs(x + 2300) < 14 || Math.abs(z + 472) < 14 || (x < -2380 && x > -2460 && z > -770 && z < -680) || Math.hypot(x + 2420, z + 438) < 9) continue; extraPalms.push([x, z]); }
   for (let k = 0; k < 22; k++) extraUmb.push([rr(-2460, -2140), rr(-392, -368)]);
   lots.push({ x0: -2260, x1: -2160, z0: -540, z1: -490, y: 0 }, { x0: -2370, x1: -2320, z0: -676, z1: -636, y: 0 });
   blocks.push({ cx: -2300, cz: -420, kind: 'walk', rect: { x0: -2460, x1: -2140, z0: -436, z1: -401 } }, { cx: -2420, cz: -683, kind: 'walk', rect: { x0: -2455, x1: -2385, z0: -686, z1: -680 } });
@@ -3358,9 +3365,9 @@ function spawnLotCars() {
 const signs = [];
 // ---------------------------------------------------------------- shops: storefronts + walk-in interiors (built far below the map)
 const shopsData = [], IY = -400;
-const SHOP_LOOK = { mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
-const SHOP_COL = { school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
-const ROOMS = { mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: '24/7 Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
+const SHOP_LOOK = { orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
+const SHOP_COL = { orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
+const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: '24/7 Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
 const roomLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.15, 2.0) });
 const fridgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.3, 1.5) });
@@ -3377,6 +3384,11 @@ function shopWindowTex(type) {
       g.fillStyle = '#bfe8ff'; g.fillRect(150, 30, 100, 110); g.fillStyle = 'rgba(255,255,255,.6)'; for (let x = 155; x < 250; x += 24) g.fillRect(x, 34, 2, 102);
       for (let r = 0; r < 4; r++) { g.fillStyle = '#8d949b'; g.fillRect(10, 50 + r * 30, 130, 4); for (let x = 12; x < 136; x += 9) { g.fillStyle = P[(x + r * 3) % P.length]; g.fillRect(x, 32 + r * 30, 7, 18); } }
       for (let x = 160; x < 245; x += 9) for (let r = 0; r < 3; r++) { g.fillStyle = P[(x * 3 + r) % P.length]; g.fillRect(x, 44 + r * 32, 6, 22); }
+    } else if (type === 'orbit') {
+      g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#e4e2dc'; g.fillRect(0, 150, w, h - 150);
+      g.fillStyle = '#12151c'; g.fillRect(34, 16, 188, 74); const PC = ['#e8735a', '#5fbfa5', '#6fa8dc', '#a08ad6', '#c9a961', '#1f3a72', '#ff7aa8'];
+      PC.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.roundRect(46 + i * 25, 28, 17, 50, 4); g.fill(); g.fillStyle = 'rgba(160,215,255,.9)'; g.fillRect(48 + i * 25, 32, 13, 40); });
+      for (const tx of [14, 134]) { g.fillStyle = '#d9b98c'; g.fillRect(tx, 128, 108, 10); g.fillStyle = '#b8966a'; g.fillRect(tx + 8, 138, 6, 26); g.fillRect(tx + 94, 138, 6, 26); for (let k = 0; k < 5; k++) { g.fillStyle = PC[(k + tx) % PC.length]; g.fillRect(tx + 8 + k * 20, 124, 12, 5); } }
     } else if (type === 'grocery') {
       for (let c = 0; c < 4; c++) { g.fillStyle = '#8a5a3c'; g.fillRect(8 + c * 62, 120, 56, 40); const col = ['#d62828', '#ffb703', '#8ac926', '#ff7b00'][c]; g.fillStyle = col; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(14 + c * 62 + (i % 7) * 7, 116 + Math.floor(i / 7) * 7 - (i % 2) * 2, 5, 0, 7); g.fill(); } }
       for (let r = 0; r < 2; r++) for (let x = 10; x < 246; x += 10) { g.fillStyle = P[(x + r) % P.length]; g.fillRect(x, 34 + r * 34, 8, 22); }
@@ -6115,7 +6127,7 @@ function buildShops() {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
     if (sp.beaumont) continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
-    if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads') {
+    if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit') {
       const L0 = SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
       const W = [], F = [];
       for (const sd of [-1, 1]) {
@@ -6137,7 +6149,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); addPilotDesks(); buildAirportExtras();
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
 }
@@ -6252,6 +6264,50 @@ function updateVisitors(R, dt) {
   }
 }
 function addClerk(R, x, z, yaw, look) { const h = makeHuman(look, false); h.root.position.set(x, IY, z); h.root.rotation.y = yaw; R.group.add(h.root); R.clerks.push(h); return h; }
+// ---- Orbit Stores: 20 phone stores around Solano, the island towns and Isla Verde (Orbit is a brand made up for the game)
+const ORBIT_CAND = [];
+function placeOrbitStores() {
+  const have = shopsData.filter((q) => q.type === 'orbit'), need = 20 - have.length; if (need <= 0) return;
+  const other = shopsData.filter((q) => q.type !== 'orbit').map((q) => [q.dx, q.dz]), pts = have.map((q) => [q.dx, q.dz]);
+  for (const q of shopsData) if (q.type === 'mall') pts.push([q.dx, q.dz]);
+  const C = ORBIT_CAND.filter((c) => other.every(([x, z]) => Math.hypot(c.dx - x, c.dz - z) > 24) && Math.abs(c.dx) < 640 && Math.abs(c.dz) < 640), picked = [];
+  const first = C.reduce((b, c) => (!b || Math.hypot(c.dx - 12, c.dz - 12) < Math.hypot(b.dx - 12, b.dz - 12) ? c : b), null); if (first) { picked.push(first); pts.push([first.dx, first.dz]); }
+  while (picked.length < need) { let best = null, bd = -1; for (const c of C) { if (picked.includes(c)) continue; let d = 1e9; for (const [x, z] of pts) d = Math.min(d, Math.hypot(c.dx - x, c.dz - z)); if (d > bd) { bd = d; best = c; } } if (!best) break; picked.push(best); pts.push([best.dx, best.dz]); }
+  for (const c of picked) shopsData.push({ dx: c.dx, dz: c.dz, nx: c.nx, nz: c.nz, type: 'orbit' });
+}
+const orbitFloorTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e7e5e0'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, ['rgba(0,0,0,.035)', 'rgba(255,255,255,.1)'], 2); g.fillStyle = 'rgba(90,85,80,.14)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); });
+function orbitScreenTex() {
+  return canvasTex(1024, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1b3d'); gr.addColorStop(0.5, '#3a2a6b'); gr.addColorStop(1, '#0b3b4a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff'; g.font = "800 70px 'Barlow Condensed', sans-serif"; g.textBaseline = 'middle'; g.fillText('The new Orbit 8', 40, 92); g.font = "500 30px 'Barlow', sans-serif"; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('20 phones to choose from · try them all', 42, 170);
+    PHONE_MODELS.slice(-7).forEach((M, i) => { const x = 630 + i * 54, y = 36 + (i % 2) * 18; g.fillStyle = hexCss(M.frame); g.beginPath(); g.roundRect(x, y, 44, 176, 12); g.fill(); g.fillStyle = 'rgba(150,210,255,.85)'; g.beginPath(); g.roundRect(x + 4, y + 8, 36, 160, 8); g.fill(); });
+  });
+}
+const orbitScreenMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.25, 1.9) });
+function buildOrbit(R) {
+  buildRoom(R, orbitFloorTex, 0xf3f2ee); const { cx, cz, w, d } = R, P = R.parts, S = [], Z1 = cz + d / 2;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), new THREE.MeshBasicMaterial({ map: orbitScreenTex(), color: new THREE.Color(1.25, 1.25, 1.25) })); scr.position.set(cx, IY + 1.95, cz - d / 2 + 0.03); R.group.add(scr);
+  // four long light-wood tables with phones to try
+  for (const tx of [cx - 5, cx + 5]) for (const tz of [cz - 2.6, cz + 2.4]) {
+    P.push(boxAt(5.2, 0.08, 1.5, tx, IY + 0.92, tz, 0xd9b98c), boxAt(0.12, 0.88, 1.2, tx - 2.3, IY + 0.44, tz, 0xc4a274), boxAt(0.12, 0.88, 1.2, tx + 2.3, IY + 0.44, tz, 0xc4a274));
+    R.obst.push({ minX: tx - 2.7, maxX: tx + 2.7, minZ: tz - 0.85, maxZ: tz + 0.85 });
+    for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) { const M = PHONE_MODELS[1 + ((k * 2 + (sd > 0 ? 1 : 0) + Math.round(tx + tz)) % (PHONE_MODELS.length - 1) + PHONE_MODELS.length - 1) % (PHONE_MODELS.length - 1)], px = tx - 2.0 + k * 0.8, pz = tz + sd * 0.42;
+      P.push(boxAt(0.11, 0.014, 0.22, px, IY + 0.97, pz, M.frame), boxAt(0.05, 0.03, 0.05, px, IY + 0.975, pz - sd * 0.16, 0xdedad2)); S.push(boxAt(0.095, 0.004, 0.2, px, IY + 0.979, pz)); }
+    R.counters.push({ x: tx, z: tz + (tz > cz ? 1.35 : -1.35), type: 'orbit', title: 'Orbit Store · try and buy phones', r: 1.4, back: [0, tz > cz ? 2.1 : -2.1] });
+  }
+  // the Help Bar on the left wall and an accessory wall on the right
+  P.push(boxAt(1.0, 1.0, 6, cx - w / 2 + 1.1, IY + 0.5, cz + 1, 0xf7f7f4), boxAt(1.1, 0.06, 6.1, cx - w / 2 + 1.1, IY + 1.03, cz + 1, 0xd9b98c)); R.obst.push({ minX: cx - w / 2, maxX: cx - w / 2 + 1.7, minZ: cz - 2.1, maxZ: cz + 4.1 });
+  R.counters.push({ x: cx - w / 2 + 2.3, z: cz + 1, type: 'orbit', title: 'Orbit Store · Help Bar', r: 1.3, back: [2.1, 0] });
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) P.push(boxAt(0.18, 0.32, 0.06, cx + w / 2 - 0.08, IY + 0.7 + r * 0.55, cz - 3.6 + k * 0.62, [0xff7aa8, 0x3a86ff, 0xffd166, 0x06d6a0, 0x111111, 0xffffff, 0x9b5de5, 0xe76f51, 0x8ecae6][(k + r * 2) % 9]));
+  P.push(boxAt(0.3, 2.6, 6.2, cx + w / 2 - 0.15, IY + 1.6, cz - 1.1, 0xeceae4));
+  // plants by the door
+  for (const sd of [-1, 1]) P.push(boxAt(0.7, 0.6, 0.7, cx + sd * 3.4, IY + 0.3, Z1 - 1.2, 0xd8d4cc), colorize(new THREE.SphereGeometry(0.55, 10, 8).translate(cx + sd * 3.4, IY + 1.05, Z1 - 1.2), 0x2e7d32));
+  R.group.add(new THREE.Mesh(mergeAll(S), orbitScreenMat));
+  const BLUE = (skin, hair) => ({ skin, shirt: 0x1f6fb2, pants: 0x2a2f38, shoes: 0xf2f0ea, hair, shades: false, shorts: false });
+  addClerk(R, cx - 5, cz - 0.1, 0, BLUE(0x8d5a3b, 0x111111)); addClerk(R, cx + 5, cz - 0.1, Math.PI, BLUE(0xf1c9a5, 0x6b4226)); addClerk(R, cx - w / 2 + 0.9, cz + 1, Math.PI / 2, BLUE(0xc68642, 0x2b1a0e));
+  R.spots = [[cx - 7.5, cz - 4.5], [cx + 7.5, cz + 4.6], [cx - 1, cz + 5.5], [cx + 1.5, cz - 4.6], [cx - 8, cz + 4.6]]; addVisitor(R, cx - 7.5, cz - 4.5, 'walk'); addVisitor(R, cx + 1.5, cz + 5.4, 'walk'); addVisitor(R, cx + 7.5, cz + 4.6, 'walk');
+  finishRoom(R, 'ORBIT', '#1f6fb2');
+}
 function buildMart(R) {
   buildRoom(R, checkerTex, 0xbfe6dc); const { cx, cz, w, d } = R, P = R.parts, PC = [0xff6b6b, 0xffd166, 0x06d6a0, 0x118ab2, 0xef476f, 0xf4a261, 0x8ac926, 0xffffff, 0x9b5de5];
   for (const x of [cx - 6, cx - 2.5, cx + 1]) {
@@ -6562,7 +6618,8 @@ function pocketRender() {
   if (sel) html += `<div class="pw-sel">${cardFace(sel, true)}<div class="pw-btns">${sel.idcard ? (sel.id === 'pass' ? '<button data-pspt="1">OPEN YOUR PASSPORT</button><small>Border officers stamp it every time you drive or fly in and out</small>' : '<small>An ID card · show it, it can\'t pay</small>') : `${sel.id === game.payCard ? '<small>✓ This card pays for everything</small>' : `<button data-wal="pay:${sel.id}">PAY WITH THIS CARD</button>`}${sel.phone ? '<small>📱 Also on your phone</small>' : `<button data-wal="add:${sel.id}">ADD TO PHONE WALLET</button>`}${sel.kind === 'gift' ? `<small>Gift balance ${money(sel.bal || 0)}</small>` : sel.kind === 'rewards' ? `<small>${game.cardPts || 0} reward points</small>` : ''}`}<button class="pw-back" data-pwback="1">PUT IT BACK</button></div></div>`;
   html += `<div class="pw-leather"><div class="pw-side"><div class="pw-lbl">IDs &amp; passes</div>${ids.map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}</div><div class="pw-side"><div class="pw-lbl">Bank cards</div>${C.map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}<div class="pw-cash"><span>$</span><span>$</span><small>${money(game.cash)} in Solano Bank</small></div></div></div>`;
   if (!sel) html += '<div class="pw-tip">Tap a card to take it out</div>';
-  if (!sel && (game.stuff || []).length) { const cnt = {}; for (const n of game.stuff) cnt[n] = (cnt[n] || 0) + 1; html += `<div class="pw-bag"><b>🛍️ Your shopping bag · ${game.stuff.length} thing${game.stuff.length === 1 ? '' : 's'}</b><small>${Object.entries(cnt).map(([n, k]) => esc(k > 1 ? `${n} ×${k}` : n)).join(' · ')}</small></div>`; }
+  if (!sel && (game.stuff || []).length) { html += `<div class="pw-bag"><b>🛍️ Your shopping bag · ${game.stuff.length} thing${game.stuff.length === 1 ? '' : 's'}</b><small>${stuffList(game.stuff).map(([n, k]) => esc(k > 1 ? `${stuffName(n)} ×${k}` : stuffName(n))).join(' · ')}</small></div>`; }
+  if (!sel) { const tr = Object.values(game.trunkStuff || {}).reduce((a, t) => a + t.length, 0); if (tr) html += `<div class="pw-bag"><b>🚗 In your trunk · ${tr} thing${tr === 1 ? '' : 's'}</b><small>Open the trunk at the back of your car to take them out</small></div>`; }
   el.innerHTML = html;
 }
 const famRoom = () => (ROOMS.ranch && ROOMS.ranch.famNodes ? ROOMS.ranch : ROOMS.home);
@@ -7755,6 +7812,95 @@ function aiTraffic(car, dt) {
   if (ai.rev > 0) { ai.rev -= dt; car.thr = -0.7; car.str = -clamp(d * 2, -1, 1); car.hb = false; }
   if (ai.blocked > 14) recycleCar(car);
 }
+// ---- auto-drive: press AUTO (or G) in any car on the city streets · it drives you to your map pin or delivery, keeps to the speed limit,
+// stops at red lights, stop signs and for cars, and signals its turns · steer, press the gas or brake to take back the wheel
+const AUTO = { on: false, car: null, a: 0, b: 0, path: null, pi: 0, tgt: null, tStop: 0, dest: null, destKey: '', job: false, far: false, lane: 2.2, chkT: 0, stuck: 0, rev: 0, blocked: 0, stopAt: undefined, stopT: 0, nx: undefined };
+const autoDest = () => (game.job ? { x: game.job.x, z: game.job.z, job: true } : game.waypoint ? { x: game.waypoint.x, z: game.waypoint.z, job: false } : null);
+function autoSegNow(c) {
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), gx = (c.pos.x + HALF) / PITCH, gz = (c.pos.z + HALF) / PITCH, ri = Math.round(gx), rj = Math.round(gz);
+  if (c.y > 1.6) return null;
+  const onNS = ri >= 0 && ri <= NB && Math.abs(c.pos.x - roadC(ri)) < 9 && gz > -0.12 && gz < NB + 0.12, onEW = rj >= 0 && rj <= NB && Math.abs(c.pos.z - roadC(rj)) < 9 && gx > -0.12 && gx < NB + 0.12;
+  if (onNS && (!onEW || Math.abs(fz) >= Math.abs(fx))) { const j0 = clamp(Math.floor(gz), 0, NB - 1), A = nodeId(ri, j0), B = nodeId(ri, j0 + 1); return fz >= 0 ? [A, B] : [B, A]; }
+  if (onEW) { const i0 = clamp(Math.floor(gx), 0, NB - 1), A = nodeId(i0, rj), B = nodeId(i0 + 1, rj); return fx >= 0 ? [A, B] : [B, A]; }
+  return null;
+}
+// the street (and which way along it) that brings you right up to the destination, on your side of the road
+function autoTarget(D) {
+  let best = null;
+  for (let n = 0; n < NN * NN; n++) for (const m of neighbors(n)) {
+    if (roadClosed(n, m)) continue; const s = segInfo(n, m), L = 5.8, lx = s.ax - s.dz * L, lz = s.az + s.dx * L, t = clamp((D.x - lx) * s.dx + (D.z - lz) * s.dz, 9, s.len - 9);
+    const d = Math.hypot(lx + s.dx * t - D.x, lz + s.dz * t - D.z); if (!best || d < best.d) best = { a: n, b: m, t, d };
+  }
+  return best;
+}
+// shortest way there along the streets, with no U-turns: a list of corners [a, b, ..., target a, target b]
+function autoPlan(a, b, T) {
+  const key = (x, y) => x * 256 + y, prev = new Map([[key(a, b), null]]), q = [[a, b]]; let foundPrev = null;
+  for (let h = 0; h < q.length && !foundPrev; h++) { const [x, y] = q[h]; for (const z of neighbors(y)) { if (z === x || roadClosed(y, z)) continue; if (y === T.a && z === T.b) { foundPrev = [x, y]; break; } const k = key(y, z); if (prev.has(k)) continue; prev.set(k, [x, y]); q.push([y, z]); } }
+  if (!foundPrev) return null;
+  const nodes = [T.b]; let cur = foundPrev; while (cur) { nodes.push(cur[1]); const pv = prev.get(key(cur[0], cur[1])); if (pv === null) { nodes.push(cur[0]); break; } cur = pv; }
+  return nodes.reverse();
+}
+function autoReplan() {
+  const A = AUTO, D = autoDest(); A.dest = D; A.ddMin = 99; A.destKey = D ? `${Math.round(D.x)},${Math.round(D.z)},${D.job}` : ''; A.job = !!(D && D.job); A.path = null; A.tgt = null; A.far = false;
+  if (!D) return;
+  const T = autoTarget(D); if (!T) return; A.tgt = T; A.tStop = T.t; A.far = T.d > 40;
+  const s = segInfo(A.a, A.b), t = (A.car.pos.x - s.ax) * s.dx + (A.car.pos.z - s.az) * s.dz;
+  if (A.a === T.a && A.b === T.b && t < T.t - 3) { A.path = [A.a, A.b]; A.pi = 0; return; }
+  const P = autoPlan(A.a, A.b, T); if (P) { A.path = P; A.pi = 0; }
+}
+function autoToggle() {
+  const c = player.car; if (!c) return;
+  if (AUTO.on) { autoOff('Auto-drive off · you are driving'); return; }
+  const seg = autoSegNow(c); if (!seg) { toast('🚗 Auto-drive works on the city streets of Solano · drive onto a street first', 3600); return; }
+  Object.assign(AUTO, { on: true, car: c, a: seg[0], b: seg[1], lane: 2.2, passT: 0, chkT: 0, stuck: 0, rev: 0, blocked: 0, stopAt: undefined, stopT: 0, nx: undefined });
+  autoReplan(); sfxChime();
+  toast(AUTO.dest ? (AUTO.job ? '🚗 Auto-drive on · driving you to your delivery (the delivery clock waits while it drives) · steer or brake to take the wheel' : '🚗 Auto-drive on · driving you to your pin · steer or brake to take the wheel') : '🚗 Auto-drive on · cruising around town · put a pin on the map to go somewhere · steer or brake to take the wheel', 4200);
+}
+// room ahead in a lane (used while moving over to pass a stopped car)
+function autoFree(c, s, lane) { let free = 99; for (const o of vehicles) { if (o === c || Math.abs(o.y - c.y) > 3) continue; const ox = o.pos.x - c.pos.x, oz = o.pos.z - c.pos.z; if (ox * ox + oz * oz > 26 * 26) continue; const along = ox * s.dx + oz * s.dz; if (along <= 0) continue; const lat = (o.pos.x - s.ax) * -s.dz + (o.pos.z - s.az) * s.dx; if (Math.abs(lat - lane) < 2.3) free = Math.min(free, along - 4.8); } return free; }
+// a car crossing (or still in) the corner ahead: wait for it
+function autoCrossBusy(c, s) { for (const o of vehicles) { if (o === c || Math.abs(o.y - c.y) > 3) continue; const nx = s.bx - o.pos.x, nz = s.bz - o.pos.z, dn = Math.hypot(nx, nz); if (dn > 26) continue; const sp = Math.hypot(o.vx, o.vz); if (sp < 1) continue; const hx = o.vx / sp, hz = o.vz / sp; if (Math.abs(hx * s.dx + hz * s.dz) > 0.6) continue; if (dn < 9 || ((hx * nx + hz * nz) / (dn || 1) > 0.5 && dn / sp < 3.2)) return true; } return false; }
+// is a lane clear from `back` m behind to `fwd` m ahead (and, for the other side of the road, no car coming)?
+function autoLaneClear(c, s, lane, back, fwd, oncoming) { for (const o of vehicles) { if (o === c || Math.abs(o.y - c.y) > 3) continue; const ox = o.pos.x - c.pos.x, oz = o.pos.z - c.pos.z, along = ox * s.dx + oz * s.dz; if (along < -back || along > (oncoming ? 60 : fwd)) continue; const lat = (o.pos.x - s.ax) * -s.dz + (o.pos.z - s.az) * s.dx; if (Math.abs(lat - lane) < 2.4 && along < fwd) return false; if (oncoming && lat < 0.5 && along > 0 && (o.vx * s.dx + o.vz * s.dz) < -1) return false; } return true; }
+// never pass a line of cars waiting at a red light or a stop sign
+function autoMayPass(s, t, node) { const ctl = CTRL.get(node), dStop = s.len - 10.6 - t; if (ctl === 'light' && trafficPhase(game.time)[Math.abs(s.dx) > 0.5 ? 1 : 0] !== 'g' && dStop < 70) return false; if (ctl === 'stop' && dStop < 26) return false; return true; }
+function autoOff(msg) { const c = AUTO.car; AUTO.on = false; AUTO.car = null; AUTO.path = null; if (c) { c.thr = 0; c.blink = 0; } if (msg) toast(msg, 3400); }
+function autoDrive(c, dt) {
+  const A = AUTO;
+  if ((A.chkT -= dt) <= 0) { A.chkT = 0.5; const D = autoDest(), k = D ? `${Math.round(D.x)},${Math.round(D.z)},${D.job}` : '';
+    if (k !== A.destKey) { if (!D && A.dest) { const near = Math.hypot(A.dest.x - c.pos.x, A.dest.z - c.pos.z) < 30, wasJob = A.job; c.thr = 0; c.hb = true; if (wasJob) { autoOff(null); return; } autoOff(near ? '🎉 Auto-drive: you are here!' : 'Your pin is gone · auto-drive off'); return; } autoReplan(); if (A.dest) toast(A.job ? '🚗 Auto-drive: new route to your delivery' : '🚗 Auto-drive: new route to your pin', 2600); } }
+  if ((A.passT -= dt) <= 0 && A.lane !== 2.2) { const sb = segInfo(A.a, A.b); if (autoLaneClear(c, sb, 2.2, 7, 9) || A.passT < -12) A.lane = 2.2; }
+  let s = segInfo(A.a, A.b);
+  const along = () => (c.pos.x - s.ax) * s.dx + (c.pos.z - s.az) * s.dz;
+  const pickCruise = () => { const opts = neighbors(A.b).filter((n) => n !== A.a && !roadClosed(A.b, n)), sx = 2 * s.bx - s.ax, sz = 2 * s.bz - s.az, st = opts.find((n) => Math.abs(nodeX(n) - sx) < 1 && Math.abs(nodeZ(n) - sz) < 1); return st !== undefined && Math.random() < 0.6 ? st : opts.length ? mpick(opts) : A.a; };
+  const nextOf = () => (A.path ? A.path[A.pi + 2] : (A.nx === undefined ? (A.nx = pickCruise()) : A.nx));
+  let nb = nextOf(), t = along();
+  if (nb !== undefined && t > s.len - 32) { const ex = nodeX(nb) - s.bx, ez = nodeZ(nb) - s.bz, side = (ez * s.dx - ex * s.dz) / (Math.hypot(ex, ez) || 1); c.blink = side > 0.5 ? 2 : side < -0.5 ? 1 : 0; }
+  if (nb !== undefined && t > s.len - 6) { A.a = A.b; A.b = nb; A.nx = undefined; A.stopAt = undefined; A.stopT = 0; if (A.path) A.pi++; s = segInfo(A.a, A.b); t = along(); nb = nextOf(); }
+  const isLast = !!A.path && nb === undefined, near = isLast && A.tStop - t < 26;
+  const lane = isLast ? Math.max(A.lane, 2.2 + 4.4 * clamp(1 - (A.tStop - t - 14) / 50, 0, 1)) : A.lane;
+  const lat = (c.pos.x - s.ax) * -s.dz + (c.pos.z - s.az) * s.dx, lx = s.ax - s.dz * lane, lz = s.az + s.dx * lane;
+  const lim = SPEED.lim ? SPEED.lim * 0.447 : 15.6, look = clamp(t + (near ? 5 : Math.max(10, c.vf * 0.9)), 0, s.len), tx = lx + s.dx * look, tz = lz + s.dz * look;
+  const free = A.lane !== 2.2 ? autoFree(c, s, lane) : freeAhead(c, 22), turn = Math.abs(angDiff(c.yaw, Math.atan2(tx - c.pos.x, tz - c.pos.z)));
+  let want = Math.min(lim * (1 - Math.min(0.55, turn * 0.9)), Math.max(0, free * 0.85));
+  if (nb !== undefined) { const ns = segInfo(A.b, nb); if (ns.dx * s.dx + ns.dz * s.dz < 0.5) want = Math.min(want, 6.5 + Math.max(0, s.len - t - 14) * 0.5); }
+  want = Math.min(want, trafficHold(A, t, s.len, Math.abs(s.dx) > 0.5, c.vf, dt, A.b));
+  { const dStop = s.len - 10.6 - t; if (dStop > -1 && dStop < 30 && autoCrossBusy(c, s)) want = Math.min(want, Math.max(0, dStop * 0.75)); }
+  if (isLast) {
+    const dd = A.dest ? Math.hypot(A.dest.x - c.pos.x, A.dest.z - c.pos.z) : 99, latErr = Math.abs(lat - lane); if (t > A.tStop - 2) A.ddMin = Math.min(A.ddMin, dd);
+    const left = dd < 4.2 || (t > A.tStop && dd > A.ddMin + 0.2) ? 0 : latErr > 0.6 && t < A.tStop + 4 ? Math.max(1.5, A.tStop - t) : A.tStop - t;
+    want = Math.min(want, left > 0.8 ? Math.max(2, left * 0.5) : 0);
+    const stuckNear = A.blocked > 6 && dd < 15; if (stuckNear) want = 0;
+    if ((left < 1 || t > s.len - 8 || stuckNear) && Math.abs(c.vf) < 0.5) { c.thr = 0; c.hb = true; c.blink = 0; if (!A.job && !A.far && A.dest && dd < 25) setWaypoint(null); if (A.job && game.job && (dd < 7.5 || stuckNear)) { autoOff(null); endJob(true); return; } autoOff(A.far ? '🚗 Auto-drive took you as far as the city streets go · drive the rest yourself' : A.job ? '🚗 Auto-drive: here is the drop-off' : '🎉 Auto-drive: you are here!'); return; }
+  }
+  const d = steerTo(c, tx, tz, want, dt);
+  if (free < 3) A.blocked += dt; else if (A.passT <= 0) A.blocked = 0; else A.blocked = Math.max(0, A.blocked - dt * 0.5);
+  if (A.blocked > 4 && A.passT <= 0 && A.lane === 2.2 && autoMayPass(s, t, A.b)) { const room = s.len - t; if (autoLaneClear(c, s, 5.8, 3, 18)) { A.lane = 5.8; A.passT = 8; } else if (room > 22 && autoLaneClear(c, s, -2.2, 3, 22, true)) { A.lane = -2.2; A.passT = 5; } }
+  if (Math.abs(c.vf) < 0.4 && want > 2) { A.stuck += dt; if (A.stuck > 2.5) { A.rev = 1.2; A.stuck = 0; } } else A.stuck = Math.max(0, A.stuck - dt);
+  if (A.rev > 0) { A.rev -= dt; c.thr = -0.7; c.str = -clamp(d * 2, -1, 1); c.hb = false; }
+  if (A.blocked > 25) autoOff('🚗 Auto-drive is stuck behind something · you take the wheel');
+}
 function camForward() { return [-Math.sin(cam.yaw), -Math.cos(cam.yaw)]; }
 function recycleCar(car) {
   const f = focusPos(), [cfx, cfz] = camForward();
@@ -7911,6 +8057,7 @@ function ejectDriver(c) {
   far.rect = blk.rect; far.pos.set(c.pos.x + Math.cos(c.yaw) * 1.6, CURB, c.pos.z - Math.sin(c.yaw) * 1.6); far.scare(player.pos.x, player.pos.z, 7);
 }
 function exitCar() {
+  if (AUTO.on) autoOff(null);
   const c = player.car, lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   const tries = [[lx * 1.9, lz * 1.9], [-lx * 1.9, -lz * 1.9], [Math.sin(c.yaw) * 3.4, Math.cos(c.yaw) * 3.4], [-Math.sin(c.yaw) * 3.4, -Math.cos(c.yaw) * 3.4]];
   let ok = tries[0];
@@ -7941,7 +8088,7 @@ function enterShop(s) {
     if (s.type === 'space') missionSet(s);
     if (s.type === 'school') schoolSet(s);
     if (s.type === 'hotel') hotelSetCurrent(s);
-    const Rm = s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, CURB, s.dz + s.nz * 2.2) };
+    const Rm = s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
     fam.snap = true; if (s.type === 'home' && !s.beaumont && famRoom() !== ROOMS.home) Rm.hello = 'Your beach villa · two floors · your family lives at your one-floor home on Beaumont Avenue, Saratoga'; toast((s.type === 'home' && (s.beaumont || famRoom() === ROOMS.home) && famEnter()) || Rm.hello || `${Rm.name} · walk up to the counter to buy`); shopCD = 1.2;
@@ -8335,6 +8482,7 @@ function attachLuggage() {
   const sc = SUITCASES.find((x) => x.id === game.luggage);
   if (sc && player.h) { player.bag = new THREE.Mesh(suitcaseGeo(sc.hex, sc.s), vcolMat); player.bag.castShadow = true; player.bag.position.set(-0.42, 0, -0.06); player.h.root.add(player.bag); }
   for (const R of [ROOMS.home, ROOMS.ranch]) if (R && R.suitcases) for (const k in R.suitcases) R.suitcases[k].visible = game.luggage !== k;
+  attachShopBag();
 }
 function setLuggage(id) { game.luggage = id; game.bagChecked = false; store.set('luggage', id); attachLuggage(); }
 function holdBag(h) { if (!player.bag || !player.bag.visible || h !== player.h) return; h.armR.rotation.x = 0.1; h.armR.rotation.z = -0.2; h.elbowR.rotation.x = -0.08; }
@@ -8819,13 +8967,35 @@ const PHONE_MODELS = [
   { id: 'o7p', name: 'Orbit 7 Pro · Gold', price: 1099, frame: 0xc9a961, ring: 0xf3dfa8, desc: 'Three cameras · gold titanium' },
   { id: 'o7pb', name: 'Orbit 7 Pro · Galaxy Blue', price: 1099, frame: 0x1f3a72, ring: 0x5d7fc7, desc: 'Three cameras · deep blue titanium' },
   { id: 'omax', name: 'Orbit 7 Pro Max · Titanium', price: 1299, frame: 0x7d7f85, ring: 0xc4c6cc, desc: 'The biggest screen · the longest battery' },
+  { id: 'ose', name: 'Orbit SE · White', price: 299, frame: 0xf2f2ee, ring: 0xffffff, desc: 'Simple and easy · a great first phone' },
+  { id: 'okid', name: 'Orbit Kids · Sky Blue', price: 199, frame: 0x3a86ff, ring: 0x9cc3ff, desc: 'Tough and bouncy · made for kids' },
+  { id: 'ominil', name: 'Orbit Mini · Lemon', price: 499, frame: 0xf2d54b, ring: 0xfff0a0, desc: 'Small and sunny' },
+  { id: 'ominic', name: 'Orbit Mini · Cherry', price: 499, frame: 0xd64550, ring: 0xff9aa2, desc: 'Small and cherry red' },
+  { id: 'o8o', name: 'Orbit 8 · Sunset Orange', price: 799, frame: 0xf28c38, ring: 0xffc48a, desc: 'The new Orbit 8 · a bigger battery' },
+  { id: 'o8t', name: 'Orbit 8 · Ocean Teal', price: 799, frame: 0x1f9e9a, ring: 0x86e0d9, desc: 'The new Orbit 8 · a bigger battery' },
+  { id: 'o8p', name: 'Orbit 8 · Bubblegum Pink', price: 799, frame: 0xff7aa8, ring: 0xffc2d6, desc: 'The new Orbit 8 · a bigger battery' },
+  { id: 'o8n', name: 'Orbit 8 · Midnight', price: 799, frame: 0x161a26, ring: 0x3b4357, desc: 'The new Orbit 8 · a bigger battery' },
+  { id: 'o8ps', name: 'Orbit 8 Pro · Silver', price: 1199, frame: 0xc8cbd0, ring: 0xeef0f3, desc: 'Four cameras · shoots movies in the dark' },
+  { id: 'o8pg', name: 'Orbit 8 Pro · Forest Green', price: 1199, frame: 0x2f5d43, ring: 0x7fb08e, desc: 'Four cameras · shoots movies in the dark' },
+  { id: 'o8pr', name: 'Orbit 8 Pro · Rose Gold', price: 1199, frame: 0xd8a39a, ring: 0xf4d3cc, desc: 'Four cameras · shoots movies in the dark' },
+  { id: 'o8max', name: 'Orbit 8 Pro Max · Black Titanium', price: 1399, frame: 0x24252a, ring: 0x6b6d74, desc: 'The biggest, fastest Orbit ever' },
+  { id: 'ofold', name: 'Orbit Fold · Pearl', price: 1599, frame: 0xe9e4dc, ring: 0xfffaf2, desc: 'Opens up like a little tablet' },
 ];
 const phoneModelObj = () => PHONE_MODELS.find((m) => m.id === game.phoneModel) || PHONE_MODELS[0];
 function applyPhoneModel() { const M = phoneModelObj(), fr = document.querySelector('.ph-frame'); if (!fr) return; fr.style.background = hexCss(M.frame); fr.style.boxShadow = `0 24px 70px rgba(0,0,0,.65),inset 0 0 0 2px ${hexCss(M.ring)},inset 0 0 0 4px rgba(0,0,0,.25)`; }
 function setPhoneModel(id) { game.phoneModel = id; store.set('phoneModel', id); applyPhoneModel(); }
-function phoneShopItems() { const own = game.phones || (game.phones = ['s1']); return [...PHONE_MODELS.map((M) => { const has = own.includes(M.id), on = phoneModelObj().id === M.id; return { name: M.name, desc: on ? 'In your pocket right now' : has ? 'Yours · switch to it' : M.desc, price: has ? 0 : M.price, label: on ? 'USING' : has ? 'USE' : undefined, disabled: on, sw: M.frame, buy: () => { if (!has) { own.push(M.id); store.set('phones', own); } setPhoneModel(M.id); return has ? `Switched to your ${M.name}` : `Your new ${M.name} is all set up · your apps, cards and photos moved over · open your phone to see it`; } }; }),
+function phoneShopItems() { const own = game.phones || (game.phones = ['s1']); return [...PHONE_MODELS.map((M) => { const has = own.includes(M.id), on = phoneModelObj().id === M.id; return { name: M.name, desc: on ? 'In your pocket right now' : has ? 'Yours · switch to it' : M.desc, price: has ? 0 : M.price, label: on ? 'USING' : has ? 'USE' : undefined, disabled: on, sw: M.frame, buy: () => { if (!has) { own.push(M.id); store.set('phones', own); addStuff(`Phone box · ${M.name}`); } setPhoneModel(M.id); return has ? `Switched to your ${M.name}` : `Your new ${M.name} is all set up · your apps, cards and photos moved over · the box is in your shopping bag`; } }; }),
   { name: 'Screen protector', desc: 'Keeps your screen safe', price: 15, sw: 0x9fd3e0, buy: () => { addStuff('Screen protector'); return 'Screen protector on · no more scratches'; } },
   { name: 'Phone case', desc: 'Clear and tough', price: 25, sw: 0xf4f4f4, buy: () => { addStuff('Phone case'); return 'Your phone is in a new case'; } }]; }
+function orbitItems() {
+  if (/Help Bar/.test((game.counter && game.counter.title) || '')) return [
+    { name: 'Wireless charger', desc: 'Lay your phone on it', price: 39, sw: 0xf4f4f4, buy: () => { addStuff('Wireless charger'); return 'Wireless charger · in your shopping bag'; } },
+    { name: 'Orbit earbuds', desc: 'Tiny and wireless', price: 149, sw: 0xffffff, buy: () => { addStuff('Orbit earbuds'); return 'Orbit earbuds · in your shopping bag'; } },
+    { name: 'Orbit watch', desc: 'Tells the time and counts your steps', price: 249, sw: 0x2b2e33, buy: () => { addStuff('Orbit watch'); return 'Orbit watch · in your shopping bag'; } },
+    { name: 'Sparkly phone case', desc: 'Glitter inside', price: 29, sw: 0xff7aa8, buy: () => { addStuff('Sparkly phone case'); return 'Sparkly phone case · in your shopping bag'; } },
+    { name: 'Fix my screen', desc: 'Free today · good as new', price: 0, label: 'FIX', sw: 0x9fd3e0, buy: () => 'All fixed · your screen looks brand new' }];
+  return phoneShopItems();
+}
 // ---- your look: caps, sunglasses, shoes and a bike helmet when you ride
 function lookNow(base) { const A = game.acc || {}; const L = { ...base }; if (A.cap !== undefined) L.cap = A.cap; if (A.shoes) L.shoes = A.shoes; if (A.shades !== undefined) L.shades = A.shades; if (BIKE.ride && A.helmet) L.helmet = A.helmet; return L; }
 function refreshLook() { const o = OUTFITS.find((x) => x.id === game.outfit); if (o) { setOutfit(o); return; } const old = player.h; player.h = makeHuman(lookNow({ ...PLAYER_LOOK }), false); player.h.root.visible = old.root.visible; player.h.root.position.copy(old.root.position); player.h.root.rotation.copy(old.root.rotation); scene.remove(old.root); scene.add(player.h.root); attachLuggage(); }
@@ -8887,7 +9057,7 @@ function riderPose(h, crank, K, lean) {
 }
 function bikeTick(dt) {
   const B = BIKE;
-  for (const v of TRUNK_LIDS) { const L = v.lid; if (L.closeT && game.time > L.closeT) { L.tgt = 0; L.closeT = 0; } L.piv.rotation.x = damp(L.piv.rotation.x, L.tgt, 5, dt); L.hole.visible = L.piv.rotation.x > 0.12; if (B.where === 'trunk' && B.car === v && B.obj) B.obj.visible = L.piv.rotation.x > 0.5; }
+  for (const v of TRUNK_LIDS) { const L = v.lid; if (L.closeT && game.time > L.closeT) { L.tgt = 0; L.closeT = 0; } L.piv.rotation.x = damp(L.piv.rotation.x, L.tgt, 5, dt); L.hole.visible = L.piv.rotation.x > 0.12; if (B.where === 'trunk' && B.car === v && B.obj) B.obj.visible = L.piv.rotation.x > 0.5; if (L.bags) { const n = trunkStuffN(v), op = L.piv.rotation.x > 0.5; L.bags.children[0].visible = op && n > 0; L.bags.children[1].visible = op && n > 4; } }
   if ((B.scan -= dt) <= 0) { B.scan = 0.5; for (let i = TRUNK_LIDS.length - 1; i >= 0; i--) if (!vehicles.includes(TRUNK_LIDS[i])) TRUNK_LIDS.splice(i, 1); if (!game.inside) for (const v of vehicles) if (!v.lid && carKey(v) && v.pos.distanceToSquared(player.pos) < 900) trunkLid(v); if (B.where === 'trunk' && !vehicles.includes(B.car)) bikeToRack('Your bike was taken to the bike rack at Solano Mall'); }
   if (!B.ride || !B.obj) return;
   const p = player;
@@ -8915,15 +9085,17 @@ function trunkLid(v) {
   const lid = new THREE.Mesh(new THREE.BoxGeometry(w, hh, 0.05).translate(0, -hh / 2, -0.025), v.body.children[0].material); lid.castShadow = true; piv.add(lid);
   piv.add(new THREE.Mesh(mergeAll([boxAt(0.3, 0.05, 0.03, 0, -hh * 0.55, -0.055, 0x15161a), boxAt(w + 0.02, 0.025, 0.055, 0, -0.012, -0.025, 0x15161a)]), vcolMat));
   const hole = new THREE.Mesh(boxAt(w * 0.94, hh * 0.92, 0.02, 0, y0 + hh / 2, zr - 0.006, 0x0d0e10), vcolMat); hole.visible = false; v.body.add(hole);
-  v.lid = { piv, hole, tgt: 0, y0, y1, zr, w }; TRUNK_LIDS.push(v); return v.lid;
+  const bags = new THREE.Group(); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(shopBagGeo(), vcolMat); m.position.set(i ? w * 0.24 : -w * 0.24, y0 + 0.01, zr - 0.13); m.rotation.y = i ? 0.25 : -0.2; m.scale.setScalar(Math.min(1, (hh + 0.05) / 0.5)); m.visible = false; bags.add(m); } v.body.add(bags);
+  v.lid = { piv, hole, bags, tgt: 0, y0, y1, zr, w }; TRUNK_LIDS.push(v); return v.lid;
 }
 function trunkUse(v) {
+  if (!BIKE.ride && ((game.stuff || []).length || trunkStuffN(v))) { trunkOpen(v); return; }
   const B = BIKE, K = B.kind && BIKE_KINDS[B.kind], L = trunkLid(v);
   if (K && B.where === 'trunk' && B.car === v) { L.tgt = 1.35; L.closeT = game.time + 2.4; bikeOutOfTrunk(v); sfxTick(true); toast(`Your ${K.name.toLowerCase()} is out of the trunk · walk up to it and press RIDE`, 3200); return; }
   if (K && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8)) { if (B.ride) bikeOff(true); L.tgt = 1.35; L.closeT = game.time + 2.4; bikeToTrunk(v); toast(`Your ${K.name.toLowerCase()} is in the trunk of your ${carName(v)} · drive anywhere, then press BIKE OUT at the back`, 3600); return; }
   trunkOpen(v);
 }
-const trunkLbl = (v) => { const B = BIKE; return B.kind && B.where === 'trunk' && B.car === v ? 'BIKE OUT' : B.kind && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8) ? 'BIKE IN' : 'TRUNK'; };
+const trunkLbl = (v) => { const B = BIKE; if (!B.ride && ((game.stuff || []).length || trunkStuffN(v))) return 'TRUNK'; return B.kind && B.where === 'trunk' && B.car === v ? 'BIKE OUT' : B.kind && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8) ? 'BIKE IN' : 'TRUNK'; };
 function trunkOpen(v) { const L = trunkLid(v); L.tgt = 1.35; L.closeT = 0; sfxTick(true); openShopPanel({ type: 'trunk', title: `Trunk · your ${carName(v)}`, outdoor: true, car: v }); }
 function trunkShut(v) { if (v && v.lid) v.lid.tgt = 0; }
 function trunkItems() {
@@ -8933,16 +9105,53 @@ function trunkItems() {
   else if (K && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8)) out.push({ name: `Put your ${nm} in the trunk`, desc: 'It fits in the back · take it out wherever you drive', price: 0, label: 'PUT IN', sw: K.col, buy: () => { if (B.ride) bikeOff(true); bikeToTrunk(v); return `Your ${nm} is in the trunk · drive anywhere and take it out`; } });
   else if (K) out.push({ name: `Your ${nm} is too far away`, desc: 'Ride it over here, then put it in the trunk', price: 0, disabled: true, sw: K.col, buy: () => null });
   else out.push({ name: 'No bike in here yet', desc: 'Buy one at Pedal & Spoke, level 1 of Solano Mall · it fits in your trunk', price: 0, disabled: true, buy: () => null });
+  out.unshift(...trunkBagItems(v));
   const kitT = (game.kitT || 0) > game.time; out.push({ name: 'First-aid kit', desc: kitT ? 'Used · it restocks in a couple of minutes' : 'Patch yourself up · +35 health', price: 0, label: kitT ? 'USED' : 'USE', disabled: kitT, sw: 0xd62828, buy: () => { heal(35); game.kitT = game.time + 120; return 'Patched up · +35 health'; } });
   out.push({ name: 'Close the trunk', desc: 'Thunk', price: 0, label: 'CLOSE', buy: () => { closeShopPanel(); return null; } });
   return out;
+}
+// ---- shopping bags: what you buy goes in a paper bag in your hand · put the bag in a car's trunk, drive anywhere, take things out again
+let shopBagG = null;
+const shopBagGeo = () => shopBagG || (shopBagG = mergeAll([boxAt(0.3, 0.36, 0.16, 0, 0.18, 0, 0xc8a165), boxAt(0.304, 0.07, 0.164, 0, 0.27, 0, 0xfff3e8), boxAt(0.1, 0.1, 0.166, 0, 0.13, 0, 0xff3f8e), boxAt(0.02, 0.13, 0.02, -0.07, 0.42, 0, 0x7a5a30), boxAt(0.02, 0.13, 0.02, 0.07, 0.42, 0, 0x7a5a30), boxAt(0.16, 0.022, 0.022, 0, 0.485, 0, 0x7a5a30)]));
+let STUFF_COL = null;
+const stuffName = (n) => (n.startsWith('g:') ? (INGR[n.slice(2)] ? INGR[n.slice(2)].name : 'Groceries') : n);
+function stuffCol(n) {
+  if (!STUFF_COL) { STUFF_COL = {}; for (const id in MALL_GOODS) for (const [nm, , , c] of MALL_GOODS[id]) STUFF_COL[nm] = c; for (const M of PHONE_MODELS) STUFF_COL[`Phone box · ${M.name}`] = M.frame; }
+  if (n.startsWith('g:')) return INGR[n.slice(2)] ? INGR[n.slice(2)].color : 0x6a994e; return STUFF_COL[n] ?? 0xc8a165;
+}
+function stuffList(arr) { const cnt = {}; for (const n of arr) cnt[n] = (cnt[n] || 0) + 1; return Object.entries(cnt); }
+const stuffSum = (arr) => { const L = stuffList(arr); return L.slice(0, 3).map(([n, k]) => stuffName(n) + (k > 1 ? ` ×${k}` : '')).join(', ') + (L.length > 3 ? '…' : ''); };
+function trunkStuff(v) { const k = carKey(v); if (!k) return []; const T = game.trunkStuff || (game.trunkStuff = {}); return T[k] || (T[k] = []); }
+const trunkStuffN = (v) => { const k = carKey(v); return k && game.trunkStuff && game.trunkStuff[k] ? game.trunkStuff[k].length : 0; };
+function stuffSave() { store.set('stuff', game.stuff || []); const T = game.trunkStuff || {}; for (const k in T) if (!T[k].length) delete T[k]; store.set('trunkStuff', T); }
+function bagToTrunk(v) { game.stuff = game.stuff || []; const T = trunkStuff(v), n = game.stuff.length; T.push(...game.stuff); game.stuff = []; stuffSave(); sfxTick(true); return n; }
+function stuffOut(v, n) { const T = trunkStuff(v), i = T.indexOf(n); if (i < 0) return false; T.splice(i, 1); (game.stuff = game.stuff || []).push(n); stuffSave(); return true; }
+function stuffAllOut(v) { const T = trunkStuff(v), n = T.length; (game.stuff = game.stuff || []).push(...T); T.length = 0; stuffSave(); sfxTick(true); return n; }
+function trunkBagItems(v) {
+  const mine = game.stuff || [], T = trunkStuff(v), out = [], S = (k) => (k === 1 ? '' : 's');
+  if (mine.length) out.push({ name: 'Put your shopping bag in the trunk', desc: `${mine.length} thing${S(mine.length)} · ${stuffSum(mine)}`, price: 0, label: 'PUT IN', sw: 0xc8a165, buy: () => { const k = bagToTrunk(v); return `🛍️ Your shopping bag is in the trunk · ${k} thing${S(k)} · drive anywhere and take them out`; } });
+  if (T.length) {
+    out.push({ name: 'Take the whole shopping bag out', desc: `${T.length} thing${S(T.length)} in the trunk · ${stuffSum(T)}`, price: 0, label: 'TAKE ALL', sw: 0xc8a165, buy: () => { const k = stuffAllOut(v); return `🛍️ You take the shopping bag out of the trunk · ${k} thing${S(k)} in your hand`; } });
+    for (const [n, k] of stuffList(T)) out.push({ name: stuffName(n) + (k > 1 ? ` ×${k}` : ''), desc: n.startsWith('g:') ? 'Groceries · they go in your fridge when you walk in at home' : 'In the shopping bag in your trunk · take one out', price: 0, label: 'TAKE OUT', sw: stuffCol(n), buy: () => { stuffOut(v, n); return `You take the ${stuffName(n).toLowerCase()} out of the trunk · it's in your shopping bag`; } });
+  } else if (!mine.length) out.push({ name: 'No shopping bag in here', desc: 'What you buy at the mall, an Orbit Store or Mercado Fresco goes in your shopping bag · bring it here', price: 0, disabled: true, sw: 0xc8a165, buy: () => null });
+  return out;
+}
+function groceriesAway() {
+  const g = (game.stuff || []).filter((n) => n.startsWith('g:')); if (!g.length) return;
+  for (const n of g) { const k = n.slice(2); if (INGR[k]) game.pantry[k] = (game.pantry[k] || 0) + 1; }
+  game.stuff = game.stuff.filter((n) => !n.startsWith('g:')); store.set('pantry', game.pantry); stuffSave();
+  setTimeout(() => toast(`🥕 You put ${g.length} ${g.length === 1 ? 'grocery' : 'groceries'} away in the fridge · cook them at the stove`, 3200), 2600);
+}
+function attachShopBag() {
+  if (player.sbag && player.sbag.parent) player.sbag.parent.remove(player.sbag);
+  if (!player.h) return; player.sbag = new THREE.Mesh(shopBagGeo(), vcolMat); player.sbag.castShadow = true; player.sbag.position.set(0.01, -0.77, 0.02); player.h.elbowL.add(player.sbag); player.sbag.visible = false;
 }
 function mallElevate(y) { const R = ROOMS.mall; player.pos.set(R.cx + 27.2, IY + y, R.cz); player.vel.set(0, 0, 0); player.yaw = -Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 1.2; fadeFlash(y ? 'Ding! Level 2' : 'Ding! Level 1', 0.5); }
 function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; return [
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
   { name: 'Stay on this floor', desc: 'Close the doors', price: 0, label: 'STAY', buy: () => { closeShopPanel(); return null; } }]; }
 const SHOP_ITEMS = {
-  school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
+  orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
   restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
     { name: 'Café cubano', desc: 'Strong and sweet. Restores 25 health.', price: 4, buy: () => { heal(25); return 'Café cubano · +25 health'; } },
@@ -8989,7 +9198,7 @@ const SHOP_ITEMS = {
     ...Object.keys(INGR).filter((k) => game.pantry[k] > 0).map((k) => ({ name: `${INGR[k].name} × ${game.pantry[k]}`, desc: 'In your fridge · cook with it at the stove', price: 0, sw: INGR[k].color, disabled: true, buy: () => null })),
   ],
   kitchen: () => RECIPES.map((r) => { const miss = r.needs.filter((k) => !(game.pantry[k] > 0)), full = game.dishes.length >= 4; return { name: r.name, desc: (full ? 'The table is full · eat something first' : miss.length ? 'Missing: ' + miss.map((k) => INGR[k].name).join(', ') : 'Ready to cook') + ` · +${r.heal} health`, price: 0, sw: r.look[1], disabled: miss.length > 0 || full, buy: () => cook(r) }; }),
-  grocery: () => Object.keys(INGR).map((k) => ({ name: INGR[k].name, desc: `In your fridge: ${game.pantry[k] || 0}`, price: INGR[k].price, sw: INGR[k].color, buy: () => { game.pantry[k] = (game.pantry[k] || 0) + 1; store.set('pantry', game.pantry); return `${INGR[k].name} bagged · cook it at home`; } })),
+  grocery: () => Object.keys(INGR).map((k) => ({ name: INGR[k].name, desc: `In your fridge: ${game.pantry[k] || 0}${stuffCount('g:' + k) ? ` · in your bag: ${stuffCount('g:' + k)}` : ''}`, price: INGR[k].price, sw: INGR[k].color, buy: () => { addStuff('g:' + k); return `${INGR[k].name} · in your shopping bag · it goes in your fridge when you get home`; } })),
   taxi: () => taxiItems(),
   duty: () => dutyItems(),
   dealer: () => dealerItems(),
@@ -9275,7 +9484,7 @@ function updatePickups(dt) {
   if (destMarker && destMarker.visible) { destMarker.userData.gem.rotation.y = game.time * 1.6; }
   const j = game.job;
   if (j && game.state === 'play') {
-    j.t -= dt; const d = Math.hypot(j.x - f.x, j.z - f.z);
+    if (!(AUTO.on && AUTO.job)) j.t -= dt; const d = Math.hypot(j.x - f.x, j.z - f.z);
     if (d < 5) endJob(true); else if (j.t <= 0) endJob(false);
     j.pathT -= dt; if (j.pathT <= 0) { j.pathT = 0.5; j.path = gridRoute(f, j); }
   }
@@ -9649,7 +9858,7 @@ function holdBtn(el, on, off) {
 holdBtn($('bAction'), () => { input.btnAction = true; input.jumpQ = true; }, () => { input.btnAction = false; });
 holdBtn($('bCar'), () => queue('car'));
 holdBtn($('bHorn'), () => queue('horn'));
-holdBtn($('bRadio'), () => queue('music'));
+holdBtn($('bRadio'), () => queue('music')); holdBtn($('bAuto'), () => queue('auto'));
 holdBtn($('bBlinkL'), () => queue('blinkL'));
 holdBtn($('bBlinkR'), () => queue('blinkR'));
 addEventListener('keydown', (e) => {
@@ -9672,6 +9881,7 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyH') queue('horn');
   if (c === 'KeyR') queue('radio');
   if (c === 'KeyN' && player.car) queue('music');
+  if (c === 'KeyG' && player.car) queue('auto');
   if (c === 'KeyC') queue('cam');
   if (c === 'KeyV') queue('view');
 });
@@ -9691,6 +9901,7 @@ function handleActions() {
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
     else if (a === 'music') { if (SCR.open) carScrClose(); else carScrOpen('music'); }
+    else if (a === 'auto') autoToggle();
     else if (a === 'view') viewToggle();
     else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
     else if (a === 'cam') { cam.yaw = ((game.ride ? flight.yaw : player.car ? player.car.yaw : player.yaw)) + Math.PI; cam.pitch = 0.22; }
@@ -10745,7 +10956,7 @@ function updateCamera(dt) {
 }
 
 // ---------------------------------------------------------------- HUD + minimap
-const ui = { bBlinkL: $('bBlinkL'), bBlinkR: $('bBlinkR'), blkL: $('blkL'), blkR: $('blkR'), cash: $('cash'), clock: $('clock'), district: $('district'), spd: $('spd'), speedo: $('speedo'), slim: $('slim'), slimN: $('slimN'), slimT: $('slimT'), camFlash: $('camFlash'), mission: $('mission'), mTitle: $('mTitle'), mTimer: $('mTimer'), toast: $('toast'), banner: $('banner'), hint: $('hint'), bCar: $('bCar'), bAction: $('bAction'), bHorn: $('bHorn'), bRadio: $('bRadio') };
+const ui = { bAuto: $('bAuto'), bBlinkL: $('bBlinkL'), bBlinkR: $('bBlinkR'), blkL: $('blkL'), blkR: $('blkR'), cash: $('cash'), clock: $('clock'), district: $('district'), spd: $('spd'), speedo: $('speedo'), slim: $('slim'), slimN: $('slimN'), slimT: $('slimT'), camFlash: $('camFlash'), mission: $('mission'), mTitle: $('mTitle'), mTimer: $('mTimer'), toast: $('toast'), banner: $('banner'), hint: $('hint'), bCar: $('bCar'), bAction: $('bAction'), bHorn: $('bHorn'), bRadio: $('bRadio') };
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.9 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
 function renderStars() { const el = $('stars'); let html = ''; for (let i = 0; i < 5; i++) html += STAR_SVG.replace('<svg ', `<svg class="${i < game.wanted ? 'on' : ''}" `); el.innerHTML = html; }
 let toastT = null;
@@ -10824,7 +11035,7 @@ function updateHUD(dt) {
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
   ui.bCar.textContent = onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
-  ui.bAction.textContent = onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
+  ui.bAction.textContent = onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c; ui.bAuto.classList.toggle('on', AUTO.on); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
   else if (near && TOUCH) hint = near.driver === 'ai' ? 'Tap GET IN to carjack' : 'Tap GET IN to drive';
@@ -11066,13 +11277,16 @@ function step(dt) {
   // player
   if (player.car) {
     const c = player.car;
-    if (playing) { const ex = Math.abs(ax) < 0.1 ? 0 : Math.sign(ax) * Math.pow(Math.abs(ax), 1.35); c.thr = Math.abs(ay) < 0.12 ? 0 : ay; c.str = damp(c.str, -ex, 10, dt); c.hb = input.keys.has('Space') || input.btnAction; }
+    if (AUTO.on && AUTO.car !== c) autoOff(null);
+    if (playing && AUTO.on && (Math.abs(ax) > 0.3 || Math.abs(ay) > 0.3 || input.keys.has('Space') || input.btnAction)) autoOff('You took the wheel · auto-drive off');
+    if (playing && AUTO.on) autoDrive(c, dt);
+    else if (playing) { const ex = Math.abs(ax) < 0.1 ? 0 : Math.sign(ax) * Math.pow(Math.abs(ax), 1.35); c.thr = Math.abs(ay) < 0.12 ? 0 : ay; c.str = damp(c.str, -ex, 10, dt); c.hb = input.keys.has('Space') || input.btnAction; }
     else { c.thr = 0; c.hb = true; }
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
   } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, ax, ay, sprint); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit;
+  bikeTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car;
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -11292,13 +11506,13 @@ async function start(data) {
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
-    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
+    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
