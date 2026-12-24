@@ -1233,6 +1233,7 @@ function buildWorld() {
   addRamp(roadC(NB) + 12, -150, Math.PI / 2, 12, 6, 2.4);
 
   buildLots();
+  buildMarina();
   buildBridges();
   buildHighways(); buildRampMeters(); buildSpeedSigns();
   mapImg = buildMapImage(B, parks);
@@ -1411,6 +1412,8 @@ function townZone(addB, d) {
     const lx = I.x1 - 30, lz = czm, lp = [];
     for (let i = 0; i < 6; i++) { const r0 = 2.7 - i * 0.12, g = new THREE.CylinderGeometry(r0 - 0.12, r0, 3.8, 20); g.translate(0, 1.9 + i * 3.8, 0); lp.push(colorize(g, i % 2 ? 0x2f7fc1 : 0xf4f1ea)); }
     const roof = new THREE.ConeGeometry(2.4, 2.4, 20); roof.translate(0, 25.8, 0); lp.push(colorize(roof, 0x2f7fc1));
+    lp.push(boxAt(0.16, 2.3, 1.4, -2.66, 1.15, 0, 0x5a3a24), boxAt(0.18, 0.16, 1.6, -2.68, 2.36, 0, 0xf4f1ea), boxAt(0.14, 0.7, 0.6, -2.5, 6.2, 0, 0x2b3a55));
+    shopsData.push({ dx: lx - 2.7, dz: lz, nx: -1, nz: 0, type: 'lighthouse', name: 'Port Coral Lighthouse', lh: 'coral' });
     const m = new THREE.Mesh(mergeAll(lp), vcolMat); m.position.set(lx, 0, lz); m.castShadow = true; scene.add(m);
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 1.8, 16), lampMat); lamp.position.set(lx, 23.7, lz); scene.add(lamp); addPost(lx, lz, 3, 30);
   }
@@ -2921,7 +2924,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
+const SR_KIND = { lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
@@ -2951,6 +2954,9 @@ function buildPlaces() {
   if (transit.built) { for (const st of transit.stops) add(`Bus ${st.name}`, st.px, st.pz, 'bus', 'bus stop station', { stop: st }); for (const rk of transit.ranks) add(`Taxi stand · ${districtAt(rk.cx, rk.cz)}`, rk.sx, rk.sz, 'taxi', 'taxi cab stand rank'); }
   for (const st of shopsData) if (st.type === 'metro') add(`Metro · ${st.name}`, st.dx + st.nx * 3, st.dz + st.nz * 3, 'metro', 'metro subway underground train station ' + st.area.toLowerCase(), { station: st });
   for (const br of BRIDGES) add(br.name, br.pts[0][0], br.pts[0][1], 'place', 'bridge drive road island space ' + (DESTS.find((d) => d.id === br.to) || { name: br.to === 'saratoga' ? 'Saratoga Beaumont Avenue homes' : 'Solano Space Center' }).name, { bridge: br });
+  add('Solano Marina · boats to drive', QX + 4, 150, 'boat', 'marina boat boats drive a boat jet ski jetski speedboat speed boat sailboat sail yacht fishing boat pontoon dock pier water sea', { pop: 6 });
+  for (const d of FERRY_DOCKS) add(d.id === 'solano' ? 'Ferry Terminal · Solano' : `Ferry dock · ${d.name}`, d.walk[0], d.walk[1], 'boat', 'ferry ferry boat fairy boat ship dock pier terminal sea captain ' + d.name.toLowerCase(), d.id === 'solano' ? { pop: 7 } : {});
+  for (const sp of shopsData) if (sp.type === 'lighthouse') add(`Lighthouse · ${sp.lh === 'coral' ? 'Port Coral' : 'Solano'} · walk inside`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, 'lighthouse', 'lighthouse light house tower lamp stairs keeper beacon');
   for (const d of DESTS) add(d.name, (d.rect.x0 + d.rect.x1) / 2, (d.rect.z0 + d.rect.z1) / 2, 'island', 'island fly flight ' + d.blurb + (d.id === 'bay' ? ' ferris wheel' : ''), { dest: d.id, pop: 20 });
   return P;
 }
@@ -3380,7 +3386,7 @@ const signs = [];
 // ---------------------------------------------------------------- shops: storefronts + walk-in interiors (built far below the map)
 const shopsData = [], IY = -400;
 const SHOP_LOOK = { orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
-const SHOP_COL = { orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
+const SHOP_COL = { lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
 const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: '24/7 Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
 const roomLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.15, 2.0) });
@@ -6139,7 +6145,7 @@ function buildShops() {
   const openMat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
   for (const sp of shopsData) {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
-    if (sp.beaumont) continue;
+    if (sp.beaumont || sp.type === 'lighthouse') continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
     if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit') {
       const L0 = SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
@@ -6163,7 +6169,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); addPilotDesks(); buildAirportExtras();
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
 }
@@ -6191,6 +6197,7 @@ function finishRoom(R, text, hex) {
 }
 const hitsY = (o, y) => !o.yr || (y + 1.7 > o.yr[0] && y < o.yr[1]);
 function roomFloor(R, x, z, yr) {
+  if (R.floorAt) return R.floorAt(x, z, yr);
   let best = null;
   for (const r of R.ramps) if (x >= r.x0 && x <= r.x1 && z >= r.zTop && z <= r.zBot) { const h = R.FH * (r.zBot - z) / (r.zBot - r.zTop); if (h <= yr + 1.3 && (best === null || h > best)) best = h; }
   for (const a of R.areas) if (x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1) { const h = a.lv ? R.FH : 0; if (h <= yr + 1.3 && (best === null || h > best)) best = h; }
@@ -6976,13 +6983,15 @@ function portZone(addB, roofBoxes, blink) {
   for (let i = 0; i < 6; i++) { const r0 = 2.7 - i * 0.12, g = new THREE.CylinderGeometry(r0 - 0.12, r0, 3.8, 20); g.translate(0, 1.9 + i * 3.8, 0); lp.push(colorize(g, i % 2 ? 0xc8372d : 0xf4f1ea)); }
   const base = new THREE.CylinderGeometry(4.5, 5, 8, 24); base.translate(0, -4, 0); lp.push(colorize(base, 0x8a8178));
   const roof = new THREE.ConeGeometry(2.4, 2.4, 20); roof.translate(0, 26.4, 0); lp.push(colorize(roof, 0xc8372d));
+  lp.push(boxAt(0.16, 2.3, 1.4, -2.66, 1.15, 0, 0x5a3a24), boxAt(0.18, 0.16, 1.6, -2.68, 2.36, 0, 0xf4f1ea), boxAt(0.14, 0.7, 0.6, -2.5, 6.2, 0, 0x2b3a55), boxAt(0.14, 0.7, 0.6, -2.3, 13.8, 0, 0x2b3a55));
+  addDeck(QX + 127, LZ, QX + 133.6, LZ, 5, 0.42, 0.42); addPost(LX, LZ, 2.75, 30); shopsData.push({ dx: LX - 2.7, dz: LZ, nx: -1, nz: 0, type: 'lighthouse', name: 'Solano Lighthouse', lh: 'port' });
   const lh = new THREE.Mesh(mergeAll(lp), vcolMat); lh.position.set(LX, 0.4, LZ); lh.castShadow = true; scene.add(lh);
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 2.4, 16), lampMat); lamp.position.set(LX, 24.4, LZ); scene.add(lamp);
   beamGroup = new THREE.Group(); beamGroup.position.set(LX, 24.4, LZ); scene.add(beamGroup);
   for (const sd of [0, Math.PI]) { const cg2 = new THREE.ConeGeometry(7, 140, 20, 1, true); cg2.rotateZ(-Math.PI / 2); cg2.translate(-70, 0, 0); const b = new THREE.Mesh(cg2, beamMat); b.rotation.y = sd; beamGroup.add(b); }
   // small boats by the piers
   const boatGeo = mergeAll([boxAt(2.6, 1.2, 7, 0, 0.3, 0, 0xf4f4f0), boxAt(2.62, 0.25, 7.02, 0, -0.05, 0, 0x1f6fb2), boxAt(2, 1, 2.4, 0, 1.4, -0.6, 0xf4f4f0), boxAt(1.9, 0.6, 0.1, 0, 1.6, 0.65, 0x16202c)]);
-  for (const [x, z, yaw] of [[QX + 40, 138, 0.1], [QX + 75, 162, -0.05], [QX + 30, 218, 0], [QX + 60, 243, 0.08], [QX + 95, 165, 0.15]]) { const m = new THREE.Mesh(boatGeo, vcolMat); m.position.set(x, WATER_Y, z); m.rotation.y = Math.PI / 2 + yaw; m.castShadow = true; scene.add(m); boats.push(m); }
+  for (const [x, z, yaw] of []) { const m = new THREE.Mesh(boatGeo, vcolMat); m.position.set(x, WATER_Y, z); m.rotation.y = Math.PI / 2 + yaw; m.castShadow = true; scene.add(m); boats.push(m); }
 }
 function updatePort(dt, night) {
   boats.forEach((b, i) => { b.position.y = WATER_Y + 0.05 + Math.sin(game.time * 1.3 + i * 1.7) * 0.09; b.rotation.z = Math.sin(game.time * 0.9 + i) * 0.035; b.rotation.x = Math.sin(game.time * 0.7 + i * 2) * 0.02; });
@@ -8102,6 +8111,7 @@ function enterShop(s) {
     if (s.type === 'space') missionSet(s);
     if (s.type === 'school') schoolSet(s);
     if (s.type === 'hotel') hotelSetCurrent(s);
+    if (s.type === 'lighthouse') lhSet(s);
     const Rm = s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
@@ -8160,6 +8170,7 @@ function updatePlayerInside(dt, ax, ay, sprint) {
     updateQueue(Rm, dt);
   }
   if (auto) { const ddx = auto[0] - p.pos.x, ddz = auto[1] - p.pos.z, dl = Math.hypot(ddx, ddz); if (dl > 0.12) { dx = ddx / dl; dz = ddz / dl; maxS = Math.min(1.4, dl * 3); p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); } else { dx = dz = 0; maxS = 0; p.yaw += angDiff(p.yaw, autoFace) * (1 - Math.exp(-8 * dt)); } }
+  if (Rm.steer && maxS > 0) { const q = Rm.steer(dx, dz); if (q) { dx = q[0]; dz = q[1]; p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-14 * dt)); } }
   p.vel.x = damp(p.vel.x, dx * maxS, 10, dt); p.vel.z = damp(p.vel.z, dz * maxS, 10, dt);
   if (Rm.areas) {
     const yr = p.pos.y - IY, ok = (nx, nz) => { const h = roomFloor(Rm, nx, nz, yr); return h !== null && h > yr - 0.6 ? h : null; };
@@ -8167,7 +8178,7 @@ function updatePlayerInside(dt, ax, ay, sprint) {
     if ((h = ok(mx, mz)) !== null) { p.pos.x = mx; p.pos.z = mz; } else if ((h = ok(mx, p.pos.z)) !== null) p.pos.x = mx; else if ((h = ok(p.pos.x, mz)) !== null) p.pos.z = mz; else h = roomFloor(Rm, p.pos.x, p.pos.z, yr) ?? yr;
     for (const r of Rm.ramps) if (r.v && p.pos.x >= r.x0 && p.pos.x <= r.x1 && p.pos.z >= r.zTop && p.pos.z <= r.zBot && Math.abs(h - Rm.FH * (r.zBot - p.pos.z) / (r.zBot - r.zTop)) < 0.35) p.pos.z = clamp(p.pos.z + r.v * dt, r.zTop - 0.6, r.zBot + 0.6);
     if (h >= Rm.FH - 0.05) for (const wv of Rm.walkways) if (p.pos.x > wv.x0 && p.pos.x < wv.x1 && p.pos.z > wv.z0 && p.pos.z < wv.z1) p.pos.z = clamp(p.pos.z + wv.v * dt, wv.z0, wv.z1);
-    p.pos.y = IY + h;
+    p.pos.y = IY + h; if (Rm.after) Rm.after(dt);
   } else { p.pos.x = clamp(p.pos.x + p.vel.x * dt, Rm.cx - Rm.w / 2 + 0.4, Rm.cx + Rm.w / 2 - 0.4); p.pos.z = clamp(p.pos.z + p.vel.z * dt, Rm.cz - Rm.d / 2 + 0.4, Rm.cz + Rm.d / 2 - 0.4); p.pos.y = Rm.moon ? moonHop(Rm, p, dt) : IY; }
   const pyr = p.pos.y - IY; for (const o of Rm.obst) if (hitsY(o, pyr)) pushBox(p.pos, 0.35, o);
   { const B = Rm.border; if (B && !game.borderOK && Math.abs(pyr - B.y) < 1.2 && p.pos.z < B.z && p.pos.x > B.x0 && p.pos.x < B.x1) borderCheck(Rm); }
@@ -8421,7 +8432,7 @@ function borderCheck(Rm) {
 function stampSvg(s, i) {
   const C = COUNTRY[s.c] || COUNTRY.solano, ink = C.ink, rot = ((i * 47) % 31) - 15, [y, m, d] = String(s.d).split('-'), date = `${+d} ${(CAL_MONTHS[+m - 1] || '').slice(0, 3).toUpperCase()} ${y}`, nm = C.name.toUpperCase(), fs = Math.min(12.5, 58 / (nm.length * 0.66)).toFixed(1);
   const shape = s.io === 'in' ? `<circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="${ink}" stroke-width="1.4"/>` : `<rect x="5" y="20" width="90" height="60" rx="9" fill="none" stroke="${ink}" stroke-width="4"/><rect x="11" y="26" width="78" height="48" rx="5" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
-  return `<svg viewBox="0 0 100 100" aria-label="${esc(C.name)} ${s.io === 'in' ? 'arrival' : 'departure'} stamp, ${date}"><g transform="rotate(${rot} 50 50)" fill="${ink}" opacity=".86" font-family="system-ui,sans-serif" text-anchor="middle">${shape}<text x="50" y="${s.io === 'in' ? 40 : 41}" font-size="${fs}" font-weight="900">${esc(nm)}</text><text x="50" y="${s.io === 'in' ? 55 : 56}" font-size="10" font-weight="800">${s.by === 'road' ? '🚗' : '✈'} ${s.io === 'in' ? 'ARRIVED' : 'DEPARTED'}</text><text x="50" y="${s.io === 'in' ? 69 : 69}" font-size="8.5" font-weight="700">${date}</text></g></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-label="${esc(C.name)} ${s.io === 'in' ? 'arrival' : 'departure'} stamp, ${date}"><g transform="rotate(${rot} 50 50)" fill="${ink}" opacity=".86" font-family="system-ui,sans-serif" text-anchor="middle">${shape}<text x="50" y="${s.io === 'in' ? 40 : 41}" font-size="${fs}" font-weight="900">${esc(nm)}</text><text x="50" y="${s.io === 'in' ? 55 : 56}" font-size="10" font-weight="800">${s.by === 'road' ? '🚗' : s.by === 'sea' ? '⛴' : '✈'} ${s.io === 'in' ? 'ARRIVED' : 'DEPARTED'}</text><text x="50" y="${s.io === 'in' ? 69 : 69}" font-size="8.5" font-weight="700">${date}</text></g></svg>`;
 }
 function passportHtml() {
   const P = game.passport, nm = (P.name || '').trim(), visited = new Set(game.stamps.filter((q) => q.io === 'in').map((q) => q.c)), flag = (c) => { const f = COUNTRY[c].flag; return `<i style="background:linear-gradient(180deg,${f[0]} 0 33.3%,${f[1]} 33.3% 66.6%,${f[2]} 66.6%)"></i>`; };
@@ -8866,7 +8877,7 @@ function followUpdate(dt) {
     fam.list.forEach((m, i) => { if (m.away) { m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
     return;
   }
-  if (player.car || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
+  if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
   const Rm = game.inside && game.inside.room;
   if (!player.sit && (Rm || player.onGround)) trailPush();
@@ -9053,7 +9064,7 @@ function bikeOn() { const B = BIKE, p = player; if (!B.obj) return; B.ride = tru
 function bikeOff(quiet, at) { const B = BIKE, p = player; if (!B.ride) return; B.ride = false; const x = at ? at[0] : p.pos.x, y = at ? at[1] : p.pos.y, z = at ? at[2] : p.pos.z; p.h.root.rotation.z = 0; bikeGround(x, z, p.yaw, y); if (!at) { const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); p.pos.x += rx * 0.6; p.pos.z += rz * 0.6; } refreshLook(); if (!quiet) toast('You hop off and park your bike', 1800); }
 function nearBike() { const B = BIKE; return !!B.obj && B.where === 'ground' && !game.inside && !player.car && Math.hypot(player.pos.x - B.x, player.pos.z - B.z) < 1.8 && Math.abs(player.pos.y - B.y) < 1.2; }
 function nearTrunk() { if (game.inside || player.car) return null; let best = null, bd = 1.5; for (const v of vehicles) { if (v.driver || !carKey(v)) continue; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = v.pos.x - fx * (v.d.l / 2 + 0.7), rz = v.pos.z - fz * (v.d.l / 2 + 0.7), d = Math.hypot(player.pos.x - rx, player.pos.z - rz); if (d < bd && Math.abs(player.pos.y - v.y) < 1.5) { bd = d; best = v; } } return best; }
-const bikeBusy = () => game.inside || player.car || transit.ride || game.ride || game.wheel || game.heli || voyage.ride || game.pmove || (skyrail.ride && skyrail.ride.phase !== 'wait');
+const bikeBusy = () => game.inside || player.car || BOAT.ride || transit.ride || game.ride || game.wheel || game.heli || voyage.ride || game.pmove || (skyrail.ride && skyrail.ride.phase !== 'wait');
 function bikeAct() { if (bikeBusy() || player.knock > 0) return false; const B = BIKE; if (B.ride) { const v = nearTrunk(); if (v) trunkUse(v); else bikeOff(); return true; } if (nearBike()) { bikeOn(); return true; } const v = nearTrunk(); if (v) { trunkUse(v); return true; } return false; }
 function bikeLbl() { if (bikeBusy()) return ''; const tv = nearTrunk(); if (BIKE.ride) return tv ? trunkLbl(tv) : 'GET OFF'; if (nearBike()) return 'RIDE'; if (tv) return trunkLbl(tv); return ''; }
 const bikeHop = () => (BIKE_KINDS[BIKE.kind] || BIKE_KINDS.cruiser).hop;
@@ -9186,6 +9197,7 @@ const BOOKS = {
   'Dinosaur fact book': { col: '#6a994e', pages: [['T. rex', 'Tyrannosaurus rex had teeth as long as bananas and lived about 66 million years ago.'], ['Long necks', 'Brachiosaurus was as tall as a four-floor building and ate leaves from the tops of trees.'], ['Feathers', 'Many dinosaurs had feathers. Birds today are related to dinosaurs!'], ['Triceratops', 'Triceratops had three horns and a big bony frill around its head.']] },
 };
 function useInfo(n) {
+  if (LH_GIFTS[n]) return LH_GIFTS[n];
   if (n.startsWith('g:')) return ['HOME', 'Groceries · they go in your fridge when you walk into your house', () => { if (isHomeRoom(game.inside && game.inside.room)) { groceriesAway(); return null; } const hm = mainHome(); setWaypoint(hm.dx + hm.nx * 3, hm.dz + hm.nz * 3); return '🏠 Take your groceries home · the route is on your map'; }];
   if (n.startsWith('Phone box · ')) { const M = PHONE_MODELS.find((q) => q.name === n.slice(12)), on = M && game.phoneModel === M.id; return [on ? 'IN USE' : 'OPEN', on ? 'This is the phone you are using' : 'Open the box and switch to this phone', () => { if (!M) return 'The box is empty'; setPhoneModel(M.id); return `📦 You open the box · your ${M.name} is on · open your phone to see it`; }, on]; }
   if (PLUSH.includes(n)) return ['HUG', 'A big squishy hug · +5 health', () => toyHold('plush', n, 3.2)];
@@ -9482,7 +9494,7 @@ function listenStart(n) {
   initAudio(); TOY.listen = n; if (!game.radio) musicSet(true); else radioOn(true); wearRefresh(); const S = SONGS[radio.song];
   return n === 'Vinyl record' ? `💿 The record spins · ♪ ${S.title}` : `🎧 ♪ ${S.title} · ${S.artist} · tap STOP in your bag to stop`;
 }
-function listenStop() { TOY.listen = null; radioOn(!!player.car); wearRefresh(); return '🎧 Music off'; }
+function listenStop() { TOY.listen = null; radioOn(!!player.car || !!BOAT.ride); wearRefresh(); return '🎧 Music off'; }
 function devScreen(page, n) { if (player.car) { carScrOpen(page); bagClose(); return null; } initAudio(); bagClose(); SCR.dev = n; carScrOpen(page); return null; }
 function phoneCharge(n) { if (TOY.batt >= 99.5) return `🔋 Your phone is already full · 100%`; TOY.charge = 6; return n === 'Wireless charger' ? '⚡ You set your phone on the wireless charger…' : '⚡ You plug in your phone…'; }
 // ---- pet things: a puppy fetches, a cat scratches, birds come to eat
@@ -9546,12 +9558,459 @@ function toyTick(dt) {
     if (TOY.batt < 10 && !TOY.lowTold) { TOY.lowTold = true; toast('🪫 Your phone battery is low · use a phone charger from your bag', 3400); } else if (TOY.batt > 20) TOY.lowTold = false;
     TOY.saveT = (TOY.saveT || 0) + 0.5; if (TOY.saveT > 6) { TOY.saveT = 0; store.set('steps', TOY.steps); store.set('batt', Math.round(TOY.batt)); } }
 }
+// ---- boats: Solano Marina at the Port of Solano, the Solano Ferry with docks on the islands, and lighthouses you can walk into
+const BOAT_KINDS = {
+  jetski: { name: 'Wave Runner jet ski', top: 21, acc: 7, turn: 2.1, grip: 2.4, l: 3.2, w: 1.2, hgt: 1.5, draft: 0.15, camD: 6.5, camY: 1.5, camP: 0.2, seat: [0, 0.32, -0.25], sit: 0.42, col: 0xffb703, desc: 'Small, quick and splashy' },
+  speed: { name: 'Sea Rocket speedboat', top: 26, acc: 5.6, turn: 1.45, grip: 1.9, l: 7.4, w: 2.6, hgt: 2.2, draft: 0.3, camD: 10.5, camY: 2.0, camP: 0.22, seat: [-0.55, 0.83, -0.3], sit: 0.45, col: 0xe63946, desc: 'The fastest boat in the marina' },
+  fish: { name: 'Lucky Catch fishing boat', top: 11, acc: 2.6, turn: 0.95, grip: 1.4, l: 9, w: 3.2, hgt: 4.4, draft: 0.5, camD: 13, camY: 2.8, camP: 0.24, seat: [0.55, 1.12, -1.3], stand: true, col: 0x2f7fc1, desc: 'A little cabin, fishing rods and a big net' },
+  sail: { name: 'Breeze sailboat', top: 12, acc: 2.2, turn: 0.9, grip: 1.2, l: 9.5, w: 3.0, hgt: 10.5, draft: 0.5, camD: 15, camY: 3.4, camP: 0.24, seat: [0, 0.92, -3.5], sit: 0.42, col: 0x2f7fc1, desc: 'Big white sails · quiet and calm' },
+  pontoon: { name: 'Party pontoon', top: 9, acc: 2.0, turn: 0.95, grip: 1.6, l: 8.6, w: 3.4, hgt: 3.2, draft: 0.4, camD: 13, camY: 2.8, camP: 0.26, seat: [-0.9, 0.62, 1.7], sit: 0.48, col: 0x2ec4b6, desc: 'Comfy sofas and a sunshade' },
+  yacht: { name: 'Sunset yacht', top: 16, acc: 2.4, turn: 0.7, grip: 1.1, l: 16, w: 4.8, hgt: 6.2, draft: 0.6, camD: 21, camY: 4.8, camP: 0.26, seat: [0, 3.62, 1.9], stand: true, col: 0x1d2b45, desc: 'A big fancy boat with a sundeck up top' },
+  ferry: { name: 'Solano Ferry', top: 13, acc: 1.3, turn: 0.42, grip: 0.9, l: 46, w: 13, hgt: 10.4, draft: 0.8, camD: 46, camY: 9, camP: 0.3, seat: [0, 7.65, 13.4], stand: true, col: 0x1f6fb2, ferry: true, board: 4, desc: 'Carries cars and people to the islands' },
+};
+const BOAT = { list: [], ride: null, cpos: new THREE.Vector3(), tgt: null, trip: null, auto: false, restored: false, scan: 0, saveT: 0, foam: [], foamT: 0, motor: null, bumpT: 0, rings: [], hud: 0, from: null };
+const QX = 820; // the quay at the Port of Solano (PORT.x1)
+const FERRY_DOCKS = [
+  { id: 'solano', name: 'Solano Ferry Terminal', cty: 'solano', bx: QX + 44, bz: 107.5, ax: 'x', ap: [QX + 104, 107.5], node: 'P0' },
+  { id: 'marco', name: 'San Marco', cty: 'marco', sx: 2200, sz: -170, nx: -1, nz: 0, apS: -1, node: 'M1' },
+  { id: 'luz', name: 'Santa Luz', cty: 'luz', sx: 1450, sz: -1800, nx: 0, nz: 1, apS: 1, node: 'L1' },
+  { id: 'coral', name: 'Port Coral', cty: 'coral', sx: -150, sz: -2200, nx: 0, nz: 1, apS: -1, node: 'E2' },
+  { id: 'isla', name: 'Isla Verde', cty: 'isla', sx: -1950, sz: -700, nx: 1, nz: 0, apS: -1, node: 'W1' },
+  { id: 'bay', name: 'Bayside', cty: 'bay', sx: 1850, sz: 2200, nx: 0, nz: -1, apS: -1, node: 'S1' },
+  { id: 'saratoga', name: 'Saratoga', cty: 'saratoga', sx: -1600, sz: -80, nx: 1, nz: 0, apS: -1, node: 'W2' },
+];
+const SEA_NODES = { P0: [1000, 107], E1: [1000, -450], E2: [800, -1550], NW: [-500, -1550], W1: [-1000, -1000], W2: [-1300, -300], S1: [1100, 700], M1: [1700, -120], L1: [1400, -1600] };
+const SEA_EDGES = [['P0', 'E1'], ['P0', 'M1'], ['P0', 'S1'], ['E1', 'E2'], ['E1', 'L1'], ['E1', 'M1'], ['E2', 'NW'], ['E2', 'L1'], ['NW', 'W1'], ['W1', 'W2'], ['M1', 'L1']];
+for (const d of FERRY_DOCKS) {
+  if (d.id === 'solano') { d.yaw = Math.PI / 2; continue; }
+  const tx = -d.nz, tz = d.nx; d.len = 55; d.bx = d.sx + d.nx * 62.5; d.bz = d.sz + d.nz * 62.5; d.yaw = Math.atan2(tx, tz);
+  d.ap = [d.bx + tx * 130 * d.apS, d.bz + tz * 130 * d.apS]; d.walk = [d.sx - d.nx * 4, d.sz - d.nz * 4];
+}
+FERRY_DOCKS[0].walk = [QX - 4, 95];
+function seaPath(a, b) {
+  const dist = {}, prev = {}, todo = new Set(Object.keys(SEA_NODES)); for (const k of todo) dist[k] = Infinity; dist[a] = 0;
+  while (todo.size) { let u = null; for (const k of todo) if (u === null || dist[k] < dist[u]) u = k; todo.delete(u); if (u === b) break;
+    for (const [p, q] of SEA_EDGES) { const v = p === u ? q : q === u ? p : null; if (!v || !todo.has(v)) continue; const nd = dist[u] + Math.hypot(SEA_NODES[u][0] - SEA_NODES[v][0], SEA_NODES[u][1] - SEA_NODES[v][1]); if (nd < dist[v]) { dist[v] = nd; prev[v] = u; } } }
+  const out = [b]; while (out[0] !== a && prev[out[0]]) out.unshift(prev[out[0]]); return out.map((k) => SEA_NODES[k]);
+}
+function ferryRoute(A, B) { const mids = A.node === B.node ? [SEA_NODES[A.node]] : seaPath(A.node, B.node); return [A.ap, ...mids, B.ap, [B.bx, B.bz]]; }
+const routeLen = (pts, x, z) => { let s = 0, px = x, pz = z; for (const p of pts) { s += Math.hypot(p[0] - px, p[1] - pz); px = p[0]; pz = p[1]; } return s; };
+function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (rectD(SARA, x, z) < 60) return 'saratoga'; return 'solano'; }
+// a tiny seeded random for building, so the rest of the city keeps its own random numbers
+let boatSeed = 7; const brand = () => ((boatSeed = (boatSeed * 16807) % 2147483647) / 2147483647);
+function hullGeo(l, w, h, y0, hex, bow = 0.3) {
+  const s = new THREE.Shape(), hl = l / 2, hw = w / 2;
+  s.moveTo(-hw, hl); s.lineTo(hw, hl); s.lineTo(hw, -hl + l * bow); s.quadraticCurveTo(hw, -hl + l * bow * 0.2, 0, -hl); s.quadraticCurveTo(-hw, -hl + l * bow * 0.2, -hw, -hl + l * bow); s.lineTo(-hw, hl);
+  const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+  g.deleteAttribute('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return colorize(g, hex);
+}
+const cylAt = (r1, r2, h, x, y, z, hex, seg = 12) => colorize(new THREE.CylinderGeometry(r1, r2, h, seg).translate(x, y, z), hex);
+const boatGlass = new THREE.MeshStandardMaterial({ color: 0x9fd3e0, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.45 });
+const sailMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf4, roughness: 0.8, side: THREE.DoubleSide });
+function boatMesh(k) {
+  const K = BOAT_KINDS[k], g = new THREE.Group(), P = [], G = [], W = 0xf4f4f0, DK = 0x1d2733, TEAK = 0xc8a878, c = K.col; g.rotation.order = 'YXZ';
+  if (k === 'jetski') {
+    P.push(hullGeo(3.2, 1.2, 0.36, -0.16, DK, 0.35), hullGeo(3.0, 1.12, 0.26, 0.2, c, 0.38), boxAt(0.46, 0.16, 1.1, 0, 0.54, -0.42, 0x111317), boxAt(0.3, 0.05, 0.8, 0, 0.47, 0.75, W), boxAt(0.12, 0.36, 0.12, 0, 0.62, 0.42, c), boxAt(0.78, 0.06, 0.06, 0, 0.82, 0.48, 0x111317), boxAt(0.5, 0.05, 0.4, 0, 0.3, -1.45, 0x111317));
+  } else if (k === 'speed') {
+    P.push(hullGeo(7.4, 2.6, 0.5, -0.4, W, 0.32), hullGeo(7.45, 2.62, 0.16, 0.1, c, 0.32), hullGeo(7.4, 2.6, 0.58, 0.26, W, 0.32), hullGeo(6.8, 2.2, 0.04, 0.83, TEAK, 0.34));
+    P.push(boxAt(2.2, 0.34, 0.55, 0, 1.03, 0.75, DK), boxAt(0.62, 0.45, 0.62, -0.55, 1.05, -0.3, W), boxAt(0.62, 0.45, 0.62, 0.55, 1.05, -0.3, W), boxAt(0.62, 0.5, 0.1, -0.55, 1.5, -0.62, W), boxAt(0.62, 0.5, 0.1, 0.55, 1.5, -0.62, W), boxAt(2.1, 0.42, 0.7, 0, 1.05, -2.3, W), boxAt(2.1, 0.5, 0.12, 0, 1.5, -2.66, W), boxAt(0.62, 0.95, 0.55, 0, 0.62, -3.85, 0x111317), boxAt(0.3, 0.3, 0.06, -0.55, 1.35, 0.55, 0x111317), boxAt(0.4, 0.05, 1.6, 0, 0.9, 2.2, c));
+    G.push(boxAt(2.3, 0.45, 0.05, 0, 1.45, 1.05).rotateX(-0.5));
+  } else if (k === 'fish') {
+    P.push(hullGeo(9, 3.2, 0.6, -0.5, 0x8b1e1e, 0.28), hullGeo(9, 3.2, 1.0, 0.1, c, 0.28), hullGeo(8.4, 2.8, 0.04, 1.1, TEAK, 0.3), hullGeo(9.05, 3.22, 0.12, 0.95, W, 0.28));
+    P.push(boxAt(2.4, 1.9, 2.3, 0, 2.05, 0.6, W), boxAt(2.7, 0.14, 2.7, 0, 3.07, 0.6, c), boxAt(0.12, 3.4, 0.12, 0, 4.8, 0.6, 0xdddddd), boxAt(1.6, 0.08, 0.08, 0, 5.5, 0.6, 0xdddddd), boxAt(0.5, 0.9, 0.35, 0.55, 1.55, -0.75, DK), cylAt(0.25, 0.25, 0.05, 0.55, 2.15, -0.72, 0x6b4226, 10).rotateX(0));
+    for (const sx of [-1, 1]) P.push(boxAt(0.05, 0.05, 3.4, sx * 1.3, 2.3, -3.0, 0x2b2b30).rotateX(0), boxAt(0.6, 0.45, 0.6, sx * 0.85, 1.35, -3.3, 0x6b8e23));
+    P.push(boxAt(1.4, 0.4, 1, 0, 1.3, -2.4, 0x8a6a4a));
+    G.push(boxAt(2.0, 0.6, 0.05, 0, 2.5, 1.77), boxAt(0.05, 0.6, 1.6, 1.22, 2.5, 0.6), boxAt(0.05, 0.6, 1.6, -1.22, 2.5, 0.6));
+  } else if (k === 'sail') {
+    P.push(hullGeo(9.5, 3, 0.5, -0.45, DK, 0.3), hullGeo(9.5, 3, 0.85, 0.05, W, 0.3), hullGeo(9.55, 3.02, 0.12, 0.62, c, 0.3), hullGeo(8.9, 2.6, 0.04, 0.9, TEAK, 0.32));
+    P.push(boxAt(1.8, 0.5, 3.0, 0, 1.15, 0.6, W), boxAt(1.4, 0.18, 0.6, 0, 1.0, -3.4, W), cylAt(0.09, 0.09, 9.2, 0, 5.5, 1.1, 0xdddddd, 8), boxAt(0.1, 0.1, 3.8, 0, 2.15, -0.8, 0xdddddd), boxAt(0.06, 0.06, 0.9, 0, 1.05, -4.4, 0x6b4226));
+    const sg = new THREE.BufferGeometry(), v = new Float32Array([0, 2.25, 0, 0, 9.8, 0, 0, 2.25, -3.6, 0.05, 2.3, -0.4, 0.05, 9.2, -0.15, 0.25, 2.1, -2.2]); sg.setAttribute('position', new THREE.BufferAttribute(v, 3)); sg.computeVertexNormals();
+    const sail = new THREE.Mesh(sg, sailMat); sail.castShadow = true; sail.position.z = 1.1; sail.rotation.y = 0.42; g.add(sail); g.userData.sail = sail;
+    const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 9.4, 1.2, 0.55, 1.2, 4.3, 0.2, 1.3, 1.35]), 3)); jg.computeVertexNormals(); const jib = new THREE.Mesh(jg, sailMat); jib.castShadow = true; g.add(jib);
+  } else if (k === 'pontoon') {
+    for (const sx of [-1.25, 1.25]) P.push(colorize(new THREE.CylinderGeometry(0.42, 0.42, 8.2, 14).rotateX(Math.PI / 2).translate(sx, 0.02, 0), 0xc9ced4), colorize(new THREE.ConeGeometry(0.42, 0.7, 14).rotateX(Math.PI / 2).translate(sx, 0.02, 4.45), 0xc9ced4));
+    P.push(boxAt(3.4, 0.16, 8.6, 0, 0.55, 0, TEAK), boxAt(0.08, 0.7, 6.6, 1.66, 0.98, -0.6, c), boxAt(0.08, 0.7, 6.6, -1.66, 0.98, -0.6, c), boxAt(3.4, 0.7, 0.08, 0, 0.98, -4.26, c));
+    P.push(boxAt(0.7, 0.42, 4.2, 1.2, 0.84, -1.2, W), boxAt(0.18, 0.5, 4.2, 1.5, 1.25, -1.2, c), boxAt(2.2, 0.42, 0.7, 0.3, 0.84, -3.6, W), boxAt(0.7, 0.9, 0.6, -0.9, 1.08, 2.5, DK), boxAt(0.6, 0.42, 0.6, -0.9, 0.84, 1.7, W), boxAt(0.6, 0.5, 0.12, -0.9, 1.3, 1.42, W));
+    for (const [px, pz] of [[1.5, 1.4], [-1.5, 1.4], [1.5, -3.6], [-1.5, -3.6]]) P.push(boxAt(0.06, 1.9, 0.06, px, 1.6, pz, 0xdddddd));
+    P.push(boxAt(3.3, 0.06, 5.3, 0, 2.58, -1.1, c), boxAt(0.5, 0.4, 0.5, 1.0, 0.85, 2.6, 0xff8c42));
+  } else if (k === 'yacht') {
+    P.push(hullGeo(16, 4.8, 0.9, -0.7, DK, 0.3), hullGeo(16, 4.8, 1.75, 0.2, 0xf6f3ee, 0.3), hullGeo(16.05, 4.82, 0.22, 1.2, c, 0.3), hullGeo(15, 4.3, 0.05, 1.95, TEAK, 0.32));
+    P.push(boxAt(3.8, 1.55, 7, 0, 2.75, -0.6, 0xf6f3ee), boxAt(3.84, 0.55, 6.2, 0, 2.85, -0.6, DK), boxAt(3.6, 0.14, 5.2, 0, 3.55, 0.4, 0xf6f3ee), boxAt(1.4, 0.8, 0.5, 0, 4.0, 2.3, DK), boxAt(0.14, 1.8, 0.14, 0, 4.5, -1.4, 0xdddddd), boxAt(1.2, 0.1, 0.1, 0, 5.3, -1.4, 0xdddddd));
+    P.push(boxAt(3.2, 0.26, 2.6, 0, 2.1, 5.2, 0xf4f1ea), boxAt(3.4, 0.3, 2.0, 0, 2.12, -5.6, 0xf4f1ea), boxAt(2.4, 0.12, 0.8, 0, 2.05, -7.4, TEAK));
+    for (const sx of [-1, 1]) { P.push(boxAt(0.05, 0.05, 13, sx * 2.25, 2.85, 0.4, 0xdddddd)); for (let z = -6; z <= 6; z += 2) P.push(boxAt(0.05, 0.9, 0.05, sx * 2.25, 2.4, z, 0xdddddd)); P.push(boxAt(0.05, 0.05, 4.4, sx * 1.75, 4.45, 0.4, 0xdddddd)); }
+    G.push(boxAt(3.4, 0.6, 0.05, 0, 3.9, 2.95).rotateX(-0.4));
+  } else if (k === 'ferry') {
+    P.push(hullGeo(46, 13, 1.7, -1.2, c, 0.16), hullGeo(46, 13, 2.6, 0.45, W, 0.16), hullGeo(46.1, 13.04, 0.5, 2.1, c, 0.16), hullGeo(44, 12, 0.05, 3.05, 0x5c6066, 0.17));
+    for (const sx of [-1, 1]) { P.push(boxAt(0.4, 2.2, 30, sx * 6.1, 4.15, -1, W)); for (let z = -14; z <= 12; z += 4.5) P.push(boxAt(0.42, 1.0, 2.6, sx * 6.12, 4.35, z, 0x2b3a55)); }
+    P.push(boxAt(12.6, 2.4, 24, 0, 6.35, 1.5, W), boxAt(12.7, 0.9, 22, 0, 6.6, 1.5, 0x2b3a55), boxAt(12.8, 0.14, 26, 0, 7.6, 1.5, 0xe9e4d8));
+    for (const sx of [-1, 1]) { P.push(boxAt(0.06, 0.06, 26, sx * 6.3, 8.6, 1.5, 0xdddddd)); for (let z = -11; z <= 14; z += 2.5) P.push(boxAt(0.06, 1.0, 0.06, sx * 6.3, 8.1, z, 0xdddddd)); }
+    P.push(boxAt(12.6, 0.06, 0.06, 0, 8.6, -11.5, 0xdddddd), boxAt(8.4, 0.22, 4.6, 0, 10.1, 13.2, W), boxAt(6.2, 1.0, 0.7, 0, 8.1, 14.9, DK), boxAt(0.2, 2.4, 0.2, 4.1, 8.9, 15.3, W), boxAt(0.2, 2.4, 0.2, -4.1, 8.9, 15.3, W), boxAt(0.2, 2.4, 0.2, 4.1, 8.9, 11.1, W), boxAt(0.2, 2.4, 0.2, -4.1, 8.9, 11.1, W));
+    P.push(cylAt(0.35, 0.35, 0.08, 0, 8.75, 14.45, 0x6b4226, 14), boxAt(2.0, 2.2, 2.6, 0, 8.7, -5, c), boxAt(2.04, 0.5, 2.64, 0, 9.55, -5, 0x111317), boxAt(5, 0.5, 2.4, 0, 3.3, -22.2, 0x8a8f96), boxAt(5, 0.5, 2.0, 0, 3.3, 22.4, 0x8a8f96));
+    const CARS = [0xe63946, 0xf4c20d, 0x2a7de1, 0xf4f4f0, 0x2d8f4e, 0x111317, 0xff8c42, 0x9b5de5];
+    for (let i = 0; i < 8; i++) { const lane = i % 2 ? 2.4 : -2.4, z = (i < 4 ? -19 : 13) + Math.floor((i % 4) / 2) * 5.2, col = CARS[i]; P.push(boxAt(1.8, 0.75, 4.2, lane, 3.55, z, col), boxAt(1.6, 0.6, 2.2, lane, 4.2, z - 0.3, col), boxAt(1.62, 0.36, 2.0, lane, 4.25, z - 0.3, 0x1d2733)); }
+    G.push(boxAt(8.0, 1.2, 0.06, 0, 9.3, 15.32), boxAt(0.06, 1.2, 4.0, 4.12, 9.3, 13.2), boxAt(0.06, 1.2, 4.0, -4.12, 9.3, 13.2));
+    for (const sd of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.5), new THREE.MeshBasicMaterial({ map: textTex('SOLANO FERRY', 1024, 110, '#1f6fb2'), transparent: true })); t.position.set(sd * 6.53, 1.25, 2); t.rotation.y = sd * Math.PI / 2; g.add(t); }
+    const pax = new THREE.Group(); pax.visible = false; g.add(pax); g.userData.pax = pax; const PP = [];
+    for (let i = 0; i < 22; i++) { const x = (brand() - 0.5) * 10.6, z = -10 + brand() * 21, sh = [0xff6b6b, 0xffd166, 0x06d6a0, 0x118ab2, 0xef476f, 0x9b5de5, 0xf4f1ea, 0xff8c42][i % 8], sk = [0x8d5a3b, 0xc68e6a, 0xf1c9a5, 0x5a3a24][i % 4], hgt = i % 5 === 0 ? 0.75 : 1; PP.push(cylAt(0.2, 0.22, 0.9 * hgt, x, 7.67 + 0.45 * hgt, z, 0x22304a, 8), cylAt(0.24, 0.24, 0.62 * hgt, x, 7.67 + (0.9 + 0.31) * hgt, z, sh, 8), colorize(new THREE.SphereGeometry(0.17 * (hgt < 1 ? 0.9 : 1), 8, 6).translate(x, 7.67 + 1.72 * hgt, z), sk)); }
+    pax.add(new THREE.Mesh(mergeAll(PP), vcolMat));
+  }
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  if (G.length) g.add(new THREE.Mesh(mergeAll(G.map((x) => colorize(x, 0xffffff))), boatGlass));
+  return g;
+}
+function boatPlace(b) { const o = b.m; o.position.set(b.x, WATER_Y + b.bob, b.z); o.rotation.set(b.pitch, b.yaw, b.roll, 'YXZ'); }
+function boatSeatW(b) { const [sx, sy, sz] = b.K.seat, c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.x + sx * c + sz * s, WATER_Y + b.bob + sy, b.z - sx * s + sz * c]; }
+function boatAdd(id, k, x, z, yaw) { const K = BOAT_KINDS[k], b = { id, k, K, m: boatMesh(k), x, z, yaw, home: { x, z, yaw }, sp: 0, vx: 0, vz: 0, bob: 0, pitch: 0, roll: 0, ph: brand() * 6, steer: 0, away: 0 }; scene.add(b.m); boatPlace(b); BOAT.list.push(b); return b; }
+// the marina, the ferry terminal and the island ferry docks are built with the city (before the bridges, so their piers get planks and posts)
+function buildMarina() {
+  addDeck(QX - 2, 95, QX + 72, 95, 10, 0.05, 0.05);
+  for (const d of FERRY_DOCKS) if (d.id !== 'solano') { const tx = -d.nz, tz = d.nx, ex = d.sx + d.nx * d.len, ez = d.sz + d.nz * d.len; addDeck(d.sx - d.nx * 3, d.sz - d.nz * 3, ex, ez, 8, 0.05, 0.05); const hx = d.sx + d.nx * (d.len - 3), hz = d.sz + d.nz * (d.len - 3); addDeck(hx - tx * 16, hz - tz * 16, hx + tx * 16, hz + tz * 16, 6, 0.06, 0.06); }
+  boatAdd('jetski', 'jetski', QX + 22, 142.9, Math.PI / 2); boatAdd('jetski2', 'jetski', QX + 27, 142.9, Math.PI / 2);
+  boatAdd('speed', 'speed', QX + 44, 142.2, Math.PI / 2); boatAdd('fish', 'fish', QX + 72, 141.9, Math.PI / 2);
+  boatAdd('sail', 'sail', QX + 104, 158.0, Math.PI / 2); boatAdd('pontoon', 'pontoon', QX + 42, 158.2, Math.PI / 2);
+  boatAdd('yacht', 'yacht', QX + 62, 222.1, Math.PI / 2); boatAdd('speed2', 'speed', QX + 36, 236.8, Math.PI / 2);
+  const F = boatAdd('ferry', 'ferry', FERRY_DOCKS[0].bx, FERRY_DOCKS[0].bz, Math.PI / 2); F.home.dock = 'solano';
+  const sign = (txt, sub, col, x, z, yaw, w = 7) => { const g = new THREE.Group(); g.position.set(x, 0.05, z); g.rotation.y = yaw; scene.add(g); g.add(new THREE.Mesh(mergeAll([boxAt(0.18, 3.2, 0.18, -w / 2 + 0.3, 1.6, 0, 0x6b4226), boxAt(0.18, 3.2, 0.18, w / 2 - 0.3, 1.6, 0, 0x6b4226), boxAt(w, 1.7, 0.16, 0, 3.4, 0, col)]), vcolMat)); const t = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, 1.45), signMat.clone()); t.material.map = canvasTex(768, 160, (c) => { c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 66px Impact, 'Arial Black', sans-serif"; c.fillText(txt, 384, 62); c.font = '700 34px system-ui, sans-serif'; c.fillText(sub, 384, 128); }); t.position.set(0, 3.4, 0.09); g.add(t); const t2 = t.clone(); t2.position.z = -0.09; t2.rotation.y = Math.PI; g.add(t2); };
+  sign('SOLANO MARINA', 'boats to drive · walk up and press DRIVE', 0x1f6fb2, QX + 6, 144.2, Math.PI);
+  sign('FERRY TERMINAL', 'Solano Ferry · drive it to the islands', 0xc8372d, QX + 6, 90.2, Math.PI);
+  for (const d of FERRY_DOCKS) if (d.id !== 'solano') sign('FERRY DOCK', `${d.name} · Solano Ferry`, 0xc8372d, d.sx + d.nx * 8 - d.nz * 4.6, d.sz + d.nz * 8 + d.nx * 4.6, Math.atan2(-d.nx, -d.nz) + Math.PI, 6.4);
+  // yellow rings on the water where the ferry stops
+  const rg = new THREE.CylinderGeometry(15, 15, 3.2, 48, 1, true), rm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.4, 0.3), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const fr = new THREE.RingGeometry(12.8, 15.4, 64).rotateX(-Math.PI / 2), frm = new THREE.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  for (const d of FERRY_DOCKS) { const r = new THREE.Mesh(rg, rm); r.position.set(d.bx, WATER_Y + 1.2, d.bz); r.renderOrder = 3; r.add(new THREE.Mesh(fr, frm)); r.children[0].position.y = -1.08; r.children[0].renderOrder = 3; r.visible = false; scene.add(r); BOAT.rings.push(r); d.ring = r; }
+  // foam behind fast boats
+  const fg = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), ft = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ft, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); m.visible = false; m.renderOrder = 3; scene.add(m); BOAT.foam.push({ m, t: 0, life: 1, s0: 1 }); }
+}
+function boatRestore() { if (BOAT.restored) return; BOAT.restored = true; const sv = store.get('boats', {}); for (const b of BOAT.list) { const p = sv[b.id]; if (p && Number.isFinite(p[0])) { b.x = p[0]; b.z = p[1]; b.yaw = p[2] || 0; boatPlace(b); } } game.ferryTrips = store.get('ferryTrips', 0); game.ferryEarned = store.get('ferryEarned', 0); }
+function boatSave() { const o = {}; for (const b of BOAT.list) if (Math.hypot(b.x - b.home.x, b.z - b.home.z) > 3) o[b.id] = [Math.round(b.x * 10) / 10, Math.round(b.z * 10) / 10, Math.round(b.yaw * 100) / 100]; store.set('boats', o); }
+function boatNear() {
+  if (BOAT.ride || player.car || game.inside || game.ride || game.wheel || game.heli || transit.ride || voyage.ride || TOY.ctrl || player.knock > 0) return null;
+  let best = null, bd = 1e9; const p = player.pos;
+  for (const b of BOAT.list) { const K = b.K, dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) > K.l + 6 || Math.abs(dz) > K.l + 6) continue; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), along = dx * s + dz * c, across = dx * c - dz * s;
+    if (Math.abs(along) < K.l / 2 + 1 && Math.abs(across) < K.w / 2 + (K.board || 2.4) && p.y > WATER_Y - 1.2 && p.y < WATER_Y + 3.4) { const d = Math.abs(across); if (d < bd) { bd = d; best = b; } } }
+  return best;
+}
+function boatOn(b, quiet) {
+  if (BIKE.ride) bikeOff(true); if (TOY.ctrl) toyCtrlEnd(); if (TOY.board) boardStop();
+  BOAT.ride = b; b.m.visible = true; BOAT.auto = false; BOAT.from = countryAt(b.x, b.z); b.sp = 0; b.vx = b.vz = 0; player.vel.set(0, 0, 0); player.onGround = true;
+  cam.yaw = b.yaw + Math.PI; cam.pitch = b.K.camP; cam.init = false; cam.dist = b.K.camD; cam.cur = b.K.camD; cam.manual = 0;
+  radioOn(true); boatMotor(true); $('pilotHud').hidden = false; BOAT.hud = 0;
+  if (!quiet) { sfxChime(); toast(b.K.ferry ? `⛴️ You are the captain of the ${b.K.name}! Push the stick UP to go · LEFT / RIGHT to steer · HORN honks` : `🚤 ${b.K.name} · push the stick UP to go · LEFT / RIGHT to steer · DOWN to slow down and back up · HORN honks`, 5200); }
+  if (b.K.ferry && !quiet) { const d = ferryDockAt(b); if (d) setTimeout(() => { if (BOAT.ride === b && game.state === 'play') openShopPanel({ type: 'ferry', title: `⛴️ Solano Ferry · at ${d.name}`, outdoor: true }); }, 700); else toast('⛴️ Drive to a yellow ring by a ferry dock to pick up passengers', 4200); }
+}
+function boatLanding(b) {
+  const K = b.K, s = Math.sin(b.yaw), c = Math.cos(b.yaw), [px, , pz] = boatSeatW(b); let best = null, bs = 1e9;
+  const tryAt = (x, z) => { const gy = surfaceH(x, z, 1.5); if (gy < -1.15 || insideBuilding(x, gy + 1, z, 0.3)) return; let sc = Math.hypot(x - px, z - pz) + (gy < WATER_Y ? 4 : 0); for (const [ox, oz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (surfaceH(x + ox, z + oz, 1.5) < -1.15) sc += 1.6; if (sc < bs) { bs = sc; best = [x, gy, z]; } };
+  for (const sd of [1, -1]) for (const t of [0, 0.2, -0.2, 0.38, -0.38]) for (const off of [0.9, 1.7, 2.7, 4, 5.5]) { const al = t * K.l, ac = sd * (K.w / 2 + off); tryAt(b.x + s * al + c * ac, b.z + c * al - s * ac); }
+  for (const sd of [1, -1]) for (const off of [1.2, 2.5, 4]) tryAt(b.x + s * sd * (K.l / 2 + off), b.z + c * sd * (K.l / 2 + off));
+  return best;
+}
+function boatOff(force) {
+  const b = BOAT.ride; if (!b) return false; const spot = boatLanding(b);
+  if (!spot && !force) { toast(b.K.ferry ? '⛴️ Drive the ferry to a dock or a beach to get off · ferry docks have yellow rings' : '🚤 Drive close to a dock, a pier or a beach to get off', 3600); return false; }
+  const at = spot || [b.home.x, CURB, b.home.z - 6];
+  if (BOAT.trip && !force) { toast('⛴️ Trip cancelled · the passengers wave goodbye', 3200); }
+  ferryClear(); BOAT.ride = null; BOAT.auto = false; b.sp = b.vx = b.vz = 0; $('pilotHud').hidden = true; boatMotor(false); radioOn(false);
+  player.pos.set(at[0], at[1] + 0.05, at[2]); player.vel.set(0, 0, 0); player.yaw = b.yaw; player.onGround = false; player.h.root.rotation.set(0, b.yaw, 0, 'YXZ');
+  cam.yaw = player.yaw + Math.PI; cam.init = false; cam.pitch = 0.16;
+  const to = countryAt(at[0], at[2]); if (game.passport && BOAT.from && to !== BOAT.from) { addStamp(BOAT.from, 'out', 'sea'); addStamp(to, 'in', 'sea'); toast(`🛂 Welcome to ${COUNTRY[to].name}! Your passport gets a ⛴ stamp`, 3600); }
+  else if (!force) toast(b.K.ferry ? 'You step off the ferry' : 'You hop off and tie up the boat', 1800);
+  boatSave(); return true;
+}
+function boatMotor(on) {
+  const ctx = audio.ctx; if (!ctx) return;
+  if (!on) { if (BOAT.motor) { const M = BOAT.motor; M.g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => { try { M.o.stop(); M.o2.stop(); } catch (e) { /* already stopped */ } }, 800); BOAT.motor = null; } return; }
+  if (BOAT.motor) return; const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(audio.master); o.start(); o2.start(); BOAT.motor = { o, o2, f, g };
+}
+function boatHorn(big) { const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime, g = ctx.createGain(), L = big ? 1.7 : 0.55, v = big ? 0.2 : 0.13; g.connect(audio.master); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.06); g.gain.setValueAtTime(v, t + L - 0.25); g.gain.linearRampToValueAtTime(0.0001, t + L); for (const fq of big ? [92, 138, 185] : [349, 440]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = big ? 700 : 1500; o.connect(lf); lf.connect(g); o.start(t); o.stop(t + L + 0.05); } }
+const ferryDockAt = (b) => FERRY_DOCKS.find((d) => Math.hypot(b.x - d.bx, b.z - d.bz) < 26);
+// where the boat would hit something: the shore, a low pier or bridge ramp, a post or pillar, a moored ship, another boat
+const BOAT_BLOCKS = [{ x0: QX + 16, x1: QX + 48, z0: -427, z1: -232 }, { x0: QX + 16, x1: QX + 48, z0: -157, z1: 38 }];
+const BOAT_ROCKS = [{ x: QX + 136, z: 150, r: 5.3 }];
+function boatBlocked(b, x, z, yaw) {
+  const K = b.K, s = Math.sin(yaw), c = Math.cos(yaw), n = Math.max(1, Math.round(K.l / K.w)), r = K.w / 2 * 0.92, top = WATER_Y + K.hgt - 1.3;
+  for (let i = 0; i < n; i++) {
+    const al = n === 1 ? 0 : -K.l / 2 + K.w / 2 + (K.l - K.w) * i / (n - 1), cx = x + s * al, cz = z + c * al;
+    const pts = [[0, 0], [c * r, -s * r], [-c * r, s * r]]; if (i === n - 1) pts.push([s * r, c * r]); if (i === 0) pts.push([-s * r, -c * r]);
+    for (const [ox, oz] of pts) { const px = cx + ox, pz = cz + oz; if (terrainH(px, pz) > WATER_Y - K.draft) return 'shore'; if (deckH(px, pz, top) > -90) return 'pier'; }
+    for (const B of BOAT_BLOCKS) if (cx > B.x0 - r && cx < B.x1 + r && cz > B.z0 - r && cz < B.z1 + r) return 'ship';
+    for (const R of BOAT_ROCKS) if (Math.hypot(cx - R.x, cz - R.z) < R.r + r) return 'rock';
+    if (!(BOAT.auto && BOAT.ride === b)) for (const q of query(cx, cz, r + 0.5)) { const qb = q.y0 || 0; if (qb + q.h < WATER_Y + 0.3 || qb > WATER_Y + K.hgt - 0.4) continue; if (q.box) { const qx = clamp(cx, q.minX, q.maxX), qz = clamp(cz, q.minZ, q.maxZ); if (Math.hypot(cx - qx, cz - qz) < r) return 'post'; } else if (Math.hypot(cx - q.x, cz - q.z) < r + q.r) return 'post'; }
+    if (i === 0 || i === n - 1 || n < 3) for (const o of BOAT.list) { if (o === b) continue; const d = Math.hypot(cx - o.x, cz - o.z); if (d > o.K.l / 2 + r + 1) continue; const os = Math.sin(o.yaw), oc = Math.cos(o.yaw), along = clamp((cx - o.x) * os + (cz - o.z) * oc, -o.K.l / 2 + o.K.w / 2, o.K.l / 2 - o.K.w / 2); if (Math.hypot(cx - (o.x + os * along), cz - (o.z + oc * along)) < r + o.K.w / 2 * 0.92) return o; }
+  }
+  return null;
+}
+function boatStep(dt, ax, ay, playing) {
+  const b = BOAT.ride, K = b.K, p = player; if (!playing) { ax = 0; ay = 0; }
+  if (BOAT.auto) { const a = boatAutoSteer(b, dt); ax = a[0]; ay = a[1]; } else if (playing && (Math.abs(ax) > 0.3 || Math.abs(ay) > 0.3) && BOAT.autoT > 0.5) { /* hands on the wheel */ }
+  const thr = Math.abs(ay) < 0.12 ? 0 : ay;
+  if (thr > 0) b.sp = Math.min(K.top * Math.max(0.35, thr), b.sp + K.acc * thr * dt * (b.sp < 0 ? 2.2 : 1));
+  else if (thr < 0) b.sp = Math.max(-K.top * 0.32, b.sp + K.acc * 1.3 * thr * dt);
+  b.sp *= Math.exp(-(thr === 0 ? 0.32 : 0.06) * dt);
+  const sk = clamp(Math.abs(b.sp) / (K.top * 0.3), 0.18, 1); b.steer = damp(b.steer, Math.abs(ax) < 0.1 ? 0 : ax, 4, dt);
+  const yawRate = -K.turn * b.steer * sk * (b.sp < -0.3 ? -1 : 1), ny = b.yaw + yawRate * dt;
+  const fx = Math.sin(ny), fz = Math.cos(ny); b.vx = damp(b.vx, fx * b.sp, K.grip, dt); b.vz = damp(b.vz, fz * b.sp, K.grip, dt);
+  const nx = b.x + b.vx * dt, nz = b.z + b.vz * dt, hit = boatBlocked(b, nx, nz, ny);
+  if (!hit) { b.x = nx; b.z = nz; b.yaw = ny; }
+  else if (typeof hit === 'string' && Math.abs(b.sp) < K.top * 0.6 && (!boatBlocked(b, nx, b.z, b.yaw) || !boatBlocked(b, b.x, nz, b.yaw))) {
+    // scrape along the pier or the shore instead of getting stuck
+    if (!boatBlocked(b, nx, b.z, b.yaw)) { b.x = nx; b.vz *= 0.5; } else { b.z = nz; b.vx *= 0.5; } b.sp *= Math.exp(-1.6 * dt);
+    if (!boatBlocked(b, b.x, b.z, ny)) b.yaw = ny;
+  } else {
+    if (!boatBlocked(b, b.x, b.z, ny)) b.yaw = ny;
+    const hard = Math.abs(b.sp) > K.top * 0.35; if (hard && (BOAT.bumpT <= 0)) { sfxImpact(0.25); cam.shake = Math.max(cam.shake, K.ferry ? 0.6 : 0.35); BOAT.bumpT = 1.2; if (hit === 'shore') toast(K.ferry ? '⛴️ Too shallow here · steer back out to deep water' : '🚤 Bump! Too shallow · back up', 2200); }
+    if (typeof hit === 'object' && hit.m) { hit.x += b.vx * dt * 0.6; hit.z += b.vz * dt * 0.6; if (boatBlocked(hit, hit.x, hit.z, hit.yaw)) { hit.x -= b.vx * dt * 0.6; hit.z -= b.vz * dt * 0.6; } boatPlace(hit); }
+    b.sp *= -0.25; b.vx *= -0.25; b.vz *= -0.25;
+  }
+  BOAT.bumpT -= dt;
+  const t = game.time, sp01 = clamp(Math.abs(b.sp) / K.top, 0, 1), small = K.l < 10;
+  b.bob = Math.sin(t * 1.4 + b.ph) * (K.ferry ? 0.04 : small ? 0.07 : 0.05) + (small ? sp01 * 0.12 : 0);
+  b.pitch = damp(b.pitch, -sp01 * (k3(b.k) ? 0.09 : K.ferry ? 0.004 : 0.03) + Math.sin(t * 1.1 + b.ph) * (K.ferry ? 0.004 : 0.02), 3, dt);
+  b.roll = damp(b.roll, clamp(yawRate * Math.abs(b.sp) * (K.ferry ? 0.004 : 0.022), -0.32, 0.32) + Math.sin(t * 0.9 + b.ph) * (K.ferry ? 0.004 : 0.025), 3, dt);
+  boatPlace(b); if (b.m.userData.sail) b.m.userData.sail.rotation.y = 0.42 + clamp(-b.steer * 0.3, -0.3, 0.3);
+  const [sx, sy, sz] = boatSeatW(b); p.pos.set(sx, sy, sz); p.vel.set(0, 0, 0); p.yaw = b.yaw; p.onGround = true; BOAT.cpos.set(b.x, WATER_Y + K.camY, b.z);
+  const h = p.h; h.root.position.set(sx, sy, sz); h.root.rotation.set(0, b.yaw, b.roll * 0.6, 'YXZ');
+  if (K.stand) { poseHuman(h, dt, 0, false, t); h.armL.rotation.x = h.armR.rotation.x = -0.85; h.armL.rotation.z = 0.12; h.armR.rotation.z = -0.12; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.55; }
+  else { poseSit(h, K.sit, false); h.armL.rotation.x = h.armR.rotation.x = -1.05; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.35; }
+  if (input.jumpQ && playing) { boatHorn(K.l > 12); input.jumpQ = false; }
+  if (BOAT.motor && audio.ctx) { const M = BOAT.motor, base = K.ferry ? 38 : K.l > 12 ? 52 : K.k === 'jetski' ? 95 : 70; M.o.frequency.value = base + sp01 * base * 1.6; M.o2.frequency.value = (base + sp01 * base * 1.6) * 0.5; M.g.gain.value = game.sound ? 0.018 + sp01 * 0.03 : 0; }
+  if (Math.abs(b.sp) > 2.5) { BOAT.foamT -= dt; if (BOAT.foamT <= 0) { BOAT.foamT = K.ferry ? 0.05 : 0.04; for (const sd of [-1, 1]) { const F = BOAT.foam.find((q) => !q.m.visible); if (!F) break; const st = -K.l / 2 + 0.3 - Math.random() * 0.8, s = Math.sin(b.yaw), c = Math.cos(b.yaw), lat = sd * K.w * (0.22 + Math.random() * 0.18); F.m.position.set(b.x + s * st + c * lat, WATER_Y + 0.08, b.z + c * st - s * lat); F.t = 0; F.life = 1.1 + sp01 * 0.9; F.s0 = K.w * (0.17 + sp01 * 0.12); F.m.scale.setScalar(F.s0); F.m.visible = true; } } }
+  ferryTick(b, dt);
+}
+const k3 = (k) => k === 'speed' || k === 'jetski';
+function boatTick(dt) {
+  if (!BOAT.list.length) return; boatRestore();
+  for (const F of BOAT.foam) if (F.m.visible) { F.t += dt; const u = F.t / F.life; if (u >= 1) { F.m.visible = false; continue; } F.m.material.opacity = 0.85 * (1 - u); F.m.scale.setScalar(F.s0 * (1 + u * 2.0)); }
+  const t = game.time, f = player.pos;
+  for (const b of BOAT.list) { if (b === BOAT.ride) { b.m.visible = true; continue; } const near = Math.abs(b.x - f.x) < 400 && Math.abs(b.z - f.z) < 400; b.m.visible = Math.abs(b.x - f.x) < 1400 && Math.abs(b.z - f.z) < 1400; if (!near) continue; b.bob = Math.sin(t * 1.3 + b.ph) * (b.K.ferry ? 0.04 : 0.08); b.pitch = Math.sin(t * 0.9 + b.ph) * (b.K.ferry ? 0.004 : 0.02); b.roll = Math.sin(t * 0.7 + b.ph * 2) * (b.K.ferry ? 0.006 : 0.035); if (b.sp) { b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= Math.exp(-1.2 * dt); b.vz *= Math.exp(-1.2 * dt); if (Math.hypot(b.vx, b.vz) < 0.05) b.sp = 0; } boatPlace(b); }
+  if ((BOAT.scan -= dt) <= 0) { BOAT.scan = 2; let moved = false;
+    for (const b of BOAT.list) { if (b === BOAT.ride) continue; const far = Math.hypot(b.x - f.x, b.z - f.z), away = Math.hypot(b.x - b.home.x, b.z - b.home.z); if (away > 4 && far > 600 && Math.hypot(b.home.x - f.x, b.home.z - f.z) < 250) { b.x = b.home.x; b.z = b.home.z; b.yaw = b.home.yaw; b.sp = b.vx = b.vz = 0; boatPlace(b); moved = true; } }
+    if (moved) boatSave(); }
+  if (BOAT.ride && (BOAT.saveT -= dt) <= 0) { BOAT.saveT = 6; boatSave(); }
+  if (BOAT.ride) { const hid = game.state !== 'play'; if ($('pilotHud').hidden !== hid) $('pilotHud').hidden = hid; }
+  if (BOAT.ride && (player.car || game.inside || game.ride || !player.alive)) boatOff(true);
+  for (const d of FERRY_DOCKS) if (d.ring) { const on = !!(BOAT.ride && BOAT.ride.K.ferry && BOAT.trip && BOAT.trip.to === d); d.ring.visible = on; if (on) d.ring.rotation.y = t * 0.4; }
+}
+// ---- the ferry: pick a trip at any ferry dock, drive (or AUTO) to the yellow ring, passengers get off and you get paid
+function ferryPay(A, B) { const km = routeLen(ferryRoute(A, B), A.bx, A.bz) / 1000; return Math.round((90 + km * 105) / 5) * 5; }
+function ferryItems() {
+  const b = BOAT.ride, here = b && ferryDockAt(b), items = [];
+  if (!b || !b.K.ferry) return [{ name: 'Get on the ferry first', desc: 'Walk up to the Solano Ferry and press DRIVE FERRY', price: 0, disabled: true, buy: () => null }];
+  for (const d of FERRY_DOCKS) { if (here && d === here) continue; const A = here || FERRY_DOCKS.reduce((m, q) => (Math.hypot(b.x - q.bx, b.z - q.bz) < Math.hypot(b.x - m.bx, b.z - m.bz) ? q : m)), pay = ferryPay(A, d), km = routeLen(ferryRoute(A, d), b.x, b.z) / 1000, pax = 40 + ((d.id.length * 37 + (game.ferryTrips || 0) * 13) % 90), cars = 6 + (pax % 3);
+    items.push({ name: `⛴️ Ferry to ${d.name}`, desc: `${pax} passengers and ${cars} cars · ${km.toFixed(1)} km · follow the arrow to the yellow ring${d.cty !== (here ? here.cty : 'solano') ? ' · your passport gets a ⛴ stamp' : ''}`, price: 0, pay, sw: 0xffc857, buy: () => { ferryStart(A, d, pax, pay); closeShopPanel(); return null; } }); }
+  if (BOAT.trip) items.unshift({ name: `Now going to ${BOAT.trip.to.name}`, desc: `${BOAT.trip.pax} passengers on board · you get $${BOAT.trip.pay} when you stop in the yellow ring`, price: 0, label: 'NOW', disabled: true, buy: () => null });
+  items.push({ name: 'Just drive around', desc: 'No passengers · drive the ferry anywhere you like', price: 0, label: 'DRIVE', sw: 0x1f6fb2, buy: () => { ferryClear(); closeShopPanel(); return '⛴️ Drive the ferry anywhere · stop at a ferry dock to pick up passengers'; } });
+  items.push({ name: 'Get off the ferry', desc: 'Step off onto the dock', price: 0, label: 'OFF', sw: 0x8a8f96, buy: () => { closeShopPanel(); boatOff(); return null; } });
+  return items;
+}
+function ferryStart(A, B, pax, pay) {
+  const b = BOAT.ride; if (!b) return; const route = ferryRoute(A, B); BOAT.trip = { from: A, to: B, pax, pay, route, i: 0, t0: game.time, done: false };
+  b.m.userData.pax.visible = true; BOAT.tgt = { x: B.bx, z: B.bz, path: [], boat: true }; sfxChime(); boatHorn(true);
+  toast(`⛴️ All aboard! ${pax} passengers to ${B.name} · follow the yellow arrow · or tap AUTO and the ferry drives itself`, 5200);
+}
+function ferryClear() { BOAT.trip = null; BOAT.tgt = null; BOAT.auto = false; const F = BOAT.list.find((q) => q.K.ferry); if (F) F.m.userData.pax.visible = false; }
+function ferryTick(b, dt) {
+  const T = BOAT.trip; BOAT.hud -= dt; const show = BOAT.hud <= 0; if (show) BOAT.hud = 0.15;
+  if (T && b.K.ferry) {
+    while (T.i < T.route.length - 1 && Math.hypot(T.route[T.i][0] - b.x, T.route[T.i][1] - b.z) < (T.i >= T.route.length - 2 ? 34 : 60)) T.i++;
+    const B = T.to, dB = Math.hypot(B.bx - b.x, B.bz - b.z);
+    if (!T.done && dB < (BOAT.auto ? 7 : 18) && Math.abs(b.sp) < 2.5) {
+      T.done = true; const late = (game.time - T.t0) > routeLen(T.route, T.from.bx, T.from.bz) / 4, pay = T.pay; addCash(pay, 'Solano Ferry'); game.ferryTrips = (game.ferryTrips || 0) + 1; game.ferryEarned = (game.ferryEarned || 0) + pay; store.set('ferryTrips', game.ferryTrips); store.set('ferryEarned', game.ferryEarned);
+      if (game.passport && T.from.cty !== B.cty) { addStamp(T.from.cty, 'out', 'sea'); addStamp(B.cty, 'in', 'sea'); BOAT.from = B.cty; }
+      boatHorn(true); sfxChime(); b.m.userData.pax.visible = false; b.sp = 0; b.vx = b.vz = 0; BOAT.auto = false; BOAT.tgt = null;
+      showBanner('FERRY DOCKED', `${B.name} · ${T.pax} passengers say thank you! +$${pay}${game.passport && T.from.cty !== B.cty ? ' · ⛴ passport stamp' : ''}`, '#ffc857', 4200);
+      toast(`⛴️ ${T.pax} passengers walk off at ${B.name} · +$${pay} · trip ${game.ferryTrips}${late ? '' : ' · right on time!'}`, 5000);
+      BOAT.trip = null; setTimeout(() => { if (BOAT.ride === b && game.state === 'play' && !BOAT.trip) openShopPanel({ type: 'ferry', title: `⛴️ Solano Ferry · at ${B.name}`, outdoor: true }); }, 2600);
+    }
+  }
+  if (!show) return;
+  const tg = T && !T.done ? T.route[T.i] : null, mph = Math.round(Math.abs(b.sp) * 2.237);
+  if (tg) { const rel = angDiff(b.yaw, Math.atan2(tg[0] - b.x, tg[1] - b.z)), left = routeLen(T.route.slice(T.i), b.x, b.z); $('plhArrow').style.transform = `rotate(${(-rel).toFixed(3)}rad)`; $('plhArrow').style.opacity = 1; $('plhTo').textContent = `${T.to.name} · ${(left / 1000).toFixed(1)} km`; $('plhAlt').textContent = `${mph} mph · ${T.pax} passengers · +$${T.pay}`; $('plhSt').textContent = BOAT.auto ? 'AUTO · the ferry drives itself' : left < 200 ? 'Slow down and stop in the yellow ring' : 'Follow the yellow arrow'; }
+  else { $('plhArrow').style.opacity = 0.25; $('plhArrow').style.transform = 'rotate(0rad)'; $('plhTo').textContent = b.K.name; $('plhAlt').textContent = `${mph} mph${b.K.ferry ? ' · no passengers' : ''}`; $('plhSt').textContent = b.K.ferry ? (ferryDockAt(b) ? 'At a ferry dock · press HORN… or GET OFF' : 'Drive to a ferry dock for passengers') : 'Drive to a dock or a beach to get off'; }
+}
+function boatAutoToggle() {
+  const b = BOAT.ride; if (!b) return; if (!b.K.ferry || !BOAT.trip) { toast(b.K.ferry ? '⛴️ Pick a ferry trip first · drive to a ferry dock' : '🚤 Auto works on the ferry when you have passengers', 3000); return; }
+  BOAT.auto = !BOAT.auto; toast(BOAT.auto ? '⛴️ AUTO on · the ferry drives itself to ' + BOAT.trip.to.name + ' · steer to take over' : '⛴️ AUTO off · you have the wheel', 3200);
+}
+function boatAutoSteer(b, dt) {
+  const T = BOAT.trip; if (!T || T.done) { BOAT.auto = false; return [0, 0]; }
+  const tg = T.route[T.i], K = b.K; let want = Math.atan2(tg[0] - b.x, tg[1] - b.z); const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
+  for (let a = 14; a <= 70; a += 14) { for (const q of query(b.x + s * a, b.z + c * a, K.w / 2 + 6)) { if (q.box || (q.y0 || 0) > WATER_Y + K.hgt) continue; const dx = q.x - b.x, dz = q.z - b.z, along = dx * s + dz * c, lat = dx * c - dz * s; if (along > 0 && along < 75 && Math.abs(lat) < K.w / 2 + 5) { want += (lat > 0 ? -1 : 1) * 0.5 * (1 - along / 80); a = 99; break; } } }
+  const err = angDiff(b.yaw, want), left = routeLen(T.route.slice(T.i), b.x, b.z), last = T.i === T.route.length - 1;
+  let v = K.top * clamp(1 - Math.abs(err) / 1.4, 0.3, 1); if (left < 280) v = Math.min(v, Math.max(1.3, left * 0.05)); if (last && left < 5) v = 0;
+  const ay = v <= 0.01 ? (b.sp > 0.4 ? -0.6 : 0) : clamp((v - b.sp) * 0.6 + 0.35, -1, 1), ax = clamp(-err * 2.2, -1, 1);
+  return [ax, ay];
+}
+function boatLbl() { if (BOAT.ride) return 'GET OFF'; const b = boatNear(); return b ? (b.K.ferry ? 'DRIVE FERRY' : 'DRIVE BOAT') : ''; }
+
+// ---- lighthouses you can walk into: a round room with the keeper and a gift shop, spiral stairs two times around, the big lamp at the top and a balcony all the way around
+ROOMS.lighthouse = { name: 'Lighthouse', cx: 3700, cz: 400, w: 17, d: 17, H: 24, followLight: true, lightI: 26, lightD: 24, lightH: 3.4 };
+const LHT = { HATCH: 2.2, R0: 6.4, RI: 4.5, RO: 6.25, TOP: 16, TURNS: 2, PHI0: 0.9, BAL0: 6.62, BAL1: 8.3, DOOR2: Math.PI, cur: null, lamp: null, cage: null, beams: [], lens: null, pano: null, roofMat: null, manual: null, spin: 0.7, camOn: false, camP: new THREE.Vector3(), tmp: new THREE.Vector3() };
+const angIn = (a, lo, hi) => { const T = Math.PI * 2, d = (((a - lo) % T) + T) % T; return d <= hi - lo; };
+function lhFloor(R, x, z, yr) {
+  const L = LHT, dx = x - R.cx, dz = z - R.cz, r = Math.hypot(dx, dz), span = L.TURNS * Math.PI * 2, c = []; let phi = Math.atan2(dx, dz); if (phi < 0) phi += Math.PI * 2;
+  if (r < L.R0 - 0.4) c.push(0);
+  if (r > L.RI && r < L.RO) for (let k = 0; k <= L.TURNS; k++) { const pt = phi + Math.PI * 2 * k; if (pt < L.PHI0 || pt > L.PHI0 + span) continue; const h = L.TOP * (pt - L.PHI0) / span; if (h > yr + 1.3 && h < yr + 2.4) return null; c.push(h); }
+  const hatch = r > L.RI - 0.2 && r < L.RO + 0.15 && angIn(phi, L.PHI0 - L.HATCH, L.PHI0);
+  if (r < L.R0 - 0.2 && !hatch) c.push(L.TOP);
+  if (r >= L.R0 - 0.2 && r <= L.BAL0 && angIn(phi, L.DOOR2 - 0.3, L.DOOR2 + 0.3)) c.push(L.TOP);
+  if (r > L.BAL0 && r < L.BAL1) c.push(L.TOP);
+  let best = null; for (const h of c) if (h <= yr + 1.3 && (best === null || h > best)) best = h; return best;
+}
+class LhHelix extends THREE.Curve { constructor(cx, cz, r, y0, rise, a0, turns) { super(); Object.assign(this, { cx, cz, r, y0, rise, a0, turns }); } getPoint(t, out = new THREE.Vector3()) { const a = this.a0 + t * this.turns * Math.PI * 2; return out.set(this.cx + Math.sin(a) * this.r, this.y0 + t * this.rise, this.cz + Math.cos(a) * this.r); } }
+function buildLighthouse(R) {
+  const L = LHT, { cx, cz } = R, Y = IY, span = L.TURNS * Math.PI * 2;
+  R.group = new THREE.Group(); R.group.visible = false; scene.add(R.group); R.obst = []; R.clerks = []; R.counters = []; R.visitors = []; R.spots = []; R.seats = []; R.areas = []; R.ramps = []; R.walkways = []; R.FH = 99;
+  R.door = { x: cx, z: cz + L.R0 - 0.75 }; R.spawn = { x: cx, z: cz + L.R0 - 2.4 }; R.floorAt = (x, z, yr) => lhFloor(R, x, z, yr); R.camD = 3.0;
+  const P = [], add = (g, hex) => P.push(colorize(g, hex));
+  // the sea all around, painted far away, and the water below
+  const pano = canvasTex(2048, 1024, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h / 2); sky.addColorStop(0, '#3d8fd6'); sky.addColorStop(1, '#d4ecff'); g.fillStyle = sky; g.fillRect(0, 0, w, h / 2);
+    const sea = g.createLinearGradient(0, h / 2, 0, h); sea.addColorStop(0, '#5aa7d6'); sea.addColorStop(0.15, '#2b86c2'); sea.addColorStop(1, '#0b3d63'); g.fillStyle = sea; g.fillRect(0, h / 2, w, h / 2);
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 26; i++) { const x = (i * 397) % w, y = 90 + ((i * 131) % 300); g.beginPath(); g.ellipse(x, y, 60 + (i % 4) * 30, 14 + (i % 3) * 6, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + 40, y - 8, 40, 12, 0, 0, Math.PI * 2); g.fill(); }
+    const hill = (x0, wd, ht, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x0, h / 2 + 1); for (let i = 0; i <= 24; i++) { const u = i / 24; g.lineTo(x0 + u * wd, h / 2 - Math.sin(u * Math.PI) * ht * (0.75 + 0.25 * Math.sin(u * 9 + x0))); } g.closePath(); g.fill(); };
+    hill(120, 260, 26, '#5f8f5a'); hill(560, 180, 40, '#6d7d6a'); hill(860, 340, 18, '#4f7f55'); hill(1700, 220, 30, '#5f8f5a'); hill(1300, 120, 54, '#7a7068');
+    for (let i = 0; i < 46; i++) { const x = 1440 + i * 9 + (i % 3) * 2, bh = 10 + ((i * 37) % 70); g.fillStyle = ['#9aa7b4', '#b8c2cc', '#8592a0', '#c9d0d6'][i % 4]; g.fillRect(x, h / 2 - bh, 8, bh + 1); }
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 380; i++) { const y = h / 2 + 6 + Math.pow((i * 0.618) % 1, 1.6) * (h / 2 - 10), x = (i * 733) % w; g.fillRect(x, y, 10 + (y - h / 2) * 0.12, 2); }
+  });
+  L.pano = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 140, 64, 1, true), new THREE.MeshBasicMaterial({ map: pano, side: THREE.BackSide, fog: false })); L.pano.position.set(cx, Y + L.TOP, cz); R.group.add(L.pano);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(70, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1f6f9e, roughness: 0.25, metalness: 0.1 })); water.position.set(cx, Y - 3, cz); R.group.add(water); L.water = water;
+  // floors: planks downstairs, the lamp room floor with a hole where the stairs come up, the stone balcony outside
+  const ft = plankTex.clone(); ft.repeat.set(5, 5); ft.needsUpdate = true; const floorMat = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.6, side: THREE.DoubleSide });
+  const f0 = new THREE.Mesh(new THREE.CircleGeometry(L.R0, 48).rotateX(-Math.PI / 2), floorMat); f0.position.set(cx, Y + 0.005, cz); f0.receiveShadow = true; R.group.add(f0);
+  const fi = new THREE.Mesh(new THREE.CircleGeometry(L.RI - 0.15, 40).rotateX(-Math.PI / 2), floorMat); fi.position.set(cx, Y + L.TOP, cz); R.group.add(fi);
+  const fo = new THREE.Mesh(new THREE.RingGeometry(L.RI - 0.15, L.R0, 48, 1, L.PHI0 - Math.PI / 2, Math.PI * 2 - L.HATCH).rotateX(-Math.PI / 2), floorMat); fo.position.set(cx, Y + L.TOP, cz); R.group.add(fo);
+  const bal = new THREE.Mesh(new THREE.RingGeometry(L.R0 - 0.05, L.BAL1 + 0.2, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a8178, roughness: 0.9, side: THREE.DoubleSide })); bal.position.set(cx, Y + L.TOP - 0.02, cz); R.group.add(bal);
+  // the round brick wall, whitewashed, with little windows along the stairs
+  const brick = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#efe9dc'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,100,80,.25)'; g.lineWidth = 2; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (y / 32) % 2 ? 0 : 32; x < w; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } speckle(g, w, h, 900, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.08)'], 2); }); brick.repeat.set(8, 6); brick.wrapS = brick.wrapT = THREE.RepeatWrapping;
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(L.R0 + 0.05, L.R0 + 0.05, L.TOP, 48, 1, true), new THREE.MeshStandardMaterial({ map: brick, color: 0xe2d8c6, roughness: 0.9, side: THREE.BackSide })); wall.position.set(cx, Y + L.TOP / 2, cz); R.group.add(wall);
+  const winMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.7, 2.1) });
+  for (let j = 0; j < 9; j++) { const a = L.PHI0 + 0.7 + j * (span / 9), hh = L.TOP * (a - L.PHI0) / span + 1.5, w = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.1), winMat); w.position.set(cx + Math.sin(a) * (L.R0 - 0.02), Y + Math.min(hh, L.TOP - 1.2), cz + Math.cos(a) * (L.R0 - 0.02)); w.rotation.y = a + Math.PI; R.group.add(w); }
+  // the spiral stairs: 64 wooden steps two times around, with iron handrails on both sides
+  const N = 64; for (let i = 0; i < N; i++) { const a = L.PHI0 + (i + 0.5) * span / N, h = L.TOP * (i + 1) / N, rm = (L.RI + L.RO) / 2; add(new THREE.BoxGeometry(span * rm / N + 0.05, 0.16, L.RO - L.RI + 0.1).rotateY(a).translate(cx + Math.sin(a) * rm, Y + h - 0.08, cz + Math.cos(a) * rm), i % 2 ? 0x8e5f3a : 0x9b6a42); if (i % 2 === 0) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(cx + Math.sin(a) * (L.RI + 0.06), Y + h + 0.47, cz + Math.cos(a) * (L.RI + 0.06)), 0x2b2e33); }
+  for (const rr2 of [L.RI + 0.06, L.RO - 0.05]) P.push(colorize(new THREE.TubeGeometry(new LhHelix(cx, cz, rr2, Y + 0.95 + L.TOP / N, L.TOP, L.PHI0, L.TURNS), 220, 0.035, 6), 0x2b2e33));
+  // railing around the hole at the top of the stairs
+  for (let a = L.PHI0 - L.HATCH; a <= L.PHI0 + 0.01; a += 0.22) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(cx + Math.sin(a) * (L.RI - 0.15), Y + L.TOP + 0.47, cz + Math.cos(a) * (L.RI - 0.15)), 0x2b2e33);
+  P.push(colorize(new THREE.TubeGeometry(new LhHelix(cx, cz, L.RI - 0.15, Y + L.TOP + 0.95, 0, L.PHI0 - L.HATCH, L.HATCH / (Math.PI * 2)), 24, 0.035, 5), 0x2b2e33));
+  { const a = L.PHI0 - L.HATCH, mx = (L.RI + L.R0) / 2 - 0.1; add(new THREE.BoxGeometry(0.05, 0.05, L.R0 - L.RI).rotateY(a).translate(cx + Math.sin(a) * mx, Y + L.TOP + 0.95, cz + Math.cos(a) * mx), 0x2b2e33); for (const rr2 of [L.RI + 0.5, L.RI + 1.1, L.R0 - 0.3]) add(new THREE.BoxGeometry(0.05, 0.95, 0.05).translate(cx + Math.sin(a) * rr2, Y + L.TOP + 0.47, cz + Math.cos(a) * rr2), 0x2b2e33); }
+  // the lamp room: glass all around (with a door out to the balcony), a red roof, and the balcony railing
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(L.R0 + 0.02, L.R0 + 0.02, 3.4, 48, 1, true, L.DOOR2 + 0.3, Math.PI * 2 - 0.6), new THREE.MeshPhysicalMaterial({ color: 0xbfe6f2, roughness: 0.05, transparent: true, opacity: 0.16, side: THREE.DoubleSide })); glass.position.set(cx, Y + L.TOP + 1.7, cz); R.group.add(glass);
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + Math.PI / 12; add(new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(cx + Math.sin(a) * L.R0, Y + L.TOP + 1.7, cz + Math.cos(a) * L.R0), 0x2b3a2e); }
+  for (const a of [L.DOOR2 - 0.3, L.DOOR2 + 0.3]) add(new THREE.BoxGeometry(0.16, 2.4, 0.16).translate(cx + Math.sin(a) * L.R0, Y + L.TOP + 1.2, cz + Math.cos(a) * L.R0), 0x2b3a2e);
+  add(new THREE.CylinderGeometry(L.R0 + 0.25, L.R0 + 0.25, 0.3, 48).translate(cx, Y + L.TOP + 3.5, cz), 0x2b3a2e);
+  L.roofMat = new THREE.MeshStandardMaterial({ color: 0xc8372d, roughness: 0.6 }); const roof = new THREE.Mesh(new THREE.ConeGeometry(L.R0 + 0.6, 3.2, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8372d, roughness: 0.6, side: THREE.DoubleSide })); L.roofMat = roof.material; roof.position.set(cx, Y + L.TOP + 3.65 + 1.6, cz); R.group.add(roof);
+  for (let k = 0; k < 30; k++) { const a = k * Math.PI * 2 / 30; add(new THREE.BoxGeometry(0.07, 1.0, 0.07).translate(cx + Math.sin(a) * (L.BAL1 + 0.05), Y + L.TOP + 0.5, cz + Math.cos(a) * (L.BAL1 + 0.05)), 0x2b3a2e); }
+  for (const y of [0.55, 1.02]) P.push(colorize(new THREE.TorusGeometry(L.BAL1 + 0.05, 0.04, 5, 72).rotateX(Math.PI / 2).translate(cx, Y + L.TOP + y, cz), 0x2b3a2e));
+  // the big lamp: a glowing lens inside a turning brass cage, with two light beams that sweep across the sea
+  add(new THREE.CylinderGeometry(0.8, 1.0, 1.0, 20).translate(cx, Y + L.TOP + 0.5, cz), 0x2d4a3a);
+  L.lens = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.5, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.4) })); L.lens.position.set(cx, Y + L.TOP + 1.75, cz); R.group.add(L.lens);
+  L.cage = new THREE.Group(); L.cage.position.set(cx, Y + L.TOP + 1.75, cz); R.group.add(L.cage); const CG = [];
+  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; CG.push(colorize(new THREE.BoxGeometry(0.06, 1.7, 0.06).translate(Math.sin(a) * 1.12, 0, Math.cos(a) * 1.12), 0xc9a227)); }
+  CG.push(colorize(new THREE.TorusGeometry(1.12, 0.05, 5, 28).rotateX(Math.PI / 2).translate(0, 0.85, 0), 0xc9a227), colorize(new THREE.TorusGeometry(1.12, 0.05, 5, 28).rotateX(Math.PI / 2).translate(0, -0.85, 0), 0xc9a227));
+  for (const sd of [-1, 1]) for (let rr2 = 0.2; rr2 <= 0.65; rr2 += 0.15) CG.push(colorize(new THREE.TorusGeometry(rr2, 0.03, 4, 20).translate(0, 0, sd * 1.14), 0xe8d9a0));
+  L.cage.add(new THREE.Mesh(mergeAll(CG), vcolMat));
+  const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 0.9), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.5 });
+  for (const sd of [-1, 1]) { const cg = new THREE.ConeGeometry(5, 64, 20, 1, true); cg.rotateX(-sd * Math.PI / 2); cg.translate(0, 0, sd * 34); const b = new THREE.Mesh(cg, bm); L.cage.add(b); L.beams.push(b); }
+  L.beamMat = bm;
+  // downstairs: the door, the keeper's desk with the logbook, a little gift shop, a ship's wheel, a map, a barrel and rope
+  R.group.add(new THREE.Mesh(boxAt(1.5, 2.4, 0.05, cx, Y + 1.2, cz + L.R0 - 0.06), roomLightMat));
+  add(new THREE.BoxGeometry(1.8, 2.6, 0.12).translate(cx, Y + 1.3, cz + L.R0 - 0.02), 0x5a3a24);
+  add(boxAt(2.0, 0.95, 0.8, cx - 1.6, Y + 0.475, cz - 1.8), 0x6b4226); add(boxAt(2.1, 0.06, 0.9, cx - 1.6, Y + 0.98, cz - 1.8), 0x8e5f3a); add(boxAt(0.6, 0.06, 0.42, cx - 1.9, Y + 1.04, cz - 1.75), 0x7a1f1f); add(boxAt(0.55, 0.02, 0.38, cx - 1.9, Y + 1.08, cz - 1.75), 0xf4f1ea); add(boxAt(0.25, 0.3, 0.25, cx - 0.9, Y + 1.16, cz - 1.9), 0xc9a227);
+  R.obst.push({ minX: cx - 2.65, maxX: cx - 0.55, minZ: cz - 2.25, maxZ: cz - 1.35, yr: [-0.5, 1.6] });
+  add(boxAt(1.5, 0.85, 1.0, cx + 1.8, Y + 0.425, cz - 1.2), 0x2f7fc1); add(boxAt(1.6, 0.06, 1.1, cx + 1.8, Y + 0.88, cz - 1.2), 0xf4f1ea);
+  for (let k = 0; k < 4; k++) { const x = cx + 1.3 + k * 0.33; P.push(cylAt(0.07, 0.09, 0.36, x, Y + 1.09, cz - 1.45, k % 2 ? 0x2f7fc1 : 0xc8372d, 8), cylAt(0.05, 0.07, 0.1, x, Y + 1.32, cz - 1.45, 0xffd166, 8)); }
+  for (let k = 0; k < 3; k++) P.push(boxAt(0.28, 0.02, 0.2, cx + 1.4 + k * 0.4, Y + 0.92, cz - 0.9, [0xffb703, 0x8ecae6, 0xf28482][k]));
+  R.obst.push({ minX: cx + 1.0, maxX: cx + 2.6, minZ: cz - 1.75, maxZ: cz - 0.65, yr: [-0.5, 1.6] });
+  { const a = -0.9, x = cx + Math.sin(a) * 5.0, z = cz + Math.cos(a) * 5.0; P.push(cylAt(0.42, 0.42, 0.95, x, Y + 0.475, z, 0x8a5a2b, 14), cylAt(0.44, 0.44, 0.08, x, Y + 0.25, z, 0x2b2e33, 14), cylAt(0.44, 0.44, 0.08, x, Y + 0.75, z, 0x2b2e33, 14)); R.obst.push({ minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5, yr: [-0.5, 1.4] }); P.push(colorize(new THREE.TorusGeometry(0.35, 0.09, 6, 16).rotateX(Math.PI / 2).translate(x + 0.9, Y + 0.09, z + 0.5), 0xc8b27a)); }
+  { const a = -1.9, x = cx + Math.sin(a) * (L.R0 - 0.1), z = cz + Math.cos(a) * (L.R0 - 0.1), wh = colorize(new THREE.TorusGeometry(0.55, 0.06, 6, 24), 0x6b4226); wh.rotateY(a); wh.translate(x, Y + 1.7, z); P.push(wh); for (let k = 0; k < 8; k++) P.push(colorize(new THREE.BoxGeometry(0.05, 1.4, 0.05).rotateZ(k * Math.PI / 8).rotateY(a).translate(x, Y + 1.7, z), 0x8e5f3a)); }
+  { const a = Math.PI, mp = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#f2e4c4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8b5a2b'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#7fb6d6'; g.fillRect(20, 20, w - 40, h - 40); g.fillStyle = '#c9b27a'; g.fillRect(200, 110, 110, 100); g.fillStyle = '#8fbf6f'; [[60, 60, 70, 50], [380, 50, 70, 50], [400, 200, 70, 60], [60, 210, 70, 55], [240, 40, 60, 40]].forEach(([x, y, ww, hh]) => g.fillRect(x, y, ww, hh)); g.fillStyle = '#c8372d'; g.font = "800 26px Georgia, serif"; g.textAlign = 'center'; g.fillText('THE ISLANDS OF SOLANO', w / 2, h - 30); g.strokeStyle = '#5c4033'; g.lineWidth = 3; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(255, 160); g.lineTo(95, 85); g.moveTo(255, 160); g.lineTo(415, 75); g.moveTo(255, 160); g.lineTo(435, 230); g.stroke(); }), m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshStandardMaterial({ map: mp, roughness: 0.8 })); m.position.set(cx + Math.sin(a) * (L.R0 - 0.06), Y + 1.9, cz + Math.cos(a) * (L.R0 - 0.06)); m.rotation.y = a + Math.PI; R.group.add(m); }
+  const look = { skin: 0xc68e6a, shirt: 0x1d2b45, pants: 0x2b2e33, shoes: 0x1a1a1a, hair: 0xdedede, shades: false, shorts: false, top: 'long', hairStyle: 'crop', beard: true, cap: 0x1d2b45, bag: 0, build: 1.06 };
+  addClerk(R, cx - 1.6, cz - 2.75, 0, look);
+  R.counters.push({ x: cx - 1.6, z: cz - 0.95, type: 'lhkeeper', title: 'The lighthouse keeper', back: [0, 1.3] });
+  R.counters.push({ x: cx + 1.8, z: cz - 0.25, type: 'lhshop', title: 'Lighthouse gift shop', back: [0, 1.3] });
+  R.counters.push({ x: cx, z: cz + 1.9, y: L.TOP, type: 'lhlamp', title: 'The big lamp', back: [0, 1.4] });
+  R.obst.push({ minX: cx - 1.25, maxX: cx + 1.25, minZ: cz - 1.25, maxZ: cz + 1.25, yr: [L.TOP - 0.5, L.TOP + 4] });
+  { const a = Math.PI / 2, x = cx + Math.sin(a) * 7.7, z = cz + Math.cos(a) * 7.7; P.push(cylAt(0.05, 0.08, 1.2, x, Y + L.TOP + 0.6, z, 0x2b2e33, 8), colorize(new THREE.CylinderGeometry(0.09, 0.13, 0.9, 12).rotateZ(Math.PI / 2 - 0.25).translate(x + 0.15, Y + L.TOP + 1.3, z), 0xc9a227)); R.counters.push({ x: x - 0.1, z: z - 0.6, y: L.TOP, type: 'lhscope', title: 'Telescope', back: [0, -0.9] }); }
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; m.receiveShadow = true; R.group.add(m);
+  R.camFn = (dt) => lhCam(R, dt); R.after = (dt) => lhAfter(R, dt); R.steer = (dx, dz) => lhSteer(R, dx, dz); R.walls = [];
+  { const a = L.PHI0 - 0.35; roomText(R, 'STAIRS TO THE TOP ↑', '#c8372d', cx + Math.sin(a) * (L.R0 - 0.08), Y + 1.9, cz + Math.cos(a) * (L.R0 - 0.08), 2.2, 0.42, a + Math.PI); }
+}
+function lhCam(R, dt) {
+  const L = LHT, p = player.pos, yr = p.y - IY, dx = p.x - R.cx, dz = p.z - R.cz, r = Math.hypot(dx, dz);
+  R.bounds = yr > L.TOP - 0.6 ? { x0: R.cx - 8.7, x1: R.cx + 8.7, z0: R.cz - 8.7, z1: R.cz + 8.7, h: 23 } : { x0: R.cx - 5.9, x1: R.cx + 5.9, z0: R.cz - 5.9, z1: R.cz + 5.9, h: 15 };
+  if (game.tvWatch || yr < 0.6 || yr > L.TOP - 0.25 || r < L.RI - 0.35) { L.camOn = false; return false; }
+  if (cam.manual <= 0 && Math.hypot(player.vel.x, player.vel.z) > 0.6) cam.yaw += angDiff(cam.yaw, player.yaw + Math.PI) * (1 - Math.exp(-3 * dt));
+  let qx = p.x + Math.sin(cam.yaw) * 2.8, qz = p.z + Math.cos(cam.yaw) * 2.8; const ox = qx - R.cx, oz = qz - R.cz, rr = Math.hypot(ox, oz); if (rr > 4.1) { qx = R.cx + ox / rr * 4.1; qz = R.cz + oz / rr * 4.1; }
+  L.tmp.set(qx, p.y + 1.9, qz); if (!L.camOn) { L.camP.copy(L.tmp); L.camOn = true; } else L.camP.lerp(L.tmp, 1 - Math.exp(-8 * dt));
+  camera.position.copy(L.camP); camera.lookAt(p.x, p.y + 1.2, p.z); cam.init = false;
+  if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+  return true;
+}
+function lhSteer(R, dx, dz) {
+  const L = LHT, p = player.pos, yr = p.y - IY, ox = p.x - R.cx, oz = p.z - R.cz, r = Math.hypot(ox, oz);
+  if (yr < 0.25 || yr > L.TOP - 0.1 || r < L.RI - 0.3 || r > L.RO + 0.3) return null;
+  const ph = Math.atan2(ox, oz), tx = Math.cos(ph), tz = -Math.sin(ph), sd = dx * tx + dz * tz; if (Math.abs(sd) < 0.15) return null; const k = Math.sign(sd); return [tx * k, tz * k];
+}
+function lhAfter(R, dt) {
+  const L = LHT, p = player.pos, yr = p.y - IY, dx = p.x - R.cx, dz = p.z - R.cz, r = Math.hypot(dx, dz);
+  if (yr > 0.5 && yr < L.TOP - 0.3 && r > L.RI - 0.1 && r < L.RO + 0.1) { const want = (L.RI + L.RO) / 2, nr = r + (want - r) * (1 - Math.exp(-5 * dt)), k = nr / (r || 1); p.x = R.cx + dx * k; p.z = R.cz + dz * k; }
+}
+function lhSet(s) {
+  const R = ROOMS.lighthouse; LHT.cur = s; const coral = s.lh === 'coral';
+  if (LHT.roofMat) LHT.roofMat.color.setHex(coral ? 0x2f7fc1 : 0xc8372d);
+  if (LHT.pano) LHT.pano.rotation.y = coral ? Math.PI / 2 : 0;
+  R.name = s.name; R.hello = `🗼 ${s.name} · walk up the spiral stairs on the right · two times around · the big lamp and a balcony are at the top`;
+}
+function lhTick(dt) {
+  const L = LHT; if (!L.cage || !game.inside || game.inside.room !== ROOMS.lighthouse) return;
+  const night = sunState.night || 0, on = L.manual === null ? night > 0.25 : L.manual;
+  L.cage.rotation.y += dt * (on ? L.spin : 0.08); L.lens.material.color.setRGB(on ? 2.4 : 0.9, on ? 2.1 : 0.85, on ? 1.4 : 0.7); for (const b of L.beams) b.visible = on; L.beamMat.opacity = 0.1 + night * 0.22;
+  const k = lerp(1, 0.14, night); L.pano.material.color.setRGB(k, k, lerp(1, 0.32, night)); L.water.material.color.setRGB(lerp(0.12, 0.02, night), lerp(0.44, 0.07, night), lerp(0.62, 0.16, night));
+}
+const LH_STORIES = [
+  'Long ago, a storm hit on a dark night. The keeper climbed the stairs 100 times to keep the lamp burning, and every boat got home safe.',
+  'One foggy morning a little seal fell asleep on the steps outside. We named him Captain Biscuit. He still visits on Sundays!',
+  'The big lamp has glass rings like a giant magnifying glass. It makes a little flame shine so bright that boats see it from far away.',
+  'Every lighthouse blinks its own way, so sailors know which one they see. Ours goes round and round, two flashes at a time.',
+  'A keeper used to live up here all year. He played the fiddle at night, and the dolphins came to listen.',
+];
+function lhKeeperItems() {
+  const L = LHT, on = L.manual === null ? (sunState.night || 0) > 0.25 : L.manual;
+  return [
+    { name: 'Hear a lighthouse story', desc: 'The keeper loves telling stories', price: 0, label: 'LISTEN', sw: 0x1d2b45, buy: () => `🧓 “${LH_STORIES[(L.story = ((L.story ?? -1) + 1) % LH_STORIES.length)]}”` },
+    { name: 'How do I get to the top?', desc: 'Ask the keeper', price: 0, label: 'ASK', sw: 0xc9a227, buy: () => '🧓 “Walk up the spiral stairs on the right side. Two times around and you are at the big lamp. Go out the glass door for the balcony!”' },
+    { name: on ? 'Turn off the big lamp' : 'Turn on the big lamp', desc: on ? 'Give it a rest' : 'Light it up · it spins round and round', price: 0, label: on ? 'OFF' : 'ON', sw: 0xffd166, buy: () => { L.manual = !on; return on ? '🗼 The big lamp goes dark' : '🗼 The big lamp lights up and starts to spin!'; } },
+    { name: 'Ring the fog bell', desc: 'It warns boats when it is foggy', price: 0, label: 'RING', sw: 0xc9a227, buy: () => { lhBell(); return '🔔 DONG… DONG… DONG…'; } },
+  ];
+}
+function lhBell() { const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 3; i++) for (const [fq, v] of [[196, 0.16], [392, 0.07], [523, 0.04]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = fq; o.connect(g); g.connect(audio.master); env(g, t + i * 1.1, 0.01, v, 1.4); o.start(t + i * 1.1); o.stop(t + i * 1.1 + 1.6); } }
+const LH_GIFT_LIST = [['Toy lighthouse', 12, 'A little lighthouse with a light that spins', 0xc8372d], ['Lighthouse postcard', 3, 'Send it to a friend', 0x8ecae6], ['Ship in a bottle', 25, 'A tiny sailing ship inside a glass bottle', 0x6b4226], ['Seashell necklace', 8, 'Shells from the beach on a string', 0xf28482]];
+function lhShopItems() { return LH_GIFT_LIST.map(([n, p, d, c]) => ({ name: n, desc: d, price: p, sw: c, buy: () => { addStuff(n); return `${n} · in your shopping bag`; } })); }
+const LH_GIFTS = {
+  'Toy lighthouse': ['SHINE', 'Its little light spins round and round', () => '🗼 Your toy lighthouse blinks… blink… blink!'],
+  'Lighthouse postcard': ['READ', 'A picture of the lighthouse on the front', () => `💌 “Greetings from ${LHT.cur ? LHT.cur.name : 'the lighthouse'}! The view from the top is amazing.”`],
+  'Ship in a bottle': ['LOOK', 'How did the ship get in there?', () => '⛵ You turn the bottle · the tiny ship looks like it is sailing on the sea'],
+  'Seashell necklace': ['LISTEN', 'Hold a shell to your ear', () => '🐚 Shhhhh… you can hear the ocean!'],
+};
+function lhLampItems() {
+  const L = LHT, on = L.manual === null ? (sunState.night || 0) > 0.25 : L.manual;
+  return [
+    { name: on ? 'Turn the light off' : 'Turn the light on', desc: 'The big lamp shines far out to sea', price: 0, label: on ? 'OFF' : 'ON', sw: 0xffd166, buy: () => { L.manual = !on; return on ? '🗼 Click · the lamp goes dark' : '🗼 Click · WHOOSH, the lamp lights up!'; } },
+    { name: L.spin > 1.2 ? 'Spin it slowly' : 'Spin it faster', desc: 'The light goes round and round', price: 0, label: 'SPIN', sw: 0xc9a227, buy: () => { L.spin = L.spin > 1.2 ? 0.7 : 2.2; L.manual = true; return L.spin > 1.2 ? '🗼 Whirr! The lamp spins super fast' : '🗼 The lamp turns slowly again'; } },
+  ];
+}
+function lhScopeItems() {
+  const coral = LHT.cur && LHT.cur.lh === 'coral', S = coral ? ['🔭 You can see the Solano Ferry crossing the sea!', '🔭 Far away, the glass towers of Solano shine in the sun', '🔭 A family of dolphins jumps out of the water!', '🔭 You spot the volcano on Santa Luz · a little cloud of smoke on top'] : ['🔭 You can see the boats in Solano Marina!', '🔭 Look! The Solano Ferry is leaving for the islands', '🔭 A big cargo ship is coming into the Port of Solano', '🔭 A whale! It blows a big spout of water', '🔭 You can see the Ferris wheel in Bayside, far away'];
+  return [{ name: 'Look through the telescope', desc: 'See things far out at sea', price: 0, label: 'LOOK', sw: 0xc9a227, buy: () => S[(LHT.scope = ((LHT.scope ?? -1) + 1) % S.length)] }];
+}
+
 function mallElevate(y) { const R = ROOMS.mall; player.pos.set(R.cx + 27.2, IY + y, R.cz); player.vel.set(0, 0, 0); player.yaw = -Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 1.2; fadeFlash(y ? 'Ding! Level 2' : 'Ding! Level 1', 0.5); }
 function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; return [
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
   { name: 'Stay on this floor', desc: 'Close the doors', price: 0, label: 'STAY', buy: () => { closeShopPanel(); return null; } }]; }
 const SHOP_ITEMS = {
-  sbag: () => shopBagItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
+  sbag: () => shopBagItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
   restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
     { name: 'Café cubano', desc: 'Strong and sweet. Restores 25 health.', price: 4, buy: () => { heal(25); return 'Café cubano · +25 health'; } },
@@ -9650,7 +10109,7 @@ function openShopPanel(ct) {
   if (ct.type === 'metro') { openSearch('metro'); return; } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeShopPanel() {
   $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
-  if (ct.back) { player.pos.x = ct.x + ct.back[0]; player.pos.z = ct.z + ct.back[1]; } else { player.pos.x = ct.x + dx / l * 1.7; player.pos.z = ct.z + dz / l * 1.7; } shopCD = 0.6; if (ct.desk && ct.desk.busy === 'player') ct.desk.busy = null;
+  if (ct.back) { player.pos.x = ct.x + ct.back[0]; player.pos.z = ct.z + ct.back[1]; } else { player.pos.x = ct.x + dx / l * 1.7; player.pos.z = ct.z + dz / l * 1.7; } player.vel.set(0, 0, 0); shopCD = 0.6; if (ct.desk && ct.desk.busy === 'player') ct.desk.busy = null;
 }
 $('shopClose').addEventListener('click', closeShopPanel);
 function hurt(n) { player.health = Math.max(0, player.health - n); player.hurtT = 5; if (player.health <= 0 && game.state === 'play') knockedOut(); }
@@ -9912,7 +10371,7 @@ function drawBigmap() {
   const g = bmx, z = bm.zoom * dpr, X = (x) => W / 2 + (x - bm.cx) * z, Z = (v) => H / 2 + (v - bm.cz) * z;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0f3a4b'; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = true; g.drawImage(mapImg, X(MAP.x0), Z(MAP.z0), MAP.w * z, MAP.h * z);
-  const jt = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt, f = focusPos(), tg = jt || game.waypoint, path = jt ? jt.path : game.route;
+  const jt = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, f = focusPos(), tg = jt || game.waypoint, path = jt ? jt.path : game.route;
   if (tg && path) { g.strokeStyle = game.job ? '#ffc857' : '#b18cff'; g.lineWidth = 4 * dpr; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(X(f.x), Z(f.z)); for (const n of path) g.lineTo(X(nodeX(n)), Z(nodeZ(n))); g.lineTo(X(tg.x), Z(tg.z)); g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [t, x, zz, big] of MAP_LABELS) { g.font = `${big ? 800 : 700} ${Math.round((big ? 16 : 13) * dpr)}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(14,10,23,.8)'; g.strokeText(t.toUpperCase(), X(x), Z(zz)); g.fillStyle = big ? '#ffc857' : '#fff3e8'; g.fillText(t.toUpperCase(), X(x), Z(zz)); }
@@ -9922,6 +10381,7 @@ function drawBigmap() {
   { const bd = (x, zz, col, t) => { const r = 8.5 * dpr; g.fillStyle = col; g.strokeStyle = 'rgba(14,10,23,.9)'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(x), Z(zz), r, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(11 * dpr)}px system-ui, sans-serif`; g.fillText(t, X(x), Z(zz) + 0.5 * dpr); };
     for (const sp of shopsData) if (sp.type === 'restaurant') bd(sp.dx, sp.dz, '#ff8c42', 'R'); for (const ps of POLICE_ST) bd(ps.x, ps.z, '#8b5a2b', '★'); for (const hs of HOSPITALS) bd(hs.x, hs.z, '#ff4d6d', '+'); for (const fs of FIRE_ST) bd(fs.x, fs.z, '#d62828', 'F'); if (SC.built) bd(SC.x, SC.z, '#3a86ff', '▲'); if (MALL.door) bd(MALL.x, MALL.z, '#e0a800', '◆'); if (JET.mesh) bd(JET.x, JET.z, '#c9a227', '✈'); for (const B of BORDERS) bd(B.x, B.z, '#1d3a6e', '🛂'); for (const S of SCHOOLS) bd(S.x, S.z, '#f4a261', '🎒'); for (const E of EVENTS) if (E.on) { const S = evSpot(E); bd(S.x, S.z, '#ff3fa4', '!'); }
     if (SKY.built) { g.save(); g.strokeStyle = 'rgba(24,179,166,.9)'; g.lineWidth = 4 * dpr; g.beginPath(); SKY.pts.forEach(([x, zz], i) => (i ? g.lineTo(X(x), Z(zz)) : g.moveTo(X(x), Z(zz)))); g.closePath(); g.stroke(); g.restore(); for (const st of SKY.stations) bd(st.kx, st.kz, '#18b3a6', 'S'); }
+    for (const sp of shopsData) if (sp.type === 'lighthouse') bd(sp.dx, sp.dz, '#f4a261', '🗼'); bd(QX + 4, 150, '#4cc9f0', 'B'); for (const d of FERRY_DOCKS) bd(d.walk[0], d.walk[1], '#c8372d', 'F');
     for (const sp of shopsData) if (sp.type === 'hotel') bd(sp.dx, sp.dz, '#9b5de5', 'H'); for (const gg of GARAGES) bd(gg.x, gg.z, '#1f6fb2', 'P'); if (DEPOT.x !== undefined) bd(DEPOT.x, DEPOT.z, '#f4b400', 'D'); }
   if (transit.built) {
     g.save(); g.strokeStyle = 'rgba(63,169,245,.8)'; g.lineWidth = 3 * dpr; g.setLineDash([9 * dpr, 6 * dpr]); g.beginPath(); transit.loop.pts.forEach(([x, zz], i) => (i ? g.lineTo(X(x), Z(zz)) : g.moveTo(X(x), Z(zz)))); g.closePath(); g.stroke(); g.restore();
@@ -10081,7 +10541,7 @@ function radioSongChanged(msg) {
   const tg = $('radioTag'); if (tg) tg.textContent = `♪ ${S.title} · ${S.artist}`;
   if (msg && player.car) toast(`♪ ${S.title} · ${S.artist}`, 1600);
 }
-function musicSet(on) { game.radio = on; store.set('radio', on); radioOn(!!player.car); }
+function musicSet(on) { game.radio = on; store.set('radio', on); radioOn(!!player.car || !!BOAT.ride); }
 function musicPick(i) { radio.song = (i + SONGS.length) % SONGS.length; radio.step = 0; if (audio.ctx) radio.next = audio.ctx.currentTime + 0.06; radioSongChanged(true); if (!game.radio) musicSet(true); }
 function musicPrev() { const S = SONGS[radio.song]; if (radio.step * songSpb(S) > 3) musicPick(radio.song); else musicPick(radio.song - 1); }
 // ---- the big car screen: opens over the game so you can tap it (MUSIC button, N key, or tap the dashboard screen)
@@ -10091,7 +10551,7 @@ function carScrOpen(page) {
   if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) { /* ignore */ } }
   SCR.ot = 0; carScrTick(0);
 }
-function carScrClose() { SCR.open = false; const el = $('carScr'); if (el) el.hidden = true; if (SCR.dev) { SCR.dev = null; radioOn(!!player.car); } }
+function carScrClose() { SCR.open = false; const el = $('carScr'); if (el) el.hidden = true; if (SCR.dev) { SCR.dev = null; radioOn(!!player.car || !!BOAT.ride); } }
 function carScrTick(dt) {
   if (!SCR.open) return;
   if ((!player.car && !SCR.dev) || game.state !== 'play') { carScrClose(); return; }
@@ -10297,12 +10757,12 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
     else if (a === 'music') { if (SCR.open) carScrClose(); else carScrOpen('music'); }
-    else if (a === 'auto') autoToggle();
+    else if (a === 'auto') { if (BOAT.ride) boatAutoToggle(); else autoToggle(); }
     else if (a === 'bag') bagOpen();
     else if (a === 'view') viewToggle();
     else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
@@ -10465,7 +10925,7 @@ function drawCarScreen(v, g0, s = 1) {
     g.save(); g.translate(p[0], p[1]); g.rotate(ang); const tx = shortSt(st.name);
     g.lineWidth = 4; g.strokeStyle = night ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.95)'; g.strokeText(tx, 0, 0); g.fillStyle = night ? '#e8eef6' : '#3b4656'; g.fillText(tx, 0, 0); g.restore();
   }
-  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
   let left = 0;
   if (tg) {
     const pts = [[f.x, f.z]]; if (path) for (const n of path) pts.push([nodeX(n), nodeZ(n)]); pts.push([tg.x, tg.z]);
@@ -11291,6 +11751,7 @@ function updateCamera(dt) {
   }
   if (game.inside) {
     const Rm = game.inside.room, p = player.pos; cam.manual -= dt;
+    if (Rm.camFn && Rm.camFn(dt)) return;
     if (cam.manual <= 0 && Math.hypot(player.vel.x, player.vel.z) > 1) cam.yaw += angDiff(cam.yaw, player.yaw + Math.PI) * (1 - Math.exp(-1.5 * dt));
     const cp = Math.cos(cam.pitch); let dd = Rm.camD || 3.4;
     if (Rm.walls) for (let k = 1; k <= 8; k++) { const t = 3.4 * k / 8, qx = p.x + Math.sin(cam.yaw) * cp * t, qz = p.z + Math.cos(cam.yaw) * cp * t; if (Rm.walls.some((o) => hitsY(o, p.y - IY) && qx > o.minX - 0.25 && qx < o.maxX + 0.25 && qz > o.minZ - 0.25 && qz < o.maxZ + 0.25)) { dd = Math.max(0.8, t - 0.45); break; } }
@@ -11330,7 +11791,7 @@ function updateCamera(dt) {
     if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = damp(camera.fov, baseFov, 3, dt); camera.updateProjectionMatrix(); }
     return;
   }
-  const c = player.car, tc = !c && TOY.ctrl, tl = !c && !tc && TOY.look, fp = c ? c.pos : tc ? TOY.cpos : tl ? tl.p : player.pos, fy = c ? c.y + 1.55 + (c.d.l > 7 ? 1.7 : 0) : tc ? TOY.cpos.y + (tc === 'drone' ? 0.2 : 0.35) : tl ? tl.p.y + 0.4 : player.pos.y + 1.5;
+  const c = player.car, bt = !c && BOAT.ride, tc = !c && !bt && TOY.ctrl, tl = !c && !bt && !tc && TOY.look, fp = c ? c.pos : bt ? BOAT.cpos : tc ? TOY.cpos : tl ? tl.p : player.pos, fy = c ? c.y + 1.55 + (c.d.l > 7 ? 1.7 : 0) : bt ? BOAT.cpos.y : tc ? TOY.cpos.y + (tc === 'drone' ? 0.2 : 0.35) : tl ? tl.p.y + 0.4 : player.pos.y + 1.5;
   if (!cam.init) { cam.tgt.set(fp.x, fy, fp.z); cam.init = true; }
   cam.tgt.x = damp(cam.tgt.x, fp.x, c ? 16 : 18, dt); cam.tgt.z = damp(cam.tgt.z, fp.z, c ? 16 : 18, dt); cam.tgt.y = damp(cam.tgt.y, fy, 9, dt);
   cam.manual -= dt;
@@ -11338,6 +11799,9 @@ function updateCamera(dt) {
     const sp = Math.abs(c.vf);
     if (cam.manual <= 0 && c.vf > 1.5) { cam.yaw += angDiff(cam.yaw, c.yaw + Math.PI) * (1 - Math.exp(-2.8 * dt)); cam.pitch = damp(cam.pitch, 0.18, 2, dt); }
     cam.dist = damp(cam.dist, 7.4 + Math.max(0, c.d.l - 4.6) * 0.95 + sp * 0.05, 3, dt);
+  } else if (bt) {
+    if (cam.manual <= 0 && Math.abs(bt.sp) > 0.8) { cam.yaw += angDiff(cam.yaw, bt.yaw + Math.PI) * (1 - Math.exp(-(bt.K.ferry ? 1.2 : 2.2) * dt)); cam.pitch = damp(cam.pitch, bt.K.camP, 2, dt); }
+    cam.dist = damp(cam.dist, bt.K.camD + Math.abs(bt.sp) * 0.12, 3, dt);
   } else {
     const sp = tc ? TOY.sp : Math.hypot(player.vel.x, player.vel.z), sh = !tc && !tl && TOY.show && TOY.show.t > 0 && sp < 1.2 && cam.manual <= 0 && !game.inside ? TOY.show : null;
     if (TOY.show && (sp >= 1.2 || cam.manual > 0)) TOY.show = null;
@@ -11394,8 +11858,8 @@ function drawMinimap() {
   mm.setTransform(1, 0, 0, 1, 0, 0);
   const W = (x, z) => { const rx = x - f.x, rz = z - f.z; return [R + (rx * cy - rz * sy) * scale, R + (rx * sy + rz * cy) * scale]; };
   const clampEdge = (p, m) => { const dx = p[0] - R, dy = p[1] - R, l = Math.hypot(dx, dy); if (l > R - m) return [R + dx / l * (R - m), R + dy / l * (R - m)]; return p; };
-  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
-  if (tg && path && path.length) {
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
+  if (tg && path && (path.length || j === BOAT.tgt)) {
     mm.strokeStyle = j ? 'rgba(255,200,87,.95)' : 'rgba(177,140,255,.95)'; mm.lineWidth = S * 0.028; mm.lineJoin = mm.lineCap = 'round'; mm.beginPath();
     let p = W(f.x, f.z); mm.moveTo(p[0], p[1]); for (const n of path) { p = W(nodeX(n), nodeZ(n)); mm.lineTo(p[0], p[1]); } p = W(tg.x, tg.z); mm.lineTo(p[0], p[1]); mm.stroke();
   }
@@ -11437,9 +11901,9 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit));
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
-  ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : 'HOP') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c; ui.bAuto.classList.toggle('on', AUTO.on); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
+  ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : 'HOP') : BOAT.ride ? 'HORN' : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
   else if (near && TOUCH) hint = near.driver === 'ai' ? 'Tap GET IN to carjack' : 'Tap GET IN to drive';
@@ -11689,8 +12153,8 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
-  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); toyTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car;
+  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
+  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride;
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -11825,6 +12289,7 @@ function snapshotWorld() {
   else if (game.heli) w.at = foot(290, -1254, Math.PI);
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
+  else if (BOAT.ride) { const b = BOAT.ride; w.at = { kind: 'boat', id: b.id, x: r2(b.x), z: r2(b.z), yaw: r2(b.yaw) }; }
   else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
   else w.at = { kind: 'foot', x: r2(player.pos.x), y: r2(player.pos.y), z: r2(player.pos.z), yaw: r2(player.yaw) };
   return w;
@@ -11873,6 +12338,7 @@ function restoreWorld() {
   const a = w.at;
   if (a.kind === 'moon') { if (!restoreMoon(a)) player.pos.set(SC.x, 0.2, SC.z); }
   else if (a.kind === 'shop' && shopsData[a.i]) { const sp = shopsData[a.i]; player.pos.set(sp.dx + sp.nx * 2.6, CURB, sp.dz + sp.nz * 2.6); enterShop(sp); }
+  else if (a.kind === 'boat' && BOAT.list.some((q) => q.id === a.id) && Number.isFinite(a.x)) { boatRestore(); const b = BOAT.list.find((q) => q.id === a.id); b.x = a.x; b.z = a.z; b.yaw = a.yaw || 0; boatPlace(b); boatOn(b, true); }
   else if (a.kind === 'car' && Number.isFinite(a.x)) {
     let v = null;
     if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
@@ -11916,7 +12382,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
