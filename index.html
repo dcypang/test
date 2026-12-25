@@ -8501,7 +8501,7 @@ function fadeFlash(text, holdSec) {
   const el = $('fade'); $('fadeText').textContent = text; el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
   clearTimeout(fadeTimer); fadeTimer = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 700); }, holdSec * 1000);
 }
-function sleepUntil(h) { fadeFlash('Sleeping…', 1.6); const nd = h <= game.tod; game.tod = h; if (nd) nextDay(); heal(100); store.set('cash', game.cash); return `Rested · it's ${fmtTime(h)}${nd ? ` · a new day: ${fmtGameDate()}` : ''}`; }
+function sleepUntil(h) { const sn = santaWill(game.tod, h); fadeFlash(sn ? 'Sleeping… 🔔 was that sleigh bells on the roof?' : 'Sleeping…', sn ? 2.6 : 1.6); const nd = h <= game.tod; game.tod = h; if (nd) nextDay(); heal(100); store.set('cash', game.cash); return `Rested · it's ${fmtTime(h)}${nd ? ` · a new day: ${fmtGameDate()}` : ''}${sn ? santaSleep() : ''}`; }
 const INGR = {
   fish: { name: 'Snapper fillets', price: 9, color: 0xf2d3c2 }, tortilla: { name: 'Corn tortillas', price: 3, color: 0xf2d59b }, lime: { name: 'Limes', price: 2, color: 0x8ac926 },
   mango: { name: 'Mangoes', price: 4, color: 0xffb703 }, milk: { name: 'Milk', price: 3, color: 0xf7f7f7 }, rice: { name: 'Rice', price: 3, color: 0xf4efe4 },
@@ -10516,14 +10516,14 @@ function treePlace(n) {
   const T = { n, s: XMAS_TREES[n].s, x, y: player.pos.y, z, yaw: player.yaw + Math.PI, room: R ? roomKey(R) : null, lights: 0, gifts: 0, giftDay: game.date };
   XT.list.push(T); stuffDrop(n); treeSave(); treeMake(T); sfxChime(); bagClose(); xmasBurst(x, player.pos.y + 1.6 * T.s, z);
   TOY.look = { p: new THREE.Vector3(x, player.pos.y + 1.1 * T.s, z), dist: 3 + 2.4 * T.s, t: 3 };
-  return `🎄 You put up your ${n.toLowerCase()} · the lights twinkle${xmasNow() ? ' · Santa will leave presents under it on Christmas morning' : ''}`;
+  return `🎄 You put up your ${n.toLowerCase()} · the lights twinkle${xmasNow() ? ' · go to sleep tonight and Santa will leave presents under it' : ''}`;
 }
 function treeNear() { if (player.car || player.sit) return null; const p = player.pos; let best = null, bd = 1e9; for (const T of XT.list) { if (!T.mesh) continue; const d = Math.hypot(T.x - p.x, T.z - p.z); if (d < 1.1 + T.s * 0.9 && Math.abs(T.y - p.y) < 1.6 && d < bd) { bd = d; best = T; } } return best; }
 function treeItems() {
   const T = XT.edit; if (!T || XT.list.indexOf(T) < 0) return [{ name: 'Your tree is gone', desc: '', price: 0, label: '—', disabled: true, buy: () => null }];
   const out = [];
   if (T.gifts > 0) out.push({ name: `🎁 Open a present · ${T.gifts} left`, desc: 'Santa left presents under your tree!', price: 0, label: 'OPEN', sw: 0xe63946, buy: () => { T.gifts--; treeSave(); treeGifts(T); xmasBurst(T.x, T.y + 0.6, T.z); sfxChime(); const fam = game.inside && isHomeRoom(game.inside.room) && game.family.length && !T.famDone ? ` · your family opens theirs too: ${game.family.map((f) => f.name).join(', ')} say thank you!` : ''; if (fam) T.famDone = true; return giftReward('tree') + fam; } });
-  else out.push({ name: '🎁 No presents yet', desc: xmasNow() ? 'Santa brings presents on Christmas morning · sleep or wait for the morning' : 'Santa brings presents at Christmas', price: 0, label: '—', disabled: true, buy: () => null });
+  else out.push({ name: '🎁 No presents yet', desc: xmasNow() ? 'Go to bed tonight · Santa comes while you are sleeping' : 'Santa brings presents at Christmas', price: 0, label: '—', disabled: true, buy: () => null });
   BULB_NAMES.forEach((nm, i) => out.push({ name: `💡 Lights: ${nm}`, desc: i === 3 ? 'Turn the lights off' : 'Change the tree lights', price: 0, label: T.lights === i ? 'ON' : 'PICK', disabled: T.lights === i, sw: i === 3 ? 0x333333 : BULB_SETS[i][0], buy: () => { T.lights = i; treeSave(); return `💡 ${nm}`; } }));
   out.push({ name: '📦 Take it down', desc: 'It goes back in your bag', price: 0, label: 'TAKE DOWN', sw: 0x8a6a4a, buy: () => { for (let k = 0; k < T.gifts; k++) addStuff('Present from Santa'); treeKill(T); XT.list.splice(XT.list.indexOf(T), 1); treeSave(); addStuff(T.n); closeShopPanel(); return null; } });
   return out;
@@ -10533,102 +10533,42 @@ function treeTwinkle(T, t) {
   for (let i = 0; i < n; i++) { const b = T.lights === 3 ? 0 : 0.45 + 0.55 * Math.max(0, Math.sin(t * 2.6 + i * 1.73)); T.bulbs.setColorAt(i, _xc.set(S[i % S.length]).multiplyScalar(b * 2.4)); }
   T.bulbs.instanceColor.needsUpdate = true; T.star.rotation.y = t * 0.8;
 }
-// ---- Santa: at Christmas his sleigh and reindeer fly over wherever you are and drop presents on little parachutes
+// ---- Santa: nobody ever sees him · at Christmas he comes at night while you are sleeping and leaves presents under your trees, or next to your bed
 const XM = { mode: store.get('xmasMode', 'calendar'), on: false, chk: 0, told: false };
 const inXmasWeek = (d) => d.getMonth() === 11 && d.getDate() >= 20 && d.getDate() <= 26;
 function xmasNow() { return XM.on; }
 function xmasCheck() { const m = XM.mode; XM.on = m === 'on' || (m === 'calendar' && (inXmasWeek(gameDate()) || inXmasWeek(new Date()))); }
-function xmasSet(m) { XM.mode = m; store.set('xmasMode', m); xmasCheck(); xmasPaintUI(); toast(m === 'off' ? '🎄 Christmas is off · Santa goes home to rest' : m === 'on' ? '🎄 It\'s always Christmas · Santa flies every day and brings presents every morning' : `🎄 Christmas comes on December 20–26${XM.on ? ' · and it\'s Christmas now!' : ''}`, 3800); }
+function xmasSet(m) { XM.mode = m; store.set('xmasMode', m); xmasCheck(); xmasPaintUI(); toast(m === 'off' ? '🎄 Christmas is off · Santa stays at the North Pole' : m === 'on' ? '🎄 It\'s always Christmas · Santa brings presents every night while you sleep' : `🎄 Christmas comes on December 20–26${XM.on ? ' · it\'s Christmas now! Go to sleep tonight and Santa will come' : ''}`, 3800); }
 function xmasPaintUI() { for (const b of document.querySelectorAll('[data-xmas]')) b.classList.toggle('sel', b.dataset.xmas === XM.mode); }
-const SANTA = { g: null, pos: new THREE.Vector3(), yaw: 0, roll: 0, tgt: null, sp: 21, t: 0, gifts: [], dropT: 9, bellT: 0, legs: [], deer: [], over: 0, trail: null, near: false };
-function santaBuild() {
-  const g = new THREE.Group(); g.rotation.order = 'YXZ'; const P = [], RED = 0xc1121f, GOLD = 0xd4af37, WH = 0xf4f4f4;
-  const sp = (r, x, y, z, c, sx = 1, sy = 1, sz = 1) => P.push(colorize(new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz).translate(x, y, z), c));
-  // the sleigh: a red body with gold trim, curled gold runners, a sack of presents
-  P.push(boxAt(1.3, 0.45, 2.0, 0, 0.75, 0, RED), boxAt(1.3, 0.85, 0.25, 0, 1.15, -0.9, RED), boxAt(1.34, 0.07, 2.02, 0, 0.99, 0, GOLD), boxAt(1.34, 0.07, 0.27, 0, 1.6, -0.9, GOLD));
-  P.push(colorize(new THREE.CylinderGeometry(0.36, 0.36, 1.3, 16).rotateZ(Math.PI / 2).translate(0, 0.85, 1.0), RED), colorize(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 16).rotateZ(Math.PI / 2).translate(0.64, 0.85, 1.0), GOLD), colorize(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 16).rotateZ(Math.PI / 2).translate(-0.64, 0.85, 1.0), GOLD));
-  for (const sx of [-1, 1]) { P.push(boxAt(0.08, 0.07, 2.4, sx * 0.55, 0.12, 0, GOLD), colorize(new THREE.TorusGeometry(0.26, 0.04, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(-Math.PI / 2).translate(sx * 0.55, 0.38, 1.2), GOLD)); for (const z of [-0.65, 0.55]) P.push(boxAt(0.06, 0.55, 0.06, sx * 0.55, 0.42, z, GOLD)); }
-  sp(0.55, 0, 1.35, -0.45, 0x8b5a2b, 1, 0.9, 1); P.push(boxAt(0.32, 0.3, 0.32, 0.22, 1.88, -0.4, 0x2d8f4e), boxAt(0.34, 0.06, 0.06, 0.22, 2.04, -0.4, 0xffd166), boxAt(0.26, 0.26, 0.26, -0.24, 1.82, -0.62, 0x3a86ff), boxAt(0.06, 0.28, 0.28, -0.24, 1.82, -0.62, 0xffffff), boxAt(0.22, 0.22, 0.22, -0.05, 1.9, -0.15, 0xffd166));
-  // Santa: red suit, black belt, white beard, red hat with a pom-pom
-  sp(0.42, 0, 1.35, 0.25, RED, 1, 1.1, 0.9); P.push(boxAt(0.86, 0.11, 0.78, 0, 1.2, 0.25, 0x15171a), boxAt(0.16, 0.13, 0.04, 0, 1.2, 0.64, GOLD));
-  sp(0.2, 0, 1.97, 0.3, 0xf1c27d); sp(0.2, 0, 1.83, 0.42, WH, 1, 1.25, 0.7); sp(0.07, 0, 1.92, 0.52, 0xe8967a); for (const sx of [-1, 1]) { sp(0.03, sx * 0.07, 2.02, 0.48, 0x15171a); sp(0.07, sx * 0.07, 1.88, 0.52, WH, 1.2, 0.6, 0.6); }
-  P.push(colorize(new THREE.ConeGeometry(0.2, 0.44, 14).rotateX(-0.35).translate(0, 2.3, 0.22), RED), colorize(new THREE.TorusGeometry(0.19, 0.05, 8, 16).rotateX(Math.PI / 2).translate(0, 2.11, 0.3), WH)); sp(0.075, 0, 2.5, 0.12, WH);
-  for (const sx of [-1, 1]) { P.push(colorize(new THREE.CylinderGeometry(0.09, 0.08, 0.55, 8).rotateX(1.15).translate(sx * 0.32, 1.48, 0.55), RED)); sp(0.085, sx * 0.3, 1.38, 0.8, 0x15171a); sp(0.1, sx * 0.34, 1.36, 0.6, WH, 1, 0.6, 1); }
-  const body = new THREE.Mesh(mergeAll(P), seasonPropMat); body.castShadow = true; g.add(body);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.0, 0.6), toneMapped: false })); lamp.position.set(0.66, 1.15, 1.1); g.add(lamp);
-  // six reindeer in pairs, harnessed with gold bells
-  SANTA.deer = []; SANTA.legs = [];
-  for (let k = 0; k < 6; k++) {
-    const d = new THREE.Group(), Q = [], sx = k % 2 ? 0.55 : -0.55, z = 3.0 + Math.floor(k / 2) * 1.65, BR = k < 2 ? 0x7a4a26 : 0x8b5a2b;
-    const q = (r, x, y, zz, c, a = 1, b = 1, cc = 1) => Q.push(colorize(new THREE.SphereGeometry(r, 12, 8).scale(a, b, cc).translate(x, y, zz), c));
-    q(0.35, 0, 1.0, 0, BR, 0.72, 0.78, 1.55); q(0.2, 0, 0.98, 0.32, 0xd9c8a0, 0.9, 0.9, 0.9); q(0.07, 0, 1.12, -0.55, WH);
-    Q.push(colorize(new THREE.CylinderGeometry(0.1, 0.12, 0.5, 8).rotateX(-0.6).translate(0, 1.36, 0.5), BR)); q(0.17, 0, 1.62, 0.72, BR, 0.8, 0.85, 1.3); q(0.09, 0, 1.57, 0.92, shade(BR, 0.7)); q(0.04, 0, 1.58, 1.0, 0x15171a);
-    for (const e of [-1, 1]) { q(0.025, e * 0.085, 1.68, 0.84, 0x15171a); Q.push(colorize(new THREE.ConeGeometry(0.04, 0.12, 6).rotateZ(-e * 1.1).translate(e * 0.14, 1.72, 0.66), BR));
-      Q.push(colorize(new THREE.CylinderGeometry(0.018, 0.024, 0.36, 5).rotateZ(-e * 0.45).translate(e * 0.13, 1.9, 0.62), 0xd9c8a0), colorize(new THREE.CylinderGeometry(0.014, 0.018, 0.16, 5).rotateZ(-e * 1.2).translate(e * 0.24, 1.95, 0.62), 0xd9c8a0), colorize(new THREE.CylinderGeometry(0.014, 0.018, 0.14, 5).rotateX(-0.7).translate(e * 0.17, 2.0, 0.7), 0xd9c8a0)); }
-    Q.push(boxAt(0.56, 0.08, 0.1, 0, 1.0, 0.22, RED), boxAt(0.1, 0.5, 0.1, 0, 1.12, 0.22, RED)); for (const e of [-1, 1]) q(0.045, e * 0.29, 1.0, 0.22, GOLD);
-    const dm = new THREE.Mesh(mergeAll(Q), seasonPropMat); dm.castShadow = true; d.add(dm);
-    for (const [lx, lz] of [[-0.13, 0.36], [0.13, 0.36], [-0.13, -0.38], [0.13, -0.38]]) { const L = new THREE.Group(); L.position.set(lx, 0.88, lz); L.add(new THREE.Mesh(mergeAll([colorize(new THREE.CylinderGeometry(0.045, 0.035, 0.62, 6).translate(0, -0.31, 0), BR), colorize(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 6).translate(0, -0.62, 0), 0x2b1d14)]), seasonPropMat)); d.add(L); SANTA.legs.push({ L, ph: (lz > 0 ? 0 : Math.PI) + k * 0.7 + (lx > 0 ? 0.4 : 0) }); }
-    d.position.set(sx, 0, z); g.add(d); SANTA.deer.push({ d, ph: k * 1.3, z });
-  }
-  const rp = []; for (const sx of [-1, 1]) { rp.push(sx * 0.3, 1.38, 0.85, sx * 0.55, 1.0, 3.2, sx * 0.55, 1.0, 3.2, sx * 0.55, 1.0, 4.85, sx * 0.55, 1.0, 4.85, sx * 0.55, 1.0, 6.5); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); g.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x6b2d1a })));
-  // a trail of gold sparkles behind the sleigh
-  const N = 90, tg = new THREE.BufferGeometry(), tp = new Float32Array(N * 3), tc = new Float32Array(N * 3); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 3));
-  const tr = new THREE.Points(tg, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: SEASON.pts ? SEASON.pts.tex.winter : null, toneMapped: false })); tr.frustumCulled = false; scene.add(tr);
-  SANTA.trail = { tr, tg, tp, tc, age: new Float32Array(N).fill(9), i: 0, t: 0 };
-  g.scale.setScalar(2.6); scene.add(g); SANTA.g = g;
-  const P0 = focusPos(); SANTA.pos.set(P0.x + 420, 110, P0.z - 160); SANTA.yaw = -Math.PI / 2;
-}
 function sfxJingle(v) { const ctx = audio.ctx; if (!ctx || v < 0.01) return; const t = ctx.currentTime, N = [659.3, 659.3, 659.3, 0, 659.3, 659.3, 659.3, 0, 659.3, 784, 523.3, 587.3, 659.3]; N.forEach((fq, i) => { if (!fq) return; for (const hm of [1, 2.76]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fq * hm; const g = ctx.createGain(); o.connect(g); g.connect(audio.master); env(g, t + i * 0.17, 0.004, v * (hm > 1 ? 0.3 : 1), 0.28); o.start(t + i * 0.17); o.stop(t + i * 0.17 + 0.4); } }); }
-function santaPick(P) { const a = Math.random() * Math.PI * 2, over = (SANTA.over = (SANTA.over + 1) % 3) === 0, r = over ? Math.random() * 30 : 90 + Math.random() * 220; return new THREE.Vector3(P.x + Math.cos(a) * r, 0, P.z + Math.sin(a) * r); }
-function santaTick(dt) {
-  if (!SANTA.g) santaBuild(); const g = SANTA.g, P = focusPos(), out = !game.inside && !onMoon() && !spaceLit();
-  g.visible = out; SANTA.trail.tr.visible = out; SANTA.t += dt; const t = SANTA.t;
-  const dh = Math.hypot(SANTA.pos.x - P.x, SANTA.pos.z - P.z);
-  if (dh > 1100) { const a = Math.random() * Math.PI * 2; SANTA.pos.set(P.x + Math.cos(a) * 520, 110, P.z + Math.sin(a) * 520); SANTA.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); SANTA.tgt = null; }
-  if (!SANTA.tgt || Math.hypot(SANTA.tgt.x - SANTA.pos.x, SANTA.tgt.z - SANTA.pos.z) < 55 || (SANTA.retT = (SANTA.retT || 0) - dt) <= 0) { SANTA.tgt = santaPick(P); SANTA.retT = 30; }
-  const want = Math.atan2(SANTA.tgt.x - SANTA.pos.x, SANTA.tgt.z - SANTA.pos.z), turn = clamp(angDiff(SANTA.yaw, want), -0.42 * dt, 0.42 * dt);
-  SANTA.yaw += turn; SANTA.roll = damp(SANTA.roll, -clamp(turn / Math.max(dt, 1e-4), -0.42, 0.42) * 0.9, 2, dt);
-  SANTA.pos.x += Math.sin(SANTA.yaw) * SANTA.sp * dt; SANTA.pos.z += Math.cos(SANTA.yaw) * SANTA.sp * dt;
-  if ((SANTA.probeT = (SANTA.probeT || 0) - dt) <= 0) { SANTA.probeT = 0.5; let hi = 0; for (const k of [0, 40, 90]) hi = Math.max(hi, surfaceH(SANTA.pos.x + Math.sin(SANTA.yaw) * k, SANTA.pos.z + Math.cos(SANTA.yaw) * k, 600)); SANTA.alt = Math.max(42 + 8 * Math.sin(t * 0.13), hi + 16); }
-  SANTA.pos.y = damp(SANTA.pos.y, SANTA.alt || 100, 0.6, dt);
-  g.position.copy(SANTA.pos); g.position.y += Math.sin(t * 1.3) * 0.8; g.rotation.set(Math.sin(t * 0.9) * 0.03, SANTA.yaw, SANTA.roll);
-  for (const D of SANTA.deer) D.d.position.y = Math.sin(t * 5 + D.ph) * 0.12; for (const L of SANTA.legs) L.L.rotation.x = Math.sin(t * 9 + L.ph) * 0.7;
-  // sparkles
-  const T = SANTA.trail; T.t -= dt; if (T.t <= 0) { T.t = 0.05; const i = T.i = (T.i + 1) % T.age.length, bx = -Math.sin(SANTA.yaw) * 4, bz = -Math.cos(SANTA.yaw) * 4; T.tp[i * 3] = g.position.x + bx + (Math.random() - 0.5) * 2; T.tp[i * 3 + 1] = g.position.y + 1.5 + (Math.random() - 0.5) * 1.5; T.tp[i * 3 + 2] = g.position.z + bz + (Math.random() - 0.5) * 2; T.age[i] = 0; }
-  for (let i = 0; i < T.age.length; i++) { T.age[i] += dt; const f = Math.max(0, 1 - T.age[i] / 2.2) * (0.6 + 0.4 * Math.sin(t * 20 + i)); T.tc[i * 3] = 1.6 * f; T.tc[i * 3 + 1] = 1.25 * f; T.tc[i * 3 + 2] = 0.35 * f; T.tp[i * 3 + 1] -= dt * 0.8; }
-  T.tg.attributes.position.needsUpdate = true; T.tg.attributes.color.needsUpdate = true;
-  // jingle bells when he is close
-  SANTA.near = out && dh < 320; if (SANTA.near && (SANTA.bellT -= dt) <= 0) { SANTA.bellT = 7; const d3 = SANTA.pos.distanceTo(camera.position); sfxJingle(clamp(60 / Math.max(d3, 1), 0, 0.12)); }
-  if (out && dh < 260 && !XM.told2 && game.state === 'play') { XM.told2 = true; toast('🎅 Ho ho ho! Look up · Santa is flying right over you', 3200); }
-  // presents on parachutes
-  if (out && game.state === 'play' && dh < 240 && (SANTA.dropT -= dt) <= 0 && SANTA.gifts.length < 5) { SANTA.dropT = 20 + Math.random() * 14; giftDrop(P); }
-  giftTick(dt);
-}
-const giftMats = { chute: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), ring: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.4, 1.0), transparent: true, opacity: 0.75, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, fog: false }) };
-function giftDrop(P) {
-  const py = player.car ? player.car.pos.y : player.pos.y; let L = null;
-  for (let k = 0; k < 14 && !L; k++) { const a = Math.random() * Math.PI * 2, r = (player.car ? 14 : 7) + Math.random() * 20, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, gy = surfaceH(x, z, py + 3); if (Math.abs(gy - py) < 2.5 && gy > WATER_Y + 0.3 && !insideBuilding(x, gy + 1, z, 0.6) && !SANTA.gifts.some((q) => Math.hypot(q.lx - x, q.lz - z) < 3)) L = [x, gy, z]; }
-  if (!L) return; const g = new THREE.Group(), seed = Math.floor(Math.random() * 5);
-  const box = new THREE.Mesh(giftBoxGeo(1, 0, seed), seasonPropMat); box.scale.setScalar(1.9); box.castShadow = true; g.add(box);
-  const chute = new THREE.Group(), cg = [colorize(new THREE.SphereGeometry(1.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 2.4, 0), seed % 2 ? 0xe63946 : 0x2d8f4e), colorize(new THREE.SphereGeometry(0.45, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(0, 3.17, 0), 0xffffff)];
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 1.35, z = Math.sin(a) * 1.35, dx = x - Math.cos(a) * 0.2, dz = z - Math.sin(a) * 0.2, len = Math.hypot(dx, 1.85, dz); cg.push(colorize(new THREE.CylinderGeometry(0.015, 0.015, len, 3).translate(0, len / 2, 0).rotateX(Math.atan2(Math.hypot(dx, dz), 1.85)).rotateY(Math.atan2(dx, dz)).translate(Math.cos(a) * 0.2, 0.6, Math.sin(a) * 0.2), 0xffffff)); }
-  const cm = new THREE.Mesh(mergeAll(cg), giftMats.chute); chute.add(cm); g.add(chute);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.6, 22, 1, true), giftMats.ring); ring.position.y = 0.3; ring.visible = false; g.add(ring);
-  const s = SANTA.pos, G = { g, chute, ring, sx: s.x - Math.sin(SANTA.yaw) * 6, sy: s.y, sz: s.z - Math.cos(SANTA.yaw) * 6, lx: L[0], ly: L[1], lz: L[2], t: 0, T: Math.max(8, (s.y - L[1]) / 7), landed: false, life: 240, x: s.x, z: s.z };
-  g.position.set(G.sx, G.sy, G.sz); scene.add(g); SANTA.gifts.push(G); sfxChime();
-  toast('🎅 Ho ho ho! Santa dropped a present for you · watch it float down on its parachute', 3600);
-}
-function giftTick(dt) {
-  const gs = SANTA.gifts, P = player.car ? player.car.pos : player.pos;
-  for (let i = gs.length - 1; i >= 0; i--) {
-    const G = gs[i]; G.t += dt;
-    if (!G.landed) { const u = Math.min(1, G.t / G.T), e = u * u * (3 - 2 * u); G.x = G.sx + (G.lx - G.sx) * e + Math.sin(G.t * 1.4) * 0.8 * (1 - u); G.z = G.sz + (G.lz - G.sz) * e; G.g.position.set(G.x, G.sy + (G.ly - G.sy) * u, G.z); G.g.rotation.set(Math.sin(G.t * 1.7) * 0.12, G.t * 0.4, Math.cos(G.t * 1.3) * 0.1); if (u >= 1) { G.landed = true; G.chute.visible = false; G.ring.visible = true; G.g.rotation.set(0, G.t * 0.4, 0); G.x = G.lx; G.z = G.lz; } }
-    else { G.life -= dt; G.ring.scale.setScalar(1 + Math.sin(G.t * 4) * 0.08); G.g.children[0].position.y = Math.abs(Math.sin(G.t * 3)) * 0.12; if (player.car && Math.hypot(G.x - P.x, G.z - P.z) < 3.2) { giftOpen(G, true); continue; } if (G.life <= 0) { scene.remove(G.g); gs.splice(i, 1); } }
+const XP = { list: store.get('xmasPiles', []), night: store.get('santaNight', '') };
+const pileSave = () => store.set('xmasPiles', XP.list.map(({ x, y, z, room, n, seed }) => ({ x, y, z, room, n, seed })));
+function pileKill(Q) { if (Q.mesh) { if (Q.mesh.parent) Q.mesh.parent.remove(Q.mesh); Q.mesh.geometry.dispose(); Q.mesh = null; } }
+function pileMake(Q) { pileKill(Q); if (Q.n <= 0) return; const R = Q.room && ROOMS[Q.room]; if (Q.room && !R) return; const m = new THREE.Mesh(giftBoxGeo(Math.min(6, Q.n), Q.n > 1 ? 0.3 : 0, Q.seed), seasonPropMat); m.position.set(Q.x, Q.y, Q.z); m.castShadow = true; (R && R.group ? R.group : scene).add(m); Q.mesh = m; }
+// does this sleep go through the middle of the night (past 1 AM)?
+const santaWill = (s0, h) => { xmasCheck(); return XM.on && (s0 > h ? (h >= 1 || s0 <= 1) : (s0 <= 1 && h > 1)); };
+function santaSleep() {
+  if (XP.night === game.date) return ''; XP.night = game.date; store.set('santaNight', game.date);
+  const extra = Math.min(3, game.family.length), Rm = game.inside ? game.inside.room : null, rk = Rm ? roomKey(Rm) : null, st = player.sit;
+  let trees = 0; for (const T of XT.list) { T.gifts = Math.min(6, (T.gifts || 0) + 3 + extra); T.giftDay = game.date; T.famDone = false; if (T.mesh) treeGifts(T); trees++; }
+  let bed = false;
+  if (st && st.bed && st.out && !XT.list.some((T) => T.room && T.room === rk)) {
+    const dx = st.out[0] - st.x, dz = st.out[1] - st.z, l = Math.hypot(dx, dz) || 1, x = st.out[0] + dx / l * 0.6, z = st.out[1] + dz / l * 0.6;
+    let Q = XP.list.find((q) => q.room === rk && Math.hypot(q.x - x, q.z - z) < 1.5);
+    if (!Q) { Q = { x, y: IY + st.y, z, room: rk, n: 0, seed: 1 + Math.floor(Math.random() * 5) }; XP.list.push(Q); }
+    Q.n = Math.min(6, Q.n + 3 + extra); pileMake(Q); bed = true;
   }
+  if (!trees && !bed) return ''; treeSave(); pileSave();
+  setTimeout(() => sfxJingle(0.05), 300);
+  setTimeout(() => { showBanner('🎅 SANTA CAME!', `While you were sleeping he left presents ${bed ? 'next to your bed' + (trees ? ' and under your Christmas tree' + (trees > 1 ? 's' : '') : '') : 'under your Christmas tree' + (trees > 1 ? 's' : '')}`, '#ff4d6d', 4600); sfxChime(); }, 2700);
+  return ` · 🎅 Santa came while you were sleeping!${bed ? ' Look next to your bed' : ' Look under your tree'}`;
 }
-function giftNear() { if (player.car || player.sit) return null; const p = player.pos; for (const G of SANTA.gifts) if (G.landed && Math.hypot(G.x - p.x, G.z - p.z) < 2.0 && Math.abs(G.ly - p.y) < 2) return G; return null; }
-function giftOpen(G, drive) { const i = SANTA.gifts.indexOf(G); if (i < 0) return; SANTA.gifts.splice(i, 1); scene.remove(G.g); xmasBurst(G.x, G.ly + 0.8, G.z); sfxChime(); toast((drive ? 'You grabbed Santa\'s present · ' : '') + giftReward('santa'), 4200); }
+function giftNear() { if (player.car || player.sit || !game.inside) return null; const p = player.pos, rk = roomKey(game.inside.room); for (const Q of XP.list) if (Q.mesh && Q.room === rk && Math.hypot(Q.x - p.x, Q.z - p.z) < 1.5 && Math.abs(Q.y - p.y) < 1.6) return Q; return null; }
+function giftOpen(Q) {
+  Q.n--; const fam = game.inside && isHomeRoom(game.inside.room) && game.family.length && !Q.famDone ? ` · your family opens theirs too: ${game.family.map((f) => f.name).join(', ')} say thank you!` : ''; if (fam) Q.famDone = true;
+  if (Q.n <= 0) { pileKill(Q); XP.list.splice(XP.list.indexOf(Q), 1); } else pileMake(Q); pileSave();
+  xmasBurst(Q.x, Q.y + 0.7, Q.z); sfxChime(); toast(giftReward('tree') + fam, 4200);
+}
 const GIFT_TOYS = ['Kite', 'Yo-yo', 'Dolphin plush', 'Remote-control car', 'Toy rocket', 'Snow globe', 'Soccer ball', 'Building blocks set', 'Skateboard', 'Water blaster', 'Bouncy ball', 'Camera drone'];
 function giftReward(src) {
   const A = game.acc, r = Math.random(), k = src === 'tree' ? 2 : 1;
@@ -10717,12 +10657,8 @@ function xmasAct() {
 }
 function xmasHint() {
   if (SNOWB.ph === 1 || SNOWB.ph === 2 || SNOWB.ph === 3) { const nm = ['', 'bottom', 'middle', 'head'][SNOWB.ph], pct = Math.round((SNOWB.r / SNOW_MAX()) * 100); return `⛄ Rolling the ${nm} · ${pct >= 99 ? 'as big as it gets!' : `${pct}% big`} · tap ${SNOWB.ph === 1 ? 'PLACE' : 'STACK'}${SNOWB.ph > 1 && SNOWB.base ? ` · ${Math.round(Math.hypot(player.pos.x - SNOWB.base.x, player.pos.z - SNOWB.base.z))} m to your snowman` : ''}`; }
-  if (giftNear()) return TOUCH ? '🎁 Tap OPEN GIFT' : '🎁 Press F to open the present';
+  if (giftNear()) return TOUCH ? '🎁 Santa left presents · tap OPEN GIFT' : '🎁 Santa left presents · press F to open one';
   return '';
-}
-function xmasMinimap(dot, W, clampEdge, R, S) {
-  if (SANTA.g && SANTA.g.visible && XM.on) { const p = clampEdge(W(SANTA.pos.x, SANTA.pos.z), S * 0.05); dot(p, S * 0.048, '#ffffff'); dot(p, S * 0.034, '#e63946'); }
-  for (const G of SANTA.gifts) { const p = W(G.x, G.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) { dot(p, S * 0.03, '#ffffff'); dot(p, S * 0.022, '#2dd36f'); } }
 }
 // ---- the mall: the Holiday Shop kiosk with a big decorated tree, and the Pack & Go backpack kiosk
 function mallXmasKiosks(R, P, ob, cx, cz) {
@@ -10749,10 +10685,8 @@ function mallXmasKiosks(R, P, ob, cx, cz) {
 // ---- every frame
 function xmasTick(dt) {
   if ((XM.chk -= dt) <= 0) { XM.chk = 1; xmasCheck(); }
-  if (!XT.ready && blocks.length) { XT.ready = true; for (const T of XT.list) treeMake(T); snowMeshes(); xmasPaintUI(); }
-  if (XM.on) { santaTick(dt); if (!XM.told && game.state === 'play') { XM.told = true; setTimeout(() => { showBanner('🎄 MERRY CHRISTMAS', 'Santa is flying over Solano · catch the presents he drops!', '#ff4d6d', 3400); sfxJingle(0.08); }, 1500); }
-    if (game.tod >= 6 && game.tod < 22) { let got = 0; for (const T of XT.list) if (T.giftDay !== game.date) { T.giftDay = game.date; T.gifts = Math.min(6, (T.gifts || 0) + 3); T.famDone = false; if (T.mesh) treeGifts(T); got++; } if (got) { treeSave(); if (game.state === 'play' || game.state === 'shop') toast('🎅 Santa came! There are presents under your Christmas tree · walk up and tap TREE', 4800); } } }
-  else if (SANTA.g) { SANTA.g.visible = false; SANTA.trail.tr.visible = false; giftTick(dt); }
+  if (!XT.ready && blocks.length) { XT.ready = true; for (const T of XT.list) treeMake(T); for (const Q of XP.list) pileMake(Q); snowMeshes(); xmasPaintUI(); }
+  if (XM.on && !XM.told && game.state === 'play') { XM.told = true; setTimeout(() => { showBanner('🎄 MERRY CHRISTMAS', 'Go to sleep tonight · Santa comes while everyone is sleeping', '#ff4d6d', 3800); sfxJingle(0.06); }, 1500); }
   const t = game.time, c = camera.position;
   for (const T of XT.list) if (T.mesh && T.mesh.parent && (!T.room || (game.inside && game.inside.room === ROOMS[T.room])) && Math.abs(T.x - c.x) + Math.abs(T.z - c.z) < 120) treeTwinkle(T, t);
   if (XT.mall && game.inside && game.inside.room === XT.mall.R) treeTwinkle(XT.mall, t);
@@ -12635,7 +12569,6 @@ function drawMinimap() {
   if (j) dot(clampEdge(W(j.x, j.z), S * 0.05), S * 0.04, '#ffc857');
   if (game.waypoint) dot(clampEdge(W(game.waypoint.x, game.waypoint.z), S * 0.05), S * 0.04, '#b18cff');
   const fl = Math.sin(game.time * 14) > 0;
-  xmasMinimap(dot, W, clampEdge, R, S);
   for (const c of police) dot(clampEdge(W(c.pos.x, c.pos.z), S * 0.04), S * 0.03, fl ? '#ff3050' : '#3a6bff');
   // player arrow
   const hy = (game.ride ? flight.yaw : player.car ? player.car.yaw : player.yaw), hx = Math.sin(hy), hz = Math.cos(hy), ax = hx * cy - hz * sy, ay = hx * sy + hz * cy, ang = Math.atan2(ay, ax);
@@ -13147,7 +13080,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, SANTA, SNOWB, SNOW, xmasSet, xmasCheck, giftDrop, giftNear, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, SNOWB, SNOW, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
