@@ -294,7 +294,8 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 .savei{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--lagoon)}
 #saveInfo[hidden],#newGameT[hidden]{display:none}
 #newGameT{margin-top:10px}
-@media (max-height:520px){#pause .pcard{width:min(760px,100%);gap:6px;padding:12px 18px}#pause .pcard h2{font-size:24px}#pause .ghost,#pause .qrow button{padding:6px 12px;font-size:13px}#pause .cta{padding-top:9px;padding-bottom:9px}}
+@media (max-height:520px){#pause .pcard{width:min(760px,100%);gap:6px;padding:12px 18px}#pause .pcard h2{font-size:24px}#pause .ghost,#pause .qrow button{padding:6px 12px;font-size:13px}
+#seasonRow .sel{background:#ffc857;color:#2a1a3a;border-color:#ffc857}#pause .cta{padding-top:9px;padding-bottom:9px}}
 .ghost{font-family:var(--font-hud);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent}
 .stat{font-family:var(--font-hud);font-size:15px;letter-spacing:.06em;color:rgba(255,243,232,.75);font-variant-numeric:tabular-nums}
 #loading{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);padding:0 24px}
@@ -405,6 +406,10 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
       <div class="prow">
         <button class="ghost" data-tod="7.2">Sunrise</button><button class="ghost" data-tod="12.5">Noon</button>
         <button class="ghost" data-tod="17.62">Golden hour</button><button class="ghost" data-tod="22.5">Night</button>
+      </div>
+      <div class="qlabel">Season</div>
+      <div class="prow" id="seasonRow">
+        <button class="ghost" data-season="calendar">📅 Calendar</button><button class="ghost" data-season="spring">🌸 Spring</button><button class="ghost" data-season="summer">☀️ Summer</button><button class="ghost" data-season="fall">🍂 Fall</button><button class="ghost" data-season="winter">❄️ Winter</button><button class="ghost" data-season="daily">🔄 Every day</button>
       </div>
       <div class="qlabel" id="pTripLabel">Family &amp; suitcase</div>
       <div class="prow" id="pTripRow"><button class="ghost" id="famBtn">Call the family</button><button class="ghost" id="bagBtn">Put suitcase away</button></div>
@@ -2038,7 +2043,7 @@ function phoneRender() {
   scr.style.background = !a ? PH_WALLS[game.phoneWall % PH_WALLS.length] : game_ ? '#000' : '#f2f2f6'; scr.classList.toggle('light', !!a && !game_);
   if (!a) {
     const w = weatherRows()[0];
-    body.innerHTML = `<div class="ph-top"><div class="ph-date">Solano<small>${fmtGameDate(true)} · ${w.sunny ? 'Sunny' : 'Partly cloudy'} · ${w.tmp}°F</small></div><button class="ph-pill" data-act="edit">${phone.edit ? 'Done' : 'Edit'}</button></div>
+    body.innerHTML = `<div class="ph-top"><div class="ph-date">Solano<small>${fmtGameDate(true)} · ${SEASON_INFO[SEASON.cur || seasonNow()].icon} ${seasonCond(w)} · ${w.tmp}°F</small></div><button class="ph-pill" data-act="edit">${phone.edit ? 'Done' : 'Edit'}</button></div>
       <div class="ph-grid${phone.edit ? ' wiggle' : ''}">${game.phoneApps.map((id) => `<button class="ph-app" data-open="${id}">${icon(id)}${phone.edit && !ph(id).builtin ? `<span class="ph-x" data-del="${id}" aria-label="Delete ${esc(ph(id).name)}">×</span>` : ''}<span class="ph-lbl">${esc(ph(id).name)}</span></button>`).join('')}</div>
       <div class="ph-tip">${phone.edit ? 'Tap × to delete an app · tap Done when finished' : game.phoneApps.length < 7 ? 'Get more apps and games in the App Shop' : 'Hold an app to delete it'}</div>`;
     return;
@@ -2074,7 +2079,8 @@ function phoneRender() {
     html = head() + `<div class="ph-scroll"><div class="ph-card"><div class="ph-note" style="margin:0">Balance</div><div class="ph-big">${money(game.cash)}</div><div class="ph-note" style="margin:1cqw 0 0">${game.garage.length} car${game.garage.length === 1 ? '' : 's'} owned${game.enlisted ? ` · ${milRank().name}, ${game.milDuties} army duties` : ''}</div></div><div class="ph-sec">Recent</div>`
       + (tx.length ? tx.map((t) => `<div class="ph-row"><div class="ph-meta"><b>${esc(t.note)}</b><small>${t.t}</small></div><span class="ph-amt ${t.n > 0 ? 'up' : 'down'}">${t.n > 0 ? '+' : '−'}${money(Math.abs(t.n))}</span></div>`).join('') : '<div class="ph-note">No payments yet this session</div>') + '</div>';
   } else if (a === 'weather') {
-    html = head() + `<div class="ph-scroll"><div class="ph-note">${fmtTime(game.tod)}</div>` + weatherRows().map((w) => `<div class="ph-row"><span class="ph-ic" style="background:${w.sunny ? 'linear-gradient(160deg,#ffd166,#ff9f1c)' : 'linear-gradient(160deg,#b8c4d0,#6b7a8a)'}"><svg viewBox="0 0 24 24">${w.sunny ? '<circle cx="12" cy="12" r="5" fill="#fff"/>' : ph('weather').svg}</svg></span><div class="ph-meta"><b>${esc(w.name)}</b><small>${w.sunny ? 'Sunny' : 'Partly cloudy'}</small></div><span class="ph-big" style="font-size:max(16px,6.5cqw)">${w.tmp}°</span></div>`).join('') + '</div>';
+    const SI = SEASON_INFO[SEASON.cur || seasonNow()];
+    html = head() + `<div class="ph-scroll"><div class="ph-card"><b>${SI.icon} It's ${SI.name.toLowerCase()} in Solano</b><br><small>${esc(SI.tip)} · ${fmtGameDate(true)} · ${fmtTime(game.tod)}</small></div>` + weatherRows().map((w) => `<div class="ph-row"><span class="ph-ic" style="background:${w.sunny ? 'linear-gradient(160deg,#ffd166,#ff9f1c)' : 'linear-gradient(160deg,#b8c4d0,#6b7a8a)'}"><svg viewBox="0 0 24 24">${w.sunny ? '<circle cx="12" cy="12" r="5" fill="#fff"/>' : ph('weather').svg}</svg></span><div class="ph-meta"><b>${esc(w.name)}</b><small>${seasonCond(w)}</small></div><span class="ph-big" style="font-size:max(16px,6.5cqw)">${w.tmp}°</span></div>`).join('') + `<div class="ph-note">Pick the season</div>` + Object.entries(SEASON_MODES).map(([k, n]) => `<button class="ph-row${seasonMode() === k ? ' sel' : ''}" data-season="${k}"><span class="ph-ic" style="background:${{ calendar: '#4361ee', spring: '#ff8fab', summer: '#ffb703', fall: '#e85d04', winter: '#90e0ef', daily: '#7b2cbf' }[k]};font-size:18px;display:grid;place-items:center">${n.split(' ')[0]}</span><div class="ph-meta"><b>${n.slice(n.indexOf(' ') + 1)}</b><small>${k === 'calendar' ? `Now: ${SEASON_INFO[seasonOfDate()].name} (${fmtGameDate(true)})` : k === 'daily' ? 'Spring, summer, fall, winter, then again' : SEASON_INFO[k].tip}</small></div>${seasonMode() === k ? '<span class="ph-big" style="font-size:18px">✓</span>' : ''}</button>`).join('') + '</div>';
   } else if (a === 'maps') {
     html = head() + `<div class="ph-scroll"><button class="ph-row" data-map="open">${icon('maps')}<div class="ph-meta"><b>Open the full map</b><small>Pan, zoom and tap to drop a waypoint</small></div></button><button class="ph-row" data-map="home">${icon('maps')}<div class="ph-meta"><b>Route home</b><small>Purple route to your house</small></div></button>${game.waypoint ? `<button class="ph-row" data-map="clear">${icon('maps')}<div class="ph-meta"><b>Clear route</b><small>Remove the waypoint</small></div></button>` : ''}</div>`;
   } else if (a === 'settings') {
@@ -2126,7 +2132,7 @@ function phoneRender() {
   if (a === 'passport' && $('ppName')) { const inp = $('ppName'); inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('keyup', (e) => e.stopPropagation()); inp.addEventListener('input', () => { game.passport.name = inp.value.slice(0, 24); store.set('passport', game.passport); }); }
   if (a === 'cal') { const inp = $('calInput'); inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); calAdd(); } }); }
 }
-function weatherRows() { return [['Solano', 0], ...DESTS.map((d, i) => [d.name, i + 1])].map(([name, i]) => { const seed = (name.length * 37 + i * 11) % 7; return { name, sunny: (seed + Math.floor(game.tod / 3)) % 3 !== 0, tmp: Math.round(76 + seed + 7 * Math.sin((game.tod - 9) / 24 * Math.PI * 2)) }; }); }
+function weatherRows() { return [['Solano', 0], ...DESTS.map((d, i) => [d.name, i + 1])].map(([name, i]) => { const seed = (name.length * 37 + i * 11) % 7; return { name, sunny: (seed + Math.floor(game.tod / 3)) % 3 !== 0, tmp: Math.round(seasonTemp() + seed + 7 * Math.sin((game.tod - 9) / 24 * Math.PI * 2)) }; }); }
 function flyOptions() {
   const pp = phonePos(), here = destAt(pp.x, pp.z), from = here ? here.id : 'solano';
   const opts = from === 'solano' ? [{ kind: 'loop', name: 'Scenic loop over Solano', price: 150, desc: 'Take off, circle the whole city and land back here' }] : [{ kind: 'solano', name: 'Solano International', price: 250, desc: 'Home to the mainland' }];
@@ -2169,10 +2175,11 @@ function phoneDelete(id) {
 $('phone').addEventListener('click', (e) => {
   if (e.target === $('phone')) { closePhone(); return; }
   if (e.target.closest('#phHome')) { if (phone.app) { phone.app = null; phoneRender(); } else if (phone.edit) { phone.edit = false; phoneRender(); } else closePhone(); return; }
-  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai]'); if (!el) return;
+  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai],[data-season]'); if (!el) return;
   const d = el.dataset; sfxTick(true);
   if (d.wal) { walletAct(d.wal); return; }
   if (d.ai) { aiAsk(d.ai); return; }
+  if (d.season) { seasonSet(d.season); phoneRender(); return; }
   if (d.phm) { setPhoneModel(d.phm); toast(`Switched to your ${phoneModelObj().name}`); phoneRender(); return; }
   if (d.drv) { drvAct(d.drv); return; }
   if (d.stay) { stayAct(d.stay); return; }
@@ -5001,6 +5008,7 @@ function buildSaratoga() {
     for (let k = 0; k < 4; k++) { const sx = ox - gs * Wd * 0.38 + gs * k * Wd * 0.2, r = 0.8 + rnd() * 0.6; if (Math.abs(sx - dx) < 1.2) continue; L.push(colorize(new THREE.SphereGeometry(r, 10, 8).scale(1, 1.15, 0.9).translate(sx, r * 1.05, Dd / 2 + 1.0), pick(SHRUBS))); }
     if (rnd() < 0.5) { const tx = ox - gs * (Wd / 2 - 1), tz = Dd / 2 + 5.4, th = 2.8 + rnd(); aoBlob(...W(tx, tz), 3.2); L.push(colorize(new THREE.CylinderGeometry(0.25, 0.32, th, 8).translate(tx, th / 2, tz), 0x5b4030), colorize(new THREE.SphereGeometry(2.4, 10, 8).translate(tx, th + 1.6, tz), 0x3d5f33), colorize(new THREE.SphereGeometry(1.7, 10, 8).translate(tx + 1, th + 2.6, tz - 0.5), 0x4a6b3a)); }
     { const tx = ox + (rnd() - 0.5) * Wd, tz = -Dd / 2 - 7 - rnd() * 6, th = 14 + rnd() * 10; aoBlob(...W(tx, tz), 4); L.push(colorize(new THREE.CylinderGeometry(0.35, 0.55, th * 0.35, 8).translate(tx, th * 0.17, tz), 0x5b4030)); for (let k = 0; k < 4; k++) L.push(colorize(new THREE.ConeGeometry(3.2 - k * 0.6, th * 0.32, 9).translate(tx, th * (0.3 + k * 0.17), tz), k % 2 ? 0x2f4a2a : 0x36552f)); }
+    SEASON_SPOTS.yard.push([...W(ox - gs * Wd * 0.25, Dd / 2 + 3.2), yaw]); SEASON_SPOTS.porch.push([...W(dx - 0.9, Dd / 2 + 2.75), yaw], [...W(dx + 0.9, Dd / 2 + 3.3), yaw]);
     const mx = gx - gs * 3.6, mz = Dd / 2 + 7.9; L.push(boxAt(0.12, 1.1, 0.12, mx, 0.55, mz, 0x2b2e33), boxAt(0.45, 0.32, 0.6, mx, 1.25, mz, 0x2b2e33), boxAt(0.04, 0.2, 0.04, mx + 0.25, 1.45, mz - 0.1, 0xc0392b));
     const GW = [[ox - gs * Wd * 0.3, 1.65, 3.2], [ox + gs * Wd * 0.32, 1.7, 1.6]];
     for (const [wx, wy, ww] of GW) { L.push(boxAt(ww + 0.2, 1.5, 0.06, wx, wy, Dd / 2 + 0.03, 0xf4f4f0)); G.push(boxAt(ww, 1.3, 0.06, wx, wy, Dd / 2 + 0.06).rotateY(yaw).translate(cx, 0, cz)); }
@@ -5105,7 +5113,7 @@ function addDetail(mat, kind, bump) {
   mat.customProgramCacheKey = () => 'detail' + kind; return mat;
 }
 const realMats = {};
-const realMat = (k) => realMats[k] || (realMats[k] = addDetail(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: [0.75, 0.88, 0.9, 0.82, 0.98, 0.92, 0.88, 0.85, 0.8, 0.95, 0.96, 1][k] ?? 0.8 }), k, [0.012, 0.03, 0.03, 0.012, 0.03, 0.03, 0.025, 0.05, 0.02, 0.04, 0.03, 0.02][k] ?? 0.012));
+const realMat = (k) => realMats[k] || (realMats[k] = seasonKindMat(addDetail(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: [0.75, 0.88, 0.9, 0.82, 0.98, 0.92, 0.88, 0.85, 0.8, 0.95, 0.96, 1][k] ?? 0.8 }), k, [0.012, 0.03, 0.03, 0.012, 0.03, 0.03, 0.025, 0.05, 0.02, 0.04, 0.03, 0.02][k] ?? 0.012), k));
 addDetail(vcolMat, 0, 0.01);
 // which surface each colour in Saratoga is
 const KIND_HEX = {
@@ -10195,6 +10203,195 @@ Object.assign(LH_GIFTS, {
   'Golden fish trophy': ['SHOW OFF', 'The shiny golden fish you caught on the Lucky Catch', () => { toyShow(3, 0.55, 0.14, 3.1); return '🏆 You hold up your golden fish trophy · everyone says WOW!'; }],
   'Old boot': ['SNIFF', 'An old boot you fished out of the sea', () => '👢 Pee-yew! It smells like seaweed · maybe throw it away?'],
 });
+// ---- seasons: spring, summer, fall and winter change the trees, the grass, the sky, what falls from the sky and the decorations
+const SEASONS = ['spring', 'summer', 'fall', 'winter'];
+const SEASON_INFO = {
+  spring: { name: 'Spring', icon: '🌸', temp: 70, tip: 'Trees bloom pink and white and flowers pop up in the grass', hello: 'Spring is here!' },
+  summer: { name: 'Summer', icon: '☀️', temp: 84, tip: 'Hot sunny beach days · look for sandcastles on the beach', hello: 'Summer is here!' },
+  fall: { name: 'Fall', icon: '🍂', temp: 64, tip: 'Leaves turn red, orange and yellow and blow in the wind · pumpkins on the porches', hello: 'Fall is here!' },
+  winter: { name: 'Winter', icon: '❄️', temp: 29, tip: 'Snow covers the city · say hi to the snowmen', hello: 'Winter is here!' },
+};
+const SEASON_MODES = { calendar: '📅 Follow the calendar', spring: '🌸 Always spring', summer: '☀️ Always summer', fall: '🍂 Always fall', winter: '❄️ Always winter', daily: '🔄 A new season every day' };
+const SEASON = { mode: null, cur: null, icon: '', w: { spring: 0, summer: 0, fall: 0, winter: 0 }, pts: null, props: null, t: 0 };
+const SEASON_SPOTS = { yard: [], porch: [] };
+U.uSnow = { value: 0 }; U.uFall = { value: 0 }; U.uSpring = { value: 0 }; U.uSeasonOn = { value: 1 };
+function seasonMode() { if (SEASON.mode === null) { const m = store.get('seasonMode', 'calendar'); SEASON.mode = SEASON_MODES[m] ? m : 'calendar'; } return SEASON.mode; }
+function seasonOfDate() { const m = gameDate().getMonth(); return m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'fall' : 'winter'; }
+function seasonNow() { const md = seasonMode(); if (SEASONS.includes(md)) return md; if (md === 'daily') return SEASONS[((dayNum(game.date || calKey(new Date())) % 4) + 4) % 4]; return seasonOfDate(); }
+const seasonTemp = () => SEASON_INFO[SEASON.cur || seasonNow()].temp;
+function seasonCond(w) { const s = SEASON.cur || seasonNow(); return s === 'winter' ? (w.sunny ? 'Snowy and cold' : 'Snowing') : s === 'fall' ? (w.sunny ? 'Sunny and breezy' : 'Cloudy and breezy') : s === 'spring' ? (w.sunny ? 'Sunny and fresh' : 'Spring showers nearby') : (w.sunny ? 'Hot and sunny' : 'Warm, a few clouds'); }
+function seasonSet(md) {
+  if (!SEASON_MODES[md]) return; SEASON.mode = md; store.set('seasonMode', md); const s = seasonNow(), I = SEASON_INFO[s];
+  toast(`${I.icon} ${md === 'calendar' ? `Seasons follow the calendar · it's ${fmtGameDate(true)}, so it's ${I.name.toLowerCase()}` : md === 'daily' ? `A new season every day · today it's ${I.name.toLowerCase()}` : `It's ${I.name.toLowerCase()} now`} · ${I.tip}`, 4800);
+  seasonPaintUI();
+}
+function seasonPaintUI() { for (const b of document.querySelectorAll('[data-season]')) b.classList.toggle('sel', b.dataset.season === seasonMode()); }
+// ---- the season shader: added to the ground, grass, leaves, palms, roofs and props
+const SEASON_HEAD = `uniform float uSnow; uniform float uFall; uniform float uSpring; uniform float uSeasonOn;
+float sh21(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float sh31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`;
+const sgf = (v) => Number(v).toFixed(3);
+const SEASON_FRAG = (o) => `
+{
+  vec3 sWP = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz + cameraPosition;
+  vec3 sN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+  vec3 sc = diffuseColor.rgb;
+  float sLum = dot(sc, vec3(0.2126, 0.7152, 0.0722));
+  float sOut = smoothstep(-0.5, -0.3, sWP.y) * uSeasonOn;
+  float sUp = smoothstep(0.42, 0.85, sN.y);
+  ${o.mode === 0 ? 'float sGreen = smoothstep(0.012, 0.045, sc.g - max(sc.r, sc.b)); float sCurv = smoothstep(0.0004, 0.002, length(fwidth(sN))); float sLeaf = sGreen * sCurv; float sGrass = sGreen * (1.0 - sCurv) * sUp;'
+    : o.mode === 1 ? 'float sLeaf = 1.0; float sGrass = 0.0;' : o.mode === 2 ? 'float sLeaf = 0.0; float sGrass = 1.0;' : 'float sLeaf = 0.0; float sGrass = 0.0;'}
+  sLeaf *= ${sgf(o.leafK ?? 1)} * sOut; sGrass *= sOut;
+  if (uSpring > 0.002) {
+    sc = mix(sc, sc * vec3(0.8, 1.32, 0.72) + vec3(0.004, 0.018, 0.0), uSpring * max(sLeaf, sGrass));
+    vec3 bq = sWP * 3.4, bc = floor(bq); float bd = length(fract(bq) - 0.5);
+    float tb = sh21(floor(sWP.xz / 7.0) + 3.0);
+    vec3 bl = tb < 0.55 ? vec3(0.92, 0.36, 0.52) : vec3(0.93, 0.86, 0.9);
+    sc = mix(sc, bl * (0.85 + 0.3 * sh31(bc + 2.0)), uSpring * sLeaf * ${sgf(o.bloom ?? 0)} * step(sh31(bc), 0.5) * (1.0 - smoothstep(0.34, 0.46, bd)) * step(0.22, tb));
+    vec2 fc = floor(sWP.xz * 2.4); vec2 ff = fract(sWP.xz * 2.4) - 0.5; float fk = sh21(fc + 4.7);
+    vec3 fl = fk < 0.3 ? vec3(0.95, 0.72, 0.04) : (fk < 0.55 ? vec3(0.92, 0.92, 0.92) : (fk < 0.8 ? vec3(0.5, 0.18, 0.78) : vec3(0.95, 0.3, 0.45)));
+    sc = mix(sc, fl, uSpring * sGrass * step(sh21(fc), 0.05) * (1.0 - smoothstep(0.22, 0.32, length(ff))));
+  }
+  if (uFall > 0.002) {
+    float ht = sh21(floor(sWP.xz / 6.0) + 11.0), hl = sh31(floor(sWP * 1.3));
+    vec3 aO = vec3(0.80, 0.22, 0.02), aR = vec3(0.62, 0.05, 0.02), aY = vec3(0.86, 0.55, 0.03);
+    vec3 au = ht < 0.33 ? aO : (ht < 0.62 ? aY : aR);
+    au = mix(au, hl < 0.5 ? aY : aO, 0.3);
+    float br = clamp(0.3 + sLum * 6.0, 0.3, 1.05);
+    sc = mix(sc, au * br, uFall * sLeaf * (1.0 - step(0.84, ht)));
+    sc = mix(sc, vec3(0.34, 0.24, 0.07) * clamp(0.45 + sLum * 4.0, 0.4, 1.2), uFall * sGrass * 0.62);
+    vec2 lc = floor(sWP.xz * 1.9); vec2 lf = fract(sWP.xz * 1.9) - 0.5;
+    sc = mix(sc, (sh21(lc + 9.0) < 0.5 ? aO : aY) * 0.75, uFall * sGrass * step(sh21(lc + 5.0), 0.08) * (1.0 - smoothstep(0.2, 0.3, length(lf))));
+  }
+  if (uSnow > 0.002) {
+    sc = mix(sc, vec3(sLum * 0.75 + 0.012, sLum * 0.82 + 0.014, sLum * 0.9 + 0.02), uSnow * max(sLeaf, sGrass) * 0.5);
+    float sSn = clamp(uSnow * sUp * ${sgf(o.snow ?? 1)} * sOut * (0.84 + 0.16 * sh21(floor(sWP.xz * 0.8))), 0.0, 1.0);
+    ${o.patch ? `{ vec2 pq = sWP.xz * 0.45; vec2 pi = floor(pq), pf = fract(pq); pf = pf * pf * (3.0 - 2.0 * pf); float pn = mix(mix(sh21(pi), sh21(pi + vec2(1.0, 0.0)), pf.x), mix(sh21(pi + vec2(0.0, 1.0)), sh21(pi + vec2(1.0, 1.0)), pf.x), pf.y); sSn *= smoothstep(${sgf(o.patch)}, ${sgf(o.patch + 0.18)}, pn); }` : ''}
+    sc = mix(sc, vec3(0.7, 0.74, 0.8) * (0.95 + 0.05 * sh21(floor(sWP.xz * 3.0))), sSn);
+    roughnessFactor = mix(roughnessFactor, 0.82, sSn);
+    metalnessFactor = mix(metalnessFactor, 0.0, sSn);
+  }
+  diffuseColor.rgb = sc;
+}
+`;
+function seasonize(mat, o) {
+  const prev = mat.onBeforeCompile, base = mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? mat.customProgramCacheKey() : (prev ? prev.toString() : ''), key = `|season:${o.id}:${o.mode}:${o.leafK ?? 1}:${o.bloom ?? 0}:${o.snow ?? 1}`;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(mat, sh, r);
+    sh.uniforms.uSnow = U.uSnow; sh.uniforms.uFall = U.uFall; sh.uniforms.uSpring = U.uSpring; sh.uniforms.uSeasonOn = U.uSeasonOn;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SEASON_HEAD).replace('#include <lights_physical_fragment>', SEASON_FRAG(o) + '\n#include <lights_physical_fragment>');
+  };
+  mat.customProgramCacheKey = () => base + key; mat.needsUpdate = true; return mat;
+}
+// Saratoga's surfaces (see KIND_HEX): roofs, brick, walls, lawns, driveways, walkways, leaves, wood, bark, mulch, the hills
+const SEASON_KIND = { 1: { mode: 3 }, 2: { mode: 3 }, 3: { mode: 3 }, 4: { mode: 2 }, 5: { mode: 3, snow: 0.3 }, 6: { mode: 3, snow: 0.4 }, 7: { mode: 1, leafK: 1, bloom: 1, snow: 0.9 }, 8: { mode: 3 }, 9: { mode: 3 }, 10: { mode: 3 }, 11: { mode: 0, leafK: 0 } };
+const seasonKindMat = (mat, k) => seasonize(mat, { id: 'k' + k, mode: 0, leafK: 1, bloom: 1, ...(SEASON_KIND[k] || {}) });
+seasonize(vcolMat, { id: 'vc', mode: 0, leafK: 1, bloom: 1, snow: 1 });
+seasonize(frondMat, { id: 'fr', mode: 1, leafK: 0.42, bloom: 0, snow: 0.85 });
+seasonize(grassMat, { id: 'gr', mode: 2, snow: 1 });
+seasonize(terrainMat, { id: 'te', mode: 0, leafK: 0, snow: 1 });
+seasonize(cypressMat, { id: 'cy', mode: 3, snow: 0.9 });
+seasonize(buildingMat, { id: 'bu', mode: 3, snow: 1 });
+seasonize(pierMat, { id: 'pi', mode: 3, snow: 1 });
+seasonize(tileMat, { id: 'ti', mode: 3, snow: 0.9, patch: 0.34 });
+// ---- the sky: grey and soft in winter, warm in fall, fresh in spring, bright in summer
+const SN_FOG = { winter: new THREE.Color(0.8, 0.83, 0.88), fall: new THREE.Color(0.86, 0.74, 0.6), spring: new THREE.Color(0.72, 0.84, 0.9) }, SN_HEMI = new THREE.Color(0.7, 0.76, 0.9);
+function seasonLight(day) {
+  if (spaceLit() || game.inside) return; const w = SEASON.w;
+  if (w.winter > 0.001) { scene.fog.color.lerp(SN_FOG.winter, w.winter * 0.55 * day); scene.fog.density += w.winter * 0.00045; sun.intensity *= 1 - w.winter * 0.2; hemi.color.lerp(SN_HEMI, w.winter * 0.3 * day); skyU.turbidity.value += w.winter * 4; }
+  if (w.fall > 0.001) scene.fog.color.lerp(SN_FOG.fall, w.fall * 0.3 * day);
+  if (w.spring > 0.001) scene.fog.color.lerp(SN_FOG.spring, w.spring * 0.25 * day);
+  if (w.summer > 0.001) { sun.intensity *= 1 + w.summer * 0.06; scene.fog.density -= w.summer * 0.00018; }
+}
+// ---- what falls from the sky: snowflakes, autumn leaves, spring petals
+const SP_N = 2200;
+function seasonPtsBuild() {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(SP_N * 3), col = new Float32Array(SP_N * 3); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const tex = {
+    winter: canvasTex(32, 32, (q) => { const gr = q.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 32, 32); }),
+    fall: canvasTex(32, 32, (q) => { q.clearRect(0, 0, 32, 32); q.fillStyle = '#fff'; q.beginPath(); q.ellipse(16, 16, 7, 14, 0.6, 0, Math.PI * 2); q.fill(); q.strokeStyle = 'rgba(120,80,40,.7)'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(9, 27); q.lineTo(23, 5); q.stroke(); }),
+    spring: canvasTex(32, 32, (q) => { q.clearRect(0, 0, 32, 32); q.fillStyle = '#fff'; q.beginPath(); q.ellipse(16, 16, 9, 13, 0.3, 0, Math.PI * 2); q.fill(); }),
+  };
+  const mat = new THREE.PointsMaterial({ size: 0.16, map: tex.winter, vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.08, sizeAttenuation: true });
+  const P = new THREE.Points(g, mat); P.frustumCulled = false; P.visible = false; P.renderOrder = 4; scene.add(P);
+  SEASON.pts = { P, g, pos, col, mat, tex, sp: new Float32Array(SP_N * 3), kind: null, n: 0 };
+}
+const SP_KIND = { winter: { n: 2200, size: 0.3, vy: [0.9, 1.6], sw: 0.5 }, fall: { n: 380, size: 0.38, vy: [0.9, 1.7], sw: 1.4 }, spring: { n: 340, size: 0.28, vy: [0.5, 1.0], sw: 1.1 } };
+const SP_R = 24;
+const SP_COLS = { winter: [[1, 1, 1], [0.92, 0.96, 1]], fall: [[0.95, 0.4, 0.05], [0.85, 0.15, 0.05], [0.95, 0.7, 0.1], [0.6, 0.35, 0.12]], spring: [[1, 0.62, 0.78], [1, 0.9, 0.95], [1, 0.75, 0.85]] };
+function seasonPtsSet(kind) {
+  const S = SEASON.pts; S.kind = kind; if (!kind) { S.n = 0; S.P.visible = false; return; }
+  const K = SP_KIND[kind], cs = SP_COLS[kind], c = camera.position; S.n = K.n; S.mat.size = K.size; S.mat.map = S.tex[kind]; S.mat.needsUpdate = true; S.g.setDrawRange(0, K.n);
+  for (let i = 0; i < K.n; i++) { S.pos[i * 3] = c.x + (Math.random() - 0.5) * SP_R * 2; S.pos[i * 3 + 1] = c.y - 12 + Math.random() * 32; S.pos[i * 3 + 2] = c.z + (Math.random() - 0.5) * SP_R * 2; S.sp[i * 3] = K.vy[0] + Math.random() * (K.vy[1] - K.vy[0]); S.sp[i * 3 + 1] = Math.random() * 6.3; S.sp[i * 3 + 2] = 0.6 + Math.random() * 0.8; const cc = cs[i % cs.length]; S.col[i * 3] = cc[0]; S.col[i * 3 + 1] = cc[1]; S.col[i * 3 + 2] = cc[2]; }
+  S.g.attributes.position.needsUpdate = true; S.g.attributes.color.needsUpdate = true;
+}
+function seasonPtsTick(dt) {
+  const S = SEASON.pts; if (!S || !S.n) return; const show = !game.inside && !spaceLit() && !VIEW.on && camera.position.y > -3; S.P.visible = show; if (!show) return;
+  const K = SP_KIND[S.kind], c = camera.position, t = game.time, wind = S.kind === 'fall' ? 0.9 : 0.25, floor = Math.max(c.y - 14, -0.8);
+  for (let i = 0; i < S.n; i++) {
+    const j = i * 3, vy = S.sp[j], ph = S.sp[j + 1], fr = S.sp[j + 2]; let x = S.pos[j], y = S.pos[j + 1], z = S.pos[j + 2];
+    y -= vy * dt; x += (Math.sin(t * fr + ph) * K.sw + wind) * dt; z += Math.cos(t * fr * 0.7 + ph) * K.sw * 0.6 * dt;
+    if (y < floor || y > c.y + 26) { y = y > c.y + 26 ? c.y - 12 + Math.random() * 32 : c.y + 14 + Math.random() * 6; x = c.x + (Math.random() - 0.5) * SP_R * 2; z = c.z + (Math.random() - 0.5) * SP_R * 2; }
+    x = c.x + ((((x - c.x + SP_R) % (SP_R * 2)) + SP_R * 2) % (SP_R * 2)) - SP_R; z = c.z + ((((z - c.z + SP_R) % (SP_R * 2)) + SP_R * 2) % (SP_R * 2)) - SP_R;
+    S.pos[j] = x; S.pos[j + 1] = y; S.pos[j + 2] = z;
+  }
+  S.g.attributes.position.needsUpdate = true; S.mat.color.setScalar(S.kind === 'winter' ? 0.35 + 1.05 * sunState.day : 0.3 + 0.9 * sunState.day);
+}
+// ---- decorations: snowmen, pumpkins, leaf piles, flower patches, sandcastles
+const seasonPropMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82 });
+function seasonGeo(k) {
+  const P = [], sph = (r, x, y, z, c, sy = 1, seg = 14) => colorize(new THREE.SphereGeometry(r, seg, Math.max(6, seg - 4)).scale(1, sy, 1).translate(x, y, z), c);
+  if (k === 'snowman') {
+    P.push(sph(0.58, 0, 0.52, 0, 0xf4f7fb), sph(0.42, 0, 1.28, 0, 0xf4f7fb), sph(0.3, 0, 1.86, 0, 0xf4f7fb));
+    for (const sx of [-1, 1]) P.push(sph(0.04, sx * 0.1, 1.93, 0.26, 0x15171a, 1, 6));
+    for (const y of [1.15, 1.32, 1.49]) P.push(sph(0.04, 0, y, 0.4, 0x15171a, 1, 6));
+    P.push(colorize(new THREE.ConeGeometry(0.05, 0.28, 8).rotateX(Math.PI / 2).translate(0, 1.84, 0.4), 0xff7f11));
+    P.push(colorize(new THREE.TorusGeometry(0.29, 0.06, 6, 16).rotateX(Math.PI / 2).translate(0, 1.6, 0), 0xd62828), boxAt(0.1, 0.36, 0.04, 0.16, 1.42, 0.3, 0xd62828));
+    P.push(colorize(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 16).translate(0, 2.1, 0), 0x15171a), colorize(new THREE.CylinderGeometry(0.21, 0.21, 0.34, 16).translate(0, 2.28, 0), 0x15171a), colorize(new THREE.CylinderGeometry(0.215, 0.215, 0.06, 16).translate(0, 2.15, 0), 0xd62828));
+    for (const sx of [-1, 1]) P.push(colorize(new THREE.CylinderGeometry(0.02, 0.025, 0.75, 5).rotateZ(sx * 1.05).translate(sx * 0.68, 1.48, 0), 0x5a3a24));
+  } else if (k === 'pumpkin') {
+    for (let i = 0; i < 6; i++) P.push(colorize(new THREE.SphereGeometry(0.2, 10, 8).scale(0.62, 0.82, 1).translate(0, 0.2, 0.09).rotateY(i * Math.PI / 6), 0xf77f00));
+    P.push(colorize(new THREE.CylinderGeometry(0.025, 0.035, 0.12, 6).translate(0, 0.4, 0), 0x386641));
+  } else if (k === 'leaves') {
+    const C = [0xe85d04, 0xd00000, 0xfaa307, 0x9c6644, 0xdc2f02]; for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.45 + (i % 3) * 0.12 : 0; P.push(sph(0.45 - (i % 3) * 0.06, Math.cos(a) * r, 0.05, Math.sin(a) * r, C[i % C.length], 0.42, 10)); }
+  } else if (k === 'flowers') {
+    const C = [0xff4d6d, 0xffd166, 0xffffff, 0x9d4edd, 0xff8fab, 0xf77f00];
+    P.push(colorize(new THREE.CylinderGeometry(0.75, 0.8, 0.12, 14).translate(0, 0.06, 0), 0x5a3a24));
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.15 + (i % 4) * 0.16, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.28 + (i % 3) * 0.08; P.push(colorize(new THREE.CylinderGeometry(0.012, 0.012, h, 4).translate(x, 0.1 + h / 2, z), 0x2d6a4f), sph(0.07, x, 0.12 + h, z, C[i % C.length], 1.1, 7)); }
+  } else if (k === 'castle') {
+    const S = 0xd9b77a, D = 0xc9a468; P.push(boxAt(0.9, 0.34, 0.9, 0, 0.17, 0, S), boxAt(0.5, 0.3, 0.5, 0, 0.49, 0, D));
+    for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) P.push(colorize(new THREE.CylinderGeometry(0.13, 0.15, 0.5, 8).translate(x, 0.25, z), D), colorize(new THREE.ConeGeometry(0.15, 0.2, 8).translate(x, 0.6, z), S));
+    P.push(colorize(new THREE.ConeGeometry(0.2, 0.3, 8).translate(0, 0.79, 0), S), boxAt(0.015, 0.3, 0.015, 0, 1.06, 0, 0x5a3a24), boxAt(0.16, 0.1, 0.01, 0.08, 1.15, 0, 0xe63946), boxAt(0.18, 0.2, 0.04, 0, 0.12, 0.46, 0x8a6a4a));
+  }
+  return mergeAll(P);
+}
+function seasonPropsBuild() {
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), free = (x, z) => !insideBuilding(x, 1, z, 0.9) && surfaceH(x, z, 1) > -0.25 && surfaceH(x, z, 1) < 0.6;
+  const L = { snowman: [], pumpkin: [], leaves: [], flowers: [], castle: [] };
+  for (const [x, z, yaw] of SEASON_SPOTS.yard) { const r = rnd(); if (r < 0.45) L.snowman.push({ x, z, yaw }); if (r > 0.3 && r < 0.85) L.leaves.push({ x: x + 0.6, z: z + 0.4, yaw: r * 9 }); if (r > 0.15) L.flowers.push({ x, z, yaw }); }
+  for (const [x, z, yaw] of SEASON_SPOTS.porch) { const r = rnd(); if (r < 0.65) L.pumpkin.push({ x, z, yaw: yaw + r * 3, s: 0.95 + r * 0.5 }); }
+  for (const b of blocks) if (b.kind === 'park') for (const [ox, oz] of [[-16, -16], [16, -16], [-16, 16], [16, 16], [0, 21], [21, 0]]) { const x = b.cx + ox, z = b.cz + oz; if (!free(x, z)) continue; const r = rnd(), yaw = Math.atan2(-ox, -oz); if (r < 0.6) L.snowman.push({ x, z, yaw }); L.flowers.push({ x: x + 1.5, z: z - 1.5, yaw }); if (r > 0.25) L.leaves.push({ x: x - 1.2, z: z + 1.3, yaw: r * 7 }); if (r < 0.35) L.pumpkin.push({ x: x + 0.9, z: z + 0.9, yaw: r * 5, s: 1.2 }); }
+  for (let k = 0; k < 18; k++) { const x = -LAND - 18 - rnd() * 12, z = -LAND + 50 + rnd() * (LAND * 2 - 100); if (nearBridge(x, z, 6) || !(surfaceH(x, z, 1) > -0.3)) continue; L.castle.push({ x, z, yaw: rnd() * 6 }); if (k % 3 === 0) L.snowman.push({ x: x + 3, z: z + 2, yaw: Math.PI / 2 }); }
+  for (const [x, z] of extraUmb.slice(0, 8)) L.castle.push({ x: x + 2.4, z: z - 1.2, yaw: rnd() * 6 });
+  const mine = SARA_HOMES.find((h) => h.mine); if (mine) for (const [ox, oz] of [[3, -3], [-3, -3], [4, -5], [-4, -5]]) { const x = mine.x + ox, z = mine.z + oz; if (free(x, z)) { L.snowman.push({ x, z, yaw: 0 }); L.flowers.push({ x: x + 1.6, z, yaw: 0 }); L.pumpkin.push({ x: x - 1, z: z + 0.5, yaw: 0.4, s: 1.3 }); break; } }
+  const mk = (k, list) => { if (!list.length) return null; const m = instanced(seasonGeo(k), seasonPropMat, list, (it, p, q, s) => { p.set(it.x, (it.y || 0) + surfaceH(it.x, it.z, 1), it.z); q.setFromAxisAngle(Y_UP, it.yaw || 0); s.setScalar(it.s || 1); }); m.visible = false; return m; };
+  SEASON.props = { winter: [mk('snowman', L.snowman)], fall: [mk('pumpkin', L.pumpkin), mk('leaves', L.leaves)], spring: [mk('flowers', L.flowers)], summer: [mk('castle', L.castle)] };
+  SEASON.counts = Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length]));
+}
+function seasonTick(dt) {
+  if (!SEASON.pts) seasonPtsBuild(); if (!SEASON.props && blocks.length) seasonPropsBuild();
+  const s = seasonNow(), I = SEASON_INFO[s];
+  if (s !== SEASON.cur) {
+    const first = SEASON.cur === null; SEASON.cur = s; SEASON.icon = I.icon; seasonPtsSet(SP_KIND[s] ? s : null);
+    if (SEASON.props) for (const [k, list] of Object.entries(SEASON.props)) for (const m of list) if (m) m.visible = k === s;
+    if (first) for (const k of SEASONS) SEASON.w[k] = k === s ? 1 : 0;
+    else if (game.state === 'play') { showBanner(`${I.icon} ${I.name.toUpperCase()}`, I.tip, s === 'winter' ? '#bde0fe' : s === 'fall' ? '#f77f00' : s === 'spring' ? '#ff8fab' : '#ffd166', 3200); sfxChime(); }
+    seasonPaintUI();
+  }
+  for (const k of SEASONS) SEASON.w[k] = damp(SEASON.w[k], k === s ? 1 : 0, 1.1, dt);
+  U.uSnow.value = SEASON.w.winter; U.uFall.value = SEASON.w.fall; U.uSpring.value = SEASON.w.spring; U.uSeasonOn.value = spaceLit() ? 0 : 1;
+  seasonPtsTick(dt);
+}
 function mallElevate(y) { const R = ROOMS.mall; player.pos.set(R.cx + 27.2, IY + y, R.cz); player.vel.set(0, 0, 0); player.yaw = -Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 1.2; fadeFlash(y ? 'Ding! Level 2' : 'Ding! Level 1', 0.5); }
 function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; return [
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
@@ -12086,7 +12283,7 @@ function updateHUD(dt) {
   game.shownCash = Math.abs(game.shownCash - game.cash) < 1 ? game.cash : damp(game.shownCash, game.cash, 6, dt);
   const cs = Math.round(game.shownCash); if (cs !== lastCash) { lastCash = cs; ui.cash.textContent = '$' + cs.toLocaleString('en-US'); }
   const hh = Math.floor(game.tod), mn = Math.floor((game.tod - hh) * 60), ck = `${CAL_DAYS[gameDate().getDay()]} ${hh % 12 === 0 ? 12 : hh % 12}:${String(mn).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
-  if (ck !== lastClock) { lastClock = ck; ui.clock.textContent = ck; }
+  if (ck !== lastClock + SEASON.icon) { lastClock = ck + SEASON.icon; ui.clock.textContent = ck + (SEASON.icon ? ' ' + SEASON.icon : ''); }
   const f = focusPos(), dn = onMoon() ? 'The Moon' : voyage.ride && (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home') ? 'Outer space' : hudPlace(f.x, f.z);
   if (dn !== game.seenDistrict) { game.seenDistrict = dn; ui.district.textContent = dn; ui.district.classList.add('show'); clearTimeout(districtT); districtT = setTimeout(() => ui.district.classList.remove('show'), 3500); }
   const c = player.car;
@@ -12183,6 +12380,7 @@ function updateDaylight(dt) {
   renderer.toneMappingExposure = lerp(lerp(0.56, 0.52, golden), 0.85, night);
   scene.fog.color.copy(fogDay).lerp(fogGold, golden).lerp(fogNight, night);
   scene.fog.density = lerp(0.0011, 0.0016, golden) + night * 0.0003;
+  seasonLight(day);
   envGroundMat.color.setRGB(0.09, 0.08, 0.07).multiplyScalar(day + 0.05);
   envGlowMat.color.setRGB(0.1, 0.05, 0.09).multiplyScalar(night);
   const glow = clamp(night + golden * 0.25, 0, 1); U.uNight.value = glow;
@@ -12302,6 +12500,7 @@ $('famBtn').addEventListener('click', () => {
 });
 $('bagBtn').addEventListener('click', () => { const was = SUITCASES.find((x) => x.id === game.luggage); setLuggage(null); toast(was ? `Your ${was.name.toLowerCase()} is back home` : 'Suitcase put away'); refreshTripButtons(); });
 for (const b of document.querySelectorAll('[data-tod]')) b.addEventListener('click', () => { game.tod = parseFloat(b.dataset.tod); refreshEnv(true); });
+for (const b of document.querySelectorAll('#seasonRow [data-season]')) b.addEventListener('click', () => { seasonSet(b.dataset.season); refreshEnv(true); });
 for (const b of document.querySelectorAll('[data-q]')) b.addEventListener('click', () => applyQuality(b.dataset.q));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 let wakeLock = null;
@@ -12347,7 +12546,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
   } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride;
+  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride;
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -12575,7 +12774,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
