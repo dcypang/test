@@ -403,7 +403,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
       </div>
       <div class="qlabel">Christmas · Santa and presents</div>
       <div class="prow" id="xmasRow">
-        <button class="ghost" data-xmas="calendar">📅 Dec 20–26</button><button class="ghost" data-xmas="on">🎄 Always</button><button class="ghost" data-xmas="off">Off</button>
+        <button class="ghost" data-xmas="calendar">🎅 On · Santa comes Dec 25 night</button><button class="ghost" data-xmas="off">Off</button>
       </div>
       <div class="qlabel" id="pTripLabel">Family &amp; suitcase</div>
       <div class="prow" id="pTripRow"><button class="ghost" id="famBtn">Call the family</button><button class="ghost" id="bagBtn">Put suitcase away</button></div>
@@ -10505,14 +10505,14 @@ function treePlace(n) {
   const T = { n, s: XMAS_TREES[n].s, x, y: player.pos.y, z, yaw: player.yaw + Math.PI, room: R ? roomKey(R) : null, lights: 0, gifts: 0, giftDay: game.date };
   XT.list.push(T); stuffDrop(n); treeSave(); treeMake(T); sfxChime(); bagClose(); xmasBurst(x, player.pos.y + 1.6 * T.s, z);
   TOY.look = { p: new THREE.Vector3(x, player.pos.y + 1.1 * T.s, z), dist: 3 + 2.4 * T.s, t: 3 };
-  return `🎄 You put up your ${n.toLowerCase()} · the lights twinkle${xmasNow() ? ' · go to sleep tonight and Santa will leave presents under it' : ''}`;
+  return `🎄 You put up your ${n.toLowerCase()} · the lights twinkle${xmasNow() && xmasDay() <= 25 ? ` · ${xmasDay() === 25 ? 'go to sleep tonight' : 'on the night of December 25'} Santa will leave presents under it` : ''}`;
 }
 function treeNear() { if (player.car || player.sit) return null; const p = player.pos; let best = null, bd = 1e9; for (const T of XT.list) { if (!T.mesh) continue; const d = Math.hypot(T.x - p.x, T.z - p.z); if (d < 1.1 + T.s * 0.9 && Math.abs(T.y - p.y) < 1.6 && d < bd) { bd = d; best = T; } } return best; }
 function treeItems() {
   const T = XT.edit; if (!T || XT.list.indexOf(T) < 0) return [{ name: 'Your tree is gone', desc: '', price: 0, label: '—', disabled: true, buy: () => null }];
   const out = [];
   if (T.gifts > 0) out.push({ name: `🎁 Open a present · ${T.gifts} left`, desc: 'Santa left presents under your tree!', price: 0, label: 'OPEN', sw: 0xe63946, buy: () => { T.gifts--; treeSave(); treeGifts(T); xmasBurst(T.x, T.y + 0.6, T.z); sfxChime(); const fam = game.inside && isHomeRoom(game.inside.room) && game.family.length && !T.famDone ? ` · your family opens theirs too: ${game.family.map((f) => f.name).join(', ')} say thank you!` : ''; if (fam) T.famDone = true; return giftReward('tree') + fam; } });
-  else out.push({ name: '🎁 No presents yet', desc: xmasNow() ? 'Go to bed tonight · Santa comes while you are sleeping' : 'Santa brings presents at Christmas', price: 0, label: '—', disabled: true, buy: () => null });
+  else out.push({ name: '🎁 No presents yet', desc: xmasDay() === 25 ? 'Go to bed tonight · Santa comes while everyone is sleeping' : 'Santa comes on the night of December 25 while everyone is sleeping', price: 0, label: '—', disabled: true, buy: () => null });
   BULB_NAMES.forEach((nm, i) => out.push({ name: `💡 Lights: ${nm}`, desc: i === 3 ? 'Turn the lights off' : 'Change the tree lights', price: 0, label: T.lights === i ? 'ON' : 'PICK', disabled: T.lights === i, sw: i === 3 ? 0x333333 : BULB_SETS[i][0], buy: () => { T.lights = i; treeSave(); return `💡 ${nm}`; } }));
   out.push({ name: '📦 Take it down', desc: 'It goes back in your bag', price: 0, label: 'TAKE DOWN', sw: 0x8a6a4a, buy: () => { for (let k = 0; k < T.gifts; k++) addStuff('Present from Santa'); treeKill(T); XT.list.splice(XT.list.indexOf(T), 1); treeSave(); addStuff(T.n); closeShopPanel(); return null; } });
   return out;
@@ -10523,11 +10523,13 @@ function treeTwinkle(T, t) {
   T.bulbs.instanceColor.needsUpdate = true; T.star.rotation.y = t * 0.8;
 }
 // ---- Santa: nobody ever sees him · at Christmas he comes at night while you are sleeping and leaves presents under your trees, or next to your bed
-const XM = { mode: store.get('xmasMode', 'calendar'), on: false, chk: 0, told: false };
+const XM = { mode: store.get('xmasMode', 'calendar') === 'off' ? 'off' : 'calendar', on: false, chk: 0, told: false };
 const inXmasWeek = (d) => d.getMonth() === 11 && d.getDate() >= 20 && d.getDate() <= 26;
 function xmasNow() { return XM.on; }
-function xmasCheck() { const m = XM.mode; XM.on = m === 'on' || (m === 'calendar' && (inXmasWeek(gameDate()) || inXmasWeek(new Date()))); }
-function xmasSet(m) { XM.mode = m; store.set('xmasMode', m); xmasCheck(); xmasPaintUI(); toast(m === 'off' ? '🎄 Christmas is off · Santa stays at the North Pole' : m === 'on' ? '🎄 It\'s always Christmas · Santa brings presents every night while you sleep' : `🎄 Christmas comes on December 20–26${XM.on ? ' · it\'s Christmas now! Go to sleep tonight and Santa will come' : ''}`, 3800); }
+function xmasCheck() { XM.on = XM.mode !== 'off' && inXmasWeek(gameDate()); }
+// the date (month-day) in the game: Christmas Eve is 12-24, Christmas Day 12-25
+const xmasDay = () => { const d = gameDate(); return d.getMonth() === 11 ? d.getDate() : 0; };
+function xmasSet(m) { XM.mode = m === 'off' ? 'off' : 'calendar'; store.set('xmasMode', XM.mode); xmasCheck(); xmasPaintUI(); toast(XM.mode === 'off' ? '🎄 Christmas is off · Santa stays at the North Pole' : '🎅 Santa comes on the night of December 25 while everyone is sleeping', 3800); }
 function xmasPaintUI() { for (const b of document.querySelectorAll('[data-xmas]')) b.classList.toggle('sel', b.dataset.xmas === XM.mode); }
 function sfxJingle(v) { const ctx = audio.ctx; if (!ctx || v < 0.01) return; const t = ctx.currentTime, N = [659.3, 659.3, 659.3, 0, 659.3, 659.3, 659.3, 0, 659.3, 784, 523.3, 587.3, 659.3]; N.forEach((fq, i) => { if (!fq) return; for (const hm of [1, 2.76]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fq * hm; const g = ctx.createGain(); o.connect(g); g.connect(audio.master); env(g, t + i * 0.17, 0.004, v * (hm > 1 ? 0.3 : 1), 0.28); o.start(t + i * 0.17); o.stop(t + i * 0.17 + 0.4); } }); }
 const XP = { list: store.get('xmasPiles', []), night: store.get('santaNight', '') };
@@ -10535,7 +10537,7 @@ const pileSave = () => store.set('xmasPiles', XP.list.map(({ x, y, z, room, n, s
 function pileKill(Q) { if (Q.mesh) { if (Q.mesh.parent) Q.mesh.parent.remove(Q.mesh); Q.mesh.geometry.dispose(); Q.mesh = null; } }
 function pileMake(Q) { pileKill(Q); if (Q.n <= 0) return; const R = Q.room && ROOMS[Q.room]; if (Q.room && !R) return; const m = new THREE.Mesh(giftBoxGeo(Math.min(6, Q.n), Q.n > 1 ? 0.3 : 0, Q.seed), seasonPropMat); m.position.set(Q.x, Q.y, Q.z); m.castShadow = true; (R && R.group ? R.group : scene).add(m); Q.mesh = m; }
 // does this sleep go through the middle of the night (past 1 AM)?
-const santaWill = (s0, h) => { xmasCheck(); return XM.on && (s0 > h ? (h >= 1 || s0 <= 1) : (s0 <= 1 && h > 1)); };
+const santaWill = (s0, h) => { if (XM.mode === 'off' || !(s0 > h ? (h >= 1 || s0 <= 1) : (s0 <= 1 && h > 1))) return false; const d = gameDate(); if (h <= s0) d.setDate(d.getDate() + 1); return d.getMonth() === 11 && d.getDate() === 26 && calKey(d) !== XP.night; };
 function santaSleep() {
   if (XP.night === game.date) return ''; XP.night = game.date; store.set('santaNight', game.date);
   const extra = Math.min(3, game.family.length), Rm = game.inside ? game.inside.room : null, rk = Rm ? roomKey(Rm) : null, st = player.sit;
@@ -10677,7 +10679,7 @@ function mallXmasKiosks(R, P, ob, cx, cz) {
 function xmasTick(dt) {
   if ((XM.chk -= dt) <= 0) { XM.chk = 1; xmasCheck(); }
   if (!XT.ready && blocks.length) { XT.ready = true; for (const T of XT.list) treeMake(T); for (const Q of XP.list) pileMake(Q); snowMeshes(); xmasPaintUI(); }
-  if (XM.on && !XM.told && game.state === 'play') { XM.told = true; setTimeout(() => { showBanner('🎄 MERRY CHRISTMAS', 'Go to sleep tonight · Santa comes while everyone is sleeping', '#ff4d6d', 3800); sfxJingle(0.06); }, 1500); }
+  if (XM.on && !XM.told && game.state === 'play') { XM.told = true; setTimeout(() => { showBanner('🎄 MERRY CHRISTMAS', xmasDay() === 25 ? 'Go to sleep tonight · Santa comes while everyone is sleeping' : xmasDay() < 25 ? 'Santa comes on the night of December 25 while everyone is sleeping' : 'Did you open your presents from Santa?', '#ff4d6d', 3800); sfxJingle(0.06); }, 1500); }
   const t = game.time, c = camera.position;
   for (const T of XT.list) if (T.mesh && T.mesh.parent && (!T.room || (game.inside && game.inside.room === ROOMS[T.room])) && Math.abs(T.x - c.x) + Math.abs(T.z - c.z) < 120) treeTwinkle(T, t);
   if (XT.mall && game.inside && game.inside.room === XT.mall.R) treeTwinkle(XT.mall, t);
