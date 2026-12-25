@@ -1975,6 +1975,7 @@ const APPS = {
   subway: { name: 'MetroGo', cat: 'Travel', price: 0, bg: 'linear-gradient(160deg,#ff6b6b,#c1121f)', keys: 'metro subway underground train transit tube station tickets', desc: 'The Solano Metro underground: a map of every station, the nearest one, and tickets to anywhere', svg: `<rect x="5" y="3" width="14" height="15" rx="4" fill="${W2}"/><rect x="7" y="6" width="10" height="5" rx="1.2" fill="#c1121f"/><circle cx="9" cy="14.3" r="1.3" fill="#c1121f"/><circle cx="15" cy="14.3" r="1.3" fill="#c1121f"/><path d="M8 18l-2 3M16 18l2 3" stroke="${W2}" stroke-width="1.8" stroke-linecap="round"/>` },
   cal: { name: 'Calendar', cat: 'Utilities', price: 0, bg: '#ffffff', keys: 'calendar date day month year events holidays schedule planner today', desc: "Today's date, month and year · holidays, Solano events and your own plans", get svg() { const d = gameDate(); return `<rect x="3" y="3.5" width="18" height="17.5" rx="3" fill="#fff" stroke="#e2e2e8" stroke-width=".6"/><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V9H3z" fill="#e63946"/><text x="12" y="7.9" font-size="3.6" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()]}</text><text x="12" y="18.6" font-size="9" font-weight="700" text-anchor="middle" fill="#15161a" font-family="system-ui,sans-serif">${d.getDate()}</text>`; } },
   passport: { name: 'Passport', cat: 'Travel', price: 0, bg: 'linear-gradient(160deg,#3a4f8f,#14213d)', keys: 'passport stamps border borders travel countries country visa id flags', desc: 'Your passport, every border stamp and the countries you have visited', svg: `<rect x="5" y="2.5" width="14" height="19" rx="2" fill="${W2}"/><circle cx="12" cy="10.5" r="3.6" fill="none" stroke="#14213d" stroke-width="1.3"/><path d="M8.4 10.5h7.2M12 6.9c-1.5 1.8-1.5 5.4 0 7.2M12 6.9c1.5 1.8 1.5 5.4 0 7.2" fill="none" stroke="#14213d" stroke-width=".9"/><rect x="8.5" y="16.5" width="7" height="1.4" rx=".7" fill="#14213d"/>` },
+  cine: { name: 'Solano Cinemas', cat: 'Entertainment', price: 0, bg: 'linear-gradient(160deg,#ff4d6d,#7a1f2b)', keys: 'cinema cinemas movie movies theater theatre tickets ticket film films popcorn showtimes', desc: 'Movie tickets: $10 for one person, $50 for you and your family', svg: `<rect x="3" y="6.5" width="18" height="11" rx="2.2" fill="${W2}"/><path d="M10 9.4v5.2l4.6-2.6z" fill="#c1121f"/><circle cx="3" cy="12" r="1.6" fill="#c1121f"/><circle cx="21" cy="12" r="1.6" fill="#c1121f"/>` },
   notes: { name: 'Notes', cat: 'Utilities', price: 0, bg: 'linear-gradient(160deg,#ffe066,#f4b400)', keys: 'notes write text memo list todo diary stories story reminders remember', desc: 'Notes, stories and reminders · everything stays saved until you delete it', svg: `<rect x="5" y="3" width="14" height="18" rx="2" fill="${W2}"/><path d="M8 8h8M8 11.5h8M8 15h5" stroke="#f4b400" stroke-width="1.6" stroke-linecap="round"/>` },
 };
 const phone = { open: false, app: null, edit: false, dl: {}, games: null, cab: null, lp: 0, lpFired: false, popT: 0 };
@@ -2127,6 +2128,8 @@ function phoneRender() {
     const svg = `<svg class="sub-map" viewBox="${x0} ${z0} ${x1 - x0} ${z1 - z0}" preserveAspectRatio="xMidYMid meet"><rect x="-480" y="-480" width="960" height="960" rx="40" fill="#e9e4d8"/><rect x="-300" y="480" width="600" height="420" rx="30" fill="#e9e4d8"/><rect x="420" y="-480" width="420" height="800" rx="30" fill="#e9e4d8"/>${DESTS.map((d) => `<rect x="${d.rect.x0}" y="${d.rect.z0}" width="${d.rect.x1 - d.rect.x0}" height="${d.rect.z1 - d.rect.z0}" rx="40" fill="#d9e8b8"/>`).join('')}${sts.filter((q) => q !== hub).map((q) => `<line x1="${hub.dx}" y1="${hub.dz}" x2="${q.dx}" y2="${q.dz}" stroke="#e63946" stroke-width="26" stroke-linecap="round" opacity=".45"/>`).join('')}${sts.map((q) => `<circle cx="${q.dx}" cy="${q.dz}" r="${q === near ? 95 : 62}" fill="${q === near ? '#1f6fb2' : '#e63946'}" stroke="#fff" stroke-width="22"/>`).join('')}<text x="${near.dx}" y="${near.dz - 150}" font-size="190" font-weight="800" text-anchor="middle" fill="#1f6fb2" font-family="system-ui,sans-serif">${esc(here ? 'You are here' : 'Nearest')}</text></svg>`;
     html = head() + `<div class="ph-scroll">${svg}<div class="ph-card"><b>${here ? `You're at ${esc(here.name)} station` : `Nearest station: ${esc(near.name)} · ${srDist(Math.hypot(near.dx - pp.x, near.dz - pp.z))}`}</b><div class="ph-note">${here ? 'Tap DRIVE to drive the train yourself, or buy a ticket and ride · trains stop at other stations on the way' : 'Tap a station: we route you to the nearest entrance, and your train leaves when you walk in'}${game.metroPlan ? ` · planned: ${esc(game.metroPlan.name)}` : ''}</div>${here ? '' : `<button class="ph-btn" data-sub="route">ROUTE TO ${esc(near.name.toUpperCase())}</button>`}</div><div class="ph-sec">All ${sts.length} stations · fares from ${esc(near.name)}</div>`
       + sts.map((q) => { const i = shopsData.indexOf(q), cur = q === near, fare = metroFare(near, q); return `<div class="ph-row">${icon('subway')}<div class="ph-meta"><b>${esc(q.name)}</b><small>${cur ? (here ? 'You are here' : 'Your nearest station') : `${srDist(Math.hypot(q.dx - near.dx, q.dz - near.dz))} away${destAt(q.dx, q.dz) ? ' · island' : ''}`}</small></div>${cur ? '' : `${here ? `<button class="ph-btn" data-sub="d${i}">DRIVE</button>` : ''}<button class="ph-btn buy" data-sub="${i}" ${game.cash < fare || game.wanted > 0 ? 'disabled' : ''}>$${fare}</button>`}</div>`; }).join('') + '</div>';
+  } else if (a === 'cine') {
+    html = head() + cineAppHtml();
   } else if (game_) {
     html = head(`<span>${ph(a).hint || (ph(a).name === 'Neon Snake' ? 'Swipe or tap to steer' : 'Tap to play')}</span>`) + '<div class="ph-game"><canvas></canvas></div>';
   }
@@ -2181,10 +2184,11 @@ function phoneDelete(id) {
 $('phone').addEventListener('click', (e) => {
   if (e.target === $('phone')) { closePhone(); return; }
   if (e.target.closest('#phHome')) { if (phone.app) { phone.app = null; phoneRender(); } else if (phone.edit) { phone.edit = false; phoneRender(); } else closePhone(); return; }
-  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai],[data-season]'); if (!el) return;
+  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai],[data-season],[data-cine]'); if (!el) return;
   const d = el.dataset; sfxTick(true);
   if (d.wal) { walletAct(d.wal); return; }
   if (d.ai) { aiAsk(d.ai); return; }
+  if (d.cine) { cineAppAct(d.cine); return; }
   if (d.season) { seasonSet(d.season); phoneRender(); return; }
   if (d.phm) { setPhoneModel(d.phm); toast(`Switched to your ${phoneModelObj().name}`); phoneRender(); return; }
   if (d.drv) { drvAct(d.drv); return; }
@@ -4484,8 +4488,8 @@ function drvAct(a) {
   else if (cmd === 'depot') { closePhone(); setWaypoint(DEPOT.x, DEPOT.z); toast('Route set · Driver Depot · your taxi and bus parking', 3000); }
 }
 // ---- JOBS: every job in one list · start here, go there, change jobs, or quit
-function curJob() { return skyrail.ride && skyrail.ride.drive ? 'Sky Train driver shift' : metro.ride && metro.ride.drive && metro.ride.phase === 'drive' ? 'Metro driver' : drv.on ? `${drv.kind === 'taxi' ? 'Taxi' : 'Bus'} driver shift` : shift.on ? `${shift.R.name} shift` : duty.on ? `Army · ${duty.name}` : cop.on ? 'Police patrol shift' : fire.on ? 'Fire shift' : sjob.on ? 'Launch-prep shift' : game.job ? 'Delivery' : null; }
-function quitCurJob(why) { if (skyrail.ride && skyrail.ride.drive) skyHandOver(); if (metro.ride && metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); if (drv.on) drvEnd(false, why); if (shift.on) { const ct = shift.ct, Rm = shift.R; endShift(false); const dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1; player.pos.x = ct.x + dx / l * 2.6; player.pos.z = ct.z + dz / l * 2.6; shopCD = 3; } if (duty.on) dutyEnd(false, why); if (cop.on) copEndShift(false, why); if (fire.on) fireEndShift(false, why); if (sjob.on) spaceEndShift(false, why); if (game.job) endJob(false); }
+function curJob() { return CJOB.on ? 'Solano Cinemas shift' : skyrail.ride && skyrail.ride.drive ? 'Sky Train driver shift' : metro.ride && metro.ride.drive && metro.ride.phase === 'drive' ? 'Metro driver' : drv.on ? `${drv.kind === 'taxi' ? 'Taxi' : 'Bus'} driver shift` : shift.on ? `${shift.R.name} shift` : duty.on ? `Army · ${duty.name}` : cop.on ? 'Police patrol shift' : fire.on ? 'Fire shift' : sjob.on ? 'Launch-prep shift' : game.job ? 'Delivery' : null; }
+function quitCurJob(why) { if (CJOB.on) cineJobEnd(false); if (skyrail.ride && skyrail.ride.drive) skyHandOver(); if (metro.ride && metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); if (drv.on) drvEnd(false, why); if (shift.on) { const ct = shift.ct, Rm = shift.R; endShift(false); const dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1; player.pos.x = ct.x + dx / l * 2.6; player.pos.z = ct.z + dz / l * 2.6; shopCD = 3; } if (duty.on) dutyEnd(false, why); if (cop.on) copEndShift(false, why); if (fire.on) fireEndShift(false, why); if (sjob.on) spaceEndShift(false, why); if (game.job) endJob(false); }
 function openJobs() {
   if (game.state === 'shop' && game.counter && game.counter.type === 'jobs') { closeShopPanel(); return; }
   if (game.state !== 'play') return;
@@ -4504,6 +4508,8 @@ function jobsItems() {
     items.push({ name: nm, desc: working ? `You're working here now` : here ? `You're here · start now: ${what} for ${n} ${type === 'hotel' ? 'guests' : type === 'hospital' ? 'patients' : 'customers'}` : `Nearest: ${place} · ${srDist(dist(sp.dx, sp.dz))} · ${what} for ${n} ${type === 'hotel' ? 'guests' : type === 'hospital' ? 'patients' : 'customers'}`, price: 0, label: working ? 'ON' : here ? 'START' : 'GO', sw: parseInt(SHOP_COL[type].slice(1), 16), disabled: working,
       buy: here ? () => { if (curJob()) quitCurJob('You changed jobs'); closeShopPanel(); startShift(); return null; } : go(sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, `Go to ${place} · walk in and stand on the green WORK spot`) });
   }
+  { const inMall = !!(game.inside && game.inside.room === ROOMS.mall); items.push({ name: 'Cinema crew · Solano Cinemas', desc: CJOB.on ? 'You are working here now' : `Sell tickets, make popcorn, show people to their screen and clean up · Solano Mall, level 2${inMall ? ' · you are here' : ` · ${srDist(dist(MALL.x, MALL.z))}`}`, price: 0, label: CJOB.on ? 'ON' : inMall ? 'START' : 'GO', sw: 0x7a1f2b, disabled: CJOB.on,
+    buy: inMall ? () => { if (curJob()) quitCurJob('You changed jobs'); closeShopPanel(); cineJobStart(); return null; } : go(MALL.x, MALL.z, 'Go to Solano Mall · ride up to level 2 and walk up to the Solano Cinemas box office') }); }
   const ps = near(POLICE_ST, (q) => q.x, (q) => q.z);
   if (game.copJoined) items.push({ name: `Police patrol · ${copRank().name}`, desc: cop.on ? 'You are on patrol now' : `Answer ${cap ? 6 : 3} dispatch calls, starting right where you are · about $${Math.round(63 * copRank().mult)} a call`, price: 0, label: cop.on ? 'ON' : 'START', sw: 0x1d2b4a, disabled: cop.on, buy: () => { if (curJob()) quitCurJob('You changed jobs'); closeShopPanel(); copStartShift(null); return null; } });
   else if (ps) items.push({ name: 'Police officer · Solano PD', desc: `Join at a front desk · nearest: ${ps.name} · ${srDist(dist(ps.x, ps.z))}`, price: 0, label: 'GO', sw: 0x8b5a2b, buy: go(ps.x, ps.z, `Go to ${ps.name} · walk in and tap Join Solano PD at the front desk`) });
@@ -6197,7 +6203,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); addPilotDesks(); buildAirportExtras();
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
 }
@@ -6882,6 +6888,7 @@ const OUTFITS = [
   { id: 'police', name: 'Solano PD uniform', shirt: 0x1d2b4a, pants: 0x131a2a, price: 0, mil: true },
   { id: 'fire', name: 'Solano Fire turnout gear', shirt: 0xc8a050, pants: 0xb8923e, price: 0, mil: true, top: 'jacket' },
   { id: 'scrubs', name: 'Hospital scrubs', shirt: 0x4fb3bf, pants: 0x4fb3bf, price: 0, mil: true },
+  { id: 'usher', name: 'Cinema crew vest', shirt: 0x9b1d2a, pants: 0x1a1a1a, price: 0, mil: true },
   { id: 'astro', name: 'Space suit', shirt: 0xf4f4f0, pants: 0xe8e8e2, price: 0, mil: true, top: 'long' },
 ];
 function wearUni(id) { if (game.outfit !== id) { const cur = OUTFITS.find((o) => o.id === game.outfit); if (cur && !cur.mil) store.set('outfitPrev', game.outfit); } const o = OUTFITS.find((x) => x.id === id); if (o) setOutfit(o); }
@@ -8154,7 +8161,7 @@ function enterShop(s) {
 }
 function exitShop() {
   game.borderOK = false;
-  if (game.order) restLeave(); if (shift.on) endShift(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
+  if (game.order) restLeave(); if (shift.on) endShift(false); if (CJOB.on) cineJobEnd(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
   if (s.type === 'home' && fam.trip && game.family.length) { famGoOut(); toast('Family trip! Everyone has a suitcase · head to the airport together'); }
   else if (s.type === 'home' && fam.come && famHere().length) { const n = famHere(); famGoOut(true); toast(`${famNames(n)} ${n.length > 1 ? 'come' : 'comes'} with you${fam.dest && fam.dest.name !== 'home' ? ` · follow the purple route to ${fam.dest.name}` : ''} · say “Wait here” or “Go home” any time`, 4500); }
@@ -8906,6 +8913,7 @@ function followUpdate(dt) {
     fam.list.forEach((m, i) => { if (m.away) { m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
     return;
   }
+  if (cineFamSeat()) return;
   if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
   const Rm = game.inside && game.inside.room;
@@ -9003,7 +9011,6 @@ function hatItems() { const A = game.acc, own = A.capsOwn || (A.capsOwn = []), c
   ...(cur ? [{ name: 'Take your cap off', desc: 'Back to just your hair', price: 0, label: 'OFF', buy: () => { A.cap = 0; accSave(); refreshLook(); return 'Cap off'; } }] : []),
   { name: sh ? 'Take your sunglasses off' : 'Put your sunglasses on', desc: sh ? 'You are wearing sunglasses' : 'Cool shades, free to try', price: 0, label: sh ? 'OFF' : 'ON', sw: 0x0b0b0d, buy: () => { A.shades = !sh; accSave(); refreshLook(); return sh ? 'Sunglasses off' : 'Sunglasses on 😎'; } },
 ]; }
-function cinemaItems() { return [...MOVIES.map(([n, d]) => ({ name: `🎬 ${n}`, desc: `${d} · about 2 hours`, price: 12, sw: 0x7a1f2b, buy: () => { fadeFlash(`🎬 ${n}`, 2.2); const t = game.tod + 2; if (t >= 24) { game.tod = t - 24; nextDay(); } else game.tod = t; heal(25); return `What a movie! "${n}" · +25 health`; } })), ...MALL_FOOD.cinema.map(([n, p, hp]) => foodItem(n, p, hp))]; }
 function arcadeItems() { const T = game.tickets || 0, play = (name, price, desc, fn) => ({ name, desc, price, sw: 0x2be0cf, buy: fn }); return [
   { name: `🎟 Your tickets: ${T}`, desc: 'Win tickets on the games · trade them for prizes below', price: 0, disabled: true, sw: 0xffc857, buy: () => null },
   play('Claw machine', 2, 'Grab a plush toy… if you are lucky', () => { if (Math.random() < 0.35) { const pz = mpick(['Plush shark', 'Plush unicorn', 'Plush rocket', 'Plush taco']); addStuff(pz); return `🎉 You got a ${pz.toLowerCase()}!`; } return 'So close! The claw dropped it'; }),
@@ -10837,6 +10844,303 @@ function decorItems() {
   out.push({ name: '✅ All done', desc: night ? 'Go look at your house!' : 'They glow brightest at night', price: 0, label: 'DONE', sw: 0x2dd36f, buy: () => { closeShopPanel(); TOY.look = { p: new THREE.Vector3(h.cx, 2.6, h.cz), dist: 24, t: 4 }; return null; } });
   return out;
 }
+// ---- Solano Cinemas: buy tickets ($10 for one person, $50 for you and your family) at the box office or in the Solano Cinemas app,
+// show your ticket at the door, find your seat in a real theater and watch the movie on the big screen · and work a cinema shift
+ROOMS.cine = { name: 'Solano Cinemas', cx: 3900, cz: 0, w: 24, d: 28, H: 10 };
+const CINE_PRICE = 10, CINE_FAM = 50, CINE_TOP = 2.6, CINE_ROWS = 7, CINE_COLS = 10;
+const CINE = { tix: store.get('cineTix', []), seen: store.get('cineSeen', 0), show: null, pick: null, g: null, tex: null, beam: null, lampMat: null, glowMat: null, arrow: null, crowd: [], litter: [], drawT: 0, idleK: '' };
+const CJOB = { on: false, n: 0, goal: 6, earned: 0, cust: null, phase: null, ct: null, clerk: null, px: 0, pz: 0, yaw: 0, gap: 0, made: {} };
+const cineH = (lz) => clamp((lz + 6) / 14.6, 0, 1) * CINE_TOP;
+const cineMovie = (i) => CAR_MOVIES[i];
+const cineScreenNo = (i) => i % 2 ? 2 : 1;
+const cineShows = (i) => [11, 13.5, 16, 18.5, 21].map((h) => h + (i % 3) * 0.25);
+const cineNext = (i) => { const t = cineShows(i).find((h) => h > game.tod + 0.05); return t === undefined ? 'tomorrow 11:00 AM' : fmtTime(t); };
+const cineRowName = (r) => 'ABCDEFG'[r];
+function cineSaveTix() { store.set('cineTix', CINE.tix); }
+function cineBuy(i, famT) {
+  if (famT && !game.family.length) return 'You need a family for a family ticket';
+  const price = famT ? CINE_FAM : CINE_PRICE; if (game.cash < price) return `You need $${price}`;
+  addCash(-price, `Solano Cinemas · ${famT ? 'family ticket' : 'ticket'}`); CINE.tix.push({ m: i, fam: !!famT, at: game.date }); cineSaveTix(); sfxChime();
+  return `🎟 ${famT ? 'Family ticket' : 'Ticket'} for ${cineMovie(i).name} · show it at the Screen ${cineScreenNo(i)} door at Solano Cinemas (Solano Mall, level 2)`;
+}
+// the box office counter in the mall
+function cinemaItems() {
+  const fams = game.family.length, tk = CINE.tix.length, sw = 0x7a1f2b;
+  const top = { name: '🎟 Tickets: $10 for one person · $50 for you and your family', desc: tk ? `You have ${tk} ticket${tk > 1 ? 's' : ''} · show ${tk > 1 ? 'them' : 'it'} at the SCREEN door behind the counter` : 'Pick a movie below · then walk to the SCREEN door and show your ticket', price: 0, disabled: true, label: '🎬', sw: 0xffd166, buy: () => null };
+  if (CINE.pick !== null) {
+    const i = CINE.pick, M = cineMovie(i);
+    return [top, { name: `🎬 ${M.name} · Screen ${cineScreenNo(i)}`, desc: `${MOVIES[i][1]} · next show ${cineNext(i)} · the movie starts when you sit down`, price: 0, disabled: true, label: '🎬', sw, buy: () => null },
+      { name: '🧍 Just me', desc: 'One ticket for you', price: 0, label: '$10', disabled: game.cash < CINE_PRICE, sw: 0xffd166, buy: () => { CINE.pick = null; return cineBuy(i, false); } },
+      { name: `👨‍👩‍👧 Me and my family${fams ? ` · ${fams + 1} people` : ''}`, desc: fams ? `You and ${famNames(game.family.map((d) => ({ d })))} · everyone sits together` : 'You don’t have a family yet', price: 0, label: '$50', disabled: !fams || game.cash < CINE_FAM, sw: 0xff7aa8, buy: () => { CINE.pick = null; return cineBuy(i, true); } },
+      { name: '‹ Back to all the movies', desc: 'Pick a different movie', price: 0, label: 'BACK', sw: 0x9aa0a8, buy: () => { CINE.pick = null; return null; } }];
+  }
+  const rows = [top];
+  CAR_MOVIES.forEach((M, i) => { if (M.kind === 'movie') rows.push({ name: `🎬 ${M.name}`, desc: `${MOVIES[i][1]} · Screen ${cineScreenNo(i)} · next show ${cineNext(i)}`, price: 0, label: 'TICKETS', sw: parseInt(M.col.slice(1), 16), buy: () => { CINE.pick = i; return null; } }); });
+  rows.push(...MALL_FOOD.cinema.map(([n, p, hp]) => foodItem(n, p, hp)));
+  rows.push(CJOB.on ? { name: '🎬 You are working here now', desc: 'Serve the customers at the box office', price: 0, disabled: true, label: 'ON', sw, buy: () => null }
+    : { name: '🎬 Work a shift at Solano Cinemas', desc: `Sell tickets, make popcorn, show people to their screen, then clean up · about $10–14 a customer + a $25 bonus${game.cineShifts ? ` · ${game.cineShifts} shift${game.cineShifts > 1 ? 's' : ''} done` : ''}`, price: 0, label: 'WORK', sw: 0x2a9d8f, buy: () => { closeShopPanel(); cineJobStart(); return null; } });
+  rows.push({ name: '📱 The Solano Cinemas app', desc: 'Buy tickets on your phone from anywhere · see your tickets', price: 0, label: 'OPEN', sw: 0x3a86ff, buy: () => { closeShopPanel(); cineOpenApp(); return null; } });
+  return rows;
+}
+// the ticket check at the two SCREEN doors
+function cineDoorItems() {
+  const ct = game.counter, no = ct.screen;
+  if (CJOB.on) return [{ name: 'You are working the box office', desc: 'Serve your customers first', price: 0, disabled: true, label: '🎬', sw: 0x7a1f2b, buy: () => null }];
+  if (!CINE.tix.length) return [{ name: '🎟 Ticket, please!', desc: 'You need a ticket to go in · $10 for one person · $50 for you and your family', price: 0, disabled: true, label: '🎟', sw: 0xffd166, buy: () => null },
+    { name: '🎬 Buy a ticket at the box office', desc: 'The counter right here in the middle', price: 0, label: 'OK', sw: 0x7a1f2b, buy: () => { closeShopPanel(); return 'The box office is the counter in the middle · walk up to it'; } },
+    { name: '📱 Buy one in the Solano Cinemas app', desc: 'On your phone', price: 0, label: 'OPEN', sw: 0x3a86ff, buy: () => { closeShopPanel(); cineOpenApp(); return null; } }];
+  return [{ name: '🎟 Ticket, please!', desc: 'Pick the ticket to show the usher', price: 0, disabled: true, label: '🎟', sw: 0xffd166, buy: () => null },
+    ...CINE.tix.map((t, k) => ({ name: `🎬 ${cineMovie(t.m).name} · ${t.fam ? 'family ticket' : 'one person'}`, desc: `Screen ${cineScreenNo(t.m)}${cineScreenNo(t.m) !== no ? ' · it’s the other door, but the usher lets you through' : ''} · the movie starts when you sit down`, price: 0, label: 'GO IN', sw: parseInt(cineMovie(t.m).col.slice(1), 16), buy: () => { cineEnter(k); return null; } }))];
+}
+// the theater: sloped seating, a big screen with curtains, a projector beam, an EXIT at the back
+function buildCine(R) {
+  const { cx, cz, w, d, H } = R, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, Y = IY, P = [], CARPET = 0x3b1d3f, WALLC = 0x1d1426, RED = 0xa3172c;
+  R.group = new THREE.Group(); R.group.visible = false; scene.add(R.group);
+  Object.assign(R, { obst: [], clerks: [], counters: [], visitors: [], spots: [], seats: [], areas: [], ramps: [], walkways: [], FH: 99, camD: 3.2, door: { x: cx + 9999, z: cz }, spawn: { x: cx, z: Z1 - 2.2 }, exit: { x: cx, z: Z1 - 0.9 } });
+  R.floorAt = (x, z) => (x < X0 + 0.35 || x > X1 - 0.35 || z < Z0 + 0.4 || z > Z1 - 0.35) ? null : cineH(z - cz);
+  // floor: flat in front, a slope under the seats, a landing at the back
+  P.push(boxAt(w, 0.1, 8, cx, Y - 0.05, Z0 + 4, CARPET));
+  const L = Math.hypot(14.6, CINE_TOP), ang = Math.atan2(CINE_TOP, 14.6); P.push(colorize(new THREE.BoxGeometry(w, 0.1, L).rotateX(-ang).translate(cx, Y + CINE_TOP / 2 - 0.05, cz + 1.3), CARPET));
+  P.push(boxAt(w, CINE_TOP, Z1 - (cz + 8.6), cx, Y + CINE_TOP / 2, (cz + 8.6 + Z1) / 2, CARPET));
+  // walls and ceiling, with soft wall panels
+  P.push(boxAt(0.4, H, d, X0 - 0.2, Y + H / 2, cz, WALLC), boxAt(0.4, H, d, X1 + 0.2, Y + H / 2, cz, WALLC), boxAt(w + 0.8, H, 0.4, cx, Y + H / 2, Z1 + 0.2, WALLC), boxAt(w + 0.8, H, 0.4, cx, Y + H / 2, Z0 - 0.2, 0x0c0910), boxAt(w + 1, 0.4, d + 1, cx, Y + H + 0.2, cz, 0x120d18));
+  for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const z = Z0 + 4 + k * 3.8, x = sx < 0 ? X0 + 0.06 : X1 - 0.06; P.push(boxAt(0.1, 5.6, 2.6, x, Y + 4.2, z, k % 2 ? 0x2c1d3a : 0x38244a)); }
+  // the stage, curtains and the screen frame
+  P.push(boxAt(19, 0.9, 2.2, cx, Y + 0.45, Z0 + 1.1, 0x1a1220), boxAt(19, 0.06, 0.06, cx, Y + 0.92, Z0 + 2.2, 0xffd166)); R.obst.push({ minX: cx - 9.5, maxX: cx + 9.5, minZ: Z0, maxZ: Z0 + 2.2, yr: [0, 0.9] });
+  for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) P.push(boxAt(0.46, 8.8, 0.34, cx + sx * (8.2 + k * 0.42), Y + 0.9 + 4.4, Z0 + 0.4 + (k % 2) * 0.12, k % 2 ? RED : 0x8a1224));
+  P.push(boxAt(19.5, 0.9, 0.5, cx, Y + H - 0.55, Z0 + 0.45, 0x8a1224), boxAt(16.2, 9.1, 0.1, cx, Y + 5.45, Z0 + 0.08, 0x050505));
+  // seats: 7 rows of 10 red seats, rising toward the back
+  for (let r = 0; r < CINE_ROWS; r++) {
+    const zk = cz - 5 + r * 2, h = cineH(zk - cz);
+    P.push(boxAt(14.6, 0.1, 0.9, cx, Y + h + 0.02, zk + 0.1, 0x2a1530));
+    for (let c = 0; c < CINE_COLS; c++) {
+      const x = cx - 6.3 + c * 1.4;
+      P.push(boxAt(0.66, 0.16, 0.56, x, Y + h + 0.42, zk, RED), boxAt(0.66, 0.78, 0.13, x, Y + h + 0.84, zk + 0.3, RED), boxAt(0.5, 0.36, 0.4, x, Y + h + 0.18, zk + 0.05, 0x1a1a1a));
+      for (const ax of [-0.37, 0.37]) P.push(boxAt(0.08, 0.06, 0.56, x + ax, Y + h + 0.66, zk, 0x161616), boxAt(0.05, 0.22, 0.05, x + ax, Y + h + 0.54, zk + 0.18, 0x161616));
+      addSeat(R, x, zk, h, 0.45, Math.PI); const st = R.seats[R.seats.length - 1]; st.cine = true; st.row = r; st.col = c;
+    }
+    R.obst.push({ minX: cx - 7.0, maxX: cx + 7.0, minZ: zk - 0.3, maxZ: zk + 0.4, yr: [h - 0.2, h + 1.1] });
+    for (const sx of [-1, 1]) roomText(R, cineRowName(r), '#ffd166', cx + sx * 7.15, Y + h + 0.75, zk + 0.05, 0.42, 0.42, sx < 0 ? -Math.PI / 2 : Math.PI / 2);
+  }
+  // little blue step lights along both aisles, and the EXIT door at the back
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.1, 2.4) }), LED = [];
+  for (const sx of [-1, 1]) for (let z = cz - 6; z <= cz + 8.6; z += 0.9) LED.push(boxAt(0.08, 0.04, 0.3, cx + sx * 7.45, Y + cineH(z - cz) + 0.05, z));
+  R.group.add(new THREE.Mesh(mergeAll(LED), glow));
+  P.push(boxAt(2.6, 3.1, 0.1, cx, Y + CINE_TOP + 1.55, Z1 - 0.02, 0x0f1a24), boxAt(2.9, 0.18, 0.16, cx, Y + CINE_TOP + 3.2, Z1 - 0.05, 0x2a2a2a));
+  roomText(R, 'EXIT · BACK TO THE MALL', '#59ff8a', cx, Y + CINE_TOP + 3.65, Z1 - 0.06, 3.4, 0.4, Math.PI);
+  roomText(R, 'SOLANO CINEMAS', '#ffd166', cx, Y + H - 1.6, Z1 - 0.06, 6, 0.8, Math.PI);
+  // warm lamps on the walls that dim when the movie starts
+  CINE.lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.1) }); const LP = [];
+  for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) LP.push(boxAt(0.12, 0.5, 0.36, sx < 0 ? X0 + 0.12 : X1 - 0.12, Y + 7.6, Z0 + 5 + k * 4.4));
+  for (let i = -1; i <= 1; i++) LP.push(boxAt(2.4, 0.06, 0.6, cx + i * 6, Y + H - 0.05, cz + 4));
+  R.group.add(new THREE.Mesh(mergeAll(LP), CINE.lampMat));
+  // the projector window and its beam of light
+  const pw = new THREE.Mesh(boxAt(1.0, 0.6, 0.06, cx, Y + 8.3, Z1 - 0.03), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.4, 2.2) })); R.group.add(pw);
+  const p0 = new THREE.Vector3(cx, Y + 8.3, Z1 - 0.1), p1 = new THREE.Vector3(cx, Y + 5.45, Z0 + 0.2), dv = p0.clone().sub(p1), len = dv.length();
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 7.4, len, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize()); beam.position.copy(p0).add(p1).multiplyScalar(0.5); beam.visible = false; R.group.add(beam); CINE.beam = beam;
+  // the big screen: a live picture of the movie
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288; CINE.g = cv.getContext('2d'); CINE.tex = new THREE.CanvasTexture(cv); CINE.tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 8.78), new THREE.MeshBasicMaterial({ map: CINE.tex, color: new THREE.Color(1.15, 1.15, 1.15) })); scr.position.set(cx, Y + 5.45, Z0 + 0.15); R.group.add(scr);
+  // a gold arrow over your seat
+  const ar = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 14).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 0.5) })); ar.visible = false; R.group.add(ar); CINE.arrow = ar;
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.receiveShadow = true; R.group.add(m);
+  R.camFn = (dt) => cineCam(R, dt);
+  cineIdle('Welcome to Solano Cinemas');
+}
+buildCine(ROOMS.cine);
+// the two SCREEN doors and their ushers, in the mall cinema (added when the mall is built)
+function cineMallDoors() {
+  const R = ROOMS.mall, S = MALL_STORES.find((q) => q.id === 'cinema'), FHm = 5, bx = R.cx + S.x, Z1 = R.cz + 18, Y = IY + FHm;
+  for (const sx of [-1, 1]) {
+    const x = bx + sx * 3.7; R.counters.push({ x, z: Z1 - 0.95, y: FHm, type: 'cinedoor', screen: sx < 0 ? 1 : 2, title: `Screen ${sx < 0 ? 1 : 2} · ticket check`, r: 0.8, back: [0, -1.6] });
+    const u = addClerk(R, x + sx * 1.0, Z1 - 0.7, Math.PI, { ...MALL_STAFF, shirt: 0x9b1d2a, skin: sx < 0 ? 0xc68642 : 0xf1c27d, hair: sx < 0 ? 0x1a1a1a : 0x6b4226 }); u.root.position.y = Y;
+  }
+  CINE.mallDoor = (no) => [bx + (no === 2 ? 3.7 : -3.7), Z1 - 2.6]; CINE.doorIn = (no) => [bx + (no === 2 ? 3.7 : -3.7), Z1 - 0.6];
+  CINE.box = { x: bx, z: Z1 - 3.5, cx: bx, cz: Z1 - 1.35, y: FHm, Z1 };
+}
+function cineIdle(line) {
+  const g = CINE.g; if (!g || CINE.idleK === line) return; CINE.idleK = line; const W = 512, H = 288;
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a0f2e'); gr.addColorStop(1, '#0b0610'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd166'; g.font = '900 40px system-ui, sans-serif'; g.fillText('SOLANO CINEMAS', W / 2, 92);
+  g.fillStyle = '#fff'; g.font = '700 22px system-ui, sans-serif'; g.fillText(line, W / 2, 158, W - 40);
+  g.fillStyle = '#c9b8d6'; g.font = '600 16px system-ui, sans-serif'; g.fillText('Please be quiet during the movie · no phones · enjoy the show!', W / 2, 214, W - 40);
+  CINE.tex.needsUpdate = true;
+}
+function cineLights(k) { const R = ROOMS.cine; if (!(game.inside && game.inside.room === R)) return; interiorLight.intensity = 2 + 38 * k; CINE.lampMat.color.setRGB(0.12 + 2.08 * k, 0.1 + 1.6 * k, 0.07 + 1.03 * k); CINE.beam.visible = k < 0.5; }
+function cineSound(on) {
+  game.cineSnd = !!on;
+  if (on && CINE.show) { radio.song = CINE.show.M.song % SONGS.length; radio.step = 0; if (audio.ctx) radio.next = audio.ctx.currentTime + 0.06; radioSongChanged(false); }
+  radioOn(!!player.car || !!BOAT.ride);
+}
+// people already sitting in the theater, and seats for you and your family
+function cineCrowd(mineSeats) {
+  const R = ROOMS.cine; cineCrowdClear(); const free = R.seats.filter((s) => !mineSeats.includes(s) && s.row > 0), n = 11 + Math.floor(Math.random() * 6);
+  for (let i = 0; i < n && free.length; i++) {
+    const st = free.splice(Math.floor(Math.random() * free.length), 1)[0], kid = Math.random() < 0.3, h = makeHuman(randomLook(), false); if (kid) h.root.scale.setScalar(0.68);
+    h.root.position.set(st.x, IY + st.y, st.z); h.root.rotation.set(0, st.yaw, 0, 'YXZ'); poseSit(h, st.top); R.group.add(h.root); st.taken = 'crowd'; CINE.crowd.push({ h, st, t: Math.random() * 9 });
+  }
+}
+function cineCrowdClear() { const R = ROOMS.cine; for (const c of CINE.crowd) { R.group.remove(c.h.root); if (c.st.taken === 'crowd') c.st.taken = null; } CINE.crowd = []; for (const s of R.seats) if (s.taken === 'fam') s.taken = null; }
+function cineEnter(k) {
+  const t = CINE.tix[k]; if (!t) return; CINE.tix.splice(k, 1); cineSaveTix();
+  const R = ROOMS.cine, M = cineMovie(t.m), row = 3, mine = R.seats.find((s) => s.row === row && s.col === 4);
+  const fs = t.fam ? [5, 6, 3, 7, 2, 8].map((c) => R.seats.find((s) => s.row === row && s.col === c)) : [];
+  CINE.show = { M, m: t.m, fam: t.fam, t: 0, state: 'seat', seat: mine, famSeats: fs, door: game.counter && game.counter.screen || cineScreenNo(t.m) };
+  switchRoom(R, R.spawn.x, R.spawn.z, Math.PI); player.pos.y = IY + CINE_TOP; cam.pitch = 0.22; R.name = `Solano Cinemas · Screen ${cineScreenNo(t.m)}`;
+  cineCrowd([mine, ...fs]); for (const s of fs) if (s) s.taken = 'fam';
+  CINE.arrow.position.set(mine.x, IY + mine.y + 1.9, mine.z); CINE.arrow.visible = true; cineLights(1); CINE.beam.visible = false;
+  CINE.idleK = ''; cineIdle(`Now showing: ${M.name} · find your seat!`);
+  let famMsg = ''; if (t.fam && game.family.length) { if (!fam.out) { famGoOut(); famMsg = ' · your family met you here'; } else famMsg = ' · your family sits with you'; }
+  toast(`🎟 The usher tears your ticket · Row ${cineRowName(row)}, seat 5 · walk down to the gold arrow and sit · the movie starts when you sit down${famMsg}`, 5200); sfxChime();
+}
+function cineDone() {
+  const S = CINE.show; if (!S) return; S.state = 'done'; cineLights(1); cineSound(false); heal(25); CINE.seen++; store.set('cineSeen', CINE.seen);
+  showBanner('THE END', `${S.M.name} · +25 health${S.fam && game.family.length ? ' · your family loved it!' : ''}`, '#ffd166', 3200);
+  CINE.idleK = ''; cineIdle(`Thanks for watching ${S.M.name}!`); toast('The lights come up · the EXIT is at the back, up the steps', 4000);
+}
+function cineLeave(msg) {
+  const R = ROOMS.cine; if (!(game.inside && game.inside.room === R)) return;
+  if (player.sit) standUp(); const S = CINE.show; cineSound(false); cineCrowdClear(); CINE.arrow.visible = false; CINE.beam.visible = false; cineLitterClear();
+  const no = S ? S.door : 1, [x, z] = CINE.mallDoor(no); CINE.show = null; CINE.idleK = ''; cineIdle('Welcome to Solano Cinemas');
+  switchRoom(ROOMS.mall, x, z, Math.PI); player.pos.y = IY + 5; fam.snap = true;
+  if (msg) toast(msg, 3200); else if (S && S.state !== 'done') toast('You left the movie early · buy another ticket any time', 3000); else toast('Back in Solano Mall · level 2', 2200);
+}
+// runs every frame
+function cineTick(dt) {
+  const R = ROOMS.cine; if (!(game.inside && game.inside.room === R)) { if (CINE.show && !(game.inside && game.inside.room === R)) { CINE.show = null; cineSound(false); cineCrowdClear(); } return; }
+  const p = player.pos, S = CINE.show;
+  if (!player.sit && shopCD <= 0 && p.y - IY > CINE_TOP - 0.4 && Math.hypot(p.x - R.exit.x, p.z - R.exit.z) < 1.0) { if (CJOB.on && CJOB.phase === 'clean') cineJobEnd(false); else cineLeave(); return; }
+  if (CJOB.on && CJOB.phase === 'clean') cineLitterTick(dt);
+  if (CINE.arrow.visible) { CINE.arrow.position.y = IY + S.seat.y + 1.9 + Math.sin(game.time * 4) * 0.12; CINE.arrow.rotation.y += dt * 2; }
+  if (!S) return;
+  const sat = player.sit && player.sit.cine;
+  if (sat && (S.state === 'seat' || S.state === 'pause')) {
+    if (S.state === 'seat') { CINE.arrow.visible = false; toast(`🎬 The lights go down… ${S.M.name} is starting! · stand up to pause · ${TOUCH ? 'tap SKIP' : 'Space'} to skip ahead`, 4200); }
+    S.state = 'play'; cineLights(0.05); initAudio(); cineSound(true);
+  } else if (!sat && S.state === 'play') { S.state = 'pause'; cineLights(0.45); cineSound(false); toast('⏸ Movie paused · sit back down to keep watching', 2600); }
+  if (S.state === 'play') {
+    if (input.jumpQ) { S.t = Math.min(MOVIE_LEN - 5.5, S.t + 15); toast('⏩ +15 seconds', 900); }
+    S.t += dt; if (S.t >= MOVIE_LEN) { cineDone(); return; }
+    CINE.drawT += dt; if (CINE.drawT > 1 / 30) { CINE.drawT = 0; movieFrame(S.M, CINE.g, S.t, true); CINE.tex.needsUpdate = true; }
+    for (const c of CINE.crowd) { c.t += dt; c.h.neck.rotation.x = Math.sin(c.t * 0.7) * 0.05; }
+  } else if (S.state === 'pause' && CINE.idleK !== 'pause') { CINE.idleK = 'pause'; movieFrame(S.M, CINE.g, S.t, false); const g = CINE.g; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#fff'; g.font = '900 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('❚❚  PAUSED', 256, 130); g.font = '700 18px system-ui, sans-serif'; g.fillText('Sit back down to keep watching', 256, 180); CINE.tex.needsUpdate = true; }
+  if (S.state === 'play') CINE.idleK = '';
+}
+// your family sits next to you in the theater
+function cineFamSeat() {
+  const S = CINE.show; if (!S || !S.fam || !(game.inside && game.inside.room === ROOMS.cine)) return false;
+  let k = 0; for (const m of fam.list) { if (m.away) { m.h.root.visible = false; continue; } const st = S.famSeats[k++]; if (!st) { m.h.root.visible = false; continue; }
+    m.h.root.visible = true; m.h.root.position.set(st.x, IY + st.y, st.z); m.h.root.rotation.set(0, st.yaw, 0, 'YXZ'); poseSit(m.h, st.top, false); if (m.bag) m.bag.visible = false; }
+  game.nearFam = null; return true;
+}
+// while the movie plays you look over your seat at the big screen
+function cineCam(R, dt) {
+  const S = CINE.show; if (!S || S.state !== 'play' || !player.sit || !player.sit.cine) return false;
+  const st = player.sit, tx = R.cx, ty = IY + 5.2, tz = R.cz - R.d / 2;
+  camera.position.set(st.x + (R.cx - st.x) * 0.05, IY + st.y + 1.75, st.z + 1.35); camera.lookAt(tx + (st.x - tx) * 0.15, ty, tz); cam.init = false;
+  if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+  return true;
+}
+function cineHint() {
+  if (CJOB.on && CJOB.phase === 'serve') return `🎬 Cinema shift · ${CJOB.n}/${CJOB.goal} customers · $${CJOB.earned} · ${CJOB.cust && CJOB.cust.state === 'wait' ? 'your customer is waiting' : 'the next customer is coming'} · ${TOUCH ? 'tap END to stop' : 'Space: stop'}`;
+  if (!(game.inside && game.inside.room === ROOMS.cine)) return '';
+  if (CJOB.on && CJOB.phase === 'clean') return `Clean up Screen 1 · ${CINE.litter.length} piece${CINE.litter.length === 1 ? '' : 's'} of trash left · walk over each popcorn box and cup`;
+  const S = CINE.show; if (!S) return 'The EXIT is at the back, up the steps';
+  if (S.state === 'seat') return `Your seat: Row ${cineRowName(S.seat.row)}, seat 5 · walk down to the gold arrow · ${TOUCH ? 'tap SIT' : 'press F to sit'}`;
+  if (S.state === 'play') { const left = Math.max(0, Math.ceil(MOVIE_LEN - S.t)); return `🎬 ${S.M.name} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left · ${TOUCH ? 'SKIP jumps ahead · STAND pauses' : 'Space: skip ahead · move to pause'}`; }
+  if (S.state === 'pause') return 'Movie paused · sit back down to keep watching · the EXIT is at the back';
+  return 'The movie is over · the EXIT is at the back, up the steps';
+}
+// ---- the Solano Cinemas app
+function cineOpenApp() { if (!game.phoneApps.includes('cine')) { game.phoneApps.push('cine'); phoneSave(); } openPhone(); if (phone.open) { phone.app = 'cine'; phoneRender(); } }
+function cineAppHtml() {
+  const fams = game.family.length, atMall = game.inside && (game.inside.room === ROOMS.mall || game.inside.room === ROOMS.cine);
+  let h = `<div class="ph-card"><b>Solano Cinemas · Solano Mall, level 2</b><div class="ph-note">Tickets: <b>$10</b> for one person · <b>$50</b> for you and your family${fams ? ` (${fams + 1} people)` : ''} · show your ticket at the SCREEN door · the movie starts when you sit down</div>${atMall ? '' : '<button class="ph-btn" data-cine="route" style="margin-top:8px">ROUTE TO THE MALL</button>'}</div>`;
+  if (CINE.tix.length) h += `<div class="ph-card"><b>🎟 Your tickets</b>${CINE.tix.map((t) => `<div class="ph-note">${esc(cineMovie(t.m).name)} · ${t.fam ? 'family ticket' : 'one person'} · Screen ${cineScreenNo(t.m)}</div>`).join('')}</div>`;
+  CAR_MOVIES.forEach((M, i) => { if (M.kind !== 'movie') return;
+    h += `<div class="ph-row"><span class="ph-ic" style="background:${M.col}"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#fff"/><path d="M10 9.5v5l4.5-2.5z" fill="${M.col}"/></svg></span><div class="ph-meta"><b>${esc(M.name)}</b><small>${esc(MOVIES[i][1])} · Screen ${cineScreenNo(i)} · next ${cineNext(i)}</small></div><div class="ph-acts"><button class="ph-btn buy" data-cine="buy:${i}:0" ${game.cash < CINE_PRICE ? 'disabled' : ''}>$10</button><button class="ph-btn buy" data-cine="buy:${i}:1" ${!fams || game.cash < CINE_FAM ? 'disabled' : ''}>Family $50</button></div></div>`; });
+  if (!fams) h += '<div class="ph-note" style="padding:6px 14px">Family tickets need a family · your family comes with you and sits next to you</div>';
+  if (CINE.seen) h += `<div class="ph-note" style="padding:6px 14px">You've watched ${CINE.seen} movie${CINE.seen > 1 ? 's' : ''} here</div>`;
+  return `<div class="ph-scroll">${h}</div>`;
+}
+function cineAppAct(v) {
+  const [k, a, b] = String(v).split(':');
+  if (k === 'route') { closePhone(); setWaypoint(MALL.x, MALL.z); toast('Follow the purple line to Solano Mall · Solano Cinemas is on level 2', 4000); return; }
+  if (k === 'buy') { const msg = cineBuy(+a, b === '1'); phoneRender(); phoneMsg(msg.replace(/ · show it.*/, ' · bought!')); toast(msg, 4200); }
+}
+// ---- work a shift at the cinema: sell tickets, make snacks, send people to the right screen, then clean the theater
+const CJ_SNACKS = [['pop', '🍿 Popcorn'], ['soda', '🥤 Soda'], ['nachos', '🧀 Nachos'], ['candy', '🍬 Candy']], CJ_SAY = { pop: ['a popcorn', 'popcorns'], soda: ['a soda', 'sodas'], nachos: ['some nachos', 'plates of nachos'], candy: ['a candy', 'candies'] };
+function cineJobStart() {
+  const R = ROOMS.mall; if (!(game.inside && game.inside.room === R) || CJOB.on) return;
+  if (curJob()) quitCurJob('You changed jobs'); if (player.sit) standUp();
+  const B = CINE.box; let clerk = null, bd = 1e9; for (const c of R.clerks) { const d = Math.hypot(c.root.position.x - B.cx, c.root.position.z - B.cz) + Math.abs(c.root.position.y - IY - B.y) * 3; if (d < bd) { bd = d; clerk = c; } }
+  Object.assign(CJOB, { on: true, n: 0, goal: 6, earned: 0, cust: null, phase: 'serve', clerk, px: B.cx, pz: B.cz, yaw: 0, gap: 1.2, made: {} });
+  if (clerk) clerk.root.visible = false; wearUni('usher'); cam.yaw = 0; cam.pitch = 0.1; cam.manual = 0; cam.init = false;
+  toast(`🎬 Shift started at Solano Cinemas · serve ${CJOB.goal} customers at the box office, then clean up Screen 1 · ${TOUCH ? 'tap END' : 'Space'} to stop`, 4600); sfxChime();
+}
+function cineJobEnd(done) {
+  if (!CJOB.on) return; const inCine = game.inside && game.inside.room === ROOMS.cine; cineCustClear(); cineLitterClear();
+  CJOB.on = false; CJOB.phase = null; if (CJOB.clerk) CJOB.clerk.root.visible = true; if (game.outfit === 'usher') unwearUni(); if (game.state === 'shop' && game.counter && game.counter.type === 'cinejob') { $('shop').hidden = true; game.state = 'play'; }
+  const bonus = done ? 25 : 0; if (bonus) addCash(bonus, 'Solano Cinemas · shift bonus'); if (done) { game.cineShifts = (game.cineShifts || 0) + 1; store.set('cineShifts', game.cineShifts); }
+  if (inCine) cineLeave(' '); else if (game.inside && game.inside.room === ROOMS.mall) { player.pos.set(CINE.box.x, IY + 5, CINE.box.z); player.yaw = Math.PI; cam.yaw = 0; shopCD = 1.2; }
+  showBanner(done ? 'SHIFT DONE' : 'SHIFT OVER', `+$${CJOB.earned + bonus} · ${CJOB.n} customer${CJOB.n === 1 ? '' : 's'}${bonus ? ` · $${bonus} bonus` : ''}`, 'var(--money)', 3200);
+}
+function cineCustClear() { const c = CJOB.cust; if (c) ROOMS.mall.group.remove(c.h.root); CJOB.cust = null; }
+function cineOrder() {
+  const k = mpick(['tix', 'tix', 'snack', 'door']), m = mpick([0, 1, 2, 3, 4]);
+  if (k === 'tix') { const n = Math.random() < 0.2 ? 'fam' : 1 + Math.floor(Math.random() * 4); return { k, m, n, step: 0, text: n === 'fam' ? `“A family ticket for ${cineMovie(m).name}, please!”` : `“${n} ticket${n > 1 ? 's' : ''} for ${cineMovie(m).name}, please!”` }; }
+  if (k === 'snack') { const want = {}; let tot = 1 + Math.floor(Math.random() * 3); while (tot--) { const s = mpick(CJ_SNACKS)[0]; want[s] = (want[s] || 0) + 1; } return { k, want, text: `“Can I have ${CJ_SNACKS.filter(([s]) => want[s]).map(([s]) => want[s] > 1 ? `${want[s]} ${CJ_SAY[s][1]}` : CJ_SAY[s][0]).join(' and ')}?”` }; }
+  return { k, m, text: `“I have a ticket for ${cineMovie(m).name} · which door do I go to?”` };
+}
+function cineJobUpdate(dt) {
+  const R = ROOMS.mall, p = player, B = CINE.box, Y = IY + B.y;
+  p.pos.set(CJOB.px, Y, CJOB.pz); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.h.root.position.copy(p.pos); p.h.root.rotation.set(0, Math.PI, 0, 'YXZ'); poseHuman(p.h, dt, 0, false, game.time);
+  for (const c of R.clerks) if (!c.mannequin) poseHuman(c, dt, 0, false, game.time); updateVisitors(R, dt); if (R.followLight) interiorLight.position.set(p.pos.x, p.pos.y + (R.lightH || 3.8), p.pos.z);
+  if (input.jumpQ && game.state === 'play') { cineJobEnd(false); return; }
+  let c = CJOB.cust;
+  if (!c) { CJOB.gap -= dt; if (CJOB.gap <= 0) { if (CJOB.n >= CJOB.goal) { cineCleanStart(); return; } const h = makeHuman(randomLook(), false); R.group.add(h.root); c = CJOB.cust = { h, x: B.x + (Math.random() - 0.5) * 3, z: B.Z1 - 10.5, yaw: 0, state: 'in', path: [[B.x, B.z]], o: cineOrder(), waitT: 0, tip: 6 }; CJOB.made = {}; } return; }
+  let sp = 0;
+  if (c.state === 'in' || c.state === 'out') {
+    const tg = c.path[0]; if (tg) { const dx = tg[0] - c.x, dz = tg[1] - c.z, l = Math.hypot(dx, dz), st = Math.min(l, 1.5 * dt); if (l < 0.08) c.path.shift(); else { c.x += dx / l * st; c.z += dz / l * st; sp = 1.5; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-8 * dt)); } }
+    else if (c.state === 'in') { c.state = 'wait'; openShopPanel({ type: 'cinejob', title: 'Solano Cinemas · box office', x: CJOB.px, z: CJOB.pz, back: [0, 0] }); }
+    else { cineCustClear(); CJOB.gap = 1.2 + Math.random(); return; }
+  } else if (c.state === 'wait') { c.waitT += dt; if (game.state === 'play') { c.re = (c.re || 0) + dt; if (c.re > 1.4) { c.re = 0; openShopPanel({ type: 'cinejob', title: 'Solano Cinemas · box office', x: CJOB.px, z: CJOB.pz, back: [0, 0] }); } } c.yaw += angDiff(c.yaw, 0) * (1 - Math.exp(-6 * dt)); if (c.waitT > 40) { toast('The customer got tired of waiting and left', 2200); cineServed(false); } }
+  c.h.root.position.set(c.x, Y, c.z); c.h.root.rotation.y = c.yaw; poseHuman(c.h, dt, sp, false, game.time);
+}
+function cineServed(ok, where) {
+  const c = CJOB.cust; if (!c) return; const B = CINE.box;
+  if (ok) { const tip = Math.max(0, Math.round(c.tip - c.waitT * 0.15)), pay = 8 + tip; CJOB.earned += pay; addCash(pay, 'Solano Cinemas · shift'); toast(`+$${pay}${tip ? ` · tip $${tip}` : ''} · ${CJOB.n + 1}/${CJOB.goal} customers`, 1900); sfxChime(); }
+  CJOB.n++; c.state = 'out'; c.path = where ? [[where[0], B.z], where] : [[B.x + (Math.random() - 0.5) * 3, B.Z1 - 10.5]];
+  if (game.state === 'shop' && game.counter && game.counter.type === 'cinejob') closeShopPanel();
+}
+function cineJobItems() {
+  const c = CJOB.cust; if (!c || c.state !== 'wait') return [{ name: 'Waiting for the next customer…', desc: 'They walk up to the box office', price: 0, disabled: true, label: '⏳', sw: 0x9aa0a8, buy: () => null }];
+  const o = c.o, oops = (msg) => { c.tip = Math.max(0, c.tip - 2); sfxTick(false); return `Oops! ${msg} · try again`; }, head = { name: o.text, desc: `Customer ${CJOB.n + 1} of ${CJOB.goal} · be quick for a bigger tip`, price: 0, disabled: true, label: '💬', sw: 0xffd166, buy: () => null };
+  if (o.k === 'tix' && o.step === 0) return [head, ...[0, 1, 2, 3, 4].map((i) => ({ name: `🎬 ${cineMovie(i).name}`, desc: `Screen ${cineScreenNo(i)}`, price: 0, label: 'PICK', sw: parseInt(cineMovie(i).col.slice(1), 16), buy: () => { if (i !== o.m) return oops('That’s not the movie they asked for'); o.step = 1; return null; } }))];
+  if (o.k === 'tix') return [head, ...[1, 2, 3, 4, 'fam'].map((n) => ({ name: n === 'fam' ? '👨‍👩‍👧 Family ticket · $50' : `🎟 ${n} ticket${n > 1 ? 's' : ''} · $${n * 10}`, desc: 'How many tickets?', price: 0, label: 'SELL', sw: 0x7a1f2b, buy: () => { if (n !== o.n) return oops('That’s not how many they wanted'); cineServed(true, CINE.doorIn(cineScreenNo(o.m))); return null; } }))];
+  if (o.k === 'snack') { const mk = CJOB.made; return [head, ...CJ_SNACKS.map(([s, nm]) => ({ name: `${nm} · ${mk[s] || 0} made`, desc: 'Tap to add one more', price: 0, label: '+1', sw: s === 'pop' ? 0xd62828 : s === 'soda' ? 0x3a86ff : s === 'nachos' ? 0xffb703 : 0xff7aa8, buy: () => { mk[s] = (mk[s] || 0) + 1; sfxTick(true); return null; } })),
+    { name: '✅ Hand it over', desc: 'Give the customer their snacks', price: 0, label: 'GIVE', sw: 0x2a9d8f, buy: () => { const same = CJ_SNACKS.every(([s]) => (mk[s] || 0) === (o.want[s] || 0)); if (!same) { CJOB.made = {}; return oops('That’s not what they ordered · start again'); } cineServed(true); return null; } },
+    { name: '🗑 Start over', desc: 'Throw away and make it again', price: 0, label: 'RESET', sw: 0x9aa0a8, buy: () => { CJOB.made = {}; return null; } }]; }
+  return [head, ...[1, 2].map((no) => ({ name: `🚪 Screen ${no} · ${no === 1 ? 'the left door' : 'the right door'}`, desc: CAR_MOVIES.filter((M, i) => M.kind === 'movie' && cineScreenNo(i) === no).map((M) => M.name).join(' · '), price: 0, label: 'POINT', sw: no === 1 ? 0xff4d6d : 0x3a86ff, buy: () => { if (no !== cineScreenNo(o.m)) return oops('Their movie is in the other screen'); cineServed(true, CINE.doorIn(no)); return null; } }))];
+}
+// the last job: clean up the theater
+function cineCleanStart() {
+  const R = ROOMS.cine; CJOB.phase = 'clean'; if (CJOB.clerk) CJOB.clerk.root.visible = true;
+  switchRoom(R, R.spawn.x, R.spawn.z, Math.PI); player.pos.y = IY + CINE_TOP; R.name = 'Solano Cinemas · Screen 1'; cineLights(1); CINE.idleK = ''; cineIdle('Cleaning time · thanks, crew!');
+  cineLitterClear(); const spots = []; for (let i = 0; i < 8; i++) { const r = 1 + Math.floor(Math.random() * 6), lz = -5 + r * 2 - 1.0, x = R.cx - 6 + Math.random() * 12; spots.push([x, R.cz + lz]); }
+  for (const [x, z] of spots) { const pop = Math.random() < 0.6, h = cineH(z - R.cz), g = pop ? mergeAll([boxAt(0.2, 0.24, 0.16, 0, 0.12, 0, 0xd62828), boxAt(0.21, 0.05, 0.17, 0, 0.18, 0, 0xffffff), boxAt(0.18, 0.06, 0.14, 0, 0.27, 0, 0xfff3b0)]) : mergeAll([colorize(new THREE.CylinderGeometry(0.07, 0.055, 0.22, 10).translate(0, 0.11, 0), 0x3a86ff), colorize(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 5).translate(0.02, 0.27, 0), 0xffffff)]);
+    const m = new THREE.Mesh(g, vcolMat); m.position.set(x, IY + h, z); m.rotation.y = Math.random() * 6; R.group.add(m);
+    const ar = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 10).rotateX(Math.PI), CINE.arrow.material); ar.position.set(x, IY + h + 0.75, z); R.group.add(ar); CINE.litter.push({ m, ar, x, z, h }); }
+  toast(`🧹 Last job: clean up Screen 1 · pick up all ${CINE.litter.length} popcorn boxes and cups · walk over each one`, 4600);
+}
+function cineLitterTick(dt) {
+  const p = player.pos, R = ROOMS.cine;
+  for (let i = CINE.litter.length - 1; i >= 0; i--) { const L = CINE.litter[i]; L.ar.position.y = IY + L.h + 0.75 + Math.sin(game.time * 4 + i) * 0.08; if (Math.hypot(p.x - L.x, p.z - L.z) < 0.75 && Math.abs(p.y - IY - L.h) < 1) { R.group.remove(L.m, L.ar); L.m.geometry.dispose(); CINE.litter.splice(i, 1); CJOB.earned += 3; addCash(3, 'Solano Cinemas · cleaning'); sfxTick(true); toast(CINE.litter.length ? `+$3 · ${CINE.litter.length} left` : '+$3 · all clean!', 1200); } }
+  if (!CINE.litter.length) cineJobEnd(true);
+}
+function cineLitterClear() { const R = ROOMS.cine; for (const L of CINE.litter) { R.group.remove(L.m, L.ar); L.m.geometry.dispose(); } CINE.litter = []; }
+function cineLoad() { if (!store.get('cineAppAdded', false)) { if (!game.phoneApps.includes('cine')) { game.phoneApps.push('cine'); phoneSave(); } store.set('cineAppAdded', true); } game.cineShifts = store.get('cineShifts', 0); }
 function mallElevate(y) { const R = ROOMS.mall; player.pos.set(R.cx + 27.2, IY + y, R.cz); player.vel.set(0, 0, 0); player.yaw = -Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 1.2; fadeFlash(y ? 'Ding! Level 2' : 'Ding! Level 1', 0.5); }
 function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; return [
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
@@ -10844,7 +11148,7 @@ function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; 
 const SHOP_ITEMS = {
   catch: catchItems, xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
   sbag: () => shopBagItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
-  restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
+  cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
     { name: 'Café cubano', desc: 'Strong and sweet. Restores 25 health.', price: 4, buy: () => { heal(25); return 'Café cubano · +25 health'; } },
     { name: 'Mango smoothie', desc: 'Restores all your health.', price: 9, buy: () => { heal(100); return 'Fully refreshed'; } },
@@ -11336,7 +11640,7 @@ function scheduleRadio() {
   }
 }
 function radioOn(on) {
-  radio.on = (on || !!TOY.listen || !!SCR.dev) && game.radio; $('radioTag').hidden = !radio.on;
+  radio.on = (on || !!TOY.listen || !!SCR.dev || !!game.cineSnd) && (game.radio || !!game.cineSnd); $('radioTag').hidden = !radio.on;
   if (audio.music) audio.music.gain.setTargetAtTime(radio.on ? 0.42 : 0, audio.ctx.currentTime, 0.2);
 }
 // ---- songs for the car's Music app: original synth tunes, made step by step like the old radio groove
@@ -12738,7 +13042,7 @@ function updateHUD(dt) {
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
   ui.bCar.textContent = TOY.ctrl ? 'DONE' : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : xmasLbl() ? xmasLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
-  ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : 'HOP') : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on ? 'END' : c ? 'DRIFT' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
+  ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : 'HOP') : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
   else if (near && TOUCH) hint = near.driver === 'ai' ? 'Tap GET IN to carjack' : 'Tap GET IN to drive';
@@ -12747,7 +13051,8 @@ function updateHUD(dt) {
   if (game.inside && game.ticketGate) hint = `Boarding pass · gate ${game.ticketGate} · upstairs`;
   if (game.inside && game.state === 'play') {
     const Q = game.inside.room.queue, qi = Q ? Q.line.indexOf('player') : -1;
-    if (player.sit && player.sit.tv) hint = game.tvWatch ? `Ch ${tvState.ch + 1} · ${TV_CH[tvState.ch]} · ${TOUCH ? 'tap CHANNEL to switch' : 'Space: next channel'}` : (TOUCH ? 'Tap TV to watch · STAND to get up' : 'Space: watch TV · F: stand');
+    if (cineHint()) hint = cineHint();
+    else if (player.sit && player.sit.tv) hint = game.tvWatch ? `Ch ${tvState.ch + 1} · ${TV_CH[tvState.ch]} · ${TOUCH ? 'tap CHANNEL to switch' : 'Space: next channel'}` : (TOUCH ? 'Tap TV to watch · STAND to get up' : 'Space: watch TV · F: stand');
     else if (player.sit && player.sit.toilet) hint = 'Using the restroom…';
     else if (player.sit && player.sit.dine) hint = game.eat ? `Eating ${game.dishes[0].toLowerCase()}…` : 'Nothing on the table · cook something in the kitchen';
     else if (player.sit) hint = player.sit.bed ? (TOUCH ? 'Tap SLEEP to pick a wake-up time · GET UP to stand' : 'Space: sleep · F: get up') : (TOUCH ? 'Resting · move or tap STAND to get up' : 'Resting · press F or move to stand');
@@ -12992,8 +13297,8 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) sfxTick(lit); } }
-  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
+  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -13215,13 +13520,13 @@ async function start(data) {
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
-    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
+    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
