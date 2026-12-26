@@ -11835,11 +11835,11 @@ function lsStart() {
   if (Math.abs(v.vf || 0) > 0.6) { toast('🅿️ Stop the car first · the light show only plays when you are parked', 2600); return; }
   const si = Math.max(0, SONGS.findIndex((S) => S.title === 'Turbo Lane')), S = SONGS[si], R = lsRig(v);
   SM.ls = { v, t: -0.4, bpm: S.bpm, beats: 64, R, burst: false, tr: 0 }; R.G.visible = R.glow.visible = true;
-  carScrClose(); if (VIEW.on) viewOff(true); initAudio(); musicPick(si); cam.manual = 0.6; cam.yaw = v.yaw + 0.5; cam.pitch = 0.34;
-  toast('✨ Light show starting! · drive or tap the screen again to stop it', 3000);
+  initAudio(); musicPick(si); SCR.page = 'show'; CP.sang = 0.45; CP.shgt = 0.18; if (!VIEW.on) { cam.manual = 0.6; cam.yaw = v.yaw + 0.5; cam.pitch = 0.34; }
+  toast('✨ Light show starting! · watch it on your car screen · tap ✕ to watch your real car · drive to stop it', 3200);
 }
 function lsEnd(done) {
-  const L = SM.ls; if (!L) return; SM.ls = null; const R = L.R; R.G.visible = R.glow.visible = false; if (L.v.lid) L.v.lid.tgt = 0; cam.manual = 0;
+  const L = SM.ls; if (!L) return; SM.ls = null; if (SCR.page === 'show') SCR.page = 'modes'; const R = L.R; R.G.visible = R.glow.visible = false; if (L.v.lid) L.v.lid.tgt = 0; cam.manual = 0;
   if (done) { showBanner('✨ LIGHT SHOW', 'Your car put on a show! · +10 health', '#f72585', 2600); heal(10); } else toast('Light show stopped', 1600);
 }
 function lsTick(dt) {
@@ -11864,7 +11864,7 @@ function lsTick(dt) {
   // the trunk opens and closes to the music
   const lid = trunkLid(v); if (bi === 24 || bi === 56) lid.tgt = 1.25; if (bi === 30 || bi === 62) lid.tgt = 0;
   if (bi === 60 && !L.burst) { L.burst = true; lsBurst(v); }
-  cam.manual = 0.6; cam.yaw += angDiff(cam.yaw, v.yaw + Math.sin(L.t * 0.32) * 1.0) * (1 - Math.exp(-1.2 * dt)); cam.pitch = damp(cam.pitch, 0.34 + 0.06 * Math.sin(L.t * 0.21), 1, dt);
+  if (!VIEW.on) { cam.manual = 0.6; cam.yaw += angDiff(cam.yaw, v.yaw + Math.sin(L.t * 0.32) * 1.0) * (1 - Math.exp(-1.2 * dt)); cam.pitch = damp(cam.pitch, 0.34 + 0.06 * Math.sin(L.t * 0.21), 1, dt); }
 }
 function lsBurst(v) { // sparkles shoot up around the car at the end
   const N = 160, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = []; const c = new THREE.Color();
@@ -12129,19 +12129,38 @@ function plTick(dt) { for (let i = PL.fx.length - 1; i >= 0; i--) { const F = PL
 GIFT_TOYS.push('RC jet plane', 'Magnetic building tiles', 'Foam glider');
 // ---- a picture of your car on the left of the car screen · tap it to turn the car
 // it is your real car, with its paint, lights, blinkers and trunk · Santa Mode turns it into a sleigh, Mars Mode into a rover, Neon Grid into a glowing outline
-const CP_PW = 148, CP_IH = 190, CP_W = 222, CP_H = 285;
-const CP = { rt: null, scene: null, cam: null, cv: null, g: null, img: null, buf: null, t: -9, view: 0, obj: null, spin: 0.6, models: {}, src: null, dst: null, car: null };
+// during a light show the screen opens a Light Show page that films your car from different angles while its lights dance
+const CP_PW = 148, CP_IH = 190, CP_W = 222, CP_H = 285, CPS_W = 454, CPS_H = 272;
+const CP = { scene: null, cam: null, T: {}, t: -9, st: -9, view: 0, obj: null, spin: 0.6, models: {}, src: null, dst: null, car: null, sig: 0, bg: {}, sang: 0.4, shgt: 0.2, fx: null };
 const CP_VIEWS = ['turning', 'side', 'front', 'top', 'back'];
+// panel colors for each mode: [top, bottom] (the picture covers the top part of the panel, so its background stops part way down)
+const CP_COLS = { '': ['#1f3150', '#0a121f'], mars: ['#f0a06a', '#5e230a'], santa: ['#0b1a3a', '#2a3f6b'], neon: ['#000000', '#03121c'], show: ['#1a0d36', '#03040a'] };
+function cpMix(a, b, k) { const A = new THREE.Color(a), B = new THREE.Color(b); return '#' + A.lerp(B, k).getHexString(); }
 function cpInit() {
-  if (CP.rt) return;
-  CP.rt = new THREE.WebGLRenderTarget(CP_W, CP_H); CP.scene = new THREE.Scene(); CP.cam = new THREE.PerspectiveCamera(40, CP_W / CP_H, 0.1, 400);
-  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(5, 9, 6); const dl2 = new THREE.DirectionalLight(0xa8c8ff, 0.6); dl2.position.set(-6, 4, -5);
-  CP.scene.add(new THREE.HemisphereLight(0xe4ecff, 0x2b3445, 0.9), dl, dl2);
+  if (CP.scene) return;
+  CP.scene = new THREE.Scene(); CP.cam = new THREE.PerspectiveCamera(40, CP_W / CP_H, 0.1, 400);
+  CP.dl = new THREE.DirectionalLight(0xffffff, 1.6); CP.dl.position.set(5, 9, 6); CP.dl2 = new THREE.DirectionalLight(0xa8c8ff, 0.6); CP.dl2.position.set(-6, 4, -5); CP.hemi = new THREE.HemisphereLight(0xe4ecff, 0x2b3445, 0.9);
+  CP.scene.add(CP.hemi, CP.dl, CP.dl2);
   CP.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a2740, transparent: true, opacity: 0.6, depthWrite: false })); CP.floor.position.y = 0.01; CP.scene.add(CP.floor);
   CP.grid = new THREE.GridHelper(30, 30, 0x00e5ff, 0x00708f); CP.grid.visible = false; CP.scene.add(CP.grid);
   CP.neonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 0.95, 1.0), wireframe: true });
-  CP.cv = document.createElement('canvas'); CP.cv.width = CP_W; CP.cv.height = CP_H; CP.g = CP.cv.getContext('2d'); CP.img = CP.g.createImageData(CP_W, CP_H); CP.buf = new Uint8Array(CP_W * CP_H * 4);
   CP.lut = new Uint8Array(256); for (let i = 0; i < 256; i++) { const l = i / 255; CP.lut[i] = Math.round(255 * Math.min(1, l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055)); }
+}
+function cpTarget(k, w, h) {
+  let T = CP.T[k]; if (T) return T; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+  T = CP.T[k] = { rt: new THREE.WebGLRenderTarget(w, h), cv, g, img: g.createImageData(w, h), buf: new Uint8Array(w * h * 4), w, h }; return T;
+}
+// the background is drawn inside the picture, so glowing lights mix with it the same way they do outside
+function cpBg(top, bot) {
+  const k = top + bot; if (CP.bg[k]) return CP.bg[k]; const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return (CP.bg[k] = tx);
+}
+function cpShoot(T) {
+  const prev = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled; CP.cam.aspect = T.w / T.h; CP.cam.updateProjectionMatrix();
+  renderer.shadowMap.enabled = false; renderer.setRenderTarget(T.rt); renderer.render(CP.scene, CP.cam); renderer.readRenderTargetPixels(T.rt, 0, 0, T.w, T.h, T.buf); renderer.setRenderTarget(prev); renderer.shadowMap.enabled = sh;
+  const B = T.buf, I = T.img.data, L = CP.lut, row = T.w * 4;
+  for (let y = 0; y < T.h; y++) { const so = (T.h - 1 - y) * row, d0 = y * row; for (let x = 0; x < row; x += 4) { I[d0 + x] = L[B[so + x]]; I[d0 + x + 1] = L[B[so + x + 1]]; I[d0 + x + 2] = L[B[so + x + 2]]; I[d0 + x + 3] = 255; } }
+  T.g.putImageData(T.img, 0, 0);
 }
 function cpSleigh() {
   const P = [], g = new THREE.Group(), R = 0xc1121f, G = 0xffd166, Bn = 0x8b5a2b;
@@ -12172,13 +12191,16 @@ function cpRover() {
   const eye = new THREE.MeshBasicMaterial({ color: 0x66ccff }); for (const x of [0.43, 0.67]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eye); e.position.set(x, 2.87, 1.12); g.add(e); }
   g.userData.len = 3.6; return g;
 }
-// a copy of your car that shares its shapes and colors (made once per car; each picture copies what is showing, how the wheels turn and whether the trunk is open)
+// a copy of your car that shares its shapes and colors · it is made again when something is added to the car (the light show lights, a bike or bags in the trunk)
+// each picture copies what is showing, where each part is, how the wheels turn and whether the trunk is open
 function cpCar(v) {
-  if (CP.car !== v) {
+  let n = 0; v.root.traverse(() => { n++; });
+  if (CP.car !== v || CP.sig !== n) {
     const c = v.root.clone(true), src = [], dst = []; v.root.traverse((o) => src.push(o)); c.traverse((o) => dst.push(o));
     for (const o of dst) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; }
     c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.userData.len = v.d ? v.d.l : 4.6; c.userData.car = true;
-    CP.car = v; CP.src = src; CP.dst = dst; CP.carObj = c;
+    if (CP.obj === CP.carObj && CP.obj) { CP.scene.remove(CP.obj); CP.obj = null; }
+    CP.car = v; CP.sig = n; CP.src = src; CP.dst = dst; CP.carObj = c;
   }
   const src = CP.src, dst = CP.dst, ins = VIEW.ins && VIEW.ins.g;
   for (let i = 1; i < src.length && i < dst.length; i++) {
@@ -12187,36 +12209,67 @@ function cpCar(v) {
   }
   return CP.carObj;
 }
+function cpPut(obj) { if (CP.obj !== obj) { if (CP.obj) CP.scene.remove(CP.obj); CP.scene.add(obj); CP.obj = obj; } }
+function cpLights(show) { CP.hemi.intensity = show ? 0.5 : 0.9; CP.dl.intensity = show ? 0.75 : 1.6; CP.dl2.intensity = show ? 0.45 : 0.6; }
+// the small picture beside the map
 function cpRender(v, dt) {
-  cpInit(); const m = SM.mode, obj = m === 'santa' || m === 'mars' ? (CP.models[m] || (CP.models[m] = m === 'santa' ? cpSleigh() : cpRover())) : cpCar(v);
-  if (CP.obj !== obj) { if (CP.obj) CP.scene.remove(CP.obj); CP.scene.add(obj); CP.obj = obj; }
-  const len = obj.userData.len, wd = v.d ? v.d.w : 2;
+  cpInit(); const m = SM.mode, obj = m === 'santa' || m === 'mars' ? (CP.models[m] || (CP.models[m] = m === 'santa' ? cpSleigh() : cpRover())) : cpCar(v); cpPut(obj);
+  const len = obj.userData.len, wd = v.d ? v.d.w : 2, C = CP_COLS[m || ''] || CP_COLS[''];
   CP.floor.scale.setScalar(len * 0.6 + 0.6); CP.floor.material.color.set(m === 'mars' ? 0xb0491a : m === 'santa' ? 0xeef4ff : 0x2a4266); CP.floor.material.opacity = m === 'santa' ? 0.9 : 0.7; CP.floor.visible = m !== 'neon'; CP.grid.visible = m === 'neon';
-  CP.scene.environment = m === 'neon' ? null : scene.environment; CP.scene.overrideMaterial = m === 'neon' ? CP.neonMat : null;
+  CP.scene.environment = m === 'neon' ? null : scene.environment; CP.scene.overrideMaterial = m === 'neon' ? CP.neonMat : null; CP.scene.background = cpBg(C[0], cpMix(C[0], C[1], CP_IH / 272)); cpLights(false); cpFx(false);
   const moving = Math.abs(v.vf || 0) > 1.5, vw = CP.view, D = len * 1.85 + wd * 0.5 + 0.6; CP.spin += dt * 0.5;
   let ang = CP.spin, hgt = 0.4;
   if (vw === 0 && moving) { ang = Math.PI + 0.001; hgt = 0.5; } else if (vw === 1) { ang = Math.PI / 2; hgt = 0.16; } else if (vw === 2) { ang = 0.4; hgt = 0.24; } else if (vw === 4) { ang = Math.PI - 0.4; hgt = 0.28; }
   if (vw === 3) { CP.cam.position.set(0, D * 0.95, -0.01); CP.cam.up.set(0, 0, 1); CP.cam.lookAt(0, 0, 0); }
   else { CP.cam.up.set(0, 1, 0); CP.cam.position.set(Math.sin(ang) * D * Math.cos(hgt), D * Math.sin(hgt) + 0.9, Math.cos(ang) * D * Math.cos(hgt)); CP.cam.lookAt(0, 0.9, 0); }
-  const prev = renderer.getRenderTarget(), pc = renderer.getClearColor(new THREE.Color()), pa = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
-  renderer.shadowMap.enabled = false; renderer.setRenderTarget(CP.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(CP.scene, CP.cam);
-  renderer.readRenderTargetPixels(CP.rt, 0, 0, CP_W, CP_H, CP.buf); renderer.setRenderTarget(prev); renderer.setClearColor(pc, pa); renderer.shadowMap.enabled = sh; CP.scene.overrideMaterial = null;
-  const B = CP.buf, I = CP.img.data, L = CP.lut, row = CP_W * 4;
-  for (let y = 0; y < CP_H; y++) { const so = (CP_H - 1 - y) * row, d0 = y * row; for (let x = 0; x < row; x += 4) { I[d0 + x] = L[B[so + x]]; I[d0 + x + 1] = L[B[so + x + 1]]; I[d0 + x + 2] = L[B[so + x + 2]]; I[d0 + x + 3] = B[so + x + 3]; } }
-  CP.g.putImageData(CP.img, 0, 0);
+  cpShoot(cpTarget('panel', CP_W, CP_H)); CP.scene.overrideMaterial = null;
+}
+// the sparkles at the end of the show also fly on the screen (they share the sparkles' shape, moved so your car sits in the middle)
+function cpFx(on) {
+  const F = SM.fx, L = SM.ls;
+  if (!on || !F) { if (CP.fx) { CP.scene.remove(CP.fx.w); CP.fx = null; } return; }
+  if (!CP.fx || CP.fx.src !== F) { if (CP.fx) CP.scene.remove(CP.fx.w); const w = new THREE.Group(), p = new THREE.Points(F.pts.geometry, F.pts.material); p.frustumCulled = false; w.add(p); CP.scene.add(w); CP.fx = { w, p, src: F }; }
+  const v = CP.car || (L && L.v); if (v) { CP.fx.w.rotation.set(0, -v.root.rotation.y, 0); CP.fx.p.position.set(-v.root.position.x, -v.root.position.y, -v.root.position.z); }
+}
+// the Light Show page: a big moving picture of your car doing the show · the camera moves to a new spot every 8 beats
+const CPS_SHOTS = [[0.45, 0.18], [Math.PI - 0.45, 0.22], [Math.PI / 2, 0.12], [-0.7, 0.55], [0.05, 0.07], [Math.PI + 0.6, 0.3], [-Math.PI / 2, 0.14], [0.8, 0.32]];
+function cpShowRender(v, dt, L) {
+  cpInit(); const obj = cpCar(v); cpPut(obj);
+  const len = obj.userData.len, wd = v.d ? v.d.w : 2, bl = 60 / L.bpm, sec = Math.max(0, Math.floor(Math.max(0, L.t) / bl / 8)) % CPS_SHOTS.length, [a0, h0] = CPS_SHOTS[sec];
+  CP.sang += angDiff(CP.sang, a0 + Math.sin(L.t * 0.5) * 0.25) * (1 - Math.exp(-2.2 * dt)); CP.shgt = damp(CP.shgt, h0, 2.2, dt);
+  CP.floor.scale.setScalar(len * 0.8 + 1.4); CP.floor.material.color.set(0x241345); CP.floor.material.opacity = 0.9; CP.floor.visible = true; CP.grid.visible = false;
+  CP.scene.environment = scene.environment; CP.scene.overrideMaterial = null; CP.scene.background = cpBg(CP_COLS.show[0], CP_COLS.show[1]); cpLights(true); cpFx(true);
+  const D = len * 1.25 + wd * 0.5 + 2.2; CP.cam.up.set(0, 1, 0);
+  CP.cam.position.set(Math.sin(CP.sang) * D * Math.cos(CP.shgt), D * Math.sin(CP.shgt) + 0.7, Math.cos(CP.sang) * D * Math.cos(CP.shgt)); CP.cam.lookAt(0, 0.75 + (L.burst ? 0.8 : 0), 0);
+  cpShoot(cpTarget('show', CPS_W, CPS_H));
+}
+function cpShowPage(g, v, TB, DK, Wd, Hd) {
+  const L = SM.ls; if (!L) { SCR.page = 'modes'; scrModes(g, TB, cpOn(v) ? DK + CP_PW : DK, Wd, Hd); return; }
+  const W = Wd - DK, H = Hd - TB, t = game.time;
+  if (t - CP.st > 1 / 15 || t < CP.st) { const step = t > CP.st ? Math.min(0.2, t - CP.st) : 1 / 15; CP.st = t; try { cpShowRender(v, step, L); CP.err = null; } catch (e) { CP.err = String(e); } }
+  const T = CP.T.show; if (T && !CP.err) g.drawImage(T.cv, DK, TB, W, H); else { g.fillStyle = '#070512'; g.fillRect(DK, TB, W, H); }
+  const left = Math.max(0, L.beats * 60 / L.bpm - Math.max(0, L.t)), frac = clamp(Math.max(0, L.t) / (L.beats * 60 / L.bpm), 0, 1);
+  // the title, the song and a STOP button
+  g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = "800 20px 'Barlow Condensed', sans-serif"; const ttl = '✨ LIGHT SHOW', tw = g.measureText(ttl).width + 24;
+  g.fillStyle = 'rgba(247,37,133,.85)'; scrRound(g, DK + 10, TB + 10, tw, 30, 15); g.fill(); g.fillStyle = '#fff'; g.fillText(ttl, DK + 22, TB + 25.5);
+  const S = SONGS[radio.song]; g.font = "600 15px 'Barlow Condensed', sans-serif"; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText('♪ ' + (S ? S.title : ''), DK + tw + 20, TB + 25.5, 150);
+  g.font = "800 16px 'Barlow Condensed', sans-serif"; const sw = 74, sx = Wd - 12 - sw, sy = TB + 10; g.fillStyle = 'rgba(8,10,20,.8)'; scrRound(g, sx, sy, sw, 30, 15); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#ff6b8b'; g.fillRect(sx + 14, sy + 10, 10, 10); g.fillStyle = '#fff'; g.fillText('STOP', sx + 30, sy + 15.5); scrBtn(sx, sy, sw, 30, () => { lsEnd(false); SCR.page = 'modes'; });
+  if (L.t < 0) { g.textAlign = 'center'; g.font = "800 30px 'Barlow Condensed', sans-serif"; g.fillStyle = '#fff'; g.fillText('Get ready…', DK + W / 2, TB + H / 2); }
+  // how far along the show is, on a rainbow bar
+  const by = Hd - 26, bx = DK + 12, bw = W - 24; g.fillStyle = 'rgba(8,10,20,.75)'; scrRound(g, bx - 4, by - 8, bw + 8, 22, 11); g.fill();
+  const gr = g.createLinearGradient(bx, 0, bx + bw, 0); ['#f72585', '#7209b7', '#3a0ca3', '#4361ee', '#4cc9f0', '#80ffdb'].forEach((c, i, A) => gr.addColorStop(i / (A.length - 1), c)); g.fillStyle = gr; scrRound(g, bx, by - 3, Math.max(8, bw * frac), 6, 3); g.fill();
+  g.textAlign = 'right'; g.font = "600 13px 'Barlow Condensed', sans-serif"; g.fillStyle = '#fff'; g.fillText(`${Math.ceil(left)} s left · tap ✕ to watch your real car`, bx + bw, by - 16);
 }
 const cpOn = (v) => !!(v && v.root && v.body);
 function cpPanel(g, v, TB, DK, Hd) {
-  const x0 = DK, PW = CP_PW, m = SM.mode, t = game.time, iy = TB, ih = CP_IH;
-  const bg = g.createLinearGradient(0, TB, 0, Hd);
-  if (m === 'mars') { bg.addColorStop(0, '#f0a06a'); bg.addColorStop(1, '#5e230a'); } else if (m === 'santa') { bg.addColorStop(0, '#0b1a3a'); bg.addColorStop(1, '#2a3f6b'); } else if (m === 'neon') { bg.addColorStop(0, '#000000'); bg.addColorStop(1, '#03121c'); } else { bg.addColorStop(0, '#1f3150'); bg.addColorStop(1, '#0a121f'); }
-  g.fillStyle = bg; g.fillRect(x0, TB, PW, Hd - TB);
-  if (m === 'santa') { g.fillStyle = '#fff'; for (let i = 0; i < 14; i++) g.fillRect(x0 + (i * 53) % PW, TB + 4 + (i * 37) % 70, 1.6, 1.6); }
-  if (m === 'mars') { g.fillStyle = '#ffe3c4'; g.beginPath(); g.arc(x0 + PW - 24, TB + 22, 9, 0, Math.PI * 2); g.fill(); }
-  const due = Math.abs(v.vf || 0) > 1.5 || CP.view === 0 ? 0.1 : 0.3;
+  const x0 = DK, PW = CP_PW, m = SM.mode, t = game.time, iy = TB, ih = CP_IH, C = CP_COLS[m || ''] || CP_COLS[''];
+  const bg = g.createLinearGradient(0, TB, 0, Hd); bg.addColorStop(0, C[0]); bg.addColorStop(1, C[1]); g.fillStyle = bg; g.fillRect(x0, TB, PW, Hd - TB);
+  const due = Math.abs(v.vf || 0) > 1.5 || CP.view === 0 || SM.ls ? 0.1 : 0.3;
   if (t - CP.t > due || t < CP.t) { const step = t > CP.t ? Math.min(0.4, t - CP.t) : 0.1; CP.t = t; try { cpRender(v, step); CP.err = null; } catch (e) { CP.err = String(e); } }
-  if (CP.cv && !CP.err) g.drawImage(CP.cv, x0, iy, PW, ih);
-  if (m === 'santa') { g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 20; i++) { const y = iy + ((i * 41.3 + t * (16 + (i % 5) * 5)) % ih), x = x0 + (((i * 67.1 + Math.sin(t + i) * 6) % PW) + PW) % PW; g.beginPath(); g.arc(x, y, 1.1 + (i % 3) * 0.5, 0, Math.PI * 2); g.fill(); } }
+  const T = CP.T.panel; if (T && !CP.err) g.drawImage(T.cv, x0, iy, PW, ih);
+  if (m === 'santa') { g.fillStyle = '#fff'; for (let i = 0; i < 14; i++) g.fillRect(x0 + (i * 53) % PW, TB + 4 + (i * 37) % 70, 1.6, 1.6); g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 20; i++) { const y = iy + ((i * 41.3 + t * (16 + (i % 5) * 5)) % ih), x = x0 + (((i * 67.1 + Math.sin(t + i) * 6) % PW) + PW) % PW; g.beginPath(); g.arc(x, y, 1.1 + (i % 3) * 0.5, 0, Math.PI * 2); g.fill(); } }
+  if (m === 'mars') { g.fillStyle = '#ffe3c4'; g.beginPath(); g.arc(x0 + PW - 24, TB + 22, 9, 0, Math.PI * 2); g.fill(); }
   // the car's name, its gear and how to turn it
   const name = m === 'santa' ? "Santa's sleigh" : m === 'mars' ? 'Mars rover' : cpName(v), cx = x0 + PW / 2, y1 = iy + ih;
   g.fillStyle = 'rgba(0,0,0,.32)'; g.fillRect(x0, y1, PW, Hd - y1);
@@ -12225,7 +12278,8 @@ function cpPanel(g, v, TB, DK, Hd) {
   g.font = "700 15px 'Barlow Condensed', sans-serif"; ['P', 'R', 'N', 'D'].forEach((c, i) => { const gx = cx - 36 + i * 24; if (c === gear) { g.fillStyle = m === 'neon' ? '#00a8c0' : '#2f8cff'; scrRound(g, gx - 10, y1 + 27, 20, 20, 5); g.fill(); g.fillStyle = '#fff'; } else g.fillStyle = '#7f8ea3'; g.fillText(c, gx, y1 + 37.5); });
   if (!game.radio) { g.font = "500 13px 'Barlow Condensed', sans-serif"; g.fillStyle = '#8fa3bd'; g.fillText(CP.view === 0 ? 'Tap your car to turn it' : `${CP_VIEWS[CP.view]} view · tap to turn`, cx, y1 + 60, PW - 10); }
   g.fillStyle = m === 'neon' ? 'rgba(0,229,255,.5)' : 'rgba(74,168,255,.35)'; g.fillRect(x0 + PW - 1, TB, 1.5, Hd - TB);
-  scrBtn(x0, TB, PW, Hd - TB, () => { CP.view = (CP.view + 1) % CP_VIEWS.length; CP.t = -9; });
+  scrBtn(x0, TB, PW, Hd - TB, () => { if (SM.ls) { SCR.page = 'show'; return; } CP.view = (CP.view + 1) % CP_VIEWS.length; CP.t = -9; });
+  if (SM.ls) { g.fillStyle = 'rgba(247,37,133,.88)'; scrRound(g, x0 + 8, TB + 8, PW - 16, 22, 11); g.fill(); g.fillStyle = '#fff'; g.font = "700 13px 'Barlow Condensed', sans-serif"; g.fillText('✨ Light show · tap to watch', cx, TB + 19.5, PW - 24); }
   if (game.radio) { const S = SONGS[radio.song], by = y1 + 49; g.fillStyle = 'rgba(8,14,26,.7)'; scrRound(g, x0 + 6, by, PW - 12, 24, 7); g.fill(); scrEq(g, x0 + 13, by + 5, 14, radio.on, t, '#4aa8ff'); g.fillStyle = '#f2f6fb'; g.textAlign = 'left'; g.font = "600 14px 'Barlow Condensed', sans-serif"; g.fillText(S.title, x0 + 34, by + 12.5, PW - 46); scrBtn(x0 + 6, by, PW - 12, 24, () => { SCR.page = 'music'; }); }
 }
 function cpName(v) {
@@ -12785,7 +12839,7 @@ function carScrTick(dt) {
   if ((!player.car && !SCR.dev) || game.state !== 'play') { carScrClose(); return; }
   const playing = SCR.page === 'games' && SCR.game;
   if (playing) { SCR.gameLock = player.car ? Math.abs(player.car.vf || 0) > 2.3 : false; if (!SCR.gameLock) SCR.game.G.step(Math.min(dt, 0.05)); }
-  const live = playing || (SCR.page === 'movies' && SCR.movie && !SCR.movie.paused && !SCR.gameLock);
+  const live = playing || (SCR.page === 'movies' && SCR.movie && !SCR.movie.paused && !SCR.gameLock) || (SCR.page === 'show' && !!SM.ls);
   if (!live && (SCR.ot -= dt) > 0) return; SCR.ot = 0.08;
   const cv = $('carScrCv'), r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1), Wp = Math.max(256, Math.round(r.width * dpr)), Hp = Math.round(Wp * 320 / 512);
   if (cv.width !== Wp) { cv.width = Wp; cv.height = Hp; }
@@ -12848,7 +12902,7 @@ function scrDock(g, TB, DK, Hd) {
   g.fillStyle = 'rgba(6,11,20,.94)'; g.fillRect(0, TB, DK, Hd - TB); g.fillStyle = 'rgba(74,168,255,.25)'; g.fillRect(DK - 1, TB, 1, Hd - TB);
   const items = [['map', 'map'], ['note', 'music'], ['pad', 'games'], ['film', 'movies'], ['star', 'modes']];
   items.forEach(([ic, pg], i) => {
-    const y = TB + 5 + i * 41, on = SCR.page === pg || (pg === 'map' && !['music', 'games', 'movies', 'modes'].includes(SCR.page)); if (on) { g.fillStyle = 'rgba(74,168,255,.28)'; scrRound(g, 6, y, DK - 12, 38, 10); g.fill(); }
+    const y = TB + 5 + i * 41, on = SCR.page === pg || (pg === 'modes' && SCR.page === 'show') || (pg === 'map' && !['music', 'games', 'movies', 'modes', 'show'].includes(SCR.page)); if (on) { g.fillStyle = 'rgba(74,168,255,.28)'; scrRound(g, 6, y, DK - 12, 38, 10); g.fill(); }
     scrIcon(g, ic, DK / 2, y + 19, 20, on ? '#ffffff' : '#8fa3bd'); scrBtn(0, y - 1, DK, 41, () => { SCR.page = pg; });
   });
   const pl = !!game.radio, y = Hd - 58; g.fillStyle = pl ? '#2f8cff' : 'rgba(143,163,189,.25)'; g.beginPath(); g.arc(DK / 2, y + 24, 20, 0, Math.PI * 2); g.fill();
@@ -13117,14 +13171,14 @@ function scrRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo
 function drawCarScreen(v, g0, s = 1) {
   scrInit(); SCR.hits = [];
   const g = g0 || SCR.g, Wd = 512, Hd = 320, TB = 48, DK = 58, f = v.pos, mph = Math.round(Math.abs(v.vf || 0) * 2.237);
-  const PN = cpOn(v) && !['music', 'games', 'movies'].includes(SCR.page), ML = PN ? DK + CP_PW : DK; // the picture of your car takes the left side of the map and Modes pages
+  const PN = cpOn(v) && !['music', 'games', 'movies', 'show'].includes(SCR.page), ML = PN ? DK + CP_PW : DK; // the picture of your car takes the left side of the map and Modes pages
   const rot = v.yaw + Math.PI, cy = Math.cos(rot), sy = Math.sin(rot), k = MAP.w / MAP.px;
   const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = (ML + Wd) / 2, CY = TB + (Hd - TB) * 0.68;
   const W = (x, z) => { const rx = x - f.x, rz = z - f.z; return [CX + (rx * cy - rz * sy) * scale, CY + (rx * sy + rz * cy) * scale]; };
   const inside = (p, m = 0) => p[0] > -m && p[0] < Wd + m && p[1] > TB - m && p[1] < Hd + m;
   const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < ML + m) t = Math.min(t, (CX - ML - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
   g.setTransform(s, 0, 0, s, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
-  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else if (SCR.page === 'movies') scrMovies(g, TB, DK, Wd, Hd); else if (SCR.page === 'modes') scrModes(g, TB, ML, Wd, Hd); else {
+  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else if (SCR.page === 'movies') scrMovies(g, TB, DK, Wd, Hd); else if (SCR.page === 'modes') scrModes(g, TB, ML, Wd, Hd); else if (SCR.page === 'show') cpShowPage(g, v, TB, DK, Wd, Hd); else {
   // the map
   g.save(); g.beginPath(); g.rect(0, TB, Wd, Hd - TB); g.clip();
   g.setTransform(s, 0, 0, s, CX * s, CY * s); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
