@@ -2973,7 +2973,7 @@ function buildPlaces() {
   for (const st of STREET_REG) add(`${st.name} · ${st.area}`, st.ax === 'x' ? (st.a0 + st.a1) / 2 : st.c, st.ax === 'x' ? st.c : (st.a0 + st.a1) / 2, 'place', `${st.name.toLowerCase()} street road ${st.area.toLowerCase()}`);
   if (SARA_HOMES.length) { add('Saratoga', -1640, 20, 'place', 'saratoga community neighborhood homes houses suburb beaumont avenue', { pop: 14 }); for (const st of SARA_STREETS) add(`${st.name} · Saratoga`, st.ax === 'x' ? (st.a0 + st.a1) / 2 : st.c, st.ax === 'x' ? st.c : (st.a0 + st.a1) / 2, 'place', `${st.name.toLowerCase()} street road saratoga`); for (const h of SARA_HOMES) add(`${h.addr}, Saratoga`, h.x, h.z, h.mine ? 'home' : 'address', `${h.addr.toLowerCase()} address house home saratoga${h.mine ? ' my house my home' : ''}`); }
   if (JET.mesh) add(`My jet · ${JET.at === 'solano' ? 'private hangar, Solano International' : RUNWAYS[JET.at].name + ' airstrip'}`, JET.x, JET.z, 'jet', 'my jet private jet plane airplane hangar fly plane jet place', { pop: 2 });
-  for (const S of SCHOOLS) add(S.name, S.x, S.z, 'school', 'school elementary kids class classroom teacher learn education ' + S.area, { pop: 4 });
+  for (const S of SCHOOLS) add(S.name, S.x, S.z, 'school', 'school elementary kids class classroom teacher learn education drop off dropoff drop-off pick up pickup ' + S.area, { pop: 4 });
   for (const B of BORDERS) add(`${B.name} · passport control`, B.x, B.z, 'place', 'border passport control customs checkpoint ' + B.place.toLowerCase());
   add('Motor Mile · car stores', -200, 89, 'cars', 'car store car stores car dealer car shop buy a car new car motor mile volt kessler velocita thunder motorcycle', { pop: 6 });
   add('Volt Motors · electric cars', -216, 89, 'cars', 'volt motors electric car electric cars ev car store car dealer buy a car');
@@ -4026,16 +4026,213 @@ function schoolExtras(F, y0, o) {
 }
 function buildSchoolLot(blk, fx, fz) {
   const F = lotFrame(blk, fx, fz), y0 = CURB;
-  F.mesh([boxAt(48, 0.04, 40, 0, y0 + 0.02, 8, 0x5f9e45), boxAt(3, 0.05, 35, 0, y0 + 0.045, 10.5, 0xd6d2ca), boxAt(5, 0.03, 19.6, -14, y0 + 0.045, 22.2, 0x3a3b3e)]);
-  buildSchool(F, { name: 'Solano Elementary', y0, zb: -28, zf: -12, w: 46, brick: 0xb5583f, flag: [-4.5, -4], area: 'beach villa solano', id: 'solano' });
-  schoolExtras(F, y0, { play: [13, 2], court: [-13, 2], bus: [-14, 18.6, 0], benches: [[8, 12], [18, 12]], sign: [20, 27] });
+  F.mesh([boxAt(48, 0.04, 40, 0, y0 + 0.02, 8, 0x5f9e45), boxAt(2.4, 0.05, 31.6, 0, y0 + 0.045, 16.2, 0xd6d2ca), boxAt(5, 0.03, 19.6, -14, y0 + 0.045, 22.2, 0x3a3b3e)]);
+  buildSchool(F, { name: 'Solano Elementary', y0, zb: -28, zf: -12, w: 46, brick: 0xb5583f, flag: [-9, -9.3], area: 'beach villa solano', id: 'solano' });
+  schoolExtras(F, y0, { play: [9.3, 11], court: [-7, 7], bus: [-14, 18.6, 0], benches: [[6, 22], [-6, 21]], sign: [13, 27] });
+  buildDropOff(F, y0, { zd: -6.6, x0: -24, x1: 24, lx0: -17.4, lx1: 17.4, ways: [[17.4, 24, 0, 32.2], [-24, -17.4, 0, 32.2]], cx0: -16, cx1: 16, zx0: -14, zx1: 14, arrows: [17.8, -17.8],
+    wayArrows: [[19.05, 21, Math.PI / 2], [22.35, 21, Math.PI / 2], [19.05, 9, Math.PI / 2], [22.35, 9, Math.PI / 2], [-19.05, 9, -Math.PI / 2], [-22.35, 9, -Math.PI / 2], [-19.05, 21, -Math.PI / 2], [-22.35, 21, -Math.PI / 2]],
+    words: [['ENTER', 20.7, 27, 0], ['EXIT', -20.7, 27, Math.PI]], cross: [0], door: [0, -11.6], entry: [20.7, 31], sign: [26.2, 29.4, Math.PI / 2] });
 }
 function buildSaraSchool() {
   const F = lotFrame({ cx: -1880, cz: -114 }, 0, 1);
-  F.mesh([boxAt(3, 0.05, 3.4, 0, 0.03, 6.7, 0xd6d2ca), boxAt(12, 0.03, 18, -34, 0.02, -2, 0x3a3b3e), boxAt(6, 0.03, 9.4, -34, 0.02, 11.3, 0x3a3b3e)]);
-  buildSchool(F, { name: 'Saratoga Elementary', y0: 0, zb: -14, zf: 0, w: 44, brick: 0xc98a5a, flag: [-6.5, 7], area: 'saratoga cedar street beaumont avenue', id: 'saratoga' });
-  schoolExtras(F, 0, { play: [34, -2], court: [34, 10.5], bus: [-34, 0, 0], benches: [[16, 9], [-16, 9]], sign: [24, 15] });
+  F.mesh([boxAt(12, 0.03, 18, -34, 0.02, -2, 0x3a3b3e), boxAt(6, 0.03, 9.4, -34, 0.02, 11.3, 0x3a3b3e)]);
+  buildSchool(F, { name: 'Saratoga Elementary', y0: 0, zb: -14, zf: 0, w: 44, brick: 0xc98a5a, flag: [-8.8, 3.0], area: 'saratoga cedar street beaumont avenue', id: 'saratoga' });
+  schoolExtras(F, 0, { play: [34, -2], court: [34, 10.5], bus: [-34, 0, 0], benches: [[13, 2.6], [-13, 2.6]], sign: [25, 3] });
+  buildDropOff(F, 0, { zd: 6, x0: -26, x1: 26, lx0: -17, lx1: 17, ways: [[17, 26, 12.6, 16.3], [-26, -17, 12.6, 16.3]], cx0: -18, cx1: 18, zx0: -14, zx1: 14, arrows: [20.5, -20.5], island: [-17, 17, 12.75, 15.85], door: [0, 0.4], entry: [21.5, 20], sign: [16.2, 14.3, Math.PI / 2] });
 }
+// the drop-off lanes are kept clear of snow, like the streets
+const plowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.78 });
+// ---- school drop-off: a one-way loop right by each school's front door with two lanes · the right lane, next to the door, is the DROP OFF lane, the left lane is the PASS lane for cars that are done
+function buildDropOff(F, y0, o) {
+  const S = SCHOOLS[SCHOOLS.length - 1], LW = 3.3, zd = o.zd, zm = zd + LW, zp = zd + 2 * LW, P = [], Q2 = [], A = 0x3a3b3e, hy = y0 + 0.06, ly = y0 + 0.082, WH = 0xf4f4f0, YL = 0xffd166;
+  const asph = (x0, x1, z0, z1) => { P.push(boxAt(x1 - x0, 0.03, z1 - z0, (x0 + x1) / 2, hy, (z0 + z1) / 2, A)); mapPaint.push({ ...F.rect(x0, x1, z0, z1), c: '#8b879c' }); };
+  const lineX = (x0, x1, z, col, dash) => { if (!dash) { P.push(boxAt(x1 - x0, 0.012, 0.14, (x0 + x1) / 2, ly, z, col)); return; } for (let x = x0 + 0.5; x < x1 - 0.5; x += 3.2) P.push(boxAt(Math.min(1.7, x1 - 0.5 - x), 0.012, 0.14, x + Math.min(1.7, x1 - 0.5 - x) / 2, ly, z, col)); };
+  const lineZ = (z0, z1, x, col) => P.push(boxAt(0.14, 0.012, z1 - z0, x, ly, (z0 + z1) / 2, col));
+  // an arrow painted on the road, pointing the way the cars go (ang 0 = toward -x, the way the loop runs)
+  const arrow = (x, z, ang, col = WH) => { const c = Math.cos(ang), s = Math.sin(ang), at = (lx, lz) => [x - lx * c + lz * s, z - lx * s - lz * c];
+    const piece = (len, wid, lx, lz, rot) => { const [px, pz] = at(lx, lz); P.push(colorize(new THREE.BoxGeometry(len, 0.012, wid).rotateY(-ang + rot).translate(px, ly, pz), col)); };
+    piece(2.0, 0.22, 0.2, 0, 0); piece(1.0, 0.22, 1.12, 0.36, 0.62); piece(1.0, 0.22, 1.12, -0.36, -0.62); };
+  asph(o.x0, o.x1, zd, zp);
+  for (const w of o.ways) asph(w[0], w[1], w[2], w[3]);
+  // the curb by the door: a raised walk with a yellow edge, where the kids hop out
+  const cx0 = o.cx0, cx1 = o.cx1, cm = (cx0 + cx1) / 2;
+  Q2.push(boxAt(cx1 - cx0, 0.12, 1.1, cm, y0 + 0.06, zd - 0.55, 0xc9c5bd)); P.push(boxAt(cx1 - cx0, 0.13, 0.16, cm, y0 + 0.065, zd - 0.08, YL));
+  // lane lines: dashed white between the lanes, solid white on the outside edge, and the drop-off zone painted with yellow stripes
+  lineX(o.x0, o.x1, zm, WH, true); lineX(o.lx0, o.lx1, zp - 0.14, WH, false);
+  for (let x = o.zx0; x <= o.zx1; x += 2.4) P.push(colorize(new THREE.BoxGeometry(0.16, 0.012, 1.0).rotateY(0.6).translate(x, ly, zd + 0.62), YL));
+  lineZ(zd + 0.1, zm - 0.1, o.zx0, YL); lineZ(zd + 0.1, zm - 0.1, o.zx1, YL);
+  for (const x of o.arrows) { arrow(x, zd + LW / 2, 0); arrow(x, zm + LW / 2, 0); }
+  for (const [x, z, a] of o.wayArrows || []) arrow(x, z, a);
+  for (const L of o.wayLines || []) lineZ(L[0], L[1], L[2], WH);
+  for (const x of o.cross || []) for (let z = zd + 0.45; z < zp - 0.3; z += 0.9) P.push(boxAt(2.4, 0.012, 0.45, x, ly, z, WH));
+  if (o.island) { const [a, b, c, d] = o.island; Q2.push(boxAt(b - a, 0.16, d - c, (a + b) / 2, y0 + 0.08, (c + d) / 2, 0x6f9a4a), boxAt(b - a + 0.2, 0.18, 0.2, (a + b) / 2, y0 + 0.09, c, 0xd6d2ca), boxAt(b - a + 0.2, 0.18, 0.2, (a + b) / 2, y0 + 0.09, d, 0xd6d2ca), boxAt(0.2, 0.18, d - c, a, y0 + 0.09, (c + d) / 2, 0xd6d2ca), boxAt(0.2, 0.18, d - c, b, y0 + 0.09, (c + d) / 2, 0xd6d2ca)); }
+  { const m = F.mesh(P, plowMat); m.receiveShadow = true; } F.mesh(Q2);
+  // words on the road, readable as you drive in
+  const word = (txt, x, z, ry, w = 3.0, h = 2.4, col = '#ffffff') => { const m = F.plane(new THREE.MeshBasicMaterial({ map: textTex(txt, 512, 128, col), transparent: true, depthWrite: false }), w, h, x, y0 + 0.092, z, ry); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.renderOrder = 2; };
+  word('DROP OFF', o.zx1 - 3.4, zd + LW / 2, Math.PI / 2, 3.1, 2.8, '#ffd166'); word('DROP OFF', o.zx0 + 7, zd + LW / 2, Math.PI / 2, 3.1, 2.8, '#ffd166');
+  word('PASS', o.zx1 - 3.4, zm + LW / 2, Math.PI / 2, 3.0, 2.6); word('PASS', o.zx0 + 7, zm + LW / 2, Math.PI / 2, 3.0, 2.6);
+  for (const [t, x, z, ry] of o.words || []) word(t, x, z, ry);
+  // the sign at the way in: which lane is which
+  const sg = o.sign, board = canvasTex(512, 340, (g) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 340); g.fillStyle = '#1d4e89'; g.fillRect(10, 10, 492, 320);
+    g.fillStyle = '#ffd166'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "900 50px 'Arial Black', Impact, sans-serif"; g.fillText('SCHOOL DROP-OFF', 256, 54);
+    const lane = (x, label, sub, col) => { g.fillStyle = '#2b2e33'; g.fillRect(x, 96, 150, 220); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x + 75, 112); g.lineTo(x + 115, 160); g.lineTo(x + 90, 160); g.lineTo(x + 90, 210); g.lineTo(x + 60, 210); g.lineTo(x + 60, 160); g.lineTo(x + 35, 160); g.closePath(); g.fill(); g.fillStyle = col; g.font = "900 34px 'Arial Black', Impact, sans-serif"; g.fillText(label, x + 75, 250); g.font = "700 22px Arial, sans-serif"; g.fillStyle = '#ffffff'; g.fillText(sub, x + 75, 290); };
+    lane(86, 'PASS', 'LEFT LANE', '#ffffff'); lane(276, 'DROP OFF', 'RIGHT LANE', '#ffd166'); g.fillStyle = '#ffffff'; for (let y = 104; y < 310; y += 30) g.fillRect(250, y, 12, 16);
+  });
+  const bm = new THREE.MeshBasicMaterial({ map: board, side: THREE.DoubleSide }); F.plane(bm, 2.6, 1.72, sg[0], y0 + 2.75, sg[1], sg[2]);
+  { const ca = Math.cos(sg[2]), sa = Math.sin(sg[2]), Q = []; for (const sd of [-1, 1]) { const lx = sg[0] + sd * 1.05 * ca, lz = sg[1] - sd * 1.05 * sa; Q.push(boxAt(0.09, 3.6, 0.09, lx, y0 + 1.8, lz, 0x9aa0a8)); const [px, pz] = F.W(lx, lz); addPost(px, pz, 0.12, 3.6); } F.mesh(Q); }
+  // a little curb sign where the drop-off zone starts
+  { const st = canvasTex(256, 256, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1d4e89'; g.fillRect(8, 8, 240, 240); g.fillStyle = '#ffd166'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "900 44px 'Arial Black', Impact, sans-serif"; g.fillText('DROP', 128, 70); g.fillText('OFF', 128, 122); g.fillStyle = '#ffffff'; g.font = "800 26px Arial, sans-serif"; g.fillText('STOP HERE', 128, 176); g.fillText('KIDS HOP OUT', 128, 210); });
+    const x = o.zx1 + 0.4, z = zd - 0.7; F.plane(new THREE.MeshBasicMaterial({ map: st, side: THREE.DoubleSide }), 0.9, 0.9, x, y0 + 2.2, z, Math.PI / 2); F.mesh([boxAt(0.07, 2.7, 0.07, x, y0 + 1.35, z - 0.02, 0x9aa0a8)]); }
+  const [ox, oz] = F.W(0, 0), [ex, ez] = F.W(o.entry[0], o.entry[1]);
+  S.drop = { ox, oz, yaw: F.yaw, zd, LW, x0: o.x0, x1: o.x1, zx0: o.zx0, zx1: o.zx1, door: o.door, y: y0 + 0.12, entry: { x: ex, z: ez }, W: F.W };
+}
+const srLocal = (D, x, z) => { const dx = x - D.ox, dz = z - D.oz, c = Math.cos(D.yaw), s = Math.sin(D.yaw); return { x: c * dx - s * dz, z: s * dx + c * dz }; };
+function srZone(c) {
+  for (let i = 0; i < SCHOOLS.length; i++) {
+    const S = SCHOOLS[i], D = S.drop; if (!D || Math.hypot(c.pos.x - D.ox, c.pos.z - D.oz) > 80) continue; const L = srLocal(D, c.pos.x, c.pos.z);
+    if (L.z >= D.zd - 0.3 && L.z < D.zd + D.LW && L.x >= D.x0 && L.x <= D.x1) return { i, S, D, L, lane: L.x >= D.zx0 - 1 && L.x <= D.zx1 + 1 ? 'drop' : 'dropOut' };
+    if (L.z >= D.zd + D.LW && L.z <= D.zd + 2 * D.LW + 0.4 && L.x >= D.x0 && L.x <= D.x1) return { i, S, D, L, lane: 'pass' };
+  }
+  return null;
+}
+
+// ---- the school run: on school days the kids put on backpacks at 7:30 · walk out the front door and they come with you · drive them to school and stop in the DROP OFF lane · after class they wait by the door for you
+const SR = { day: null, st: 'home', school: 0, walk: [], stopT: 0, told: '', doneT: -99, packs: new Map() };
+const srKids = () => fam.list.filter((m) => m.kid);
+const srDay = () => calKey(gameDate());
+const srWindow = () => game.tod >= 7.5 && game.tod < 14;
+const srAtSchool = () => SR.st === 'school';
+const srWaiting = () => SR.st === 'school' && game.tod >= 15 && game.tod < 17;
+const srWithMe = () => (fam.out ? fam.list.filter((m) => m.kid && !m.away) : []);
+function srSave() { store.set('schoolRun', { day: SR.day, st: SR.st === 'car' ? 'home' : SR.st === 'ride' ? 'done' : SR.st, school: SR.school }); }
+function srInit() { const s = store.get('schoolRun', null); SR.day = srDay(); if (s && s.day === SR.day) { SR.st = s.st; SR.school = s.school || 0; } else SR.st = 'home'; }
+const srHomeShop = () => shopsData.find((s) => s.type === 'home' && (s.beaumont ? ROOMS.ranch : ROOMS.home) === famRoom());
+function srNearSchool(x, z) { let b = 0, bd = 1e9; SCHOOLS.forEach((S, i) => { if (!S.drop) return; const d = Math.hypot(S.x - x, S.z - z); if (d < bd) { bd = d; b = i; } }); return b; }
+function srRouteSchool(x = player.pos.x, z = player.pos.z) { const S = SCHOOLS[srNearSchool(x, z)]; if (S && S.drop) setWaypoint(S.drop.entry.x, S.drop.entry.z); return S; }
+function srRouteHome() { const h = srHomeShop(); if (h) setWaypoint(h.dx + h.nx * 6, h.dz + h.nz * 6); }
+// only these kids come out with you · everyone else stays where they are
+function srOutOnly(K) {
+  if (!fam.out) { for (const o of fam.list) if (!K.includes(o) && !o.away) o.away = 'home'; fam.out = true; fam.snap = true; fam.hold = false; fam.trip = false; }
+  for (const m of K) { m.act = null; m.run = false; famFree(m); m.route = null; m.goal = null; m.mode = 'out'; m.hugT = 0; m.fx = undefined; m.away = false; m.srShow = false; scene.add(m.h.root); m.h.root.visible = true; }
+}
+function srGoOut(h) {
+  const K = srKids().filter((m) => !m.away); if (!K.length) return false;
+  srOutOnly(K); SR.st = 'car'; const S = h ? srRouteSchool(h.dx, h.dz) : srRouteSchool();
+  toast(`🎒 ${famNames(K)} ${K.length > 1 ? 'grab their backpacks and come' : 'grabs a backpack and comes'} with you · get in your car and drive to ${S ? S.name : 'school'} · stop in the right lane, the DROP OFF lane, by the door`, 5600);
+  return true;
+}
+function srCarEnter() {
+  if (!fam.out) return; const K = fam.list.filter((m) => !m.away); if (!K.length) return;
+  const kidsOnly = K.every((m) => m.kid), sch = SR.st === 'car' && srWindow() && K.some((m) => m.kid);
+  toast(`🚗 ${famNames(K)} ${K.length > 1 ? 'climb in and buckle up' : 'climbs in and buckles up'} in the back seat${sch ? ' · drive to school and stop in the DROP OFF lane' : SR.st === 'ride' ? ' · next stop: home!' : ''}`, 3800); void kidsOnly;
+}
+// kids walking between your car and the school door
+function srWalkStart(m, pts, y, then) { m.srShow = true; scene.add(m.h.root); m.h.root.visible = true; const r = m.h.root; r.position.set(pts[0].x, y, pts[0].z); SR.walk = SR.walk.filter((w) => w.m !== m); SR.walk.push({ m, pts, y, k: 1, then, wait: 0 }); }
+function srWalkTick(dt) {
+  for (const w of SR.walk.slice()) {
+    const r = w.m.h.root, tg = w.pts[w.k]; let sp = 0;
+    if (w.wait > 0) w.wait -= dt;
+    else if (tg) { const dx = tg.x - r.position.x, dz = tg.z - r.position.z, d = Math.hypot(dx, dz), st = Math.min(d, 1.7 * dt); if (d > 0.05) { r.position.x += dx / d * st; r.position.z += dz / d * st; w.m.yaw = Math.atan2(dx, dz); r.rotation.set(0, w.m.yaw, 0, 'YXZ'); sp = 1.7; } if (d < 0.12) w.k++; }
+    r.position.y = w.y; poseHuman(w.m.h, dt, sp, false, game.time);
+    if (!tg && w.wait <= 0) { SR.walk.splice(SR.walk.indexOf(w), 1); w.then(w.m); }
+  }
+}
+// drop the kids off: they hop out on the curb side and walk in the front door
+function srDrop(z, c) {
+  const K = srWithMe(); if (!K.length) return; const D = z.D, S = z.S, late = game.tod > 8.5, rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  SR.st = 'school'; SR.school = z.i; SR.stopT = 0; SR.doneT = game.time; srSave();
+  const others = fam.list.filter((m) => !m.kid && !m.away).length; for (const m of K) { m.away = true; m.act = null; famFree(m); }
+  if (!others) famEndTrip(null);
+  K.forEach((m, i) => {
+    const off = (i - (K.length - 1) / 2) * 0.8, sx = c.pos.x + rx * 1.4 - fx * (0.6 + off), sz = c.pos.z + rz * 1.4 - fz * (0.6 + off), L = srLocal(D, sx, sz), cb = D.W(L.x, D.zd - 0.6), dr = D.W(D.door[0] + off * 0.6, D.door[1]);
+    srWalkStart(m, [{ x: sx, z: sz }, { x: cb[0], z: cb[1] }, { x: dr[0], z: dr[1] }], D.y, (mm) => { mm.h.root.visible = false; mm.srShow = false; });
+    SR.walk[SR.walk.length - 1].wait = i * 0.35;
+  });
+  if (game.waypoint && Math.hypot(game.waypoint.x - D.entry.x, game.waypoint.z - D.entry.z) < 30) setWaypoint(null);
+  sfxChime(); toast(`🏫 ${famNames(K)} ${K.length > 1 ? 'hop out, wave bye-bye and walk' : 'hops out, waves bye-bye and walks'} into ${S.name}${late ? ' · a little late, but the teacher says hi!' : ' · class starts at 8:30'} · drive on in the left lane, the PASS lane · pick them up at 3:00 PM`, 6000);
+}
+// pick them up after school: they run from the door to your car
+function srPickup(c) {
+  const K = srKids().filter((m) => m.away === true); if (!K.length) return; SR.st = 'ride'; SR.stopT = 0; srSave();
+  const rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), D = SCHOOLS[SR.school].drop;
+  K.forEach((m, i) => { const r = m.h.root, gx = c.pos.x + rx * 1.4 - fx * 0.6, gz = c.pos.z + rz * 1.4 - fz * 0.6; srWalkStart(m, [{ x: r.position.x, z: r.position.z }, { x: gx, z: gz }], D.y, (mm) => { srOutOnly([mm]); if (player.car) mm.h.root.visible = false; }); SR.walk[SR.walk.length - 1].wait = i * 0.25; });
+  srRouteHome(); sfxChime(); toast(`🎒 ${famNames(K)} ${K.length > 1 ? 'run over and climb' : 'runs over and climbs'} into the car · "School was fun!" · drive home`, 5000);
+}
+// on foot you can walk the kids in through the door, or walk up to them after school
+function srWalkIn(s) {
+  if (s.type !== 'school') return; const K = srWithMe(); if (!K.length || !srWindow() || !(SR.st === 'home' || SR.st === 'car')) return;
+  SR.st = 'school'; SR.school = s.school ?? 0; srSave(); const others = fam.list.filter((m) => !m.kid && !m.away).length;
+  for (const m of K) { m.away = true; m.act = null; famFree(m); m.h.root.visible = false; } if (!others) famEndTrip(null);
+  setTimeout(() => toast(`🏫 You walk ${famNames(K)} to class · say bye-bye! · pick them up at 3:00 PM`, 4200), 1200);
+}
+function srWaitTick(dt) {
+  const show = srWaiting() && !game.inside, D = SCHOOLS[SR.school] && SCHOOLS[SR.school].drop;
+  if (show) for (const d of game.family) if (d.role === 'kid' && !fam.list.find((m) => m.d === d)) { const m = famSpawn(d); m.away = true; }
+  let i = 0;
+  for (const m of srKids()) {
+    if (m.away !== true || SR.walk.some((w) => w.m === m)) { if (m.away === true) i++; continue; }
+    if (!show || !D) { if (m.srShow) { m.srShow = false; m.h.root.visible = false; } continue; }
+    const [x, z] = D.W(D.door[0] - 1.6 + i * 1.1, D.zd - 0.7), r = m.h.root; i++;
+    if (r.parent !== scene) scene.add(r); m.srShow = true; r.visible = true; r.position.set(x, D.y, z); m.yaw = D.yaw; r.rotation.set(0, D.yaw, 0, 'YXZ'); poseHuman(m.h, dt, 0, false, game.time);
+    if (Math.hypot(player.pos.x - x, player.pos.z - z) < 30) { m.h.armR.rotation.x = -2.7; m.h.armR.rotation.z = -0.25 + Math.sin(game.time * 7 + i) * 0.35; }
+  }
+}
+// school backpacks on the kids
+function srPackTick() {
+  const want = (SR.st === 'home' && srWindow()) || SR.st === 'car' || SR.st === 'ride' || srWaiting();
+  srKids().forEach((m, i) => {
+    let b = SR.packs.get(m), on = want || SR.walk.some((w) => w.m === m);
+    if (on && !b) { const B = bpList()[[0, 1, 2, 7][i % 4]], T = []; packParts(T, { bag: B.hex, packAcc: B.acc, packStyle: B.style }); b = new THREE.Mesh(mergeAll(T), humanMat); b.castShadow = true; m.h.spine.add(b); SR.packs.set(m, b); }
+    if (b) b.visible = on;
+  });
+}
+function srTick(dt) {
+  if (!SCHOOLS.length || SR.day === null) return;
+  if (SR.day !== srDay()) { SR.day = srDay(); SR.st = (SR.st === 'car' || SR.st === 'ride') && fam.out ? 'car' : 'home'; SR.told = ''; for (const m of srKids()) if (m.away === true) { m.away = false; m.srShow = false; m.h.root.visible = false; } srSave(); }
+  if (!game.family.some((d) => d.role === 'kid')) return;
+  if (SR.st === 'car' && !srWithMe().length) SR.st = 'home';
+  if (SR.st === 'ride' && !srWithMe().length && !SR.walk.length) { SR.st = 'done'; srSave(); }
+  const playing = game.state === 'play', K = srKids();
+  if (playing && SR.st === 'home' && srWindow() && SR.told !== SR.day + 'r') {
+    SR.told = SR.day + 'r'; const n = K.length ? famNames(K) : game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and '), more = game.family.filter((d) => d.role === 'kid').length > 1;
+    toast(game.inside && game.inside.room === famRoom() ? `🎒 School day! ${n} put on ${more ? 'their backpacks' : 'a backpack'} · walk out the front door and ${more ? 'they come' : 'comes'} with you · drive to school by 8:30 and stop in the DROP OFF lane` : `🎒 School day! ${n} ${more ? 'are' : 'is'} ready at home with ${more ? 'their backpacks' : 'a backpack'} · go home and drive ${more ? 'them' : 'them'} to school`, 6000);
+  }
+  if (playing && SR.st === 'school' && game.tod >= 15 && game.tod < 17 && SR.told !== SR.day + 'p') { SR.told = SR.day + 'p'; toast(`🔔 School's out! ${game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and ')} ${game.family.filter((d) => d.role === 'kid').length > 1 ? 'wait' : 'waits'} by the door of ${SCHOOLS[SR.school].name} · stop in the DROP OFF lane to pick them up (by 5 PM)`, 6000); }
+  if (SR.st === 'school' && (game.tod >= 17 || game.tod < 7)) { SR.st = 'done'; srSave(); for (const m of K) if (m.away === true) { m.srShow = false; m.h.root.visible = false; } if (playing) toast(`🚌 ${game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and ')} rode the school bus home`, 4000); }
+  srWaitTick(dt);
+  const c = player.car;
+  if (playing && c && c.root && !game.inside) {
+    const z = srZone(c), still = Math.abs(c.vf || 0) < 0.8, me = srWithMe();
+    if (z && z.lane === 'drop' && still && ((me.length && srWindow() && (SR.st === 'home' || SR.st === 'car')) || (srWaiting() && z.i === SR.school))) { SR.stopT += dt; if (SR.stopT > 0.6) { if (me.length && SR.st !== 'school') srDrop(z, c); else srPickup(c); } }
+    else SR.stopT = 0;
+  } else SR.stopT = 0;
+  if (playing && !player.car && srWaiting() && !game.inside) for (const m of K) if (m.away === true && m.srShow && Math.hypot(player.pos.x - m.h.root.position.x, player.pos.z - m.h.root.position.z) < 2.6) { const W = K.filter((q) => q.away === true); SR.st = 'ride'; srSave(); srOutOnly(W); srRouteHome(); toast(`🎒 ${famNames(W)} ${W.length > 1 ? 'run' : 'runs'} over · "School was fun!" · they come with you`, 4200); break; }
+  srWalkTick(dt); srPackTick();
+}
+function srHint() {
+  if (!game.family.some((d) => d.role === 'kid') || game.inside) return ''; const c = player.car, me = srWithMe(), sch = me.length && srWindow() && (SR.st === 'home' || SR.st === 'car');
+  if (c && game.time - SR.doneT < 9 && SR.st === 'school') { const z = srZone(c); if (z || game.time - SR.doneT < 5) return '👋 All done! · drive on in the left lane, the PASS lane'; }
+  if (c && sch) {
+    const z = srZone(c), S = SCHOOLS[srNearSchool(c.pos.x, c.pos.z)];
+    if (z && z.lane === 'pass') return '↔ This is the PASS lane · move over to the right lane, next to the school, to drop off';
+    if (z && z.lane === 'drop') return '🎒 Stop here by the door · the kids hop out';
+    if (z && z.lane === 'dropOut') return '🎒 Pull up to the yellow DROP OFF zone by the door and stop';
+    if (S && Math.hypot(S.x - c.pos.x, S.z - c.pos.z) < 140) return `🏫 ${S.name} · turn into the drop-off · use the right lane by the door`;
+    return `🎒 ${famNames(me)} ${me.length > 1 ? 'are' : 'is'} in the back seat · drive to school and stop in the DROP OFF lane`;
+  }
+  if (srWaiting()) { const S = SCHOOLS[SR.school], p = c ? c.pos : player.pos; if (S && Math.hypot(S.x - p.x, S.z - p.z) < 160) { const z = c ? srZone(c) : null; return z && z.lane === 'pass' ? '↔ Move over to the right lane, by the door, to pick up the kids' : '🎒 The kids are waiting by the door · stop in the DROP OFF lane to pick them up'; } }
+  if (c && SR.st === 'ride' && me.length) return `🏠 ${famNames(me)} ${me.length > 1 ? 'are' : 'is'} in the back seat · drive home`;
+  return '';
+}
+function srStatus(m) {
+  if (SR.st === 'school') return inClass() ? 'At school · in class until 3:00' : srWaiting() ? 'Waiting by the school door for a ride home' : game.tod < 8.5 ? 'At school · class starts at 8:30' : 'At school';
+  if (m && m.mode === 'out' && SR.st === 'car') return 'Going to school with you';
+  if (m && m.mode === 'out' && SR.st === 'ride') return 'Riding home from school with you';
+  if (SR.st === 'home' && srWindow() && !(m && m.mode === 'out')) return 'Ready for school · backpack on';
+  return null;
+}
+
 function buildSchoolRoom(R) {
   buildRoom(R, plankTex, 0xf3ead8); const { cx, cz, w, d } = R, P = R.parts, G = [], DESK = 0xc9a57a, CH = [0x2a7de1, 0xd62828, 0x2d8f4e, 0xffb703];
   R.desks = []; R.mates = []; R.myKids = [];
@@ -4073,11 +4270,11 @@ function buildSchoolRoom(R) {
   finishRoom(R, 'ROOM 4 · WELCOME!', '#2a5bd7');
 }
 function schoolSet(s) {
-  const R = ROOMS.school, kids = game.family.filter((d) => d.role === 'kid'); R.name = s.name; R.cls = null; schoolKidsSync();
-  R.hello = inClass() ? `${s.name} · class is on until 3:00 PM${kids.length && !fam.out ? ` · ${kids.length > 1 ? 'your kids sit' : `${kids[0].name} sits`} in the front row · walk up and tap TALK` : ''}` : `${s.name} · class is over for today · the office is open until 3:30 PM`;
+  const R = ROOMS.school, kids = game.family.filter((d) => d.role === 'kid'); R.name = s.name; R.idx = s.school ?? 0; R.cls = null; schoolKidsSync(); const here = kids.length && SR.st === 'school' && SR.school === R.idx;
+  R.hello = inClass() ? `${s.name} · class is on until 3:00 PM${here ? ` · ${kids.length > 1 ? 'your kids sit' : `${kids[0].name} sits`} in the front row · walk up and tap TALK` : kids.length && SR.st !== 'school' ? ' · drop your kids off in the DROP OFF lane out front' : ''}` : `${s.name} · class is over for today · the office is open until 3:30 PM`;
 }
 function schoolKidsSync() {
-  const R = ROOMS.school, cls = inClass(), kids = fam.out ? [] : game.family.filter((d) => d.role === 'kid').slice(0, 4); R.cls = cls;
+  const R = ROOMS.school, cls = inClass(), kids = SR.st === 'school' && SR.school === (R.idx ?? 0) ? game.family.filter((d) => d.role === 'kid').slice(0, 4) : []; R.cls = cls;
   for (const k of R.myKids) R.group.remove(k.h.root); R.myKids = [];
   R.mates.forEach((h, i) => { h.root.visible = cls && i >= (cls ? kids.length : 0); });
   if (!cls) return;
@@ -4092,7 +4289,7 @@ function schoolDeskItems() {
   const R = ROOMS.school, kids = game.family.filter((d) => d.role === 'kid'), cls = inClass();
   return [
     { name: `${R.name} · open every day`, desc: 'Doors open at 8:30 AM · class runs 8:30 AM to 3:00 PM · the office closes at 3:30 PM', price: 0, label: '8:30', sw: 0xb5583f, disabled: true, buy: () => null },
-    ...kids.map((d) => ({ name: `${d.name} · ${fam.out ? 'out with you today' : cls ? 'in class right now' : 'class is over'}`, desc: fam.out ? 'Skipping school for the family trip' : cls ? 'Front row · walk up to them and tap TALK to say hi' : 'Kids walk home at 3:15 PM', price: 0, label: fam.out ? 'TRIP' : cls ? 'CLASS' : 'HOME', sw: d.look.shirt, disabled: true, buy: () => null })),
+    ...kids.map((d) => { const here = SR.st === 'school' && SR.school === (R.idx ?? 0); return { name: `${d.name} · ${here ? (cls ? 'in class right now' : 'class is over') : SR.st === 'school' ? 'at the other school today' : 'not dropped off yet'}`, desc: here ? (cls ? 'Front row · walk up to them and tap TALK to say hi' : 'Waiting by the front door · pick them up in the DROP OFF lane by 5 PM') : 'Drive them here in the morning and stop in the DROP OFF lane by the door', price: 0, label: here ? (cls ? 'CLASS' : 'PICKUP') : 'HOME', sw: d.look.shirt, disabled: true, buy: () => null }; }),
     ...(kids.length ? [] : [{ name: 'No kids in school yet', desc: 'Welcome a child at the photo wall at home · they start school the next morning at 8:30', price: 0, disabled: true, buy: () => null }]),
     { name: 'Cafeteria lunch', desc: 'Pizza, apple slices and milk · +40 health', price: 4, sw: 0xff8c42, buy: () => { heal(40); return 'Yum, school pizza! +40 health'; } },
     { name: 'Read a story to the class', desc: cls ? 'The kids sit on the reading rug and listen · +15 health' : 'Come back during class, 8:30 AM to 3:00 PM', price: 0, label: 'READ', sw: 0x2d8f4e, disabled: !cls, buy: () => { heal(15); fadeFlash('Once upon a time…', 1); return 'The whole class claps for you! +15 health'; } },
@@ -8119,6 +8316,7 @@ function enterCar(c) {
   c.driver = 'player'; c.ai = null; c.leaving = false; c.blink = 0; player.car = c; player.h.root.visible = false;
   if (game.radio) radioOn(true);
   if (c.type === 'schoolbus') sbusEnter(c);
+  srCarEnter();
 }
 function ejectDriver(c) {
   let far = null, fd = -1; for (const p of peds) { const d = p.pos.distanceTo(player.pos); if (d > fd && p.state !== 'down') { fd = d; far = p; } }
@@ -8156,7 +8354,7 @@ function enterShop(s) {
     if (s.type === 'hospital') hospSet(s);
     if (s.type === 'fire') fireSetStation(s);
     if (s.type === 'space') missionSet(s);
-    if (s.type === 'school') schoolSet(s);
+    if (s.type === 'school') { srWalkIn(s); schoolSet(s); }
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
     const Rm = s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
@@ -8176,6 +8374,8 @@ function exitShop() {
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
   if (s.type === 'home' && fam.trip && game.family.length) { famGoOut(); toast('Family trip! Everyone has a suitcase · head to the airport together'); }
   else if (s.type === 'home' && fam.come && famHere().length) { const n = famHere(); famGoOut(true); toast(`${famNames(n)} ${n.length > 1 ? 'come' : 'comes'} with you${fam.dest && fam.dest.name !== 'home' ? ` · follow the purple route to ${fam.dest.name}` : ''} · say “Wait here” or “Go home” any time`, 4500); }
+  else if (s.type === 'home' && (s.beaumont ? ROOMS.ranch : ROOMS.home) === famRoom() && !fam.out && SR.st === 'home' && srWindow()) srGoOut(s);
+  if (s.type === 'home' && fam.out && !fam.trip && SR.st === 'home' && srWindow() && srWithMe().length) { SR.st = 'car'; srRouteSchool(s.dx, s.dz); }
   fam.come = false; fam.dest = null;
   player.pos.set(s.dx + s.nx * 2.6, CURB, s.dz + s.nz * 2.6); player.vel.set(0, 0, 0); player.yaw = Math.atan2(s.nx, s.nz); cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 2;
 }
@@ -8643,12 +8843,10 @@ function famPose(m, dt, sp) {
   if (m.mode === 'hug') { h.armL.rotation.x = h.armR.rotation.x = -1.25; h.armL.rotation.z = 0.35; h.armR.rotation.z = -0.35; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.5; }
 }
 function famUpdate(dt) {
-  const R = famRoom(), night = famNight(), p = player.pos, away = kidsAway(), kidsM = fam.list.filter((m) => m.kid); game.nearFam = null; game.famD = 1.3;
-  if (kidsM.length && fam.kidsAway !== undefined && fam.kidsAway !== away) toast(away ? `${famNames(kidsM)} ${kidsM.length > 1 ? 'head' : 'heads'} off to school · it opens at 8:30 · home at 3:15` : `${famNames(kidsM)} ${kidsM.length > 1 ? 'are' : 'is'} home from school!`, 4000);
-  fam.kidsAway = away;
+  const R = famRoom(), night = famNight(), p = player.pos, away = srAtSchool(); game.nearFam = null; game.famD = 1.3;
   for (const m of fam.list) {
     m.cd -= dt; let sp = 0;
-    if (m.kid && away !== !!m.away) { if (away) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } else { m.away = false; m.h.root.visible = true; famPlace(m, R.famNodes[3]); } }
+    if (m.kid && away !== !!m.away) { if (away) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } else { m.away = false; m.srShow = false; R.group.add(m.h.root); m.h.root.visible = true; famPlace(m, R.famNodes[3]); } }
     if (m.away) continue;
     if (night && m.mode !== 'sleep' && m.goal !== 'bed' && !(m.wakeT > game.time)) { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; m.y = m.seat.y; } famFree(m); const b = famBed(m); famGo(m, { node: b.node, x: b.ax, z: b.az, y: b.y }, 'bed'); }
     else if (!night && !(m.napT > game.time) && (m.mode === 'sleep' || m.goal === 'bed')) { m.mode = 'idle'; m.goal = null; m.route = null; m.wait = 1 + Math.random() * 3; }
@@ -8666,10 +8864,13 @@ function famUpdate(dt) {
   }
 }
 function famEnter() {
-  const R = famRoom(), wasOut = fam.out; fam.out = false; fam.trip = false; fam.hold = false;
+  const R = famRoom(), wasOut = fam.out, fromSchool = SR.st === 'ride' && srWithMe().length; fam.out = false; fam.trip = false; fam.hold = false;
+  if (SR.st === 'car') SR.st = 'home'; if (SR.st === 'ride') { SR.st = 'done'; srSave(); } SR.walk = SR.walk.filter((w) => !fam.list.includes(w.m));
   for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d);
-  for (const m of fam.list) { R.group.add(m.h.root); m.h.root.visible = true; m.hugT = 0; m.away = false; if (m.bag) m.bag.visible = false; famPlace(m, wasOut ? R.famNodes[3] : null); if (m.kid && kidsAway()) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } }
-  fam.kidsAway = kidsAway(); const atSchool = fam.list.filter((m) => m.away), sch = atSchool.length ? ` · ${famNames(atSchool)} ${atSchool.length > 1 ? 'are' : 'is'} at school until 3:15` : '';
+  for (const m of fam.list) { R.group.add(m.h.root); m.h.root.visible = true; m.hugT = 0; m.away = false; m.srShow = false; if (m.bag) m.bag.visible = false; famPlace(m, wasOut ? R.famNodes[3] : null); if (m.kid && srAtSchool()) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } }
+  const atSchool = fam.list.filter((m) => m.away), sch = atSchool.length ? ` · ${famNames(atSchool)} ${atSchool.length > 1 ? 'are' : 'is'} at school${game.tod < 15 ? ' · pick them up at 3:00 PM' : ' · waiting for you to pick them up'}` : '';
+  if (fromSchool && game.waypoint) setWaypoint(null);
+  if (fromSchool) return `Home sweet home · ${famNames(srKids())} drop ${srKids().length > 1 ? 'their backpacks' : 'a backpack'} by the door · "What's for snack?"`;
   if (wasOut && game.family.length) return 'Home sweet home · trip over, the family unpacks their suitcases';
   if (!game.family.length) return 'Home sweet home · start a family at the photo wall by the door';
   if (atSchool.length === fam.list.length) return 'Home sweet home' + sch;
@@ -8921,16 +9122,16 @@ function followUpdate(dt) {
   game.nearFam = null; game.famD = 1.3;
   if (game.wheel) { // everyone sits on the gondola benches with you
     const c = game.wheel.pos; fam.snap = true; for (const m of fam.list) if (m.bag) m.bag.visible = false;
-    fam.list.forEach((m, i) => { if (m.away) { m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
+    fam.list.forEach((m, i) => { if (m.away) { if (!m.srShow) m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
     return;
   }
   if (cineFamSeat()) return;
-  if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
+  if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { if (m.srShow) continue; m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
   const Rm = game.inside && game.inside.room;
   if (!player.sit && (Rm || player.onGround)) trailPush();
   fam.list.forEach((m, i) => {
-    if (m.away) { m.h.root.visible = false; return; }
+    if (m.away) { if (!m.srShow) m.h.root.visible = false; return; }
     const h = m.h, S = FAM_SLOTS[i % FAM_SLOTS.length]; h.root.visible = true; m.hugT = Math.max(0, (m.hugT || 0) - dt);
     const carry = fam.trip && !game.bagChecked && !player.sit;
     if (carry && !m.bag) { m.bag = new THREE.Mesh(suitcaseGeo([0x2a9d8f, 0x9b5de5, 0xff7aa8, 0xf4a261][i % 4], m.kid ? 0.8 : 0.9), vcolMat); m.bag.castShadow = true; m.bag.position.set(-0.42, 0, -0.06); h.root.add(m.bag); }
@@ -8978,7 +9179,7 @@ function hugFamily(m) {
   const mx = m.mode === 'out' ? m.fx : m.x, mz = m.mode === 'out' ? m.fz : m.z; game.hugT = 1.4; m.hugT = 1.4; sfxChime(); player.yaw = Math.atan2(mx - player.pos.x, mz - player.pos.z);
   if (m.mode === 'walk' || m.mode === 'idle') { m.after = m.mode; m.mode = 'hug'; m.t = 1.4; }
 }
-function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'kid' && (!fam.out || (m && m.away)) && kidsAway()) return inClass() ? 'At school · in class until 3:00' : 'At school · home at 3:15'; return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
+function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'kid') { const st = srStatus(m); if (st) return st; } return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
 function refreshDishes() {
   for (const Q of [ROOMS.home, ROOMS.ranch]) if (Q) { for (const m of Q.dishMeshes || []) { Q.group.remove(m); m.geometry.dispose(); } Q.dishMeshes = []; }
   const R = game.inside && isHomeRoom(game.inside.room) ? game.inside.room : famRoom(); if (!R || !R.dishPlaces) return;
@@ -11048,7 +11249,7 @@ function cineTick(dt) {
 // your family sits next to you in the theater
 function cineFamSeat() {
   const S = CINE.show; if (!S || !S.fam || !(game.inside && game.inside.room === ROOMS.cine)) return false;
-  let k = 0; for (const m of fam.list) { if (m.away) { m.h.root.visible = false; continue; } const st = S.famSeats[k++]; if (!st) { m.h.root.visible = false; continue; }
+  let k = 0; for (const m of fam.list) { if (m.away) { if (!m.srShow) m.h.root.visible = false; continue; } const st = S.famSeats[k++]; if (!st) { m.h.root.visible = false; continue; }
     m.h.root.visible = true; m.h.root.position.set(st.x, IY + st.y, st.z); m.h.root.rotation.set(0, st.yaw, 0, 'YXZ'); poseSit(m.h, st.top, false); if (m.bag) m.bag.visible = false; }
   game.nearFam = null; return true;
 }
@@ -14717,6 +14918,7 @@ function updateHUD(dt) {
   { const xh = game.state === 'play' ? xmasHint() : ''; if (xh) hint = xh; }
   { const gh = game.state === 'play' && !game.inside ? gwHint() : ''; if (gh) hint = gh; }
   { const dh = game.state === 'play' && !game.inside ? diHint() : ''; if (dh) hint = dh; }
+  { const sh = game.state === 'play' ? srHint() : ''; if (sh) hint = sh; }
   { const lh = game.state === 'play' ? smHint() : ''; if (lh) hint = lh; }
   { const mh = game.state === 'play' && !game.inside && !player.car ? mmHint() : ''; if (mh) hint = mh; }
   if (hint !== lastHint) { lastHint = hint; ui.hint.textContent = hint; ui.hint.hidden = !hint; }
@@ -14916,7 +15118,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -15138,13 +15340,13 @@ async function start(data) {
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
-    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
+    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
