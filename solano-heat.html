@@ -232,10 +232,10 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #hnInput{font-size:22px;padding:10px 12px;border-radius:10px;border:2px solid #c9c5bd;text-align:center;font-weight:800}.hn-row{display:flex;gap:8px}.hn-row button{flex:1;padding:10px;border-radius:10px;border:0;font-weight:800;background:#e9e4d8;color:#1d2733}#hnSave{background:#2d6a4f!important;color:#fff!important}
 #bCar.long{font-size:10.5px;line-height:1.1;white-space:normal;padding:0 5px;letter-spacing:.03em}
 #bHorn{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 38px);bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}
-#carScr{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);width:min(480px,56vw,calc((100vh - 120px) * 1.6));aspect-ratio:512/320;z-index:25;pointer-events:auto;border-radius:16px;border:5px solid #0b0c0f;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);text-shadow:none}#carScr[hidden]{display:none}#carScrCv{display:block;width:100%;height:100%;border-radius:11px;touch-action:none;cursor:pointer}#carScrX{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#11151c;color:#fff;font:700 16px system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
+#carScr{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);width:min(560px,64vw,calc((100vh - 88px) * 1.6));aspect-ratio:512/320;z-index:25;pointer-events:auto;border-radius:16px;border:5px solid #0b0c0f;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);text-shadow:none}#carScr[hidden]{display:none}#carScrCv{display:block;width:100%;height:100%;border-radius:11px;touch-action:none;cursor:pointer}#carScrX{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#11151c;color:#fff;font:700 16px system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer}
 #bRadio{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
 #bAuto{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 172px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
-#bAuto.on{background:#2d8f4e;border-color:#b6ffcb;color:#fff}
+#bAuto.on{background:#2d8f4e;border-color:#b6ffcb;color:#fff}body.scrOpen #bRadio{visibility:hidden}body.scrOpen #bAuto{right:calc(env(safe-area-inset-right,0px) + 108px)}
 #bBlinkL,#bBlinkR{width:52px;height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}
 #bBlinkL{left:calc(env(safe-area-inset-left,0px) + 50px)}
 #bBlinkR{left:calc(env(safe-area-inset-left,0px) + 122px)}
@@ -12127,6 +12127,111 @@ function magTick(dt) {
 }
 function plTick(dt) { for (let i = PL.fx.length - 1; i >= 0; i--) { const F = PL.fx[i]; if (!glideTick(F, dt)) { scene.remove(F.m); PL.fx.splice(i, 1); } } magTick(dt); }
 GIFT_TOYS.push('RC jet plane', 'Magnetic building tiles', 'Foam glider');
+// ---- a picture of your car on the left of the car screen · tap it to turn the car
+// it is your real car, with its paint, lights, blinkers and trunk · Santa Mode turns it into a sleigh, Mars Mode into a rover, Neon Grid into a glowing outline
+const CP_PW = 148, CP_IH = 190, CP_W = 222, CP_H = 285;
+const CP = { rt: null, scene: null, cam: null, cv: null, g: null, img: null, buf: null, t: -9, view: 0, obj: null, spin: 0.6, models: {}, src: null, dst: null, car: null };
+const CP_VIEWS = ['turning', 'side', 'front', 'top', 'back'];
+function cpInit() {
+  if (CP.rt) return;
+  CP.rt = new THREE.WebGLRenderTarget(CP_W, CP_H); CP.scene = new THREE.Scene(); CP.cam = new THREE.PerspectiveCamera(40, CP_W / CP_H, 0.1, 400);
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(5, 9, 6); const dl2 = new THREE.DirectionalLight(0xa8c8ff, 0.6); dl2.position.set(-6, 4, -5);
+  CP.scene.add(new THREE.HemisphereLight(0xe4ecff, 0x2b3445, 0.9), dl, dl2);
+  CP.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a2740, transparent: true, opacity: 0.6, depthWrite: false })); CP.floor.position.y = 0.01; CP.scene.add(CP.floor);
+  CP.grid = new THREE.GridHelper(30, 30, 0x00e5ff, 0x00708f); CP.grid.visible = false; CP.scene.add(CP.grid);
+  CP.neonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 0.95, 1.0), wireframe: true });
+  CP.cv = document.createElement('canvas'); CP.cv.width = CP_W; CP.cv.height = CP_H; CP.g = CP.cv.getContext('2d'); CP.img = CP.g.createImageData(CP_W, CP_H); CP.buf = new Uint8Array(CP_W * CP_H * 4);
+  CP.lut = new Uint8Array(256); for (let i = 0; i < 256; i++) { const l = i / 255; CP.lut[i] = Math.round(255 * Math.min(1, l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055)); }
+}
+function cpSleigh() {
+  const P = [], g = new THREE.Group(), R = 0xc1121f, G = 0xffd166, Bn = 0x8b5a2b;
+  P.push(boxAt(1.7, 0.75, 2.5, 0, 0.95, 0, R), boxAt(1.7, 1.0, 0.3, 0, 1.4, -1.1, R), boxAt(1.8, 0.1, 2.6, 0, 1.33, 0, G), boxAt(1.4, 0.18, 0.9, 0, 1.38, -0.4, 0x2d6a4f));
+  P.push(colorize(new THREE.CylinderGeometry(0.42, 0.42, 1.7, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 1.0, 1.25), R));
+  for (const sx of [-0.75, 0.75]) { P.push(boxAt(0.1, 0.08, 3.2, sx, 0.18, 0.1, G), boxAt(0.08, 0.5, 0.08, sx, 0.45, -0.8, G), boxAt(0.08, 0.5, 0.08, sx, 0.45, 0.8, G)); P.push(colorize(new THREE.TorusGeometry(0.32, 0.05, 6, 12, Math.PI).rotateY(Math.PI / 2).translate(sx, 0.5, 1.7), G)); }
+  P.push(colorize(new THREE.SphereGeometry(0.62, 12, 10).translate(0, 1.85, -0.75), 0x7a4a1f));
+  for (const [x, z, c] of [[0.45, -0.2, 0x3a86ff], [-0.5, -0.3, 0x2ec4b6], [0.1, 0.1, 0xffb703]]) P.push(boxAt(0.36, 0.36, 0.36, x, 1.6, z, c));
+  P.push(colorize(new THREE.CylinderGeometry(0.34, 0.4, 0.7, 12).translate(0, 1.75, 0.35), R), colorize(new THREE.SphereGeometry(0.24, 10, 8).translate(0, 2.3, 0.4), 0xf1c27d), colorize(new THREE.SphereGeometry(0.2, 10, 8).translate(0, 2.18, 0.58), 0xffffff), colorize(new THREE.ConeGeometry(0.22, 0.42, 10).translate(0, 2.62, 0.38), R), colorize(new THREE.SphereGeometry(0.07, 6, 5).translate(0, 2.85, 0.38), 0xffffff));
+  for (const [x, z] of [[-0.55, 3.4], [0.55, 3.4], [-0.55, 5.4], [0.55, 5.4]]) {
+    P.push(boxAt(0.42, 0.45, 1.2, x, 1.15, z, Bn), boxAt(0.26, 0.5, 0.3, x, 1.55, z + 0.62, Bn), boxAt(0.24, 0.22, 0.36, x, 1.82, z + 0.86, Bn));
+    for (const [lx, lz] of [[-0.13, -0.42], [0.13, -0.42], [-0.13, 0.42], [0.13, 0.42]]) P.push(boxAt(0.09, 0.85, 0.09, x + lx, 0.5, z + lz, 0x5a3a1c));
+    for (const sd of [-1, 1]) P.push(boxAt(0.04, 0.35, 0.04, x + sd * 0.1, 2.1, z + 0.78, 0xd4a373), boxAt(0.2, 0.04, 0.04, x + sd * 0.2, 2.2, z + 0.78, 0xd4a373));
+  }
+  for (const sx of [-0.55, 0.55]) P.push(boxAt(0.04, 0.04, 4.6, sx, 1.2, 3.4, G));
+  g.add(new THREE.Mesh(mergeAll(P), vcolMat));
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3344 })); nose.position.set(-0.55, 1.83, 6.47); g.add(nose);
+  g.position.z = -2.2; const w = new THREE.Group(); w.add(g); w.userData.len = 8.6; return w;
+}
+function cpRover() {
+  const P = [], g = new THREE.Group();
+  P.push(boxAt(1.8, 0.55, 2.5, 0, 1.15, 0, 0xe9ecef), boxAt(1.6, 0.12, 2.2, 0, 1.48, -0.05, 0xb08850), boxAt(0.5, 0.5, 0.7, 0, 1.5, -1.25, 0x6c757d));
+  for (let k = 0; k < 6; k++) P.push(boxAt(0.04, 0.4, 0.04, -0.2 + k * 0.08, 1.55, -1.62, 0x495057));
+  for (const sx of [-1, 1]) { P.push(boxAt(0.12, 0.12, 2.6, sx * 1.15, 0.85, 0, 0x9aa0a8)); for (const z of [-1.1, 0, 1.1]) P.push(colorize(new THREE.CylinderGeometry(0.42, 0.42, 0.42, 16).rotateZ(Math.PI / 2).translate(sx * 1.25, 0.42, z), 0x2b2e33), colorize(new THREE.CylinderGeometry(0.2, 0.2, 0.44, 10).rotateZ(Math.PI / 2).translate(sx * 1.25, 0.42, z), 0xadb5bd), boxAt(0.1, 0.5, 0.1, sx * 1.15, 0.65, z, 0x9aa0a8)); }
+  P.push(colorize(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 8).translate(0.55, 2.1, 0.9), 0xdee2e6), boxAt(0.6, 0.3, 0.32, 0.55, 2.85, 0.95, 0xf1f3f5), boxAt(0.05, 0.05, 0.9, -0.6, 1.95, 0.4, 0xdee2e6));
+  P.push(colorize(new THREE.CylinderGeometry(0.35, 0.05, 0.12, 16).rotateX(-0.6).translate(-0.6, 2.05, 0.1), 0xf8f9fa), boxAt(0.08, 0.08, 1.2, 0.6, 1.5, 1.6, 0x9aa0a8), boxAt(0.25, 0.2, 0.25, 0.6, 1.5, 2.2, 0x6c757d));
+  g.add(new THREE.Mesh(mergeAll(P), vcolMat));
+  const eye = new THREE.MeshBasicMaterial({ color: 0x66ccff }); for (const x of [0.43, 0.67]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eye); e.position.set(x, 2.87, 1.12); g.add(e); }
+  g.userData.len = 3.6; return g;
+}
+// a copy of your car that shares its shapes and colors (made once per car; each picture copies what is showing, how the wheels turn and whether the trunk is open)
+function cpCar(v) {
+  if (CP.car !== v) {
+    const c = v.root.clone(true), src = [], dst = []; v.root.traverse((o) => src.push(o)); c.traverse((o) => dst.push(o));
+    for (const o of dst) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; }
+    c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.userData.len = v.d ? v.d.l : 4.6; c.userData.car = true;
+    CP.car = v; CP.src = src; CP.dst = dst; CP.carObj = c;
+  }
+  const src = CP.src, dst = CP.dst, ins = VIEW.ins && VIEW.ins.g;
+  for (let i = 1; i < src.length && i < dst.length; i++) {
+    const a = src[i], b = dst[i]; b.visible = a.visible || VIEW.hidden.includes(a); if (a === ins || a === v.lod || a === player.h.root) b.visible = false;
+    b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); if (a.isMesh) b.geometry = a === VIEW.mesh && VIEW.geo0 ? VIEW.geo0 : a.geometry;
+  }
+  return CP.carObj;
+}
+function cpRender(v, dt) {
+  cpInit(); const m = SM.mode, obj = m === 'santa' || m === 'mars' ? (CP.models[m] || (CP.models[m] = m === 'santa' ? cpSleigh() : cpRover())) : cpCar(v);
+  if (CP.obj !== obj) { if (CP.obj) CP.scene.remove(CP.obj); CP.scene.add(obj); CP.obj = obj; }
+  const len = obj.userData.len, wd = v.d ? v.d.w : 2;
+  CP.floor.scale.setScalar(len * 0.6 + 0.6); CP.floor.material.color.set(m === 'mars' ? 0xb0491a : m === 'santa' ? 0xeef4ff : 0x2a4266); CP.floor.material.opacity = m === 'santa' ? 0.9 : 0.7; CP.floor.visible = m !== 'neon'; CP.grid.visible = m === 'neon';
+  CP.scene.environment = m === 'neon' ? null : scene.environment; CP.scene.overrideMaterial = m === 'neon' ? CP.neonMat : null;
+  const moving = Math.abs(v.vf || 0) > 1.5, vw = CP.view, D = len * 1.85 + wd * 0.5 + 0.6; CP.spin += dt * 0.5;
+  let ang = CP.spin, hgt = 0.4;
+  if (vw === 0 && moving) { ang = Math.PI + 0.001; hgt = 0.5; } else if (vw === 1) { ang = Math.PI / 2; hgt = 0.16; } else if (vw === 2) { ang = 0.4; hgt = 0.24; } else if (vw === 4) { ang = Math.PI - 0.4; hgt = 0.28; }
+  if (vw === 3) { CP.cam.position.set(0, D * 0.95, -0.01); CP.cam.up.set(0, 0, 1); CP.cam.lookAt(0, 0, 0); }
+  else { CP.cam.up.set(0, 1, 0); CP.cam.position.set(Math.sin(ang) * D * Math.cos(hgt), D * Math.sin(hgt) + 0.9, Math.cos(ang) * D * Math.cos(hgt)); CP.cam.lookAt(0, 0.9, 0); }
+  const prev = renderer.getRenderTarget(), pc = renderer.getClearColor(new THREE.Color()), pa = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = false; renderer.setRenderTarget(CP.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(CP.scene, CP.cam);
+  renderer.readRenderTargetPixels(CP.rt, 0, 0, CP_W, CP_H, CP.buf); renderer.setRenderTarget(prev); renderer.setClearColor(pc, pa); renderer.shadowMap.enabled = sh; CP.scene.overrideMaterial = null;
+  const B = CP.buf, I = CP.img.data, L = CP.lut, row = CP_W * 4;
+  for (let y = 0; y < CP_H; y++) { const so = (CP_H - 1 - y) * row, d0 = y * row; for (let x = 0; x < row; x += 4) { I[d0 + x] = L[B[so + x]]; I[d0 + x + 1] = L[B[so + x + 1]]; I[d0 + x + 2] = L[B[so + x + 2]]; I[d0 + x + 3] = B[so + x + 3]; } }
+  CP.g.putImageData(CP.img, 0, 0);
+}
+const cpOn = (v) => !!(v && v.root && v.body);
+function cpPanel(g, v, TB, DK, Hd) {
+  const x0 = DK, PW = CP_PW, m = SM.mode, t = game.time, iy = TB, ih = CP_IH;
+  const bg = g.createLinearGradient(0, TB, 0, Hd);
+  if (m === 'mars') { bg.addColorStop(0, '#f0a06a'); bg.addColorStop(1, '#5e230a'); } else if (m === 'santa') { bg.addColorStop(0, '#0b1a3a'); bg.addColorStop(1, '#2a3f6b'); } else if (m === 'neon') { bg.addColorStop(0, '#000000'); bg.addColorStop(1, '#03121c'); } else { bg.addColorStop(0, '#1f3150'); bg.addColorStop(1, '#0a121f'); }
+  g.fillStyle = bg; g.fillRect(x0, TB, PW, Hd - TB);
+  if (m === 'santa') { g.fillStyle = '#fff'; for (let i = 0; i < 14; i++) g.fillRect(x0 + (i * 53) % PW, TB + 4 + (i * 37) % 70, 1.6, 1.6); }
+  if (m === 'mars') { g.fillStyle = '#ffe3c4'; g.beginPath(); g.arc(x0 + PW - 24, TB + 22, 9, 0, Math.PI * 2); g.fill(); }
+  const due = Math.abs(v.vf || 0) > 1.5 || CP.view === 0 ? 0.1 : 0.3;
+  if (t - CP.t > due || t < CP.t) { const step = t > CP.t ? Math.min(0.4, t - CP.t) : 0.1; CP.t = t; try { cpRender(v, step); CP.err = null; } catch (e) { CP.err = String(e); } }
+  if (CP.cv && !CP.err) g.drawImage(CP.cv, x0, iy, PW, ih);
+  if (m === 'santa') { g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 20; i++) { const y = iy + ((i * 41.3 + t * (16 + (i % 5) * 5)) % ih), x = x0 + (((i * 67.1 + Math.sin(t + i) * 6) % PW) + PW) % PW; g.beginPath(); g.arc(x, y, 1.1 + (i % 3) * 0.5, 0, Math.PI * 2); g.fill(); } }
+  // the car's name, its gear and how to turn it
+  const name = m === 'santa' ? "Santa's sleigh" : m === 'mars' ? 'Mars rover' : cpName(v), cx = x0 + PW / 2, y1 = iy + ih;
+  g.fillStyle = 'rgba(0,0,0,.32)'; g.fillRect(x0, y1, PW, Hd - y1);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = m === 'neon' ? '#00e5ff' : '#f2f6fb'; g.font = "700 17px 'Barlow Condensed', sans-serif"; g.fillText(name, cx, y1 + 14, PW - 12);
+  const vf = v.vf || 0, gear = Math.abs(vf) < 0.3 ? 'P' : vf > 0 ? 'D' : 'R';
+  g.font = "700 15px 'Barlow Condensed', sans-serif"; ['P', 'R', 'N', 'D'].forEach((c, i) => { const gx = cx - 36 + i * 24; if (c === gear) { g.fillStyle = m === 'neon' ? '#00a8c0' : '#2f8cff'; scrRound(g, gx - 10, y1 + 27, 20, 20, 5); g.fill(); g.fillStyle = '#fff'; } else g.fillStyle = '#7f8ea3'; g.fillText(c, gx, y1 + 37.5); });
+  if (!game.radio) { g.font = "500 13px 'Barlow Condensed', sans-serif"; g.fillStyle = '#8fa3bd'; g.fillText(CP.view === 0 ? 'Tap your car to turn it' : `${CP_VIEWS[CP.view]} view · tap to turn`, cx, y1 + 60, PW - 10); }
+  g.fillStyle = m === 'neon' ? 'rgba(0,229,255,.5)' : 'rgba(74,168,255,.35)'; g.fillRect(x0 + PW - 1, TB, 1.5, Hd - TB);
+  scrBtn(x0, TB, PW, Hd - TB, () => { CP.view = (CP.view + 1) % CP_VIEWS.length; CP.t = -9; });
+  if (game.radio) { const S = SONGS[radio.song], by = y1 + 49; g.fillStyle = 'rgba(8,14,26,.7)'; scrRound(g, x0 + 6, by, PW - 12, 24, 7); g.fill(); scrEq(g, x0 + 13, by + 5, 14, radio.on, t, '#4aa8ff'); g.fillStyle = '#f2f6fb'; g.textAlign = 'left'; g.font = "600 14px 'Barlow Condensed', sans-serif"; g.fillText(S.title, x0 + 34, by + 12.5, PW - 46); scrBtn(x0 + 6, by, PW - 12, 24, () => { SCR.page = 'music'; }); }
+}
+function cpName(v) {
+  const n = carName(v); if (n !== 'car') return n.charAt(0).toUpperCase() + n.slice(1);
+  return ({ sedan: 'Sedan', sports: 'Sports car', suv: 'SUV', pickup: 'Pickup truck', van: 'Van', police: 'Police car', taxi: 'Taxi', bus: 'City bus', schoolbus: 'School bus', fire: 'Fire truck', ambulance: 'Ambulance', truck: 'Truck' })[v.type] || 'Your car';
+}
 function mallElevate(y) { const R = ROOMS.mall; player.pos.set(R.cx + 27.2, IY + y, R.cz); player.vel.set(0, 0, 0); player.yaw = -Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 1.2; fadeFlash(y ? 'Ding! Level 2' : 'Ding! Level 1', 0.5); }
 function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; return [
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
@@ -12670,11 +12775,11 @@ function musicPrev() { const S = SONGS[radio.song]; if (radio.step * songSpb(S) 
 // ---- the big car screen: opens over the game so you can tap it (MUSIC button, N key, or tap the dashboard screen)
 function carScrOpen(page) {
   if ((!player.car && !SCR.dev) || game.state !== 'play') return;
-  initAudio(); SCR.open = true; if (page) SCR.page = page; $('carScr').hidden = false;
+  initAudio(); SCR.open = true; if (page) SCR.page = page; $('carScr').hidden = false; document.body.classList.add('scrOpen'); // the bigger screen covers the AUTO button's spot, so AUTO moves over to where MUSIC was
   if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) { /* ignore */ } }
   SCR.ot = 0; carScrTick(0);
 }
-function carScrClose() { SCR.open = false; const el = $('carScr'); if (el) el.hidden = true; if (SCR.dev) { SCR.dev = null; radioOn(!!player.car || !!BOAT.ride); } }
+function carScrClose() { SCR.open = false; document.body.classList.remove('scrOpen'); const el = $('carScr'); if (el) el.hidden = true; if (SCR.dev) { SCR.dev = null; radioOn(!!player.car || !!BOAT.ride); } }
 function carScrTick(dt) {
   if (!SCR.open) return;
   if ((!player.car && !SCR.dev) || game.state !== 'play') { carScrClose(); return; }
@@ -13012,13 +13117,14 @@ function scrRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo
 function drawCarScreen(v, g0, s = 1) {
   scrInit(); SCR.hits = [];
   const g = g0 || SCR.g, Wd = 512, Hd = 320, TB = 48, DK = 58, f = v.pos, mph = Math.round(Math.abs(v.vf || 0) * 2.237);
+  const PN = cpOn(v) && !['music', 'games', 'movies'].includes(SCR.page), ML = PN ? DK + CP_PW : DK; // the picture of your car takes the left side of the map and Modes pages
   const rot = v.yaw + Math.PI, cy = Math.cos(rot), sy = Math.sin(rot), k = MAP.w / MAP.px;
-  const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = (DK + Wd) / 2, CY = TB + (Hd - TB) * 0.68;
+  const scale = clamp(1.75 - mph * 0.012, 1.05, 1.75), CX = (ML + Wd) / 2, CY = TB + (Hd - TB) * 0.68;
   const W = (x, z) => { const rx = x - f.x, rz = z - f.z; return [CX + (rx * cy - rz * sy) * scale, CY + (rx * sy + rz * cy) * scale]; };
   const inside = (p, m = 0) => p[0] > -m && p[0] < Wd + m && p[1] > TB - m && p[1] < Hd + m;
-  const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < DK + m) t = Math.min(t, (CX - DK - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
+  const edge = (p, m) => { const dx = p[0] - CX, dy = p[1] - CY; let t = 1; if (p[0] < ML + m) t = Math.min(t, (CX - ML - m) / -dx); if (p[0] > Wd - m) t = Math.min(t, (Wd - m - CX) / dx); if (p[1] < TB + m) t = Math.min(t, (CY - TB - m) / -dy); if (p[1] > Hd - m) t = Math.min(t, (Hd - m - CY) / dy); return [CX + dx * t, CY + dy * t]; };
   g.setTransform(s, 0, 0, s, 0, 0); g.fillStyle = '#0d1726'; g.fillRect(0, 0, Wd, Hd);
-  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else if (SCR.page === 'movies') scrMovies(g, TB, DK, Wd, Hd); else if (SCR.page === 'modes') scrModes(g, TB, DK, Wd, Hd); else {
+  if (SCR.page === 'music') scrMusic(g, TB, DK, Wd, Hd); else if (SCR.page === 'games') scrGames(g, TB, DK, Wd, Hd); else if (SCR.page === 'movies') scrMovies(g, TB, DK, Wd, Hd); else if (SCR.page === 'modes') scrModes(g, TB, ML, Wd, Hd); else {
   // the map
   g.save(); g.beginPath(); g.rect(0, TB, Wd, Hd - TB); g.clip();
   g.setTransform(s, 0, 0, s, CX * s, CY * s); g.rotate(rot); g.scale(scale * k, scale * k); g.imageSmoothingEnabled = true; g.drawImage(mapImg, -(f.x - MAP.x0) / k, -(f.z - MAP.z0) / k);
@@ -13046,7 +13152,7 @@ function drawCarScreen(v, g0, s = 1) {
   for (const { st, along } of near.slice(0, 6)) {
     if (seen.has(st.name)) continue; seen.add(st.name);
     const at = clamp(along + (fwd(st) >= 0 ? 45 : -45), st.a0 + 20, st.a1 - 20), p = st.ax === 'x' ? W(at, st.c) : W(st.c, at);
-    if (p[0] < DK + 30 || p[0] > Wd - 30 || p[1] < TB + 14 || p[1] > Hd - 56 || put.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 70)) continue;
+    if (p[0] < ML + 30 || p[0] > Wd - 30 || p[1] < TB + 14 || p[1] > Hd - 56 || put.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 70)) continue;
     put.push(p);
     let ang = st.ax === 'x' ? Math.atan2(sy, cy) : Math.atan2(cy, -sy); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
     g.save(); g.translate(p[0], p[1]); g.rotate(ang); const tx = shortSt(st.name);
@@ -13088,17 +13194,18 @@ function drawCarScreen(v, g0, s = 1) {
   // the card at the bottom: how far to go, or how to get a route
   g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.textBaseline = 'middle';
   const msg = tg ? `${left < 950 ? Math.max(10, Math.round(left / 10) * 10) + ' m' : (left / 1000).toFixed(1) + ' km'} to ${j ? 'your job' : 'your pin'}` : game.radio ? 'Pick a place on the map' : 'No route · pick a place on the map';
-  const tw = Math.min(game.radio ? 250 : Wd - DK - 24, g.measureText(msg).width + 44);
-  g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, DK + 10, Hd - 46, tw, 34, 10); g.fill();
-  g.fillStyle = tg ? (j ? '#ffc857' : '#4aa8ff') : '#8fa3bd'; g.beginPath(); g.arc(DK + 29, Hd - 29, 7, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#f2f6fb'; g.fillText(msg, DK + 44, Hd - 28, tw - 50);
+  const tw = Math.min(game.radio && !PN ? 250 : Wd - ML - 24, g.measureText(msg).width + 44);
+  g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, ML + 10, Hd - 46, tw, 34, 10); g.fill();
+  g.fillStyle = tg ? (j ? '#ffc857' : '#4aa8ff') : '#8fa3bd'; g.beginPath(); g.arc(ML + 29, Hd - 29, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f2f6fb'; g.fillText(msg, ML + 44, Hd - 28, tw - 50);
   // what is playing: tap it to open the Music page
-  if (game.radio) { const S = SONGS[radio.song]; g.font = "600 17px 'Barlow Condensed', sans-serif"; const pw = Math.min(170, g.measureText(S.title).width + 50), px = Wd - 12 - pw, py = Hd - 46;
+  if (game.radio && !PN) { const S = SONGS[radio.song]; g.font = "600 17px 'Barlow Condensed', sans-serif"; const pw = Math.min(170, g.measureText(S.title).width + 50), px = Wd - 12 - pw, py = Hd - 46;
     g.fillStyle = 'rgba(8,14,26,.86)'; scrRound(g, px, py, pw, 34, 10); g.fill(); scrEq(g, px + 10, py + 9, 16, radio.on, game.time, '#4aa8ff');
     g.fillStyle = '#f2f6fb'; g.textAlign = 'left'; g.fillText(S.title, px + 36, py + 18, pw - 44); scrBtn(px, py, pw, 34, () => { SCR.page = 'music'; }); }
   smOver(g, TB, DK, Wd, Hd);
   g.restore();
   }
+  if (PN) cpPanel(g, v, TB, DK, Hd);
   scrDock(g, TB, DK, Hd);
   // top bar: time · street · speed
   g.fillStyle = smBarCol() || '#060b14'; g.fillRect(0, 0, Wd, TB); g.fillStyle = smLineCol() || 'rgba(74,168,255,.55)'; g.fillRect(0, TB - 2, Wd, 2);
@@ -13106,7 +13213,7 @@ function drawCarScreen(v, g0, s = 1) {
   g.font = "700 24px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.fillText((ui.clock.textContent || '').replace(/^\w+ /, ''), 14, TB / 2 + 1);
   if ((SCR.placeT -= 1) <= 0) { SCR.placeT = 5; const pl = hudPlace(f.x, f.z); SCR.place = pl.split(' · ')[0]; }
   if ((SCR.page === 'games' && SCR.game) || (SCR.page === 'movies' && SCR.movie)) { g.font = "700 18px 'Barlow Condensed', sans-serif"; const lb = SCR.page === 'movies' ? '‹  All movies' : '‹  All games', bw = g.measureText(lb).width + 30; g.fillStyle = 'rgba(74,168,255,.25)'; scrRound(g, Wd / 2 - bw / 2, 9, bw, TB - 18, 15); g.fill(); g.fillStyle = '#e6f0ff'; g.textAlign = 'center'; g.fillText(lb, Wd / 2, TB / 2 + 1); scrBtn(Wd / 2 - bw / 2 - 12, 0, bw + 24, TB, () => { if (SCR.page === 'movies') { movieSave(); SCR.movie = null; } else SCR.game = null; }); }
-  else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(smPlace(SCR.place || ''), Wd / 2, TB / 2 + 1, 250); }
+  else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(smPlace(SCR.place || ''), Wd / 2 + 12, TB / 2 + 1, 196); }
   g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
   g.font = "700 28px 'Barlow Condensed', sans-serif"; const mine = v === player.car && SPEED.lim > 0; g.fillStyle = mine && SPEED.over ? '#ff6b6b' : '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
   if (mine) { const nw = g.measureText(String(mph)).width, sx = Wd - 14 - ms - 2 - nw - 36, sy = 7, sch = SPEED.kind === 'school'; g.fillStyle = '#fff'; scrRound(g, sx, sy, 26, 34, 4); g.fill(); if (sch) { g.fillStyle = '#ffd400'; g.fillRect(sx + 2, sy + 2, 22, 11); } g.strokeStyle = SPEED.over && Math.floor(game.time * 3) % 2 ? '#ff3b3b' : '#111'; g.lineWidth = 2; scrRound(g, sx + 2.5, sy + 2.5, 21, 29, 3); g.stroke();
@@ -14523,7 +14630,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
