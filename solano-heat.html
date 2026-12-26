@@ -735,8 +735,9 @@ function surfaceH(x, z, y = 0) {
 // ---------------------------------------------------------------- collision grid
 const CELL = 32, colGrid = new Map(); let qStamp = 0; const qOut = [];
 const ckey = (ix, iz) => (ix + 64) * 256 + (iz + 64);
+let BOX_TINT = null, BOX_ROOF = null; // the wall and roof colors of the building being added (for the road view on the car screen)
 function addCollider(c) {
-  c.stamp = 0;
+  c.stamp = 0; if (BOX_TINT !== null) { c.col = BOX_TINT; if (BOX_ROOF !== null) c.roof = BOX_ROOF; }
   for (let ix = Math.floor(c.minX / CELL); ix <= Math.floor(c.maxX / CELL); ix++)
     for (let iz = Math.floor(c.minZ / CELL); iz <= Math.floor(c.maxZ / CELL); iz++) {
       const k = ckey(ix, iz); let a = colGrid.get(k); if (!a) colGrid.set(k, a = []); a.push(c);
@@ -1110,7 +1111,7 @@ function buildWorld() {
       const h = floors * FLOOR[style] + 1.0 + CURB;
       const color = style === 0 ? pick(GLASS) : style === 1 ? pick(STONE) : pick(PASTEL);
       addB(lx, lz, w, d, h, style, color, 0);
-      if (!ghost) addBox(lx - w / 2, lx + w / 2, lz - d / 2, lz + d / 2, h);
+      if (!ghost) { BOX_TINT = color; addBox(lx - w / 2, lx + w / 2, lz - d / 2, lz + d / 2, h); BOX_TINT = null; }
       // neon + signage on the street-facing facade
       const ox = lx - cx, oz = lz - cz, sideX = Math.abs(ox) > Math.abs(oz), sgn = (sideX ? Math.sign(ox) : Math.sign(oz)) || 1, faceLen = sideX ? d : w;
       const putF = (along, y, sy, len, c, dep) => {
@@ -5231,7 +5232,7 @@ function buildSaratoga() {
     const num = st.num + SARA_HOMES.filter((q) => q.st === st && q.side === side && !q.mine).length * (st.step || 2) + (side > 0 ? 1 : 0), ci = cell(String(num));
     const [hx, hz] = W(dx + 0.95, Dd / 2 + 0.07); plate(ci, 0.6, 0.3, place(yaw, hx, 1.7, hz));
     const [px, pz] = W(mx, mz + 0.31); plate(ci, 0.42, 0.21, place(yaw, px, 1.25, pz));
-    const hb = (x0, x1, z0, z1, h) => { const a = W(x0, z0), b = W(x1, z1); addBox(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); };
+    const hb = (x0, x1, z0, z1, h) => { const a = W(x0, z0), b = W(x1, z1); BOX_TINT = wall; BOX_ROOF = roof; addBox(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); BOX_TINT = BOX_ROOF = null; };
     aoRect(W, ox - Wd / 2, ox + Wd / 2, -Dd / 2, Dd / 2); aoRect(W, gx - 2.8, gx + 2.8, gf - 7.4, gf);
     hb(ox - Wd / 2, ox + Wd / 2, -Dd / 2, Dd / 2, H + 1.5); hb(gx - 2.8, gx + 2.8, gf - 7.4, gf, 3.2); { const [ax, az] = W(mx, mz); addPost(ax, az, 0.15, 1.4); }
     { const a = W(ox - Wd / 2 - (gs < 0 ? 5.6 : 0), -Dd / 2), b = W(ox + Wd / 2 + (gs > 0 ? 5.6 : 0), Dd / 2); mapPaint.push({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), c: '#' + roof.toString(16).padStart(6, '0') }); }
@@ -8119,7 +8120,9 @@ function autoReplan() {
 function autoToggle() {
   const c = player.car; if (!c) return;
   if (AUTO.on) { autoOff('Auto-drive off · you are driving'); return; }
-  const seg = autoSegNow(c); if (!seg) { toast('🚗 Auto-drive works on the city streets of Solano · drive onto a street first', 3600); return; }
+  const seg = autoSegNow(c), D0 = autoDest(), inCity = (q) => Math.abs(q.x) < HALF + 6 && Math.abs(q.z) < HALF + 6;
+  if (FSD.own && (!seg || (D0 && !inCity(D0)))) { fsdStart(c); return; } // Super Self-Drive goes everywhere
+  if (!seg) { toast('🚗 Auto-drive works on the city streets of Solano · drive onto a street first · get Super Self-Drive ($99, ✦ on the car screen) to auto-drive in Saratoga, on the islands and over the bridges', 4800); return; }
   Object.assign(AUTO, { on: true, car: c, a: seg[0], b: seg[1], lane: 2.2, passT: 0, chkT: 0, stuck: 0, rev: 0, blocked: 0, stopAt: undefined, stopT: 0, nx: undefined });
   autoReplan(); sfxChime();
   toast(AUTO.dest ? (AUTO.job ? '🚗 Auto-drive on · driving you to your delivery (the delivery clock waits while it drives) · steer or brake to take the wheel' : '🚗 Auto-drive on · driving you to your pin · steer or brake to take the wheel') : '🚗 Auto-drive on · cruising around town · put a pin on the map to go somewhere · steer or brake to take the wheel', 4200);
@@ -8132,7 +8135,7 @@ function autoCrossBusy(c, s) { for (const o of vehicles) { if (o === c || Math.a
 function autoLaneClear(c, s, lane, back, fwd, oncoming) { for (const o of vehicles) { if (o === c || Math.abs(o.y - c.y) > 3) continue; const ox = o.pos.x - c.pos.x, oz = o.pos.z - c.pos.z, along = ox * s.dx + oz * s.dz; if (along < -back || along > (oncoming ? 60 : fwd)) continue; const lat = (o.pos.x - s.ax) * -s.dz + (o.pos.z - s.az) * s.dx; if (Math.abs(lat - lane) < 2.4 && along < fwd) return false; if (oncoming && lat < 0.5 && along > 0 && (o.vx * s.dx + o.vz * s.dz) < -1) return false; } return true; }
 // never pass a line of cars waiting at a red light or a stop sign
 function autoMayPass(s, t, node) { const ctl = CTRL.get(node), dStop = s.len - 10.6 - t; if (ctl === 'light' && trafficPhase(game.time)[Math.abs(s.dx) > 0.5 ? 1 : 0] !== 'g' && dStop < 70) return false; if (ctl === 'stop' && dStop < 26) return false; return true; }
-function autoOff(msg) { const c = AUTO.car; AUTO.on = false; AUTO.car = null; AUTO.path = null; if (c) { c.thr = 0; c.blink = 0; } if (msg) toast(msg, 3400); }
+function autoOff(msg) { const c = AUTO.car; AUTO.on = false; AUTO.fsd = false; AUTO.fp = null; AUTO.car = null; AUTO.path = null; if (c) { c.thr = 0; c.blink = 0; } if (msg) toast(msg, 3400); }
 function autoDrive(c, dt) {
   const A = AUTO;
   if ((A.chkT -= dt) <= 0) { A.chkT = 0.5; const D = autoDest(), k = D ? `${Math.round(D.x)},${Math.round(D.z)},${D.job}` : '';
@@ -8167,6 +8170,155 @@ function autoDrive(c, dt) {
   if (Math.abs(c.vf) < 0.4 && want > 2) { A.stuck += dt; if (A.stuck > 2.5) { A.rev = 1.2; A.stuck = 0; } } else A.stuck = Math.max(0, A.stuck - dt);
   if (A.rev > 0) { A.rev -= dt; c.thr = -0.7; c.str = -clamp(d * 2, -1, 1); c.hb = false; }
   if (A.blocked > 25) autoOff('🚗 Auto-drive is stuck behind something · you take the wheel');
+}
+// ---- Super Self-Drive ($99 on the car screen, ✦ Fun Modes): AUTO also drives you in Saratoga, on the islands, to the Space Coast and over the bridges
+// it keeps to the speed limit, stops at red lights, stop signs and for cars, slows for the corners, and stops at the border gate to show your passport
+const FSD = { own: !!store.get('fsd', false), G: null };
+function fsdGraph() {
+  if (FSD.G) return FSD.G;
+  const N = [], E = [], adj = [];
+  const node = (x, z) => { for (let i = 0; i < N.length; i++) if (Math.abs(N[i].x - x) < 2.6 && Math.abs(N[i].z - z) < 2.6) return i; N.push({ x, z }); adj.push([]); return N.length - 1; };
+  const edge = (a, b, lane, bridge) => { if (a === b || adj[a].some((q) => q.to === b)) return; const A = N[a], B = N[b], len = Math.hypot(B.x - A.x, B.z - A.z); if (len < 0.5) return; E.push({ a, b, len, lane, bridge: !!bridge }); adj[a].push({ to: b, len, lane, bridge: !!bridge }); adj[b].push({ to: a, len, lane, bridge: !!bridge }); };
+  const ST = allStreets(), taps = new Map(ST.map((s) => [s, []]));
+  // where a bridge touches a street, that street gets a corner there
+  for (const br of BRIDGES) for (const [px, pz] of [br.pts[0], br.pts[br.pts.length - 1]]) for (const st of ST) { const along = st.ax === 'x' ? px : pz, off = st.ax === 'x' ? pz : px; if (Math.abs(off - st.c) < 6 && along >= st.a0 - 2 && along <= st.a1 + 2) taps.get(st).push(along); }
+  for (const st of ST) {
+    let cut = [...st.cuts, ...taps.get(st)].filter((a) => a >= st.a0 - 9.5 && a <= st.a1 + 9.5);
+    let a0 = st.a0, a1 = st.a1; if (cut.length) { const lo = Math.min(...cut), hi = Math.max(...cut); if (lo - a0 < 10) a0 = lo; if (a1 - hi < 10) a1 = hi; }
+    cut = [...new Set([a0, a1, ...cut].map((a) => Math.round(a * 2) / 2))].filter((a) => a >= a0 && a <= a1).sort((p, q) => p - q);
+    const ids = cut.map((a) => (st.ax === 'x' ? node(a, st.c) : node(st.c, a))); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.2, false);
+  }
+  for (const br of BRIDGES) { const ids = br.pts.map(([x, z]) => node(x, z)); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 3.6, true); }
+  // what each corner has: city lights and stop signs, Saratoga stop signs, slow down at the island corners
+  N.forEach((n, i) => {
+    const deg = adj[i].length; if (Math.abs(n.x) < HALF + 2 && Math.abs(n.z) < HALF + 2) { const cn = nearestNode(n.x, n.z); if (Math.hypot(nodeX(cn) - n.x, nodeZ(cn) - n.z) < 3) n.cn = cn; }
+    if (n.cn === undefined && deg >= 3) n.ctl = rectD(SARA, n.x, n.z) < 1 ? 'stop' : 'slow';
+  });
+  return (FSD.G = { N, E, adj });
+}
+// the street (and which way along it) you are on now
+function fsdHere(c) {
+  const G = fsdGraph(), fx = Math.sin(c.yaw) * (c.vf < -0.5 ? -1 : 1), fz = Math.cos(c.yaw) * (c.vf < -0.5 ? -1 : 1); let best = null;
+  for (const e of G.E) {
+    const A = G.N[e.a], B = G.N[e.b], dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, t = (c.pos.x - A.x) * dx + (c.pos.z - A.z) * dz; if (t < -6 || t > e.len + 6) continue;
+    const lat = Math.abs((c.pos.x - A.x) * -dz + (c.pos.z - A.z) * dx); if (lat > (e.bridge ? 9.5 : 9)) continue; if (!e.bridge && (c.y || 0) > 4) continue;
+    const h = fx * dx + fz * dz; if (Math.abs(h) < 0.55) continue; const sc = lat - Math.abs(h) * 2; if (!best || sc < best.sc) best = { sc, a: h > 0 ? e.a : e.b, b: h > 0 ? e.b : e.a };
+  }
+  return best;
+}
+// the nearest road to your pin, and how far along it to stop
+function fsdTarget(D) {
+  const G = fsdGraph(); let best = null;
+  for (const e of G.E) { const A = G.N[e.a], B = G.N[e.b], dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, t = clamp((D.x - A.x) * dx + (D.z - A.z) * dz, Math.min(9, e.len / 2), Math.max(e.len / 2, e.len - 9)), d = Math.hypot(A.x + dx * t - D.x, A.z + dz * t - D.z); if (!best || d < best.d) best = { a: e.a, b: e.b, t, len: e.len, d }; }
+  return best;
+}
+const fsdOpen = (G, u, v) => { const A = G.N[u], B = G.N[v]; return !(A.cn !== undefined && B.cn !== undefined && roadClosed(A.cn, B.cn)); };
+// the shortest way there, with no U-turns (except at a dead end): a list of corners and how far along the last street to stop
+function fsdPlan(a, b, T, tNow) {
+  const G = fsdGraph(), key = (u, v) => u * 4096 + v, dist = new Map(), prev = new Map(), open = [];
+  const segLen = (u, v) => Math.hypot(G.N[v].x - G.N[u].x, G.N[v].z - G.N[u].z);
+  if (a === T.a && b === T.b && tNow < T.t - 4) return { nodes: [a, b], t: T.t };
+  if (a === T.b && b === T.a && tNow < T.len - T.t - 4) return { nodes: [a, b], t: T.len - T.t };
+  dist.set(key(a, b), segLen(a, b) - tNow); open.push([a, b]); let found = null, bestC = Infinity;
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (dist.get(key(...open[i])) < dist.get(key(...open[bi]))) bi = i;
+    const [u, v] = open.splice(bi, 1)[0], d0 = dist.get(key(u, v)); if (d0 >= bestC) break;
+    const nb = G.adj[v]; for (const q of nb) {
+      const w = q.to; if (w === u && nb.length > 1) continue; if (!fsdOpen(G, v, w)) continue;
+      if ((v === T.a && w === T.b) || (v === T.b && w === T.a)) { const tt = v === T.a ? T.t : T.len - T.t, c = d0 + tt; if (c < bestC) { bestC = c; found = { u, v, w, t: tt }; } continue; }
+      const k = key(v, w), c = d0 + q.len + (w === u ? 40 : 0); if (c < (dist.get(k) ?? Infinity)) { dist.set(k, c); prev.set(k, [u, v]); open.push([v, w]); }
+    }
+  }
+  if (!found) return null;
+  const nodes = [found.w, found.v]; let cur = [found.u, found.v]; for (let g = 0; g < 4000; g++) { nodes.push(cur[0]); const pv = prev.get(key(cur[0], cur[1])); if (!pv) break; cur = pv; }
+  return { nodes: nodes.reverse(), t: found.t };
+}
+function fsdReplan() {
+  const A = AUTO, c = A.car, D = autoDest(), G = fsdGraph(); A.dest = D; A.ddMin = 99; A.destKey = D ? `${Math.round(D.x)},${Math.round(D.z)},${D.job}` : ''; A.job = !!(D && D.job); A.fp = null; A.far = false;
+  const here = fsdHere(c) || { a: A.fp0 ? A.fp0[0] : 0, b: A.fp0 ? A.fp0[1] : 0 }, Na = G.N[here.a], Nb = G.N[here.b], L = Math.hypot(Nb.x - Na.x, Nb.z - Na.z), t = ((c.pos.x - Na.x) * (Nb.x - Na.x) + (c.pos.z - Na.z) * (Nb.z - Na.z)) / (L || 1);
+  A.fa = here.a; A.fb = here.b;
+  if (!D) { A.fp = [here.a, here.b]; A.fi = 0; A.tStop = undefined; return true; }
+  const T = fsdTarget(D); if (!T) return false; A.far = T.d > 45;
+  const P = fsdPlan(here.a, here.b, T, t); if (!P) return false; A.fp = P.nodes; A.fi = 0; A.tStop = P.t; return true;
+}
+function fsdStart(c) {
+  const here = fsdHere(c); if (!here) { toast('🚗 Super Self-Drive · drive onto a street or a bridge first, then tap AUTO', 3600); return true; }
+  Object.assign(AUTO, { on: true, fsd: true, car: c, fp0: [here.a, here.b], lane: 2.2, passT: 0, chkT: 0, stuck: 0, rev: 0, blocked: 0, stopAt: undefined, stopT: 0, nx: undefined, bordT: 0, bordTold: false, yieldT: 0, goT: 0, backs: 0 });
+  if (!fsdReplan()) { AUTO.on = false; AUTO.fsd = false; toast('🚗 Super Self-Drive can\'t find a road to your pin from here · try a pin on a street', 4000); return true; }
+  sfxChime();
+  toast(AUTO.dest ? (AUTO.job ? '🚗 Super Self-Drive on · driving you to your delivery · steer or brake to take the wheel' : `🚗 Super Self-Drive on · driving you to your pin${AUTO.far ? ' (as close as the roads go)' : ''} · it stops at the border for your passport · steer or brake to take the wheel`) : '🚗 Super Self-Drive on · cruising · put a pin on the map to go somewhere · steer or brake to take the wheel', 4600);
+  return true;
+}
+function fsdDrive(c, dt) {
+  const A = AUTO, G = fsdGraph();
+  if ((A.chkT -= dt) <= 0) { A.chkT = 0.5; const D = autoDest(), k = D ? `${Math.round(D.x)},${Math.round(D.z)},${D.job}` : '';
+    if (k !== A.destKey) { if (!D && A.dest) { const near = Math.hypot(A.dest.x - c.pos.x, A.dest.z - c.pos.z) < 30, wasJob = A.job; c.thr = 0; c.hb = true; if (wasJob) { autoOff(null); return; } autoOff(near ? '🎉 Super Self-Drive: you are here!' : 'Your pin is gone · auto-drive off'); return; } if (fsdReplan() && A.dest) toast(A.job ? '🚗 Super Self-Drive: new route to your delivery' : '🚗 Super Self-Drive: new route to your pin', 2600); } }
+  if (!A.fp || A.fp.length < 2) { autoOff('🚗 Super Self-Drive lost the road · you take the wheel'); return; }
+  const P = A.fp, seg = (i) => { const Na = G.N[P[i]], Nb = G.N[P[i + 1]], len = Math.hypot(Nb.x - Na.x, Nb.z - Na.z) || 1, q = G.adj[P[i]].find((e) => e.to === P[i + 1]); return { ax: Na.x, az: Na.z, bx: Nb.x, bz: Nb.z, dx: (Nb.x - Na.x) / len, dz: (Nb.z - Na.z) / len, len, lane: q ? q.lane : 2.2, bridge: !!(q && q.bridge), nb: Nb }; };
+  // cruising: when the street ends, pick the next one (straight on more often than not)
+  if (A.tStop === undefined && A.fi >= P.length - 2) { const u = P[P.length - 2], v = P[P.length - 1], s0 = seg(P.length - 2), opts = G.adj[v].filter((q) => q.to !== u && fsdOpen(G, v, q.to)); let w = u;
+    if (opts.length) { const st = opts.find((q) => { const n = G.N[q.to]; return ((n.x - G.N[v].x) * s0.dx + (n.z - G.N[v].z) * s0.dz) / q.len > 0.9; }); w = st && Math.random() < 0.6 ? st.to : mpick(opts).to; } P.push(w); }
+  let s = seg(A.fi); const along = () => (c.pos.x - s.ax) * s.dx + (c.pos.z - s.az) * s.dz; let t = along();
+  const hasNext = A.fi < P.length - 2;
+  if (hasNext && t > s.len - 32) { const ns = seg(A.fi + 1), side = ns.dz * s.dx - ns.dx * s.dz; c.blink = side > 0.5 ? 2 : side < -0.5 ? 1 : 0; } else if (!hasNext || t < s.len - 40) c.blink = 0;
+  if (hasNext && t > s.len - (s.bridge || seg(A.fi + 1).bridge ? 3 : 6)) { A.fi++; A.stopAt = undefined; A.stopT = 0; s = seg(A.fi); t = along(); }
+  const isLast = A.tStop !== undefined && A.fi >= P.length - 2, tStop = isLast ? A.tStop : s.len;
+  const lane = isLast ? Math.max(s.lane, s.lane + 3.6 * clamp(1 - (tStop - t - 14) / 50, 0, 1)) : s.lane;
+  const lat = (c.pos.x - s.ax) * -s.dz + (c.pos.z - s.az) * s.dx, lx = s.ax - s.dz * lane, lz = s.az + s.dx * lane, nearEnd = isLast && tStop - t < 26;
+  const lim = SPEED.lim ? SPEED.lim * 0.447 : 15.6, look = clamp(t + (nearEnd ? 5 : Math.max(10, c.vf * 0.9)), 0, s.len), tx = lx + s.dx * look, tz = lz + s.dz * look;
+  const free = freeAhead(c, 24), turn = Math.abs(angDiff(c.yaw, Math.atan2(tx - c.pos.x, tz - c.pos.z)));
+  let want = Math.min(lim * (1 - Math.min(0.55, turn * 0.9)), Math.max(0, free * 0.85));
+  if (A.fi < P.length - 2) { const ns = seg(A.fi + 1); if (ns.dx * s.dx + ns.dz * s.dz < 0.5) want = Math.min(want, 6.5 + Math.max(0, s.len - t - 14) * 0.5); else if (ns.dx * s.dx + ns.dz * s.dz < 0.97) want = Math.min(want, 13 + Math.max(0, s.len - t - 10) * 0.5); }
+  // the corner ahead: city lights and stop signs, Saratoga stop signs, slow down at the others
+  const nb = s.nb, dStop = s.len - 10.6 - t;
+  if (!isLast || tStop > s.len - 8) {
+    if (nb.cn !== undefined) { want = Math.min(want, trafficHold(A, t, s.len, Math.abs(s.dx) > 0.5, c.vf, dt, nb.cn)); if (dStop > -1 && dStop < 30 && autoCrossBusy(c, s)) want = Math.min(want, Math.max(0, dStop * 0.75)); }
+    else if (nb.ctl === 'stop' && A.stopAt !== P[A.fi + 1] && dStop > -1.5) { want = Math.min(want, Math.max(0, dStop * 0.75)); if (dStop < 1.8 && Math.abs(c.vf) < 0.7) { A.stopT += dt; if (A.stopT > 1.1) { A.stopAt = P[A.fi + 1]; A.stopT = 0; } } }
+    else if (nb.ctl === 'slow' && dStop > -1) want = Math.min(want, 7 + Math.max(0, dStop) * 0.45);
+  }
+  // turning left with no traffic light: wait for the cars coming the other way to go by first
+  if (A.fi < P.length - 2 && nb.cn === undefined) { const ns = seg(A.fi + 1), side = ns.dz * s.dx - ns.dx * s.dz, toN = s.len - t;
+    if (side < -0.5 && toN < 16 && toN > -1 && !A.goT) {
+      const busy = vehicles.some((o) => { if (o === c || Math.abs((o.y || 0) - (c.y || 0)) > 3) return false; const hx = Math.sin(o.yaw), hz = Math.cos(o.yaw); if (hx * s.dx + hz * s.dz > -0.6) return false;
+        const ox = o.pos.x - nb.x, oz = o.pos.z - nb.z, al = ox * s.dx + oz * s.dz, la = ox * -s.dz + oz * s.dx; return la < 1 && la > -6 && al > -5 && al < 10 + Math.max(0, Math.abs(o.vf)) * 3.2; });
+      if (busy && A.yieldT < 10) { A.yieldT += dt; want = Math.min(want, Math.max(0, (toN - 4) * 0.6)); } else if (toN < 5) A.goT = 4;
+    } }
+  if (A.goT) { A.goT = Math.max(0, A.goT - dt); if (!A.goT) A.yieldT = 0; }
+  // the border: stop at the gate, show your passport, and drive on when it lifts
+  for (const B of BORDERS) {
+    if (B.open) continue; const ox = c.pos.x - B.x, oz = c.pos.z - B.z, sAl = ox * B.dx + oz * B.dz, latB = ox * B.nx + oz * B.nz; if (Math.abs(latB) > 9 || Math.abs((c.y || 0) - B.y) > 3 || Math.abs(sAl) > 80) continue;
+    const toward = -Math.sign(sAl) * (Math.sin(c.yaw) * B.dx + Math.cos(c.yaw) * B.dz) > 0.3; if (!toward) continue;
+    const gap = Math.abs(sAl) - (c.d.l / 2 + 0.8) - 1.4; want = Math.min(want, Math.max(0, gap * 0.7));
+    if (gap < 2.5 && Math.abs(c.vf) < 0.8) { A.bordT += dt; if (A.bordT > 0.9 && !A.bordTold) { A.bordTold = true; borderAct(); } if (A.bordT > 9 && !B.open) { autoOff('🛂 The border gate stays down · you take the wheel'); return; } }
+  }
+  if (!BORDERS.some((B) => !B.open && Math.hypot(c.pos.x - B.x, c.pos.z - B.z) < 30)) { A.bordT = 0; A.bordTold = false; }
+  if (isLast) {
+    const dd = A.dest ? Math.hypot(A.dest.x - c.pos.x, A.dest.z - c.pos.z) : 99, latErr = Math.abs(lat - lane); if (t > tStop - 2) A.ddMin = Math.min(A.ddMin, dd);
+    const left = dd < 4.2 || (t > tStop && dd > A.ddMin + 0.2) ? 0 : latErr > 0.6 && t < tStop + 4 ? Math.max(1.5, tStop - t) : tStop - t;
+    want = Math.min(want, left > 0.8 ? Math.max(2, left * 0.5) : 0);
+    const stuckNear = A.blocked > 6 && dd < 15; if (stuckNear) want = 0;
+    if ((left < 1 || t > s.len - 4 || stuckNear) && Math.abs(c.vf) < 0.5) { c.thr = 0; c.hb = true; c.blink = 0; if (!A.job && !A.far && A.dest && dd < 25) setWaypoint(null); if (A.job && game.job && (dd < 7.5 || stuckNear)) { autoOff(null); endJob(true); return; } autoOff(A.far ? '🚗 Super Self-Drive took you as close as the roads go · walk or drive the rest' : A.job ? '🚗 Super Self-Drive: here is the drop-off' : '🎉 Super Self-Drive: you are here!'); return; }
+  }
+  const d = steerTo(c, tx, tz, want, dt);
+  if (free < 3) A.blocked += dt; else A.blocked = Math.max(0, A.blocked - dt * 2);
+  if (Math.abs(c.vf) < 0.4 && want > 2) { A.stuck += dt; if (A.stuck > 2.5) { A.rev = 1.2; A.stuck = 0; } } else A.stuck = Math.max(0, A.stuck - dt);
+  // nose to nose with a car that waits for us: back up a little to let it by
+  if (A.blocked > 5 && Math.abs(c.vf) < 0.5 && !(A.rev > 0) && (A.backs || 0) < 4) { A.rev = 1.5; A.blocked = 1.5; A.backs = (A.backs || 0) + 1; }
+  if (A.rev > 0) { A.rev -= dt; c.thr = -0.7; c.str = -clamp(d * 2, -1, 1); c.hb = false; }
+  if (free > 12) A.backs = 0;
+  if (A.blocked > 25 || (A.backs >= 4 && A.blocked > 5)) autoOff('🚗 Super Self-Drive is stuck behind something · you take the wheel');
+}
+// the route on the maps and the turn-by-turn sign follow Super Self-Drive's way
+function fsdNavV(f, tg) {
+  const A = AUTO, G = fsdGraph(), V = [{ x: f.x, z: f.z, k: 'g' }];
+  for (let i = A.fi + 1; i < A.fp.length; i++) { const n = G.N[A.fp[i]]; if (i === A.fp.length - 1 && A.tStop !== undefined) { const p = G.N[A.fp[i - 1]], L = Math.hypot(n.x - p.x, n.z - p.z) || 1; V.push({ x: p.x + (n.x - p.x) / L * A.tStop, z: p.z + (n.z - p.z) / L * A.tStop, k: 'g' }); } else V.push({ x: n.x, z: n.z, k: 'g' }); }
+  V.push({ x: tg.x, z: tg.z, k: 'end' }); return { V, fw: false };
+}
+function fsdBuy() {
+  if (FSD.own) { toast('🚗 Super Self-Drive is yours · tap AUTO in your car anywhere: the city, Saratoga, the islands and the bridges', 4200); return; }
+  if (game.cash < 99) { toast(`Super Self-Drive costs $99 · you have $${game.cash}`, 3000); return; }
+  addCash(-99, 'Super Self-Drive'); FSD.own = true; store.set('fsd', true); sfxChime();
+  showBanner('SUPER SELF-DRIVE', 'Yours! Tap AUTO in Saratoga, on the islands or on a bridge and your car drives you there', '#2ec4b6', 4200);
 }
 function camForward() { return [-Math.sin(cam.yaw), -Math.cos(cam.yaw)]; }
 function recycleCar(car) {
@@ -11933,30 +12085,40 @@ function diEnd(left) { if (!DI.show) return; diSound(false); DI.show = null; DI.
 const SM = { mode: store.get('scrMode', ''), trail: [], trT: 0, ls: null, hornT: -9, flakes: null, glowTex: null };
 const SM_MODES = [
   { id: 'show', name: 'Light Show', icon: '✨', col: ['#3a0ca3', '#f72585'], sub: 'Park, then tap · your car dances its lights to music' },
-  { id: 'santa', name: 'Santa Mode', icon: '🎅', col: ['#9d0208', '#2d6a4f'], sub: 'Your car is a sleigh · jingle-bell blinkers · ho ho ho horn' },
-  { id: 'mars', name: 'Mars Mode', icon: '🔴', col: ['#7f2704', '#e85d04'], sub: 'The map turns into Mars · your car is a rover' },
-  { id: 'neon', name: 'Neon Grid', icon: '💠', col: ['#03045e', '#00b4d8'], sub: 'A glowing grid world · your car leaves a light trail' },
+  { id: 'santa', name: 'Santa Mode', icon: '🎅', col: ['#9d0208', '#2d6a4f'], sub: 'Your car is a sleigh · ho ho ho horn' },
+  { id: 'mars', name: 'Mars Mode', icon: '🔴', col: ['#7f2704', '#e85d04'], sub: 'Mars on the screen · your car is a rover' },
+  { id: 'neon', name: 'Neon Grid', icon: '💠', col: ['#03045e', '#00b4d8'], sub: 'A glowing grid · your car leaves a light trail' },
 ];
 function smSet(id) { SM.mode = SM.mode === id ? '' : id; store.set('scrMode', SM.mode); SM.trail.length = 0; const M = SM_MODES.find((m) => m.id === id);
   toast(SM.mode ? `${M.icon} ${M.name} is on · only your car screen changes` : `${M.icon} ${M.name} is off`, 2400); if (SM.mode === 'santa') sfxJingle(0.35); }
 // the Modes page
+// one tile on the Modes page: icon and name, a status line, and words that wrap and stop at the tile's edge
+function smTile(g, x, y, w, h, c0, c1, icon, name, status, stCol, sub, sel, fn) {
+  const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; scrRound(g, x, y, w, h, 12); g.fill();
+  if (sel) { g.lineWidth = 4; g.strokeStyle = '#ffffff'; scrRound(g, x + 2, y + 2, w - 4, h - 4, 11); g.stroke(); }
+  g.save(); scrRound(g, x, y, w, h, 12); g.clip(); g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = '21px system-ui, sans-serif'; g.fillStyle = '#fff'; g.fillText(icon, x + 6, y + 21);
+  g.font = "700 18px 'Barlow Condensed', sans-serif"; g.fillText(name, x + 33, y + 15, w - 37);
+  g.font = "600 13px 'Barlow Condensed', sans-serif"; g.fillStyle = stCol; g.fillText(status, x + 33, y + 33, w - 37);
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = "500 13px 'Barlow Condensed', sans-serif"; const maxL = Math.max(1, Math.floor((h - 56) / 14) + 1); let ln = '', ly = y + 54, n = 0;
+  const words = sub.split(' ');
+  for (let k = 0; k < words.length; k++) { const t = ln ? ln + ' ' + words[k] : words[k]; if (g.measureText(t).width > w - 16) { if (n === maxL - 1) { ln += '…'; break; } g.fillText(ln, x + 8, ly); ln = words[k]; ly += 14; n++; } else ln = t; }
+  if (ln) g.fillText(ln, x + 8, ly); g.restore(); scrBtn(x, y, w, h, fn);
+}
 function scrModes(g, TB, DK, Wd, Hd) {
   const bg = g.createLinearGradient(0, TB, 0, Hd); bg.addColorStop(0, '#1b1036'); bg.addColorStop(1, '#0a1220'); g.fillStyle = bg; g.fillRect(DK, TB, Wd - DK, Hd - TB);
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = "700 22px 'Barlow Condensed', sans-serif"; g.fillText('Fun Modes', DK + 14, TB + 20);
   g.fillStyle = '#b8a6e8'; g.font = "500 15px 'Barlow Condensed', sans-serif"; g.textAlign = 'right'; g.fillText('Tap again to turn it off', Wd - 14, TB + 21); g.textAlign = 'left';
-  const x0 = DK + 10, y0 = TB + 38, gap = 10, tw = (Wd - x0 - 10 - gap) / 2, th = (Hd - y0 - 10 - gap) / 2;
+  const x0 = DK + 10, y0 = TB + 38, gap = 8, tw = (Wd - x0 - 10 - gap * 2) / 3, th = (Hd - y0 - 10 - gap) / 2;
   SM_MODES.forEach((M, i) => {
-    const x = x0 + (i % 2) * (tw + gap), y = y0 + Math.floor(i / 2) * (th + gap), on = M.id === 'show' ? !!SM.ls : SM.mode === M.id;
-    const gr = g.createLinearGradient(x, y, x + tw, y + th); gr.addColorStop(0, M.col[0]); gr.addColorStop(1, M.col[1]); g.fillStyle = gr; scrRound(g, x, y, tw, th, 12); g.fill();
-    if (on) { g.lineWidth = 4; g.strokeStyle = '#ffffff'; scrRound(g, x + 2, y + 2, tw - 4, th - 4, 11); g.stroke(); }
-    g.font = '34px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(M.icon, x + 10, y + 30);
-    g.fillStyle = '#fff'; g.font = "700 21px 'Barlow Condensed', sans-serif"; g.fillText(M.name, x + 54, y + 22, tw - 60);
-    g.font = "600 14px 'Barlow Condensed', sans-serif"; g.fillStyle = on ? '#9bff9b' : 'rgba(255,255,255,.8)';
-    g.fillText(M.id === 'show' ? (SM.ls ? '● PLAYING · drive to stop' : 'Tap to start') : on ? '● ON' : 'Tap to turn on', x + 54, y + 42, tw - 60);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = "500 13px 'Barlow Condensed', sans-serif"; const words = M.sub.split(' '); let ln = '', ly = y + 64;
-    for (const w of words) { const t = ln ? ln + ' ' + w : w; if (g.measureText(t).width > tw - 20) { g.fillText(ln, x + 10, ly); ln = w; ly += 15; } else ln = t; } if (ln) g.fillText(ln, x + 10, ly);
-    scrBtn(x, y, tw, th, () => { if (M.id === 'show') { if (SM.ls) lsEnd(false); else lsStart(); } else smSet(M.id); });
+    const x = x0 + (i % 3) * (tw + gap), y = y0 + Math.floor(i / 3) * (th + gap), on = M.id === 'show' ? !!SM.ls : SM.mode === M.id;
+    smTile(g, x, y, tw, th, M.col[0], M.col[1], M.icon, M.name, M.id === 'show' ? (SM.ls ? '● PLAYING' : 'Tap to start') : on ? '● ON' : 'Tap to turn on', on ? '#9bff9b' : 'rgba(255,255,255,.8)', M.sub, on,
+      () => { if (M.id === 'show') { if (SM.ls) lsEnd(false); else lsStart(); } else smSet(M.id); });
   });
+  // Super Self-Drive: buy it once, then AUTO drives you everywhere
+  const drv = AUTO.on && AUTO.fsd;
+  smTile(g, x0 + tw + gap, y0 + th + gap, tw * 2 + gap, th, '#0b6e4f', '#2ec4b6', '🚗', 'Super Self-Drive', drv ? '● DRIVING YOU' : FSD.own ? '✓ Yours · tap AUTO in your car' : 'Tap to buy · $99', FSD.own ? '#9bff9b' : '#ffe08a',
+    'Your car drives itself in Saratoga, on the islands and over the bridges · it shows your passport at the border', drv, () => fsdBuy());
 }
 // ---- how each mode changes the map
 function smStreet(pass, night) {
@@ -12420,7 +12582,7 @@ function cpCar(v) {
   return CP.carObj;
 }
 function cpPut(obj) { if (CP.obj !== obj) { if (CP.obj) CP.scene.remove(CP.obj); CP.scene.add(obj); CP.obj = obj; } }
-function cpLights(show) { CP.hemi.intensity = show ? 0.5 : 0.9; CP.dl.intensity = show ? 0.75 : 1.6; CP.dl2.intensity = show ? 0.45 : 0.6; }
+function cpLights(show) { CP.dl.position.set(5, 9, 6); CP.dl.color.setHex(0xffffff); CP.hemi.intensity = show ? 0.5 : 0.9; CP.dl.intensity = show ? 0.75 : 1.6; CP.dl2.intensity = show ? 0.45 : 0.6; }
 // the small picture beside the map
 function cpRender(v, dt) {
   cpInit(); const m = SM.mode, obj = m === 'santa' || m === 'mars' ? (CP.models[m] || (CP.models[m] = m === 'santa' ? cpSleigh() : cpRover())) : cpCar(v); cpPut(obj);
@@ -12430,12 +12592,13 @@ function cpRender(v, dt) {
   const moving = Math.abs(v.vf || 0) > 1.5, vw = CP.view, D = len * 1.85 + wd * 0.5 + 0.6; CP.spin += dt * 0.5;
   if (Math.abs(v.vf || 0) > 2) CP.drvT = game.time;
   CP.road = vw === 0 && game.time - (CP.drvT ?? -99) < 1.6 && game.time >= (CP.drvT ?? -99) && !SM.ls;
-  if (CP.road) { // driving: the road, the cars near you and your route, seen from behind and above your car
-    cpRoadFill(v, m); CP.rd.w.visible = true; CP.floor.visible = false; CP.grid.visible = false; CP.cam.up.set(0, 1, 0);
-    CP.cam.position.set(0, 6.6 + len * 0.32, -7.6 - len * 0.6); CP.cam.lookAt(0, 0.4, 6.5 + len * 0.35);
-    cpShoot(cpTarget('panel', CP_W, CP_H)); CP.scene.overrideMaterial = null; return;
+  if (CP.road) { // driving: the road, the buildings, the cars near you and your route under the sky, seen from behind and above your car
+    const L = cpRoadLook(v, m); cpRoadFill(v, m, L); CP.rd.w.visible = true; CP.floor.visible = false; CP.grid.visible = false; CP.cam.up.set(0, 1, 0); CP.cam.fov = CPR.fov; CP.cam.far = 700;
+    const back = 12 + len * 0.5, hgt = 7 + len * 0.3; CP.cam.position.set(0, hgt, -back); CP.cam.lookAt(0, hgt - Math.tan(CPR.pitch) * (back + 30), 30); CP.cam.updateMatrixWorld();
+    cpRoadSky(v, m, L, dt);
+    cpShoot(cpTarget('panel', CP_W, CP_H)); CP.scene.overrideMaterial = null; CP.scene.fog = null; CP.rd.sky.visible = false; CP.cam.fov = 40; return;
   }
-  if (CP.rd) CP.rd.w.visible = false;
+  if (CP.rd) { CP.rd.w.visible = false; CP.rd.sky.visible = false; } CP.cam.fov = 40;
   let ang = CP.spin, hgt = 0.4;
   if (vw === 0 && moving) { ang = Math.PI + 0.001; hgt = 0.5; } else if (vw === 1) { ang = Math.PI / 2; hgt = 0.16; } else if (vw === 2) { ang = 0.4; hgt = 0.24; } else if (vw === 4) { ang = Math.PI - 0.4; hgt = 0.28; }
   if (vw === 3) { CP.cam.position.set(0, D * 0.95, -0.01); CP.cam.up.set(0, 0, 1); CP.cam.lookAt(0, 0, 0); }
@@ -12452,7 +12615,7 @@ function cpFx(on) {
 // the Light Show page: a big moving picture of your car doing the show · the camera moves to a new spot every 8 beats
 const CPS_SHOTS = [[0.45, 0.18], [Math.PI - 0.45, 0.22], [Math.PI / 2, 0.12], [-0.7, 0.55], [0.05, 0.07], [Math.PI + 0.6, 0.3], [-Math.PI / 2, 0.14], [0.8, 0.32]];
 function cpShowRender(v, dt, L) {
-  cpInit(); const obj = cpCar(v); cpPut(obj); if (CP.rd) CP.rd.w.visible = false;
+  cpInit(); const obj = cpCar(v); cpPut(obj); if (CP.rd) { CP.rd.w.visible = false; CP.rd.sky.visible = false; } CP.scene.fog = null; CP.cam.fov = 40;
   const len = obj.userData.len, wd = v.d ? v.d.w : 2, bl = 60 / L.bpm, sec = Math.max(0, Math.floor(Math.max(0, L.t) / bl / 8)) % CPS_SHOTS.length, [a0, h0] = CPS_SHOTS[sec];
   CP.sang += angDiff(CP.sang, a0 + Math.sin(L.t * 0.5) * 0.25) * (1 - Math.exp(-2.2 * dt)); CP.shgt = damp(CP.shgt, h0, 2.2, dt);
   CP.floor.scale.setScalar(len * 0.8 + 1.4); CP.floor.material.color.set(0x241345); CP.floor.material.opacity = 0.9; CP.floor.visible = true; CP.grid.visible = false;
@@ -12680,6 +12843,7 @@ function icEnterV(e, dir) { // from the edge road, up the ramp, into your lane o
 }
 const navCar = () => (!game.ride && player.car && player.car.root ? player.car : null);
 function navBuild(f, tg, path) {
+  if (AUTO.on && AUTO.fsd && AUTO.fp && AUTO.dest) return fsdNavV(f, tg);
   const car = navCar(), onR = onRing(car), V0 = [{ x: f.x, z: f.z, k: 'g' }], direct = { V: V0.concat(AUTO.on ? gridV(f, tg, path) : gridAhead(f, tg, car, path), [{ x: tg.x, z: tg.z, k: 'end' }]), fw: false };
   if (!car || !IC.length || AUTO.on || game.inside) return direct;
   let best = null;
@@ -12715,7 +12879,7 @@ function navBuild(f, tg, path) {
 }
 function segStreet(x0, z0, x1, z1) {
   const ax = Math.abs(x1 - x0) >= Math.abs(z1 - z0) ? 'x' : 'z', c = ax === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, m = ax === 'x' ? (x0 + x1) / 2 : (z0 + z1) / 2;
-  let best = null, bd = 9; for (const st of STREET_REG) if (st.ax === ax && Math.abs(st.c - c) < bd && m > st.a0 - 10 && m < st.a1 + 10) { bd = Math.abs(st.c - c); best = st; }
+  let best = null, bd = 9; for (const st of allStreets()) if (st.ax === ax && Math.abs(st.c - c) < bd && m > st.a0 - 10 && m < st.a1 + 10) { bd = Math.abs(st.c - c); best = st; }
   return best ? best.name : null;
 }
 function navSteps(P) {
@@ -12799,64 +12963,162 @@ function cpRoadInit() {
   if (CP.rd) return CP.rd;
   const w = new THREE.Group(), unit = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const M = (c, basic, o) => basic ? new THREE.MeshBasicMaterial({ color: c, transparent: o !== undefined, opacity: o ?? 1, depthWrite: o === undefined }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.05 });
-  const roads = new THREE.InstancedMesh(unit, M(0x34465f, true), 90), lines = new THREE.InstancedMesh(unit, M(0x9fb2cc, true), 700), yel = new THREE.InstancedMesh(unit, M(0xe0b84a, true), 120);
-  const cars = new THREE.InstancedMesh(box, M(0xdfe6ef), 40), cabs = new THREE.InstancedMesh(box, M(0x8b9bb2), 40), route = new THREE.InstancedMesh(unit, M(0x2f8cff, true, 0.8), 120), walls = new THREE.InstancedMesh(box, M(0x5b6f8c, true), 120);
-  for (const m of [roads, lines, yel, cars, cabs, route, walls]) { m.frustumCulled = false; m.count = 0; w.add(m); }
-  roads.renderOrder = 0; route.renderOrder = 2; w.visible = false; CP.scene.add(w);
-  return (CP.rd = { w, roads, lines, yel, cars, cabs, route, walls });
+  const roads = new THREE.InstancedMesh(unit, M(0x34465f, true), 120), lines = new THREE.InstancedMesh(unit, M(0x9fb2cc, true), 900), yel = new THREE.InstancedMesh(unit, M(0xe0b84a, true), 160);
+  const cars = new THREE.InstancedMesh(box, M(0xffffff), 40), cabs = new THREE.InstancedMesh(box, M(0xffffff), 40), route = new THREE.InstancedMesh(unit, M(0x2f8cff, true, 0.8), 120), walls = new THREE.InstancedMesh(box, M(0x5b6f8c, true), 120);
+  // buildings in their own colors with a roof on top (snow in winter), and snow on the road
+  const bld = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), 260), roof = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }), 260);
+  const patch = document.createElement('canvas'); patch.width = patch.height = 64; { const g = patch.getContext('2d'); for (const [x, y, r] of [[32, 30, 22], [20, 40, 14], [44, 38, 15], [30, 18, 12], [40, 24, 11]]) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } }
+  const patchT = new THREE.CanvasTexture(patch); patchT.colorSpace = THREE.SRGBColorSpace;
+  const snow = new THREE.InstancedMesh(unit, new THREE.MeshBasicMaterial({ color: 0xf4f8fc, map: patchT, transparent: true, depthWrite: false }), 700), banks = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.95 }), 160);
+  const all = [roads, lines, yel, cars, cabs, route, walls, bld, roof, snow, banks];
+  const K = new THREE.Color(1, 1, 1); for (const m of [cars, cabs, bld, roof]) { m.setColorAt(0, K); m.instanceColor.needsUpdate = true; }
+  for (const m of all) { m.frustumCulled = false; m.count = 0; w.add(m); }
+  roads.renderOrder = 0; snow.renderOrder = 1; route.renderOrder = 2; w.visible = false; CP.scene.add(w);
+  // the ground around you, falling snow, the sun, the moon and the stars (these stay around your car, not the world)
+  const sky = new THREE.Group(); sky.visible = false; CP.scene.add(sky);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a3a52 })); ground.scale.setScalar(150); ground.renderOrder = -1; sky.add(ground);
+  const dot = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, col] of stops) gr.addColorStop(k, col); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const sunTex = dot([[0, 'rgba(255,254,245,1)'], [0.17, 'rgba(255,246,200,1)'], [0.25, 'rgba(255,214,110,0.78)'], [0.5, 'rgba(255,190,90,0.24)'], [1, 'rgba(255,180,90,0)']]);
+  const moonTex = dot([[0, 'rgba(250,252,255,1)'], [0.3, 'rgba(236,242,255,1)'], [0.36, 'rgba(190,206,255,0.35)'], [1, 'rgba(160,180,255,0)']]);
+  const flakeTex = dot([[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,0.85)'], [1, 'rgba(255,255,255,0)']]);
+  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false })); sun.renderOrder = -2;
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false })); moon.renderOrder = -2; sky.add(sun, moon);
+  const NS = 90, sp = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { const az = (Math.random() - 0.5) * 1.6, el = 0.06 + Math.random() * 0.5, r = 420; sp[i * 3] = Math.sin(az) * Math.cos(el) * r; sp[i * 3 + 1] = Math.sin(el) * r; sp[i * 3 + 2] = Math.cos(az) * Math.cos(el) * r; }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, depthWrite: false, fog: false })); stars.frustumCulled = false; stars.renderOrder = -2; sky.add(stars);
+  const NF = 520, fp = new Float32Array(NF * 3), fs = new Float32Array(NF); for (let i = 0; i < NF; i++) { fp[i * 3] = (Math.random() - 0.5) * 44; fp[i * 3 + 1] = Math.random() * 18; fp[i * 3 + 2] = -14 + Math.random() * 74; fs[i] = Math.random() * 6.28; }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+  const flakes = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.26, map: flakeTex, transparent: true, depthWrite: false, fog: false })); flakes.frustumCulled = false; flakes.renderOrder = 3; sky.add(flakes);
+  const fog = new THREE.Fog(0xcfe0f0, 55, 112);
+  const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 128; const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace;
+  return (CP.rd = { w, all, roads, lines, yel, cars, cabs, route, walls, bld, roof, snow, banks, sky, ground, sun, moon, stars, flakes, fs, fog, skyC, skyG: skyC.getContext('2d'), skyT, skyKey: '' });
 }
-const cpQ = new THREE.Quaternion(), cpM = new THREE.Matrix4(), cpP = new THREE.Vector3(), cpS = new THREE.Vector3(), cpE = new THREE.Euler(0, 0, 0, 'YXZ');
-function cpRoadFill(v, mode) {
-  const R = cpRoadInit(), px = v.pos.x, pz = v.pos.z, py = v.y || 0, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), RANGE = 75;
+const cpQ = new THREE.Quaternion(), cpM = new THREE.Matrix4(), cpP = new THREE.Vector3(), cpS = new THREE.Vector3(), cpE = new THREE.Euler(0, 0, 0, 'YXZ'), cpC = new THREE.Color(), cpC2 = new THREE.Color(), cpV = new THREE.Vector3();
+// the camera of the road view: behind and above your car, looking far enough ahead to see the sky
+const CPR = { fov: 56, pitch: 0.2 };
+// every street drawn in the road view (and driven by Super Self-Drive): the city, the island towns, Saratoga, and the roads with no name
+const EXTRA_ROADS = [
+  { name: 'Isla Verde Road', ax: 'x', c: -472, a0: -2482, a1: -1966 }, { name: 'Airstrip Road', ax: 'z', c: -2300, a0: -680, a1: -472 },
+  { name: 'Launch Road', ax: 'x', c: 440, a0: -2120, a1: -1600 }, { name: 'Pad Road', ax: 'z', c: -2040, a0: 440, a1: 640 }, { name: 'Stands Road', ax: 'z', c: -1740, a0: 440, a1: 700 },
+  { name: 'Airport Road', ax: 'z', c: 60, a0: 480, a1: 868 }, { name: 'Terminal Road', ax: 'x', c: 784, a0: -270, a1: 60 },
+];
+let ALL_ST = null;
+function allStreets() {
+  if (ALL_ST) return ALL_ST; ALL_ST = [...STREET_REG, ...SARA_STREETS, ...EXTRA_ROADS];
+  for (const br of BRIDGES) if (br.link) { const [len, x, z, ax] = br.link; ALL_ST.push(ax ? { name: br.name, ax: 'x', c: z, a0: x - len / 2, a1: x + len / 2 } : { name: br.name, ax: 'z', c: x, a0: z - len / 2, a1: z + len / 2 }); }
+  for (const st of ALL_ST) if (!st.cuts) st.cuts = ALL_ST.filter((o) => o.ax !== st.ax && o.c >= st.a0 - 9 && o.c <= st.a1 + 9 && st.c >= o.a0 - 9 && st.c <= o.a1 + 9).map((o) => o.c).sort((a, b) => a - b);
+  return ALL_ST;
+}
+const cpHash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+// the look of the road view for the season, the time of day and the screen mode
+function cpRoadLook(v, mode) {
+  const W = mode === 'santa' ? 1 : mode === 'mars' ? 0 : SEASON.w.winter || 0, snowy = W > 0.35, night = sunState.night, lit = Math.max(sunState.day, sunState.golden * 0.75), gold = sunState.golden;
+  const top = new THREE.Color(), hor = new THREE.Color();
+  if (mode === 'mars') { top.setHex(0xb8683e); hor.setHex(0xf2b98e); }
+  else {
+    top.setHex(0x2f73c8).lerp(cpC.setHex(0x8fa3ba), W * 0.6).lerp(cpC.setHex(0x5a4f9a), gold * 0.7); hor.setHex(0xcfe3f5).lerp(cpC.setHex(0xe3e9ef), W * 0.7).lerp(cpC.setHex(0xffa96e), gold * 0.8);
+    top.lerp(cpC.setHex(0x050a1c), night); hor.lerp(cpC.setHex(0x1b2647), night);
+  }
+  const q = (c) => c.setRGB(Math.round(c.r * 40) / 40, Math.round(c.g * 40) / 40, Math.round(c.b * 40) / 40); q(top); q(hor);
+  const bright = mode === 'mars' ? 1 : 0.42 + 0.58 * lit;
+  const water = !!(v.deck && v.deck.bridge);
+  const ground = new THREE.Color(mode === 'mars' ? 0xa4471b : water ? (snowy ? 0x4e7390 : 0x2d6f9c) : snowy ? 0xe6edf4 : Math.abs(v.pos.x) < 500 && Math.abs(v.pos.z) < 500 ? 0x66707c : SEASON.w.fall > 0.5 ? 0x6f6440 : 0x55734a).multiplyScalar(bright);
+  const road = new THREE.Color(mode === 'mars' ? 0x7c3414 : snowy ? 0x5c6673 : 0x3a4658).multiplyScalar(mode === 'mars' ? 1 : 0.55 + 0.45 * lit);
+  return { W, snowy, night, lit, gold, top, hor, ground, road, bright, water };
+}
+function cpRoadFill(v, mode, L) {
+  const R = cpRoadInit(), px = v.pos.x, pz = v.pos.z, py = v.y || 0, RANGE = 80;
   // the world turns around your car, so the car stays in the middle facing up the picture
   R.w.rotation.set(0, -v.yaw, 0); cpP.set(-px, -py, -pz).applyAxisAngle(Y_UP, -v.yaw); R.w.position.copy(cpP);
-  const col = mode === 'mars' ? [0x8a3a16, 0xffc49a] : mode === 'santa' ? [0x9cb4dc, 0xffffff] : [0x34465f, 0x9fb2cc];
-  R.roads.material.color.setHex(col[0]); R.lines.material.color.setHex(col[1]);
-  const put = (m, x, y, z, yaw, pitch, sx, sy2, sz) => { if (m.count >= m.instanceMatrix.count) return; cpE.set(pitch, yaw, 0); cpQ.setFromEuler(cpE); cpM.compose(cpP.set(x, y, z), cpQ, cpS.set(sx, sy2, sz)); m.setMatrixAt(m.count++, cpM); };
-  for (const m of [R.roads, R.lines, R.yel, R.cars, R.cabs, R.route, R.walls]) m.count = 0;
+  R.roads.material.color.copy(L.road); R.lines.material.color.setHex(mode === 'mars' ? 0xffc49a : L.snowy ? 0xb9c3ce : 0xdfe6ef).multiplyScalar(0.6 + 0.4 * L.lit); R.yel.material.color.setHex(0xe0b84a).multiplyScalar(0.6 + 0.4 * L.lit);
+  R.snow.material.color.setHex(0xf4f8fc).multiplyScalar(L.bright); R.banks.material.color.setHex(0xf6f9fc);
+  const put = (m, x, y, z, yaw, pitch, sx, sy2, sz) => { if (m.count >= m.instanceMatrix.count) return -1; cpE.set(pitch, yaw, 0); cpQ.setFromEuler(cpE); cpM.compose(cpP.set(x, y, z), cpQ, cpS.set(sx, sy2, sz)); m.setMatrixAt(m.count, cpM); return m.count++; };
+  for (const m of R.all) m.count = 0;
   const near = (x, z) => Math.abs(x - px) < RANGE + 20 && Math.abs(z - pz) < RANGE + 20;
   // the streets (left out when you are up on the freeway, so the picture stays clear)
-  if (py < 6) for (const st of STREET_REG) {
+  if (py < 6) for (const st of allStreets()) {
     const alongX = st.ax === 'x', fix = alongX ? pz : px, al = alongX ? px : pz; if (Math.abs(fix - st.c) > RANGE) continue;
-    const a0 = Math.max(st.a0, al - RANGE), a1 = Math.min(st.a1, al + RANGE); if (a1 <= a0) continue;
-    const mid = (a0 + a1) / 2, L = a1 - a0, x = alongX ? mid : st.c, z = alongX ? st.c : mid, yaw = alongX ? Math.PI / 2 : 0;
-    put(R.roads, x, 0.02, z, yaw, 0, ROAD, 1, L);
-    for (const o of [-0.22, 0.22]) put(R.yel, alongX ? x : x + o, 0.04, alongX ? z + o : z, yaw, 0, 0.16, 1, L);
-    for (const o of [-ROAD / 4, ROAD / 4]) for (let k = Math.ceil(a0 / 6) * 6; k < a1; k += 6) put(R.lines, alongX ? k : x + o, 0.04, alongX ? z + o : k, yaw, 0, 0.16, 1, 2.6);
+    const a0 = Math.max(st.a0 - 8, al - RANGE), a1 = Math.min(st.a1 + 8, al + RANGE); if (a1 <= a0) continue;
+    const mid = (a0 + a1) / 2, Ln = a1 - a0, x = alongX ? mid : st.c, z = alongX ? st.c : mid, yaw = alongX ? Math.PI / 2 : 0, at = (k, o) => (alongX ? [k, st.c + o] : [st.c + o, k]);
+    put(R.roads, x, 0.02, z, yaw, 0, ROAD, 1, Ln);
+    for (const o of [-0.22, 0.22]) put(R.yel, alongX ? x : x + o, 0.04, alongX ? z + o : z, yaw, 0, 0.16, 1, Ln);
+    for (const o of [-ROAD / 4, ROAD / 4]) for (let k = Math.ceil(a0 / 6) * 6; k < a1; k += 6) { const [lx, lz] = at(k, o); put(R.lines, lx, 0.04, lz, yaw, 0, 0.16, 1, 2.6); }
+    if (L.snowy) { // snowbanks along the curbs, and patches of snow between the lanes where the tires don't go
+      let b0 = a0; for (const cu of [...st.cuts, 1e9]) { const b1 = Math.min(a1, cu - ROAD / 2 - 0.6); if (b1 > b0 + 1) { const bm = (b0 + b1) / 2; for (const o of [-ROAD / 2 + 0.55, ROAD / 2 - 0.55]) { const [bx, bz] = at(bm, o); put(R.banks, bx, 0, bz, yaw, 0, 1.3, 0.22, b1 - b0); } } b0 = Math.max(b0, cu + ROAD / 2 + 0.6); if (b0 >= a1) break; }
+      for (let k = Math.ceil(a0 / 5) * 5; k < a1; k += 5) for (const o of [-6.5, -4, 0, 4, 6.5]) { const h = cpHash(k + o * 7.1, st.c); if (h > 0.42 || st.cuts.some((cu) => Math.abs(cu - k) < ROAD / 2 + 1)) continue; const [sx, sz] = at(k + cpHash(o, k) * 3, o + (cpHash(k, o) - 0.5) * 0.8); const sm = o ? 1 : 0.6; put(R.snow, sx, 0.05, sz, yaw, 0, (1.4 + h * 3.2) * sm, 1, (2.4 + cpHash(st.c, k) * 4.5) * sm); }
+    }
   }
   // the freeway, its ramps and the bridges, at their own heights
   for (const d of decks) {
     if (d.garage || (d.h0 < 1 && d.h1 < 1 && !d.bridge)) continue;
     const ox = px - d.ax, oz = pz - d.az, t = ox * d.dx + oz * d.dz, lat = Math.abs(-ox * d.dz + oz * d.dx); if (lat > RANGE || t < -RANGE || t > d.len + RANGE) continue;
     const t0 = Math.max(0, t - RANGE), t1 = Math.min(d.len, t + RANGE); if (t1 <= t0) continue;
-    const tm = (t0 + t1) / 2, h0 = d.h0 + (d.h1 - d.h0) * t0 / d.len, h1 = d.h0 + (d.h1 - d.h0) * t1 / d.len, yaw = Math.atan2(d.dx, d.dz), pitch = -Math.atan2(h1 - h0, t1 - t0), L = Math.hypot(t1 - t0, h1 - h0);
+    const tm = (t0 + t1) / 2, h0 = d.h0 + (d.h1 - d.h0) * t0 / d.len, h1 = d.h0 + (d.h1 - d.h0) * t1 / d.len, yaw = Math.atan2(d.dx, d.dz), pitch = -Math.atan2(h1 - h0, t1 - t0), Ln = Math.hypot(t1 - t0, h1 - h0);
     const cx = d.ax + d.dx * tm, cz = d.az + d.dz * tm, ch = (h0 + h1) / 2;
-    put(R.roads, cx, ch + 0.03, cz, yaw, pitch, d.w, 1, L);
-    for (const sd of [-1, 1]) put(R.walls, cx - d.dz * sd * (d.w / 2 - 0.2), ch, cz + d.dx * sd * (d.w / 2 - 0.2), yaw, pitch, 0.35, 0.8, L);
+    put(R.roads, cx, ch + 0.03, cz, yaw, pitch, d.w, 1, Ln);
+    for (const sd of [-1, 1]) { put(R.walls, cx - d.dz * sd * (d.w / 2 - 0.2), ch, cz + d.dx * sd * (d.w / 2 - 0.2), yaw, pitch, 0.35, 0.8, Ln); if (L.snowy) put(R.banks, cx - d.dz * sd * (d.w / 2 - 0.9), ch + 0.02, cz + d.dx * sd * (d.w / 2 - 0.9), yaw, pitch, 1.0, 0.2, Ln); }
     if (d.w === RING_W) for (const o of [-5.5, 0, 5.5]) for (let k = Math.ceil(t0 / 7) * 7; k < t1; k += 7) { const hh = d.h0 + (d.h1 - d.h0) * k / d.len; put(o ? R.lines : R.yel, d.ax + d.dx * k - d.dz * o, hh + 0.05, d.az + d.dz * k + d.dx * o, yaw, 0, 0.18, 1, o ? 3 : 7); }
+    if (L.snowy) for (let k = Math.ceil(t0 / 6) * 6; k < t1; k += 6) for (const o of [-d.w / 2 + 2.2, 0, d.w / 2 - 2.2]) { const h = cpHash(k + o, d.ax); if (h > 0.4) continue; const hh = d.h0 + (d.h1 - d.h0) * k / d.len; put(R.snow, d.ax + d.dx * k - d.dz * o, hh + 0.06, d.az + d.dz * k + d.dx * o, yaw, 0, 0.8 + h * 2, 1, 1.5 + cpHash(k, o) * 3.5); }
   }
-  // the cars near you
+  // the buildings near you, in their own colors · tall towers are shortened so the sky still shows
+  if (py < 6 && mode !== 'neon') for (const c of query(px, pz, RANGE + 12)) {
+    if (!c.box || c.h < 3 || (c.y0 || 0) > 3) continue; const bw = c.maxX - c.minX, bd = c.maxZ - c.minZ; if (bw < 2.4 || bd < 2.4 || bw * bd > 40000) continue;
+    const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2; if (Math.hypot(cx - px, cz - pz) > RANGE + Math.max(bw, bd) / 2) continue;
+    const hv = Math.min(52, c.h <= 16 ? c.h : 16 + (c.h - 16) * 0.35), y0 = c.y0 || 0, i = put(R.bld, cx, y0, cz, 0, 0, bw, hv, bd); if (i < 0) break;
+    const col = cpC.setHex(mode === 'mars' ? 0xb5633a : c.col ?? [0xd9c7a7, 0xc9b8a0, 0xb7c4cf, 0xe0d2c0, 0xa8b3bd, 0xcfc1d6][Math.floor(cpHash(cx, cz) * 6)]); R.bld.setColorAt(i, col);
+    const j = put(R.roof, cx, y0 + hv, cz, 0, 0, bw + (L.snowy ? 0.7 : 0.3), L.snowy ? 0.7 : 0.3, bd + (L.snowy ? 0.7 : 0.3)); if (j >= 0) R.roof.setColorAt(j, L.snowy ? cpC2.setHex(0xf7fafd) : cpC2.setHex(c.roof ?? 0x555a60).lerp(col, c.roof !== undefined ? 0 : 0.35));
+  }
+  // the cars near you, in their own paint colors
   for (const c of vehicles) {
-    if (c === v || !c.root || !c.root.visible || c.boat || !near(c.pos.x, c.pos.z) || Math.hypot(c.pos.x - px, c.pos.z - pz) > 60) continue;
-    const dd = c.d || { w: 2, l: 4.4 }, big = dd.l > 6, yy = c.y || 0;
-    put(R.cars, c.pos.x, yy + 0.25, c.pos.z, c.yaw, 0, dd.w, big ? 2.2 : 0.85, dd.l); put(R.cabs, c.pos.x - Math.sin(c.yaw) * dd.l * 0.06, yy + (big ? 2.4 : 1.05), c.pos.z - Math.cos(c.yaw) * dd.l * 0.06, c.yaw, 0, dd.w * 0.86, big ? 0.15 : 0.5, dd.l * (big ? 0.95 : 0.5));
+    if (c === v || !c.root || !c.root.visible || c.boat || !near(c.pos.x, c.pos.z) || Math.hypot(c.pos.x - px, c.pos.z - pz) > 70) continue;
+    const dd = c.d || { w: 2, l: 4.4 }, big = dd.l > 6, yy = c.y || 0, paint = cpC.setHex(typeof c.color === 'number' ? c.color : 0xdfe6ef);
+    const i = put(R.cars, c.pos.x, yy + 0.25, c.pos.z, c.yaw, 0, dd.w, big ? 2.2 : 0.85, dd.l); if (i >= 0) R.cars.setColorAt(i, paint);
+    const j = put(R.cabs, c.pos.x - Math.sin(c.yaw) * dd.l * 0.06, yy + (big ? 2.4 : 1.05), c.pos.z - Math.cos(c.yaw) * dd.l * 0.06, c.yaw, 0, dd.w * 0.86, big ? 0.15 : 0.5, dd.l * (big ? 0.95 : 0.5));
+    if (j >= 0) R.cabs.setColorAt(j, big ? paint : cpC2.copy(paint).lerp(cpC.setHex(0x1d2733), 0.5));
   }
   // your route, as a blue band on the road ahead
   const P = navGet(); if (P && P.V) {
     let ylast = null;
     for (let i = 1; i < P.V.length; i++) {
-      const a = P.V[i - 1], b = P.V[i], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.5 || (!near(a.x, a.z) && !near(b.x, b.z) && L < 150)) continue;
-      const n = Math.max(1, Math.ceil(L / 8));
+      const a = P.V[i - 1], b = P.V[i], Lg = Math.hypot(b.x - a.x, b.z - a.z); if (Lg < 0.5 || (!near(a.x, a.z) && !near(b.x, b.z) && Lg < 150)) continue;
+      const n = Math.max(1, Math.ceil(Lg / 8));
       for (let k = 0; k < n; k++) {
         const u0 = k / n, u1 = (k + 1) / n, x0 = a.x + (b.x - a.x) * u0, z0 = a.z + (b.z - a.z) * u0, x1 = a.x + (b.x - a.x) * u1, z1 = a.z + (b.z - a.z) * u1;
         if (Math.hypot((x0 + x1) / 2 - px, (z0 + z1) / 2 - pz) > RANGE) continue;
         const h0 = ylast ?? surfaceH(x0, z0, py + 2), h1 = surfaceH(x1, z1, Math.max(py, h0) + 2); ylast = h1;
-        put(R.route, (x0 + x1) / 2, (h0 + h1) / 2 + 0.07, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), -Math.atan2(h1 - h0, L / n), 2.6, 1, L / n + 0.4);
+        put(R.route, (x0 + x1) / 2, (h0 + h1) / 2 + 0.07, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), -Math.atan2(h1 - h0, Lg / n), 2.6, 1, Lg / n + 0.4);
       }
     }
   }
-  for (const m of [R.roads, R.lines, R.yel, R.cars, R.cabs, R.route, R.walls]) m.instanceMatrix.needsUpdate = true;
-  void cy; void sy;
+  for (const m of R.all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+}
+// the sky, the ground, the sun or moon and the falling snow around your car in the road view
+function cpRoadSky(v, mode, L, dt) {
+  const R = CP.rd, neon = mode === 'neon'; R.sky.visible = !neon;
+  if (neon) { CP.scene.fog = null; CP.scene.background = cpBg('#000000', '#000000'); return; }
+  const key = L.top.getHexString() + L.hor.getHexString();
+  if (R.skyKey !== key) { R.skyKey = key; const g = R.skyG, hy = clamp(0.5 - Math.tan(CPR.pitch) / (2 * Math.tan(CPR.fov * Math.PI / 360)), 0.05, 0.95), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#' + L.top.getHexString()); gr.addColorStop(hy, '#' + L.hor.getHexString()); gr.addColorStop(1, '#' + L.hor.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); R.skyT.needsUpdate = true; }
+  CP.scene.background = R.skyT; R.fog.color.copy(L.hor); CP.scene.fog = R.fog;
+  R.ground.material.color.copy(L.ground); R.ground.position.y = -(v.y || 0) + (L.water ? -0.4 : -0.03);
+  // the sun (or the moon) in its real direction, kept just inside the picture so you can always see it, a bit lower than in the real sky
+  const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), place = (o, d, size) => {
+    const x = d.x * cy - d.z * sy, z = d.x * sy + d.z * cy, az = Math.atan2(x, z) / Math.PI * 0.13;
+    const el = 0.05 + Math.max(0, Math.asin(clamp(d.y, -1, 1))) * 0.15, r = 380; o.position.set(Math.sin(az) * Math.cos(el) * r + CP.cam.position.x, Math.sin(el) * r + CP.cam.position.y, Math.cos(az) * Math.cos(el) * r + CP.cam.position.z); o.scale.setScalar(size);
+  };
+  const sunUp = mode === 'mars' ? 1 : smooth(-0.06, 0.04, sunDir.y), moonUp = mode === 'mars' ? 0 : smooth(-0.02, 0.08, moonDir.y) * L.night;
+  R.sun.visible = sunUp > 0.02; if (R.sun.visible) { place(R.sun, sunDir, (mode === 'mars' ? 40 : 66) * (1 + L.gold * 0.25)); R.sun.material.opacity = sunUp * (L.snowy ? 0.8 : 1); R.sun.material.color.setRGB(1, 1 - L.gold * 0.25, 1 - L.gold * 0.5); }
+  R.moon.visible = moonUp > 0.02; if (R.moon.visible) { place(R.moon, moonDir, 34); R.moon.material.opacity = moonUp; }
+  R.stars.visible = L.night > 0.3 && mode !== 'mars'; R.stars.material.opacity = L.night * (L.snowy ? 0.5 : 0.9); R.stars.position.copy(CP.cam.position);
+  // snowflakes fall, sway, and stream past as you drive
+  const fl = R.flakes; fl.visible = L.W > 0.3; if (fl.visible) {
+    const p = fl.geometry.attributes.position.array, vf = v.vf || 0, t = game.time;
+    for (let i = 0; i < R.fs.length; i++) { const k = i * 3; p[k + 1] -= (1.5 + (i % 5) * 0.18) * dt; p[k] += Math.sin(t * 1.3 + R.fs[i]) * 0.5 * dt; p[k + 2] -= vf * dt; if (p[k + 1] < 0) { p[k + 1] += 18; p[k] = (Math.random() - 0.5) * 44; } if (p[k + 2] < -14) p[k + 2] += 74; else if (p[k + 2] > 60) p[k + 2] -= 74; }
+    fl.geometry.attributes.position.needsUpdate = true; fl.material.opacity = Math.min(1, L.W) * (0.55 + 0.45 * L.bright);
+  }
+  // light the buildings from where the sun really is
+  if (sunUp > 0.05) { const x = sunDir.x * cy - sunDir.z * sy, z = sunDir.x * sy + sunDir.z * cy; CP.dl.position.set(x * 10, Math.max(0.25, sunDir.y) * 10, z * 10); CP.dl.intensity = 1.7 * sunUp * (L.snowy ? 0.75 : 1); CP.dl.color.setRGB(1, 1 - L.gold * 0.3, 1 - L.gold * 0.5); }
+  else { const x = moonDir.x * cy - moonDir.z * sy, z = moonDir.x * sy + moonDir.z * cy; CP.dl.position.set(x * 10, 6, z * 10); CP.dl.intensity = 0.45; CP.dl.color.setRGB(0.7, 0.8, 1); }
+  CP.hemi.intensity = 0.35 + 0.65 * L.lit; CP.dl2.intensity = 0.25 + 0.35 * L.lit;
 }
 
 // ---- car cameras on the car screen: Front, Back, Left, Right, or all four at once · the back camera comes on by itself when you back up
@@ -15111,7 +15373,7 @@ function step(dt) {
     const c = player.car;
     if (AUTO.on && AUTO.car !== c) autoOff(null);
     if (playing && AUTO.on && (Math.abs(ax) > 0.3 || Math.abs(ay) > 0.3 || input.keys.has('Space') || input.btnAction)) autoOff('You took the wheel · auto-drive off');
-    if (playing && AUTO.on) autoDrive(c, dt);
+    if (playing && AUTO.on) { if (AUTO.fsd) fsdDrive(c, dt); else autoDrive(c, dt); }
     else if (playing) { const ex = Math.abs(ax) < 0.1 ? 0 : Math.sign(ax) * Math.pow(Math.abs(ax), 1.35); c.thr = Math.abs(ay) < 0.12 ? 0 : ay; c.str = damp(c.str, -ex, 10, dt); c.hb = input.keys.has('Space') || input.btnAction; }
     else { c.thr = 0; c.hb = true; }
     player.pos.set(c.pos.x, c.y, c.pos.z);
@@ -15346,7 +15608,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
