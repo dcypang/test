@@ -1407,7 +1407,8 @@ function buildWorld() {
 
   // ---- palms
   const palms = [];
-  const addPalm = (x, z, collide = true) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 3)) return; palms.push({ x, z, h: rr(7, 12.5), yaw: rr(0, Math.PI * 2), fy: rr(0, Math.PI * 2), fs: rr(0.85, 1.15) }); if (collide) addPost(x, z, 0.36); };
+  const addPalm = (x, z, collide = true) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 3)) return; const pm = { x, z, h: rr(7, 12.5), yaw: rr(0, Math.PI * 2), fy: rr(0, Math.PI * 2), fs: rr(0.85, 1.15) }; palms.push(pm); if (collide) { pm.col = { box: false, x, z, r: 0.36, minX: x - 0.36, maxX: x + 0.36, minZ: z - 0.36, maxZ: z + 0.36, h: 8, palm: true }; addCollider(pm.col); } };
+  PALMS = palms;
   const PROM = LAND - 4;
   for (let z = -LAND + 13; z <= LAND - 8; z += 15) addPalm(-PROM + rr(-0.6, 0.6), z + rr(-2, 2));
   for (let z = -LAND + 14; z <= LAND - 14; z += 22) addPalm(PROM, z + rr(-2, 2));
@@ -1436,8 +1437,9 @@ function buildWorld() {
     }
     return mergeAll(parts);
   })();
-  instanced(trunkGeo, trunkMat, palms, (it, p, q, s) => { p.set(it.x, surfaceH(it.x, it.z) - 0.05, it.z); q.setFromAxisAngle(Y_UP, it.yaw); s.set(1, it.h, 1); });
-  instanced(frondGeo, frondMat, palms, (it, p, q, s) => { p.set(it.x + Math.cos(it.yaw) * 0.9, surfaceH(it.x, it.z) + it.h - 0.1, it.z - Math.sin(it.yaw) * 0.9); q.setFromAxisAngle(Y_UP, it.fy); s.setScalar(it.fs); });
+  for (const pm of palms) pm.gy = surfaceH(pm.x, pm.z);
+  const drawPalms = () => { instanced(trunkGeo, trunkMat, palms, (it, p, q, s) => { p.set(it.x, it.gy - 0.05, it.z); q.setFromAxisAngle(Y_UP, it.yaw); s.set(1, it.h, 1); });
+  instanced(frondGeo, frondMat, palms, (it, p, q, s) => { p.set(it.x + Math.cos(it.yaw) * 0.9, it.gy + it.h - 0.1, it.z - Math.sin(it.yaw) * 0.9); q.setFromAxisAngle(Y_UP, it.fy); s.setScalar(it.fs); }); };
 
   // ---- beach: umbrellas, towels, lifeguard towers
   const umb = [], towels = [];
@@ -1472,7 +1474,7 @@ function buildWorld() {
   buildLots();
   buildMarina();
   buildBridges();
-  buildHighways(); buildRampMeters(); buildSpeedSigns(); buildExitSigns();
+  buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns();
   mapImg = buildMapImage(B, parks);
   oceanBuild();
 }
@@ -13442,7 +13444,7 @@ function icPlan(S, s) {
 function icFree(plan) {
   for (const d of plan) for (let t = 0; t <= d.len; t += 2.5) for (let l = -d.w / 2 + 0.6; l <= d.w / 2 - 0.6; l += 2.2) {
     const x = d.ax + d.dx * t - d.dz * l, z = d.az + d.dz * t + d.dx * l, h = d.h0 + (d.h1 - d.h0) * t / d.len;
-    for (const c of query(x, z, 0.8)) { const over = c.box ? x > c.minX - 0.8 && x < c.maxX + 0.8 && z > c.minZ - 0.8 && z < c.maxZ + 0.8 : Math.hypot(c.x - x, c.z - z) < c.r + 0.8; if (over && c.h > h - 0.3 && (c.y0 === undefined || c.y0 < h + 2.5)) return false; }
+    for (const c of query(x, z, 0.8)) { if (c.palm) continue; const over = c.box ? x > c.minX - 0.8 && x < c.maxX + 0.8 && z > c.minZ - 0.8 && z < c.maxZ + 0.8 : Math.hypot(c.x - x, c.z - z) < c.r + 0.8; if (over && c.h > h - 0.3 && (c.y0 === undefined || c.y0 < h + 2.5)) return false; }
     for (const o of decks) { if (o.w === RING_W) continue; const h2 = deckProbe(o, x, z); if (h2 !== null && Math.abs(h2 - h) < 5.5) return false; }
     for (const r of ramps) if (rampH(r, x, z) > -99 && r.base + r.h > h - 6) return false;
     if (d.ic === 'C' && t > d.len - 3 && terrainH(x, z) < -0.25) return false;
@@ -13450,6 +13452,12 @@ function icFree(plan) {
   return true;
 }
 const icSideSign = (d, wx, wz) => Math.sign((wx - (d.ax + d.bx) / 2) * d.dz - (wz - (d.az + d.bz) / 2) * d.dx) || 1; // which side of a deck (its local x) a point is on
+let PALMS = null;
+function removeCollider(c) { for (let ix = Math.floor(c.minX / CELL); ix <= Math.floor(c.maxX / CELL); ix++) for (let iz = Math.floor(c.minZ / CELL); iz <= Math.floor(c.maxZ / CELL); iz++) { const a = colGrid.get(ckey(ix, iz)); if (!a) continue; const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); } }
+function icClearPalms(plan) { // palm trees standing where a new exit ramp goes are taken away (a ramp never runs through a tree)
+  if (!PALMS) return; for (let i = PALMS.length - 1; i >= 0; i--) { const pm = PALMS[i];
+    if (plan.some((d) => { const ux = pm.x - d.ax, uz = pm.z - d.az, t = ux * d.dx + uz * d.dz, l = -ux * d.dz + uz * d.dx; return t > -2 && t < d.len + 2 && Math.abs(l) < d.w / 2 + 1.6; })) { if (pm.col) removeCollider(pm.col); PALMS.splice(i, 1); } }
+}
 function icGap(d, side, t0, t1) { (d.gaps || (d.gaps = [])).push({ side, t0, t1 }); }
 function buildInterchanges() {
   const ring = decks.filter((d) => d.w === RING_W);
@@ -13459,6 +13467,7 @@ function buildInterchanges() {
       let plan = null, s = s0;
       for (let k = 0; k <= 70 && !plan; k++) for (const sgn of k ? [1, -1] : [1]) { const c = s0 + sgn * k * 2; if (Math.abs(c) > 362 || IC.some((q) => q.S === S && Math.abs(q.s - c) < 302)) continue; const p = icPlan(S, c); if (icFree(p)) { plan = p; s = c; break; } }
       if (!plan) continue;
+      icClearPalms(plan);
       const [rx, rz] = S.pos(s, RING_R);
       for (const d of plan) {
         decks.push(d);
