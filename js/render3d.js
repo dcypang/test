@@ -934,26 +934,26 @@ SG.Renderer3D = class Renderer3D {
     for (const m of [this.carMesh, this.carLights, this.trainMesh]) if (m) this.scene.remove(m);
     const rnd = (() => { let s = 4711; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     const cum = r => { if (!r._cum) { const p = r.pts, c = new Float32Array(p.length / 2); for (let i = 1; i < c.length; i++) c[i] = c[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]); r._cum = c; } };
-    // lane offsets to the right of travel, directions, spacing (m between cars per lane) and speed
-    const plan = r => r.ramp ? { dirs: [1], lanes: [0], gap: 110, v: 15 }
-      : r.cls === 0 && r.oneway ? { dirs: [1], lanes: [-3.6, 0, 3.6], gap: 70, v: 29 }
-      : r.cls === 0 ? { dirs: [1, -1], lanes: [3.0, 6.6, 10.2], gap: 70, v: 29 }
-      : r.cls === 1 ? { dirs: [1, -1], lanes: [1.9, 5.3], gap: 130, v: 15 }
-      : r.cls === 2 ? { dirs: [1, -1], lanes: [2.2], gap: 210, v: 12 }
-      : { dirs: [1, -1], lanes: [2.1], gap: 900, v: 8 };
+    const plan = this.lanePlan;
+    const roads = w.roads.filter(r => !r.removed && !r.rail && r.cls <= 3 && r.len > 8);
+    for (const r of roads) cum(r);
+    this.buildRoadGraph(roads);
+    // roads cars can respawn on, weighted by length
+    this.trafficRoads = roads.filter(r => r.len >= 40);
+    let acc = 0; this.trafficCum = this.trafficRoads.map(r => (acc += r.len));
     const cars = [];
-    for (const r of w.roads) {
-      if (r.removed || r.rail || r.cls > 3 || r.len < 40) continue;
-      cum(r);
+    for (const r of this.trafficRoads) {
       const pl = plan(r);
       for (const dir of pl.dirs) for (const lane of pl.lanes) {
         let n = r.len / pl.gap; n = Math.floor(n) + (rnd() < n % 1 ? 1 : 0);
-        for (let k = 0; k < n; k++) cars.push({ road: r, s: rnd() * r.len, dir, v: pl.v * (0.82 + rnd() * 0.36), lane, i: 1 });
+        for (let k = 0; k < n; k++) cars.push({ road: r, u: rnd() * r.len, dir, v: pl.v * (0.82 + rnd() * 0.36), lane, lat: lane, i: 1, cool: 0, x: 0, y: 0 });
       }
     }
     for (let i = cars.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cars[i], cars[j]] = [cars[j], cars[i]]; }
     if (cars.length > 2400) cars.length = 2400;
     this.cars = cars;
+    this.carRnd = rnd;
+    this.rampTrips = 0; this.rampMerges = 0; this.rampExits = 0;
     const body = new T.BoxGeometry(4.4, 0.62, 1.82); body.translate(0, 0.66, 0);
     const cabin = new T.BoxGeometry(2.3, 0.56, 1.6); cabin.translate(-0.25, 1.25, 0);
     const carParts = [[body, '#ffffff'], [cabin, '#20252c']];
@@ -993,19 +993,151 @@ SG.Renderer3D = class Renderer3D {
     this.scene.add(this.trainMesh);
     this.moveCars(0);
   }
-  // position on a road: distance u along it, lateral offset, direction -> [x, y, height, heading]
-  along(r, u, off, dir, hint) {
+  // lane offsets to the right of travel, directions, spacing (m between cars per lane) and speed
+  lanePlan(r) {
+    return r.ramp ? { dirs: [1], lanes: [0], gap: 110, v: 15 }
+      : r.cls === 0 && r.oneway ? { dirs: [1], lanes: [-3.6, 0, 3.6], gap: 70, v: 29 }
+      : r.cls === 0 ? { dirs: [1, -1], lanes: [3.0, 6.6, 10.2], gap: 70, v: 29 }
+      : r.cls === 1 ? { dirs: [1, -1], lanes: [1.9, 5.3], gap: 130, v: 15 }
+      : r.cls === 2 ? { dirs: [1, -1], lanes: [2.2], gap: 210, v: 12 }
+      : { dirs: [1, -1], lanes: [2.1], gap: 900, v: 8 };
+  }
+  // Connect roads that meet: an end of one road touching an end or the side of another.
+  // Highways connect only to ramps (and to more highway), so ramps are the way on and off.
+  buildRoadGraph(roads) {
+    const W = this.w;
+    for (const r of roads) r._links = [];
+    const isHwy = r => r.cls === 0 && !r.ramp;
+    const add = (r, s, o, ts, x, y) => {
+      if (r._links.some(l => l.to === o && Math.abs(l.s - s) < 3)) return;
+      r._links.push({ s, to: o, ts, x, y });
+    };
+    for (const r of roads) {
+      for (const end of [0, 1]) {
+        const k = end ? r.pts.length - 2 : 0, x = r.pts[k], y = r.pts[k + 1], s = end ? r.len : 0;
+        for (const o of W.roadsIn([x - 22, y - 22, x + 22, y + 22])) {
+          if (o === r || !o._links || o.removed) continue;
+          const tol = isHwy(o) ? SG.roadWidth(o) / 2 + 3 : 4.5;
+          const [d, ts] = this.closestOn(o, x, y);
+          if (d > tol) continue;
+          if ((isHwy(o) && !r.ramp && !isHwy(r)) || (isHwy(r) && !o.ramp && !isHwy(o))) continue;
+          add(r, s, o, ts, x, y); add(o, ts, r, s, x, y);
+        }
+      }
+    }
+    for (const r of roads) r._links.sort((a, b) => a.s - b.s);
+  }
+  closestOn(r, x, y) {
+    const p = r.pts; let best = Infinity, bs = 0, acc = 0;
+    for (let i = 2; i < p.length; i += 2) {
+      const ax = p[i - 2], ay = p[i - 1], dx = p[i] - ax, dy = p[i + 1] - ay, L = Math.hypot(dx, dy);
+      const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (L * L))) : 0;
+      const d = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+      if (d < best) { best = d; bs = acc + t * L; }
+      acc += L;
+    }
+    return [best, bs];
+  }
+  // centre point and unit tangent (in the road's own direction) at distance u
+  frameAt(r, u, hint) {
     const cum = r._cum, p = r.pts;
     let i = Math.max(1, Math.min(cum.length - 1, hint || 1));
     while (i < cum.length - 1 && cum[i] < u) i++;
     while (i > 1 && cum[i - 1] > u) i--;
     const seg = cum[i] - cum[i - 1] || 1, t = Math.max(0, Math.min(1, (u - cum[i - 1]) / seg));
-    const dx = (p[2 * i] - p[2 * i - 2]) / seg * dir, dy = (p[2 * i + 1] - p[2 * i - 1]) / seg * dir;
-    const cx = p[2 * i - 2] + (p[2 * i] - p[2 * i - 2]) * t, cy = p[2 * i - 1] + (p[2 * i + 1] - p[2 * i - 1]) * t;
+    const tx = (p[2 * i] - p[2 * i - 2]) / seg, ty = (p[2 * i + 1] - p[2 * i - 1]) / seg;
+    return [p[2 * i - 2] + (p[2 * i] - p[2 * i - 2]) * t, p[2 * i - 1] + (p[2 * i + 1] - p[2 * i - 1]) * t, tx, ty, i, t];
+  }
+  // position on a road: distance u along it, lateral offset, direction -> [x, y, height, heading]
+  along(r, u, off, dir, hint) {
+    const [cx, cy, tx, ty, i, t] = this.frameAt(r, u, hint);
+    const dx = tx * dir, dy = ty * dir;
     const x = cx - dy * off, y = cy + dx * off;
     const e = r.el ? r.el[i - 1] + (r.el[i] - r.el[i - 1]) * t : 0;
     const h = e > 0.05 ? this.w.heightAt(cx, cy) + e : this.w.heightAt(x, y);
     return [x, y, h, Math.atan2(-dy, dx), i];
+  }
+  // Can car c (heading hx, hy, at world point px, py) turn onto road o at ts? Returns the direction, or 0.
+  entryDir(c, o, ts, hx, hy, px, py) {
+    const L = o.len, oneway = o.oneway || o.ramp;
+    const [cx, cy, tx, ty] = this.frameAt(o, ts, 1);
+    const fwd = ts < L - 8, back = !oneway && ts > 8;
+    if (o.cls === 0 && !o.ramp && !o.oneway) { // divided highway: join the carriageway on our side
+      const lat = (px - cx) * -ty + (py - cy) * tx; // + means right of the road's forward direction
+      const d = lat >= 0 ? 1 : -1;
+      return (d > 0 ? fwd : ts > 8) ? d : 0;
+    }
+    if (o.ramp && c.road.cls === 0 && !c.road.ramp) { // leaving a highway: the ramp must peel off forward, on our side
+      if (ts > 8) return 0;
+      if (tx * hx + ty * hy < 0.2) return 0;
+      if (!c.road.oneway) { const lat = (cx - c.x) * -hy + (cy - c.y) * hx; if (lat < -1) return 0; }
+      return 1;
+    }
+    const opts = [];
+    if (fwd) opts.push(1);
+    if (back) opts.push(-1);
+    const ahead = opts.filter(d => tx * d * hx + ty * d * hy > -0.4); // no U-turns at junctions
+    const list = ahead.length ? ahead : opts;
+    return list.length ? list[Math.floor(this.carRnd() * list.length)] : 0;
+  }
+  // move car c onto road o at ts in direction d
+  enterRoad(c, o, ts, d) {
+    const from = c.road;
+    const pl = this.lanePlan(o);
+    c.road = o; c.u = ts; c.dir = d; c.i = 1; c.cool = 15;
+    // merging from a ramp: take the outer lane; otherwise any lane
+    c.lane = from.ramp && o.cls === 0 && !o.ramp ? Math.max(...pl.lanes) : o.ramp ? 0 : pl.lanes[Math.floor(this.carRnd() * pl.lanes.length)];
+    const [cx, cy, tx, ty] = this.frameAt(o, ts, 1);
+    c.lat = Math.max(-14, Math.min(14, ((c.x - cx) * -ty * d + (c.y - cy) * tx * d))); // keep the car where it is, then ease into lane
+    c.v = pl.v * (0.85 + this.carRnd() * 0.3);
+    if (o.ramp) this.rampTrips++;
+    if (from.ramp && o.cls === 0 && !o.ramp) this.rampMerges++;
+    if (o.ramp && from.cls === 0 && !from.ramp) this.rampExits++;
+  }
+  respawn(c) {
+    const cum = this.trafficCum, roads = this.trafficRoads;
+    if (!roads || !roads.length) return;
+    const t = this.carRnd() * cum[cum.length - 1];
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; }
+    const r = roads[lo], pl = this.lanePlan(r);
+    c.road = r; c.u = this.carRnd() * r.len; c.dir = pl.dirs[Math.floor(this.carRnd() * pl.dirs.length)];
+    c.lane = c.lat = pl.lanes[Math.floor(this.carRnd() * pl.lanes.length)]; c.v = pl.v; c.i = 1; c.cool = 0;
+  }
+  stepCar(c, dt) {
+    let r = c.road;
+    if (r.removed || !r._links) { this.respawn(c); r = c.road; }
+    const u0 = c.u, u1 = u0 + c.v * dt * c.dir;
+    c.cool = Math.max(0, c.cool - c.v * dt);
+    const endU = c.dir > 0 ? r.len : 0;
+    // heading in world space
+    const [, , tx, ty] = this.frameAt(r, Math.max(0, Math.min(r.len, u0)), c.i);
+    const Hx = tx * c.dir, Hy = ty * c.dir;
+    const passed = l => c.dir > 0 ? l.s > u0 && l.s <= u1 : l.s < u0 && l.s >= u1;
+    const atEnd = c.dir > 0 ? u1 >= r.len - 0.5 : u1 <= 0.5;
+    // junctions passed this frame
+    if (c.cool <= 0) for (const l of r._links) {
+      if (!passed(l) || Math.abs(l.s - endU) < 6) continue; // ends are handled below
+      const o = l.to;
+      const hwyHere = r.cls === 0 && !r.ramp;
+      const p = o.ramp ? (hwyHere ? 0.35 : 0.55) : hwyHere ? 0 : 0.22;
+      if (this.carRnd() > p) continue;
+      const d = this.entryDir(c, o, l.ts, Hx, Hy, c.x, c.y);
+      if (d) { this.enterRoad(c, o, l.ts, d); return; }
+    }
+    if (atEnd) { // reached the end: carry on along a connected road, turn around, or start over somewhere else
+      const opts = [];
+      for (const l of r._links) if (Math.abs(l.s - endU) < 6) { const d = this.entryDir(c, l.to, l.ts, Hx, Hy, c.x, c.y); if (d) opts.push([l, d]); }
+      if (opts.length) { const [l, d] = opts[Math.floor(this.carRnd() * opts.length)]; this.enterRoad(c, l.to, l.ts, d); return; }
+      if (!(r.oneway || r.ramp)) { c.dir = -c.dir; c.u = endU; return; }
+      this.respawn(c); return;
+    }
+    c.u = u1;
+    // ease toward the lane; now and then change lanes on multi-lane roads
+    const pl = r._plan || (r._plan = this.lanePlan(r));
+    if (pl.lanes.length > 1 && this.carRnd() < dt * 0.04) c.lane = pl.lanes[Math.floor(this.carRnd() * pl.lanes.length)];
+    const dl = c.lane - c.lat, step = 3 * dt;
+    c.lat += Math.abs(dl) < step ? dl : Math.sign(dl) * step;
   }
   moveCars(dt) {
     const T = THREE, cars = this.cars;
@@ -1014,12 +1146,11 @@ SG.Renderer3D = class Renderer3D {
     const sc = this._sc || (this._sc = new T.Vector3(1.2, 1.2, 1.2)), zero = new T.Vector3(0, 0, 0);
     if (cars && cars.length) {
       for (let n = 0; n < cars.length; n++) {
-        const c = cars[n], r = c.road;
-        c.s += c.v * dt;
-        if (c.s >= r.len) c.s -= r.len;
-        const u = c.dir > 0 ? c.s : r.len - c.s;
-        const [x, y, h, hd, i] = this.along(r, u, c.lane, c.dir, c.i);
-        c.i = i;
+        const c = cars[n];
+        if (dt > 0) this.stepCar(c, Math.min(dt, 0.25));
+        const r = c.road;
+        const [x, y, h, hd, i] = this.along(r, Math.max(0, Math.min(r.len, c.u)), c.lat, c.dir, c.i);
+        c.i = i; c.x = x; c.y = y;
         q.setFromAxisAngle(up, hd);
         m4.compose(v.set(x, h + 0.3, y), q, r.removed ? zero : sc);
         this.carMesh.setMatrixAt(n, m4);

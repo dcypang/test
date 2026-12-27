@@ -57,6 +57,55 @@
     return [a[0] + Math.cos(snapped) * L, a[1] + Math.sin(snapped) * L, null, false, Math.round(((snapped - ref) / DEG % 360 + 540) % 360 - 180)];
   };
 
+  // A ramp meets a highway at the edge of the carriageway on its own side, not on the centre line,
+  // so merging cars stay on their side of the median.
+  P.rampAttach = function (ctrl) {
+    if (!SG.ROAD_TYPES[this.roadKey] || !SG.ROAD_TYPES[this.roadKey].ramp || ctrl.length < 2) return ctrl;
+    const out = ctrl.map(q => q.slice());
+    for (const [i, j] of [[0, 1], [out.length - 1, out.length - 2]]) {
+      const q = out[i], o = q[2];
+      if (!o || o.cls !== 0 || o.ramp) continue;
+      const dir = this.roadDirAt(o, q[0], q[1]), nx = -Math.sin(dir), ny = Math.cos(dir);
+      const nb = out[j], side = ((nb[0] - q[0]) * nx + (nb[1] - q[1]) * ny) >= 0 ? 1 : -1;
+      const off = SG.roadWidth(o) / 2 - (o.oneway ? 2 : 3);
+      q[0] += nx * off * side; q[1] += ny * off * side;
+    }
+    return out;
+  };
+
+  // Traffic drives on the right: on each side of a divided highway it flows one way. Warn when a ramp
+  // would join (or leave) that side against the flow.
+  P.rampWarning = function (ctrl, pts) {
+    if (pts.length < 4) return '';
+    const ends = [[ctrl[0], pts[0], pts[1], pts[2] - pts[0], pts[3] - pts[1], 'leaves'],
+      [ctrl[ctrl.length - 1], pts[pts.length - 2], pts[pts.length - 1], pts[pts.length - 2] - pts[pts.length - 4], pts[pts.length - 1] - pts[pts.length - 3], 'joins']];
+    for (const [q, x, y, hx, hy, verb] of ends) {
+      const o = q && q[2];
+      if (!o || o.cls !== 0 || o.ramp) continue;
+      const dir = this.roadDirAt(o, x, y), tx = Math.cos(dir), ty = Math.sin(dir);
+      // which way does traffic flow on this side? right of +tangent flows +tangent
+      let flowX = tx, flowY = ty;
+      if (!o.oneway) {
+        const cxy = this.closestPoint(o, x, y);
+        const lat = (x - cxy[0]) * -ty + (y - cxy[1]) * tx;
+        if (lat < 0) { flowX = -tx; flowY = -ty; }
+      }
+      const L = Math.hypot(hx, hy) || 1;
+      if ((hx * flowX + hy * flowY) / L < -0.2) return ` · ⚠ this ramp ${verb} against traffic (cars drive on the right): turn it around`;
+    }
+    return '';
+  };
+  P.closestPoint = function (r, x, y) {
+    const p = r.pts; let best = Infinity, bx = x, by = y;
+    for (let i = 2; i < p.length; i += 2) {
+      const ax = p[i - 2], ay = p[i - 1], dx = p[i] - ax, dy = p[i + 1] - ay, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      const qx = ax + dx * t, qy = ay + dy * t, d = Math.hypot(qx - x, qy - y);
+      if (d < best) { best = d; bx = qx; by = qy; }
+    }
+    return [bx, by];
+  };
+
   // ---------- drawing ----------
   P.roadDown = function (x, y) {
     const t = this.roadType();
@@ -108,7 +157,7 @@
     this.lastCursor = [x, y];
     if (!this.roadPts) { this.r.ghost = null; this.r.dirty = true; this.roadHint(); return; }
     const t = SG.ROAD_TYPES[this.roadKey], p = this.touchMode ? this.roadPts[this.roadPts.length - 1] : this.snapAngle(this.snapRoad(x, y));
-    const ctrl = this.touchMode ? this.roadPts : this.roadPts.concat([p]);
+    const ctrl = this.rampAttach(this.touchMode ? this.roadPts : this.roadPts.concat([p]));
     const pts = this.buildCurve(ctrl, this.roadMode);
     const len = this.roadLength(pts), victims = this.roadVictims(pts, t.w), buy = this.buyCost(victims), build = len * t.cost;
     const ok = len > 10 && this.sim.funds - build - buy > -2000000;
@@ -118,7 +167,7 @@
     this.setHint(`${t.label}: ${Math.round(len)} m, ${SG.fmtMoney(build)}` +
       (victims.length ? ` + ${SG.fmtMoney(buy)} to buy ${victims.length} building${victims.length > 1 ? 's' : ''}` : '') +
       (!this.touchMode && seg > 1 ? ` · this segment ${Math.round(seg)} m${p[4] != null ? `, ${p[4]}°` : ''}` : '') +
-      (p[2] ? ` · joins ${p[2].name || 'a road'}` : '') +
+      (p[2] ? ` · joins ${p[2].name || 'a road'}` : '') + (t.ramp ? this.rampWarning(ctrl, pts) : '') +
       (this.roadMode === 'curve' ? (this.roadPts.length % 2 === 1 ? ' · next: the bend' : ' · next: the end') : ''));
   };
   P.roadHint = function () {
@@ -137,7 +186,8 @@
     this.roadPts = null; this.renderToolOpts();
     const clear = () => { this.r.ghost = null; this.r.dirty = true; this.roadHint(); };
     if (!ctrl || ctrl.length < 2) return clear();
-    const pts = this.buildCurve(ctrl, this.roadMode), len = this.roadLength(pts);
+    const ctrlA = this.rampAttach(ctrl);
+    const pts = this.buildCurve(ctrlA, this.roadMode), len = this.roadLength(pts);
     if (len < 10) return clear();
     const victims = this.roadVictims(pts, t.w).filter(b => !b.removed), buy = this.buyCost(victims), build = len * t.cost;
     if (victims.length && !(await this.ask(`Build through ${victims.length} building${victims.length > 1 ? 's' : ''}?`,
@@ -145,7 +195,7 @@
     if (!sim.spend(build + buy, 'this ' + t.label.toLowerCase())) return clear();
     for (const b of victims) { w.removeBuilding(b); sim.construction = sim.construction.filter(x => x !== b); }
     const name = this.nameNewRoad(ctrl, t);
-    const road = w.addRoad(pts, t.cls, name, { type: key, ctrl: ctrl.map(q => [q[0], q[1]]), mode: this.roadMode });
+    const road = w.addRoad(pts, t.cls, name, { type: key, ctrl: ctrlA.map(q => [q[0], q[1]]), mode: this.roadMode });
     road.built = sim.year;
     if (!t.rail && t.cls >= 1) { // lots along a new street are where developers look first
       const near = [];

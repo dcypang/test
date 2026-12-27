@@ -214,8 +214,8 @@ SG.World = class World {
   }
   elevAtPoint(o, s, x, y) {
     const q = o.pts; let bd = Infinity;
-    for (let j = 0; j < q.length; j += 2) bd = Math.min(bd, Math.hypot(q[j] - x, q[j + 1] - y));
-    return bd < 8 ? this.elevAlong(o, s) : 0;
+    for (let j = 2; j < q.length; j += 2) bd = Math.min(bd, Math.sqrt(World.segDist2(x, y, q[j - 2], q[j - 1], q[j], q[j + 1])));
+    return bd < SG.roadWidth(o) / 2 + 4 ? this.elevAlong(o, s) : 0;
   }
   // deck height at distance s along a road
   elevAlong(r, s) {

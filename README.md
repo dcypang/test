@@ -77,6 +77,11 @@ browsers get a simpler lighting path. You can pin it from the menu (☰ → 3D g
   an existing road; Backspace or ↶ Undo removes a point. Highways, ramps and rail rise on bridges
   over anything they cross, with pillars underneath, and come down to meet the roads they join.
   OpenStreetMap's own bridges (Highway 85's overpasses) are raised too.
+- **Traffic uses the road network**: roads that meet are connected, and cars turn at junctions.
+  Highways connect only to ramps, so cars get on by an on-ramp, merge into the outer lane of the
+  carriageway on the ramp's side (traffic drives on the right), change lanes, and leave by an
+  off-ramp. Ramps are one-way and meet the highway at the edge of the carriageway. The ramp tool
+  warns if a ramp is drawn against the flow. Highway 85's real ramps work the same way.
 - **Reshape and upgrade**: the Reshape tool shows handles on any road, mapped or yours; drag them
   to bend it, tap the road to add a handle, ⌫ to remove one, ↶ to undo. Upgrade turns a road into
   another type in place (street → avenue → boulevard → highway), buying out buildings in the way.
