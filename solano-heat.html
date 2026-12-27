@@ -575,14 +575,131 @@ const COUNTRY = {
 const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60);
 const MAP = { x0: -2900, z0: -2900, w: 6000, h: 5700, px: 2048 };
 function rectD(r, x, z) { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1); return dx === 0 && dz === 0 ? 0 : Math.hypot(dx, dz); }
+// ---------------------------------------------------------------- Lickmore Hills: rolling green hills southwest of the city, with winding roads you drive up and over
+// the ground is a height map (5 m squares); the roads are smooth curves that climb gently and are cut into the hillsides; homes and apartments sit on flat pads beside them
+const HILLS = { x0: -1480, x1: -360, z0: 498, z1: 1883, R: 5, nx: 0, nz: 0, h: null, rd: null, rid: null, roads: [], lots: [], W: 10, scanT: 0 };
+const HILL_BUMPS = [[-760, 760, 160, 34], [-1080, 700, 190, 46], [-1290, 980, 170, 50], [-960, 1330, 230, 56], [-640, 1560, 170, 40], [-1240, 1600, 200, 48], [-560, 1300, 120, 24], [-1000, 1000, 120, 26], [-860, 1720, 140, 30], [-1380, 1300, 110, 30], [-1180, 1420, 90, 22], [-700, 1240, 90, 18]];
+const HILL_ROADS = [
+  { name: 'Lickmore Drive', pts: [[-480, 489], [-493, 515], [-499, 545], [-505, 625], [-560, 690], [-610, 800], [-590, 900], [-650, 990], [-760, 1050], [-880, 1100], [-1000, 1150], [-1090, 1220], [-1130, 1330], [-1100, 1440], [-1030, 1520], [-960, 1600], [-900, 1700], [-780, 1790], [-650, 1770], [-560, 1690], [-500, 1580]], fix0: ROAD_Y },
+  { name: 'Ridge Road', from: 0, pts: [[-610, 800], [-700, 870], [-820, 890], [-930, 850], [-1010, 790], [-1110, 810], [-1200, 890], [-1240, 1000], [-1210, 1110], [-1090, 1220]], to: 0 },
+  { name: 'Canyon Road', from: 0, pts: [[-760, 1050], [-680, 1110], [-580, 1140], [-480, 1130], [-425, 1085]] },
+  { name: 'Oak Hollow Road', from: 0, pts: [[-1030, 1520], [-1150, 1560], [-1270, 1640], [-1330, 1740], [-1260, 1815], [-1140, 1795]] },
+  { name: 'Vista Lane', from: 0, pts: [[-560, 690], [-480, 760], [-430, 860], [-460, 950], [-425, 1005]] },
+  { name: 'Summit Way', from: 0, spiral: [-960, 1330, 172, 24, Math.PI * 0.86, 1.6] },
+];
+const inHillsRect = (x, z) => x > HILLS.x0 && x < HILLS.x1 && z > HILLS.z0 && z < HILLS.z1;
+function hillH(x, z) {
+  const H = HILLS; if (!H.h) return 0; const fx = (x - H.x0) / H.R, fz = (z - H.z0) / H.R, i = Math.floor(fx), j = Math.floor(fz);
+  if (i < 0 || j < 0 || i >= H.nx - 1 || j >= H.nz - 1) return 0;
+  const u = fx - i, v = fz - j, k = j * H.nx + i, A = H.h; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + H.nx] * (1 - u) + A[k + H.nx + 1] * u) * v;
+}
+function hillCurve(P, step) { // Catmull-Rom through the points, one sample every `step` metres
+  const Q = [P[0], ...P, P[P.length - 1]], out = [];
+  for (let i = 1; i < Q.length - 2; i++) {
+    const [p0, p1, p2, p3] = [Q[i - 1], Q[i], Q[i + 1], Q[i + 2]], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(2, Math.round(L / step));
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); }
+  }
+  out.push(P[P.length - 1]); return out;
+}
+function hillNearest(r, x, z) { let bi = 0, bd = Infinity; for (let i = 0; i < r.n; i++) { const d = (r.x[i] - x) ** 2 + (r.z[i] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; }
+function hillsPrepare() {
+  const H = HILLS, R = H.R; H.nx = Math.round((H.x1 - H.x0) / R) + 1; H.nz = Math.round((H.z1 - H.z0) / R) + 1; const N = H.nx * H.nz, A = new Float32Array(N);
+  for (let j = 0; j < H.nz; j++) for (let i = 0; i < H.nx; i++) {
+    const x = H.x0 + i * R, z = H.z0 + j * R; let h = 0;
+    for (const [bx, bz, r, a] of HILL_BUMPS) { const q = ((x - bx) ** 2 + (z - bz) ** 2) / (r * r); if (q < 9) h += a * Math.exp(-q); }
+    h += 3 * Math.sin(x * 0.013 + 1.3) * Math.cos(z * 0.011 - 0.4) + 1.6 * Math.sin(x * 0.031 - z * 0.027);
+    const edge = Math.min(x - H.x0, H.x1 - x, z - H.z0, H.z1 - z); h = Math.max(0, h * smooth(10, 150, edge) * smooth(60, 260, Math.hypot(x + 480, z - 500)));
+    const cor = x > -1000 ? smooth(70, 20, Math.abs(z - 1120)) : 0; if (cor > 0) h = lerp(h, Math.min(h, Math.max(0, (-120 - x) * 0.1 - 16)), cor); // keep the planes' landing path clear
+    A[j * H.nx + i] = h;
+  }
+  H.h = A;
+  // the roads: smooth curves, a gentle climb (at most 9 %), side roads start (and end) exactly on Lickmore Drive
+  const G = 0.09;
+  for (const def of HILL_ROADS) {
+    let P = def.pts ? def.pts.map((p) => p.slice()) : null;
+    if (def.spiral) { const [cx, cz, r0, r1, a0, turns] = def.spiral; P = []; const n = Math.round(turns * 22); for (let k = 0; k <= n; k++) { const t = k / n, a = a0 + t * turns * Math.PI * 2, r = r0 + (r1 - r0) * t; P.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } }
+    let par = null, pIdx = -1, qIdx = -1;
+    if (def.from !== undefined) { par = H.roads[def.from]; pIdx = hillNearest(par, P[0][0], P[0][1]); if (def.spiral) P.unshift([par.x[pIdx], par.z[pIdx]]); else P[0] = [par.x[pIdx], par.z[pIdx]]; }
+    if (def.to !== undefined) { const q = H.roads[def.to]; qIdx = hillNearest(q, P[P.length - 1][0], P[P.length - 1][1]); P[P.length - 1] = [q.x[qIdx], q.z[qIdx]]; }
+    const S = hillCurve(P, 2), n = S.length, r = { name: def.name, id: H.roads.length, n, x: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n), from: def.from, to: def.to, pIdx, qIdx, dead: def.to === undefined };
+    for (let i = 0; i < n; i++) { r.x[i] = S[i][0]; r.z[i] = S[i][1]; if (i) r.s[i] = r.s[i - 1] + Math.hypot(r.x[i] - r.x[i - 1], r.z[i] - r.z[i - 1]); }
+    let hs = Array.from({ length: n }, (_, i) => hillH(r.x[i], r.z[i]));
+    for (let pass = 0; pass < 3; pass++) { const o = hs.slice(); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 15); k <= Math.min(n - 1, i + 15); k++) { s += o[k]; c++; } hs[i] = s / c; } }
+    const f0 = par ? par.h[pIdx] : def.fix0, f1 = def.to !== undefined ? H.roads[def.to].h[qIdx] : undefined;
+    for (let it = 0; it < 4; it++) {
+      if (f0 !== undefined) hs[0] = f0; if (f1 !== undefined) hs[n - 1] = f1;
+      for (let i = 1; i < n; i++) { const ds = r.s[i] - r.s[i - 1]; hs[i] = clamp(hs[i], hs[i - 1] - G * ds, hs[i - 1] + G * ds); }
+      if (f1 !== undefined) hs[n - 1] = f1;
+      for (let i = n - 2; i >= 0; i--) { const ds = r.s[i + 1] - r.s[i]; hs[i] = clamp(hs[i], hs[i + 1] - G * ds, hs[i + 1] + G * ds); }
+    }
+    if (f0 !== undefined) hs[0] = f0;
+    for (let i = 0; i < n; i++) r.h[i] = Math.max(0, hs[i]);
+    H.roads.push(r);
+  }
+  // cut the roads into the hills: flat across the road and its shoulders, then a smooth bank back up (or down) to the hillside
+  const core = H.W / 2 + 2, reach = core + 18, D = new Float32Array(N).fill(1e9), RH = new Float32Array(N), RID = new Int8Array(N).fill(-1);
+  for (const r of H.roads) for (let i = 0; i < r.n - 1; i++) {
+    const x = r.x[i], z = r.z[i], sx = r.x[i + 1] - x, sz = r.z[i + 1] - z, l2 = sx * sx + sz * sz || 1, i0 = Math.max(0, Math.floor((x - reach - H.x0) / R)), i1 = Math.min(H.nx - 1, Math.ceil((x + reach - H.x0) / R)), j0 = Math.max(0, Math.floor((z - reach - H.z0) / R)), j1 = Math.min(H.nz - 1, Math.ceil((z + reach - H.z0) / R));
+    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) {
+      const k = j * H.nx + ii, cx = H.x0 + ii * R - x, cz = H.z0 + j * R - z, t = clamp((cx * sx + cz * sz) / l2, 0, 1), d = Math.hypot(cx - sx * t, cz - sz * t);
+      if (d < D[k]) { D[k] = d; RH[k] = lerp(r.h[i], r.h[i + 1], t); if (d < core + 1) RID[k] = r.id; }
+    }
+  }
+  for (let k = 0; k < N; k++) if (D[k] < reach) A[k] = D[k] <= core ? RH[k] : lerp(RH[k], A[k], smooth(core, reach, D[k]));
+  H.rd = D; H.rid = RID;
+  // lots for homes and apartments along the roads, each on its own flat pad
+  const rnd = mulberry32(4417), rdAt = (x, z) => { const i = Math.round((x - H.x0) / R), j = Math.round((z - H.z0) / R); return i < 0 || j < 0 || i >= H.nx || j >= H.nz ? 0 : D[j * H.nx + i]; };
+  const okSpot = (pts, minD) => pts.every(([x, z]) => inHillsRect(x, z) && Math.min(x - H.x0, H.x1 - x, z - H.z0, H.z1 - z) > 45 && rdAt(x, z) > minD);
+  const clear = (x, z, rr0) => H.lots.every((L) => Math.hypot(L.x - x, L.z - z) > rr0 + L.rad);
+  for (const r of H.roads) {
+    for (let i = 8; i < r.n - 8; i += 12 + Math.floor(rnd() * 4)) {
+      const x = r.x[i], z = r.z[i], dx = (r.x[i + 1] - r.x[i - 1]), dz = (r.z[i + 1] - r.z[i - 1]), l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l;
+      if (Math.hypot(x + 480, z - 500) < 170) continue;
+      for (const side of [-1, 1]) {
+        if (rnd() < 0.16) continue;
+        const nx = -tz * side, nz = tx * side, inCor = x > -900 && Math.abs(z - 1120) < 90;
+        const apt = !inCor && ((r.id === 0 && r.s[i] < 900) || r.id === 2 || (r.id === 4 && r.s[i] > 120) || rnd() < 0.1);
+        if (apt) {
+          const alongX = Math.abs(tx) > Math.abs(tz), w = alongX ? 22 + rnd() * 6 : 14, d = alongX ? 14 : 22 + rnd() * 6;
+          for (const o of [21, 25, 29]) {
+            const cx = x + nx * o, cz = z + nz * o, C = [[cx - w / 2, cz - d / 2], [cx + w / 2, cz - d / 2], [cx - w / 2, cz + d / 2], [cx + w / 2, cz + d / 2], [cx, cz]];
+            if (!okSpot(C, core + 2.5) || !clear(cx, cz, 15)) continue;
+            H.lots.push({ kind: 'apt', x: cx, z: cz, w, d, y: r.h[i] + 0.12, road: r.id, i, side, rad: 15, nx: -nx, nz: -nz, floors: 3 + Math.floor(rnd() * 3), style: rnd() < 0.55 ? 2 : 1, c: rnd() });
+            break;
+          }
+        } else {
+          const o = 17.5, cx = x + nx * o, cz = z + nz * o, yaw = Math.atan2(-nx, -nz), c = Math.cos(yaw), s = Math.sin(yaw), W2 = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+          const C = [W2(-9.5, -6), W2(9.5, -6), W2(-9.5, 5), W2(9.5, 5), W2(0, 0)];
+          if (!okSpot(C, core + 1.5) || !clear(cx, cz, 11)) continue;
+          H.lots.push({ kind: 'house', x: cx, z: cz, yaw, y: r.h[i] + 0.12, road: r.id, i, side, rad: 11, nx: -nx, nz: -nz, c: rnd(), g: rnd() < 0.5 ? -1 : 1 });
+        }
+      }
+    }
+  }
+  // flatten every pad (never the road itself), with a soft bank around it
+  for (const L of H.lots) {
+    const ext = L.kind === 'apt' ? Math.max(L.w, L.d) / 2 + 16 : 22, i0 = Math.max(0, Math.floor((L.x - ext - H.x0) / R)), i1 = Math.min(H.nx - 1, Math.ceil((L.x + ext - H.x0) / R)), j0 = Math.max(0, Math.floor((L.z - ext - H.z0) / R)), j1 = Math.min(H.nz - 1, Math.ceil((L.z + ext - H.z0) / R));
+    const c = Math.cos(L.yaw || 0), s = Math.sin(L.yaw || 0);
+    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) {
+      const k = j * H.nx + ii; if (D[k] < core + 0.5) continue; const px = H.x0 + ii * R - L.x, pz = H.z0 + j * R - L.z;
+      let out; if (L.kind === 'apt') out = Math.hypot(Math.max(Math.abs(px) - L.w / 2 - 2, 0), Math.max(Math.abs(pz) - L.d / 2 - 2, 0));
+      else { const lx = px * c - pz * s, lz = px * s + pz * c; out = Math.hypot(Math.max(Math.abs(lx) - 10.5, 0), Math.max(Math.abs(lz + 1) - 7.5, 0)); }
+      if (out < 12) A[k] = lerp(L.y - 0.1, A[k], smooth(0, 12, out));
+    }
+  }
+}
+hillsPrepare();
+function hillRoadAt(x, z) { const H = HILLS; if (!H.rid || !inHillsRect(x, z)) return null; const i = Math.round((x - H.x0) / H.R), j = Math.round((z - H.z0) / H.R), id = H.rid[j * H.nx + i]; return id >= 0 ? H.roads[id] : null; }
 function beachSlope(x) { return lerp(0.04, 0.012, clamp((-x - (LAND - 140)) / 150, 0, 1)); }
 function terrainH(x, z) {
+  if (inHillsRect(x, z)) return hillH(x, z);
   const dc = Math.hypot(Math.max(Math.abs(x) - LAND, 0), Math.max(Math.abs(z) - LAND, 0));
   if (dc === 0) return 0;
   const dp = rectD(PORT, x, z), da = rectD(AIRPORT, x, z), dm = Math.min(rectD(MIL, x, z), rectD(CAUSE, x, z));
   if (dp === 0 || da === 0 || dm === 0) return 0;
   let m = Math.max(-14, -dc * beachSlope(x) - dc * dc * 0.00012, -dp * 0.6, -da * 0.05 - da * da * 0.00012, -dm * 0.5);
   for (let i = 0; i < ISLANDS.length; i++) { const di = rectD(ISLANDS[i], x, z); if (di === 0) return 0; const h = -di * 0.03 - di * di * 0.0002; if (h > m) m = h; }
+  { const di = rectD(HILLS, x, z); if (di === 0) return 0; const h = -di * 0.03 - di * di * 0.0002; if (h > m) m = h; }
   return m;
 }
 // bridges from the mainland's edge roads to every island (12 m up, on pillars, ramps at both ends)
@@ -713,7 +830,7 @@ function passportShow(opts = {}) {
   if (opts.newStamps) PASS.t = setTimeout(() => { stampAll(opts.newStamps); passportRender(opts.newStamps.length, opts.msg); sfxChime(); PASS.t = setTimeout(() => { if (!PASS.hold && (game.passport.name || '').trim()) passportClose(); else $('bkMsg').textContent = 'Stamped! Type your name on your passport, then tap DONE'; }, 2600); }, 800);
 }
 function passportClose() { const el = $('ppBook'); if (el.hidden) return; clearTimeout(PASS.t); PASS.t = null; PASS.hold = false; const inp = $('bkName'); if (inp) inp.blur(); if (PASS.pending) stampAll(PASS.pending); el.hidden = true; game.state = PASS.prev === 'wallet' ? 'wallet' : 'play'; const d = PASS.done; PASS.done = null; if (d) d(); }
-const zoneAt = (x, z) => (rectD(MIL, x, z) === 0 ? 'mil' : ISLANDS.some((r) => rectD(r, x, z) === 0) ? 'isla' : rectD(AIRPORT, x, z) === 0 && z > LAND ? 'airport' : rectD(PORT, x, z) === 0 && x > LAND ? 'port' : 'city');
+const zoneAt = (x, z) => (rectD(MIL, x, z) === 0 ? 'mil' : inHillsRect(x, z) ? 'hills' : ISLANDS.some((r) => rectD(r, x, z) === 0) ? 'isla' : rectD(AIRPORT, x, z) === 0 && z > LAND ? 'airport' : rectD(PORT, x, z) === 0 && x > LAND ? 'port' : 'city');
 function axisBlock(v) { const t = v + HALF; if (t <= 0 || t >= NB * PITCH) return -1; const i = Math.floor(t / PITCH), l = t - i * PITCH; return (l < ROAD / 2 || l > PITCH - ROAD / 2) ? -1 : i; }
 const ramps = [];
 function rampH(r, x, z) { const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c; if (Math.abs(lx) > r.w / 2 || lz < 0 || lz > r.len) return -99; return r.base + r.h * lz / r.len; }
@@ -936,7 +1053,7 @@ const H_GLSL = `float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31
 const G4 = (r) => `vec4(${r.x0.toFixed(1)}, ${r.z0.toFixed(1)}, ${r.x1.toFixed(1)}, ${r.z1.toFixed(1)})`;
 const TERRAIN_GLSL = `float rectD(vec4 r, vec2 p){ return length(max(max(r.xy - p, p - r.zw), 0.0)); }
   float terrainH(vec2 p){ float dc = length(max(abs(p) - vec2(${LAND.toFixed(1)}), 0.0)); if (dc <= 0.0) return 0.0;
-  float dp = rectD(${G4(PORT)}, p), da = rectD(${G4(AIRPORT)}, p), dm = min(rectD(${G4(MIL)}, p), rectD(${G4(CAUSE)}, p)); if (dp <= 0.0 || da <= 0.0 || dm <= 0.0) return 0.0; float mi = -14.0; ${ISLANDS.map((r, i) => `float i${i} = rectD(${G4(r)}, p); if (i${i} <= 0.0) return 0.0; mi = max(mi, -i${i} * 0.03 - i${i} * i${i} * 0.0002);`).join(' ')}
+  float dp = rectD(${G4(PORT)}, p), da = rectD(${G4(AIRPORT)}, p), dm = min(rectD(${G4(MIL)}, p), rectD(${G4(CAUSE)}, p)); if (dp <= 0.0 || da <= 0.0 || dm <= 0.0) return 0.0; float mi = -14.0; ${[...ISLANDS, HILLS].map((r, i) => `float i${i} = rectD(${G4(r)}, p); if (i${i} <= 0.0) return 0.0; mi = max(mi, -i${i} * 0.03 - i${i} * i${i} * 0.0002);`).join(' ')}
   float s = mix(0.04, 0.012, clamp((-p.x - ${(LAND - 140).toFixed(1)}) / 150.0, 0.0, 1.0));
   return max(mi, max(-dc * s - dc * dc * 0.00012, max(max(-dp * 0.6, -dm * 0.5), -da * 0.05 - da * da * 0.00012))); }`;
 
@@ -1094,6 +1211,7 @@ function buildWorld() {
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i), h = terrainH(x, z); let r, g, b;
+    { const hd = rectD(HILLS, x, z); if (inHillsRect(x, z) || (hd > 0 && hd < 118 && h < 0)) { tp.setY(i, Math.min(h, 0) - 2.5); tc[i * 3] = 0.42; tc[i * 3 + 1] = 0.4; tc[i * 3 + 2] = 0.32; continue; } }
     if (h === 0) { tp.setY(i, -0.02); const zn = zoneAt(x, z); if (zn === 'airport') { r = 0.3; g = 0.4; b = 0.2; } else if (zn === 'port') { r = 0.34; g = 0.34; b = 0.36; } else if (zn === 'mil') { r = 0.4; g = 0.41; b = 0.32; } else { r = 0.5; g = 0.47; b = 0.43; } }
     else {
       tp.setY(i, h); const wet = smooth(-0.3, -0.72, h), under = smooth(-0.75, -3, h);
@@ -1180,7 +1298,7 @@ function buildWorld() {
     if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'mall') buildMallLot(blk, SP[1], SP[2]); else if (SP[0] === 'school') buildSchoolLot(blk, SP[1], SP[2]); else if (SP[0] === 'drivein') diBuild(); else if (SP[0] === 'motormile') mmBuild(); else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
   }
   extraZones(addB, roofBoxes, blink);
-  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic();
+  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB);
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
@@ -1315,6 +1433,7 @@ const STREET_REG = [];
 for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
 function hudPlace(x, z) {
+  if (inHillsRect(x, z)) { const hr = hillRoadAt(x, z); return hr ? `${hr.name} · Lickmore Hills` : 'Lickmore Hills'; }
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
   if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
 }
@@ -7860,6 +7979,7 @@ class Vehicle {
     if (this.air) target = Math.atan2(this.vy, Math.max(8, Math.abs(vf))) * 0.8;
     else { const a = surfaceH(this.pos.x + fx * 1.3, this.pos.z + fz * 1.3, this.y), b = surfaceH(this.pos.x - fx * 1.3, this.pos.z - fz * 1.3, this.y); target = Math.atan2(a - b, 2.6); }
     this.pitch = damp(this.pitch, target, this.air ? 3 : 14, dt);
+    if (!this.air && !this.hb && Math.abs(vf) > 0.5 && inHillsRect(this.pos.x, this.pos.z)) { const gr = clamp(Math.sin(this.pitch), -0.6, 0.6); this.vx -= fx * gr * 6.5 * dt; this.vz -= fz * gr * 6.5 * dt; }
     const acc = (vf - this.prevVf) / Math.max(dt, 1e-3); this.prevVf = vf;
     this.bp = damp(this.bp, clamp(acc * 0.004, -0.05, 0.05), 6, dt);
     this.br = damp(this.br, clamp(-this.av * vf * 0.011, -0.09, 0.09), 6, dt);
@@ -8455,7 +8575,7 @@ function aiHwy(car, dt) {
   steerTo(car, tx, tz, Math.min(ai.cruise * (1 - Math.min(0.7, turn * 1.3)), Math.max(0, free * 0.8)), dt);
   if (car.y < RING_H - 3) recycleCar(car);
 }
-const TRAFFIC_N = 22, TRAFFIC_TYPES = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'taxi', 'sports', 'hatch', 'hatch', 'pickup'];
+const TRAFFIC_N = 28, TRAFFIC_TYPES = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'taxi', 'sports', 'hatch', 'hatch', 'pickup'];
 function spawnTraffic() {
   for (let k = 0; k < TRAFFIC_N; k++) {
     const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS));
@@ -14057,7 +14177,7 @@ function setWaypoint(x, z) {
 }
 const bm = { cx: 0, cz: 300, zoom: 0.4, ptrs: new Map(), moved: 0, pinch: 0 };
 const bmCanvas = $('bmCanvas'), bmx = bmCanvas.getContext('2d');
-const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1], ['Isla Brisa', -1350, -2450, 1], ['Coco Cay', 2750, 2450, 1], ['Pino Alto', 750, 2450, 1], ['Bayside Road', 700, 862, 0]];
+const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Lickmore Hills', -930, 1180, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1], ['Isla Brisa', -1350, -2450, 1], ['Coco Cay', 2750, 2450, 1], ['Pino Alto', 750, 2450, 1], ['Bayside Road', 700, 862, 0]];
 function openMap() { if (game.state !== 'play') return; game.state = 'map'; $('bigmap').hidden = false; const f = focusPos(); bm.cx = f.x; bm.cz = f.z; bm.zoom = Math.min(innerWidth, innerHeight) / 650; if (document.pointerLockElement) document.exitPointerLock(); drawBigmap(); }
 function closeMap() { if (game.state !== 'map') return; $('bigmap').hidden = true; game.state = 'play'; bm.ptrs.clear(); }
 function zoomBy(k) { bm.zoom = clamp(bm.zoom * k, 0.18, 4); }
@@ -14119,6 +14239,7 @@ let bankLast = null, txnNote = '';
 function logTxn(n, note) { if (!n) return; (game.txns = game.txns || []).unshift({ n, note: note || (n > 0 ? 'Money in' : 'Payment'), t: fmtTime(game.tod) }); if (game.txns.length > 16) game.txns.pop(); }
 function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnNote); const c0 = game.cash; game.cash = Math.max(0, game.cash + n); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
 function districtAt(x, z) {
+  if (inHillsRect(x, z)) return 'Lickmore Hills';
   const de = destAt(x, z); if (de) return de.name;
   if (z < 250 && rectD(SARA, x, z) < 30) return saraStreet(x, z);
   if (rectD(SPACE, x, z) < 30) return 'Solano Space Center';
@@ -15547,11 +15668,12 @@ function buildMapImage(B, parks) {
   const S = MAP.px, SH = Math.round(MAP.px * MAP.h / MAP.w), c = document.createElement('canvas'); c.width = S; c.height = SH; const g = c.getContext('2d'), img = g.createImageData(S, SH);
   for (let py = 0; py < SH; py++) for (let px = 0; px < S; px++) {
     const x = MAP.x0 + (px + 0.5) * MAP.w / S, z = MAP.z0 + (py + 0.5) * MAP.w / S, h = terrainH(x, z), i = (py * S + px) * 4;
-    let r, gg, b; if (h < WATER_Y) { const k = smooth(0, 6, WATER_Y - h); r = lerp(40, 18, k); gg = lerp(150, 70, k); b = lerp(160, 110, k); } else if (h < 0) { r = 214; gg = 196; b = 150; } else { const zn = zoneAt(x, z); if (zn === 'mil') { r = 86; gg = 94; b = 64; } else if (zn === 'airport' || zn === 'isla') { r = 62; gg = 88; b = 52; } else if (zn === 'port') { r = 74; gg = 72; b = 82; } else { r = 56; gg = 52; b = 66; } }
+    let r, gg, b; if (h < WATER_Y) { const k = smooth(0, 6, WATER_Y - h); r = lerp(40, 18, k); gg = lerp(150, 70, k); b = lerp(160, 110, k); } else if (h < 0) { r = 214; gg = 196; b = 150; } else { const zn = zoneAt(x, z); if (zn === 'mil') { r = 86; gg = 94; b = 64; } else if (zn === 'airport' || zn === 'isla') { r = 62; gg = 88; b = 52; } else if (zn === 'hills') { const v = clamp(h / 58, 0, 1), band = h > 4 && h % 10 < 0.8 ? 0.84 : 1; r = lerp(64, 120, v) * band; gg = lerp(96, 126, v) * band; b = lerp(54, 76, v) * band; } else if (zn === 'port') { r = 74; gg = 72; b = 82; } else { r = 56; gg = 52; b = 66; } }
     img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const kk = S / MAP.w; for (const r of mapPaint) { g.fillStyle = r.c; g.fillRect((r.x0 - MAP.x0) * kk, (r.z0 - MAP.z0) * kk, (r.x1 - r.x0) * kk, (r.z1 - r.z0) * kk); }
+  hillsMapDraw(g, kk, (x) => (x - MAP.x0) * kk, (z) => (z - MAP.z0) * kk);
   const k = S / MAP.w, X = (x) => (x - MAP.x0) * k;
   g.fillStyle = '#3f6e3a'; for (const p of parks) g.fillRect(X(p.cx - 32), X(p.cz - 32), 64 * k, 64 * k);
   g.fillStyle = '#8b879c'; for (let i = 0; i < NN; i++) { g.fillRect(X(roadC(i) - 8), X(-HALF - 8), 16 * k, (2 * HALF + 16) * k); g.fillRect(X(-HALF - 8), X(roadC(i) - 8), (2 * HALF + 16) * k, 16 * k); }
@@ -15879,7 +16001,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -15887,7 +16009,7 @@ function step(dt) {
   for (const v of vehicles) {
     const d = v.pos.distanceTo(f);
     if (v.scripted) { v.root.visible = d < 420; v.lodSwap(d); continue; }
-    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
+    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'hill') aiHill(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
     else if (v.driver === 'police') copAI(v, dt);
     else if (v.driver === 'resp') respAI(v, dt);
     else if (v.driver === null) { v.thr = 0; v.hb = true; if (d > 300 && v !== starterCar && !v.keep) { v.dispose(); continue; } }
@@ -15899,7 +16021,7 @@ function step(dt) {
     if (!v.air && v.slip > 5 && d < 80 && Math.random() < 0.6) { const bx = -Math.sin(v.yaw) * v.d.wb / 2, bz = -Math.cos(v.yaw) * v.d.wb / 2; emitSmoke(v.pos.x + bx + (Math.random() - 0.5), v.y + 0.3, v.pos.z + bz + (Math.random() - 0.5), 1.2, clamp((v.slip - 5) / 10, 0.15, 0.6), 1.4, (Math.random() - 0.5), 0.6, (Math.random() - 0.5)); }
   }
   // keep traffic topped up
-  let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy' && v.ai.kind !== 'bridge' && v.ai.kind !== 'path') tc++;
+  let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy' && v.ai.kind !== 'bridge' && v.ai.kind !== 'path' && v.ai.kind !== 'hill') tc++;
   if (tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
   updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
@@ -16131,6 +16253,191 @@ function slimWorld() {
   scene.traverse((o) => { if (o.isMesh && copy.has(o.geometry)) o.geometry = copy.get(o.geometry); });
 }
 
+// ---- Lickmore Hills: the ground, the winding roads, guard rails, homes, apartments, trees, a summit lookout, and cars on the hill roads
+const hillRoadTex = canvasTex(128, 512, (g, w, h) => {
+  asphaltBase(g, w, h); g.fillStyle = 'rgba(0,0,0,.12)'; for (const lc of [34, 94]) g.fillRect(lc - 9, 0, 18, h);
+  g.fillStyle = '#ebe7dc'; g.fillRect(5, 0, 3, h); g.fillRect(w - 8, 0, 3, h);
+  g.fillStyle = '#e3b23c'; g.fillRect(60, 0, 3, h); g.fillRect(66, 0, 3, h);
+});
+hillRoadTex.wrapS = hillRoadTex.wrapT = THREE.RepeatWrapping; hillRoadTex.anisotropy = 4;
+const hillRoadMat = new THREE.MeshStandardMaterial({ map: hillRoadTex, roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+const HILL_WALLS = [0xf1ebdd, 0xe9dfc9, 0xdfe4e6, 0xf4e3c3, 0xe7d4c4, 0xd6dccb, 0xf6efe6, 0xcfd8dc, 0xead6b8], HILL_ROOFS = [0x5a4a40, 0x6b3f33, 0x3f4247, 0x7a5c48, 0x4a5560, 0x8a4b3a], HILL_DOORS = [0x2f4f6f, 0x8b2f2f, 0x2f5d3a, 0x3b3b3b, 0x6b4a2b, 0xc9a227];
+function buildHills(addB) {
+  const H = HILLS, R = H.R, rnd = mulberry32(9127), pick = (a) => a[Math.floor(rnd() * a.length)];
+  // ---- the ground
+  const M = 120, GW = H.x1 - H.x0 + 2 * M, GD = H.z1 - H.z0 + 2 * M, tg = new THREE.PlaneGeometry(GW, GD, Math.round(GW / R), Math.round(GD / R));
+  tg.rotateX(-Math.PI / 2); tg.translate((H.x0 + H.x1) / 2, 0, (H.z0 + H.z1) / 2);
+  const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
+  for (let i = 0; i < tp.count; i++) {
+    const x = tp.getX(i), z = tp.getZ(i); let r, g, b, y;
+    if (rectD(H, x, z) === 0) {
+      const h = hillH(x, z), sl = Math.hypot(hillH(x + 2.5, z) - hillH(x - 2.5, z), hillH(x, z + 2.5) - hillH(x, z - 2.5)) / 5, v = 0.92 + 0.16 * Math.sin(x * 0.045) * Math.cos(z * 0.052), up = clamp(h / 60, 0, 1);
+      r = lerp(0.29, 0.4, up) * v; g = lerp(0.43, 0.47, up) * v; b = lerp(0.2, 0.25, up) * v;
+      const rock = smooth(0.32, 0.6, sl); r = lerp(r, 0.47, rock); g = lerp(g, 0.43, rock); b = lerp(b, 0.35, rock);
+      const kx = Math.round((x - H.x0) / R), kz = Math.round((z - H.z0) / R), dR = H.rd[clamp(kz, 0, H.nz - 1) * H.nx + clamp(kx, 0, H.nx - 1)];
+      if (dR < 8) { const sh = smooth(8, 5.5, dR); r = lerp(r, 0.45, sh); g = lerp(g, 0.43, sh); b = lerp(b, 0.38, sh); }
+      y = h === 0 ? -0.02 : h;
+    } else {
+      const h = terrainH(x, z);
+      if (h === 0) { y = -0.08; r = 0.3; g = 0.4; b = 0.2; }
+      else { y = h; const wet = smooth(-0.3, -0.72, h), under = smooth(-0.75, -3, h); r = lerp(lerp(0.84, 0.58, wet), 0.42, under); g = lerp(lerp(0.72, 0.48, wet), 0.4, under); b = lerp(lerp(0.52, 0.34, wet), 0.32, under); }
+    }
+    tp.setY(i, y); tc[i * 3] = r; tc[i * 3 + 1] = g; tc[i * 3 + 2] = b;
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
+  const land = new THREE.Mesh(tg, terrainMat); land.receiveShadow = true; scene.add(land);
+  // ---- the roads: one ribbon per road, centre lines that follow every curve, round ends on the dead-end roads
+  const pos = [], uv = [], idx = [], hw = H.W / 2;
+  for (const r of H.roads) {
+    const base = pos.length / 3, lift = r.id === 0 ? 0.06 : 0.075;
+    for (let i = 0; i < r.n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(r.n - 1, i + 1), dx = r.x[b] - r.x[a], dz = r.z[b] - r.z[a], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, y = r.h[i] + lift;
+      pos.push(r.x[i] + nx * hw, y, r.z[i] + nz * hw, r.x[i] - nx * hw, y, r.z[i] - nz * hw); uv.push(0, r.s[i] / 30, 1, r.s[i] / 30);
+      if (i) { const q = base + (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+    }
+  }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
+  const roads = new THREE.Mesh(rg, hillRoadMat); roads.receiveShadow = true; scene.add(roads);
+  const ends = [];
+  for (const r of H.roads) if (r.dead) { const k = r.n - 1, big = r.name === 'Summit Way', g = new THREE.CircleGeometry(big ? 17 : 9.5, 28).rotateX(-Math.PI / 2); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.3 + u.getX(i) * 0.12, u.getY(i) * 0.3); g.translate(r.x[k], r.h[k] + 0.085, r.z[k]); ends.push(g); }
+  if (ends.length) { const em = new THREE.Mesh(mergeAll(ends), hillRoadMat); em.receiveShadow = true; scene.add(em); }
+  // ---- white guard rails wherever the hillside drops away from the road
+  const RL = [], seg = (ax, ay, az, bx, by, bz) => { const l = Math.hypot(bx - ax, bz - az), g = new THREE.BoxGeometry(l, 0.26, 0.08); g.rotateZ(Math.atan2(by - ay, l)); g.rotateY(-Math.atan2(bz - az, bx - ax)); g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); return colorize(g, 0xdfe3e6); };
+  for (const r of H.roads) for (const sd of [-1, 1]) {
+    let prev = null;
+    for (let i = 3; i < r.n - 3; i += 3) {
+      const dx = r.x[i + 1] - r.x[i - 1], dz = r.z[i + 1] - r.z[i - 1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * sd, nz = dx / l * sd, px = r.x[i] + nx * (hw + 0.7), pz = r.z[i] + nz * (hw + 0.7);
+      const drop = r.h[i] - hillH(r.x[i] + nx * 11, r.z[i] + nz * 11), near = H.lots.some((L) => L.road === r.id && L.side === sd && Math.abs(L.i - i) < 9);
+      if (drop < 2.2 || near || (r.from !== undefined && i < 10) || hillRoadAtOther(r, px, pz)) { prev = null; continue; }
+      const y = r.h[i] + 0.06; RL.push(boxAt(0.14, 0.8, 0.14, px, y + 0.4, pz, 0x9aa1a8));
+      if (prev) RL.push(seg(prev[0], prev[1] + 0.62, prev[2], px, y + 0.62, pz));
+      prev = [px, y, pz];
+    }
+  }
+  if (RL.length) { const rm = new THREE.Mesh(mergeAll(RL), vcolMat); rm.castShadow = true; scene.add(rm); }
+  // ---- homes: a house, a roof, a garage, a front door, windows that glow at night, a driveway down to the road, bushes and a mailbox
+  const P = [], G = [], tree = [], blob = [];
+  for (const L of H.lots) {
+    if (L.kind !== 'house') continue;
+    const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = 10.5 + L.c * 2.5, Dd = 9.2, two = L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
+    const wall = HILL_WALLS[Math.floor(L.c * 97) % HILL_WALLS.length], roof = HILL_ROOFS[Math.floor(L.c * 53) % HILL_ROOFS.length], door = HILL_DOORS[Math.floor(L.c * 31) % HILL_DOORS.length], trim = 0xf6f2e8, Lp = [];
+    Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall), colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
+    if (two) Lp.push(boxAt(Wd + 0.06, 0.18, Dd + 0.06, ox, 2.9, 0, trim));
+    if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
+    Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
+    for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3));
+    Lp.push(boxAt(1.0, 2.1, 0.08, dx, 1.05, front + 0.04, door), boxAt(1.3, 2.3, 0.05, dx, 1.15, front + 0.02, trim), boxAt(2.2, 0.3, 1.3, dx, 0.05, front + 0.65, 0xb5b0a6), boxAt(0.4, 0.06, 0.03, dx, 0.85, front + 0.09, 0xd4af37));
+    const dwL = 12.5 - front + 0.6; Lp.push(boxAt(4.8, 0.5, dwL, gx, -0.22, front + dwL / 2, 0x6e6c6a), boxAt(1.1, 0.4, 2.0, dx, -0.17, front + 1.6, 0xc9c5bd));
+    for (let k = 0; k < 3; k++) { const sx = ox - gs * Wd * 0.36 + gs * k * Wd * 0.17, rr0 = 0.75 + rnd() * 0.5; if (Math.abs(sx - dx) < 1.3) continue; Lp.push(colorize(new THREE.SphereGeometry(rr0, 9, 7).scale(1, 1.1, 0.9).translate(sx, rr0, front + 1.0), 0x2e4a26)); }
+    { const mx = gx - gs * 3.2, mz = 12.0; Lp.push(boxAt(0.12, 1.1, 0.12, mx, 0.55, mz, 0x2b2e33), boxAt(0.45, 0.32, 0.6, mx, 1.25, mz, 0x2b2e33)); }
+    const win = [[ox - gs * Wd * 0.3, 1.6, 2.8], [ox + gs * Wd * 0.33, 1.6, 1.5]]; if (two) win.push([ox - gs * Wd * 0.3, 4.3, 2.4], [ox + gs * Wd * 0.1, 4.3, 2.0]);
+    for (const [wx, wy, ww] of win) { Lp.push(boxAt(ww + 0.2, 1.45, 0.06, wx, wy, front + 0.03, 0xf4f4f0)); G.push(boxAt(ww, 1.25, 0.06, wx, wy, front + 0.06).rotateY(yaw).translate(L.x, L.y, L.z)); }
+    for (const sx of [-1, 1]) { G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 1.6, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); if (two) G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 4.3, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); }
+    for (const g of Lp) { g.rotateY(yaw); g.translate(L.x, L.y, L.z); P.push(g); }
+    const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], col = (lx, lz, r0, h) => { const [x, z] = W2(lx, lz); addCollider({ box: false, x, z, r: r0, minX: x - r0, maxX: x + r0, minZ: z - r0, maxZ: z + r0, h: L.y + h, y0: L.y - 0.5 }); };
+    for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8); col(gx, front - 3.6, 3.5, 3.6);
+    { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
+    if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: hillH(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
+    const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
+    L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5);
+  }
+  if (P.length) { const hm = new THREE.Mesh(mergeAll(P), vcolMat); hm.castShadow = true; hm.receiveShadow = true; scene.add(hm); scene.add(new THREE.Mesh(mergeAll(G), houseGlowMat)); }
+  // ---- apartment buildings: the same windows as the city towers, with balconies and a roof edge
+  const BAL = [];
+  for (const L of H.lots) {
+    if (L.kind !== 'apt') continue;
+    const fl = L.floors, hh = fl * FLOOR[L.style] + 1.0, color = (L.style === 2 ? PASTEL : STONE)[Math.floor(L.c * 89) % (L.style === 2 ? PASTEL.length : STONE.length)];
+    addB(L.x, L.z, L.w, L.d, hh, L.style, color, L.y - 0.6);
+    BOX_TINT = color; addBoxY(L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2, L.z + L.d / 2, L.y - 0.6, L.y + hh - 0.6); BOX_TINT = null;
+    BAL.push(boxAt(L.w + 0.6, 1.2, L.d + 0.6, L.x, L.y - 0.9, L.z, 0x8d877d), boxAt(L.w + 0.4, 0.5, L.d + 0.4, L.x, L.y + hh - 0.35, L.z, 0xe8e2d6));
+    // balconies on the side that faces the road
+    const alongX = L.w > L.d, sgn = alongX ? Math.sign(L.nz) || 1 : Math.sign(L.nx) || 1, face = alongX ? L.w : L.d, nb = Math.max(2, Math.floor(face / 5.5));
+    for (let f = 1; f < fl; f++) for (let k = 0; k < nb; k++) {
+      const a = -face / 2 + (k + 0.5) * face / nb, y = L.y - 0.6 + f * FLOOR[L.style] + 0.1, rail = 0xf2f2ee;
+      if (alongX) { const z = L.z + sgn * (L.d / 2 + 0.7); BAL.push(boxAt(2.8, 0.15, 1.4, L.x + a, y, z, 0xd8d3c8), boxAt(2.8, 0.85, 0.06, L.x + a, y + 0.5, z + sgn * 0.68, rail)); }
+      else { const x = L.x + sgn * (L.w / 2 + 0.7); BAL.push(boxAt(1.4, 0.15, 2.8, x, y, L.z + a, 0xd8d3c8), boxAt(0.06, 0.85, 2.8, x + sgn * 0.68, y + 0.5, L.z + a, rail)); }
+    }
+    { const ex = alongX ? L.x : L.x + sgn * (L.w / 2 + 2.6), ez = alongX ? L.z + sgn * (L.d / 2 + 2.6) : L.z; BAL.push(boxAt(alongX ? 3.2 : 4.6, 0.25, alongX ? 4.6 : 3.2, ex, L.y + 3.1, ez, 0xf0ece4)); }
+    mapPaintHill.push([L.x, L.z, Math.max(L.w, L.d), '#' + color.toString(16).padStart(6, '0'), L.w, L.d]);
+    L.door = alongX ? [L.x, L.z + sgn * (L.d / 2 + 1.5)] : [L.x + sgn * (L.w / 2 + 1.5), L.z];
+  }
+  if (BAL.length) { const bm = new THREE.Mesh(mergeAll(BAL), vcolMat); bm.castShadow = true; bm.receiveShadow = true; scene.add(bm); }
+  // ---- trees all over the hills (pines and round oaks), never on a road or a yard
+  for (let k = 0; k < 2600 && tree.length < 1500; k++) {
+    const x = H.x0 + 30 + rnd() * (H.x1 - H.x0 - 60), z = H.z0 + 30 + rnd() * (H.z1 - H.z0 - 60), i = Math.round((x - H.x0) / R), j = Math.round((z - H.z0) / R);
+    if (H.rd[j * H.nx + i] < 11 || Math.hypot(x + 480, z - 500) < 120 || H.lots.some((L) => Math.hypot(L.x - x, L.z - z) < L.rad + 3)) continue;
+    const h = hillH(x, z); if (h < 0.5 && rnd() < 0.7) continue; tree.push({ x, z, y: h, s: 0.75 + rnd() * 0.7, k: h > 30 ? (rnd() < 0.7 ? 0 : 1) : rnd() < 0.4 ? 0 : 1 });
+  }
+  const pine = mergeAll([colorize(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 7).translate(0, 1.6, 0), 0x5b4030), colorize(new THREE.ConeGeometry(2.6, 5.2, 8).translate(0, 4.6, 0), 0x2c4a2a), colorize(new THREE.ConeGeometry(2.0, 4.2, 8).translate(0, 6.6, 0), 0x335a30), colorize(new THREE.ConeGeometry(1.3, 3.2, 8).translate(0, 8.4, 0), 0x3a6234)]);
+  const oak = mergeAll([colorize(new THREE.CylinderGeometry(0.3, 0.45, 3.4, 7).translate(0, 1.7, 0), 0x5b4030), colorize(new THREE.IcosahedronGeometry(2.9, 1).scale(1, 0.85, 1).translate(0, 5.1, 0), 0x3d6b2f), colorize(new THREE.IcosahedronGeometry(2.0, 1).translate(1.5, 5.9, 0.7), 0x467a34), colorize(new THREE.IcosahedronGeometry(1.9, 1).translate(-1.3, 5.6, -0.9), 0x37602c)]);
+  for (const [geo, k] of [[pine, 0], [oak, 1]]) { const L = tree.filter((t) => t.k === k); if (L.length) instanced(geo, vcolMat, L, (it, p, q, s) => { p.set(it.x, it.y - 0.2, it.z); q.setFromAxisAngle(Y_UP, (it.x * 7.1 + it.z * 3.3) % 6.28); s.set(it.s, it.s, it.s); }); }
+  for (const t of tree) addCollider({ box: false, x: t.x, z: t.z, r: 0.45 * t.s, minX: t.x - 0.5, maxX: t.x + 0.5, minZ: t.z - 0.5, maxZ: t.z + 0.5, h: t.y + 8, y0: t.y - 0.5 });
+  // ---- the summit lookout: benches, a coin telescope and a sign at the top of Summit Way
+  const SM = H.roads.find((r) => r.name === 'Summit Way'), S = [];
+  if (SM) {
+    const k = SM.n - 1, sx = SM.x[k], sz = SM.z[k], sy = SM.h[k] + 0.09; HILLS.summit = { x: sx, z: sz, y: sy };
+    for (let a = 0; a < 6; a++) { const t = a / 6 * Math.PI * 2, bx = sx + Math.cos(t) * 15.2, bz = sz + Math.sin(t) * 15.2, g = mergeAll([boxAt(2.2, 0.1, 0.55, 0, 0.5, 0, 0x8e5f3a), boxAt(2.2, 0.5, 0.08, 0, 0.85, -0.25, 0x8e5f3a), boxAt(0.1, 0.5, 0.5, -1, 0.25, 0, 0x2b2e33), boxAt(0.1, 0.5, 0.5, 1, 0.25, 0, 0x2b2e33)]); g.rotateY(-t - Math.PI / 2); g.translate(bx, sy, bz); S.push(g); }
+    { const tx = sx + 13, tz = sz; S.push(boxAt(0.2, 1.1, 0.2, tx, sy + 0.55, tz, 0x2b2e33), colorize(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 10).rotateZ(Math.PI / 2 - 0.3).translate(tx, sy + 1.25, tz), 0x2f6fb2)); addPost(tx, tz, 0.3, sy + 1.5); }
+    const sm = new THREE.Mesh(mergeAll(S), vcolMat); sm.castShadow = true; scene.add(sm);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), signMat.clone()); sign.material.map = textTex('LICKMORE SUMMIT', 1024, 250, '#ffffff'); sign.material.color.setRGB(1.2, 1.2, 1.2);
+    const board = new THREE.Mesh(mergeAll([boxAt(9.6, 2.7, 0.2, 0, 2.6, 0, 0x2d6a4f), boxAt(0.2, 2.4, 0.2, -3.8, 1.2, 0, 0x5b4030), boxAt(0.2, 2.4, 0.2, 3.8, 1.2, 0, 0x5b4030)]), vcolMat);
+    board.position.set(sx - 17.5, sy, sz); board.rotation.y = Math.PI / 2; scene.add(board); sign.position.set(sx - 17.38, sy + 2.6, sz); sign.rotation.y = Math.PI / 2; scene.add(sign); signs.push(sign); addPost(sx - 17.5, sz, 0.6, sy + 4);
+  }
+  // ---- a welcome sign where Lickmore Drive leaves the city
+  { const r = H.roads[0], i = 40, x = r.x[i] + 9, z = r.z[i], y = hillH(x, z), board = new THREE.Mesh(mergeAll([boxAt(8.6, 2.6, 0.25, 0, 2.3, 0, 0x2d6a4f), boxAt(0.25, 1.4, 0.25, -3.4, 0.7, 0, 0x5b4030), boxAt(0.25, 1.4, 0.25, 3.4, 0.7, 0, 0x5b4030)]), vcolMat);
+    board.position.set(x, y, z); board.rotation.y = -Math.PI / 2; scene.add(board); const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.2), signMat.clone()); sign.material.map = textTex('WELCOME TO LICKMORE HILLS', 1024, 260, '#ffffff'); sign.material.color.setRGB(1.2, 1.2, 1.2); sign.position.set(x - 0.14, y + 2.3, z); sign.rotation.y = -Math.PI / 2; scene.add(sign); signs.push(sign); addPost(x, z, 0.8, y + 3.6); }
+}
+const mapPaintHill = [];
+function hillRoadAtOther(r, x, z) { const q = hillRoadAt(x, z); return !!q && q !== r; }
+function hillsMapDraw(g, k, X, Z) { // on the big map: the hill roads as curves, every roof, and a soft shading of the hills
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const r of HILLS.roads) { g.strokeStyle = '#8b879c'; g.lineWidth = Math.max(2, HILLS.W * k); g.beginPath(); for (let i = 0; i < r.n; i += 3) { const px = X(r.x[i]), pz = Z(r.z[i]); if (i) g.lineTo(px, pz); else g.moveTo(px, pz); } g.lineTo(X(r.x[r.n - 1]), Z(r.z[r.n - 1])); g.stroke(); }
+  for (const [x, z, s, c, w, d] of mapPaintHill) { g.fillStyle = c; const ww = (w || s) * k, dd = (d || s) * k; g.fillRect(X(x) - ww / 2, Z(z) - dd / 2, ww, dd); }
+  g.restore();
+}
+// cars on the hill roads: they keep to the right lane, slow down for the curves, and turn onto the side roads
+const hillCars = () => vehicles.filter((v) => v.driver === 'ai' && v.ai && v.ai.kind === 'hill');
+function hillCarPlace(car, r, i, dir) {
+  const a = Math.max(0, i - 1), b = Math.min(r.n - 1, i + 1), dx = (r.x[b] - r.x[a]) * dir, dz = (r.z[b] - r.z[a]) * dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, px = r.x[i] - fz * 2.5, pz = r.z[i] + fx * 2.5;
+  if (vehicles.some((o) => o !== car && Math.hypot(o.pos.x - px, o.pos.z - pz) < 18)) return false;
+  car.place(px, pz, Math.atan2(fx, fz), r.h[i] + 1); car.ai = { kind: 'hill', r, i, dir, cruise: rr(11, 16), slT: 0 }; car.driver = 'ai'; car.vx = fx * 6; car.vz = fz * 6; return true;
+}
+function hillTrafficTick(dt) {
+  if ((HILLS.scanT -= dt) > 0 || !HILLS.roads.length) return; HILLS.scanT = 1.1;
+  const f = focusPos(), near = !game.inside && rectD(HILLS, f.x, f.z) < 220;
+  for (const v of hillCars()) if (!near || Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 460) v.dispose();
+  if (!near) return;
+  for (let k = hillCars().length; k < 7; k++) {
+    const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
+    for (let tries = 0; tries < 14 && !ok; tries++) {
+      const r = HILLS.roads[Math.random() < 0.45 ? 0 : (Math.random() * HILLS.roads.length) | 0], i = 6 + ((Math.random() * (r.n - 12)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z);
+      if (d < 110 || d > 400) continue; ok = hillCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1);
+    }
+    if (!ok) car.dispose();
+  }
+}
+function aiHill(car, dt) {
+  const ai = car.ai; let r = ai.r;
+  // follow the road: find where we are (searching near the last spot), then aim a little ahead in our lane
+  let best = ai.i, bd = Infinity; for (let k = Math.max(0, ai.i - 12); k <= Math.min(r.n - 1, ai.i + 12); k++) { const d = (r.x[k] - car.pos.x) ** 2 + (r.z[k] - car.pos.z) ** 2; if (d < bd) { bd = d; best = k; } } ai.i = best;
+  const end = ai.dir > 0 ? r.n - 1 : 0, left = (end - ai.i) * ai.dir;
+  if (left < 5) {
+    const H = HILLS, main = H.roads[0];
+    if (r.id !== 0 && ai.dir < 0) { ai.r = main; ai.i = r.pIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; return; }
+    if (r.id !== 0 && r.to !== undefined) { ai.r = main; ai.i = r.qIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; return; }
+    const fp = focusPos(); if (Math.hypot(car.pos.x - fp.x, car.pos.z - fp.z) > 90) { car.dispose(); return; }
+    ai.dir = -ai.dir; return;
+  }
+  if (r.id === 0 && Math.random() < 0.02) for (const q of HILLS.roads) if (q.from === 0 && Math.abs(q.pIdx - ai.i) < 3 && !ai.turned) { ai.turned = 1; if (Math.random() < 0.4) { ai.r = q; ai.i = 0; ai.dir = 1; return; } }
+  if (ai.turned && r.id === 0 && !HILLS.roads.some((q) => q.from === 0 && Math.abs(q.pIdx - ai.i) < 6)) ai.turned = 0;
+  const ahead = clamp(ai.i + ai.dir * 6, 0, r.n - 1), a2 = clamp(ahead - 1, 0, r.n - 1), b2 = clamp(ahead + 1, 0, r.n - 1), dx = (r.x[b2] - r.x[a2]) * ai.dir, dz = (r.z[b2] - r.z[a2]) * ai.dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l;
+  const tx = r.x[ahead] - fz * 2.5, tz = r.z[ahead] + fx * 2.5;
+  // slow for the bends: compare the heading now with the heading 30 m ahead
+  const far = clamp(ai.i + ai.dir * 15, 1, r.n - 2), ex = (r.x[far + 1] - r.x[far - 1]) * ai.dir, ez = (r.z[far + 1] - r.z[far - 1]) * ai.dir, bend = Math.abs(angDiff(Math.atan2(fx, fz), Math.atan2(ex, ez)));
+  const want = Math.min(slCap(car, dt), ai.cruise * (1 - clamp(bend * 0.9, 0, 0.55)), Math.max(0, freeAhead(car, 26) * 0.9));
+  steerTo(car, tx, tz, want, dt);
+}
+
 // ---------------------------------------------------------------- boot
 let starterCar = null;
 async function start(data) {
@@ -16153,7 +16460,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
