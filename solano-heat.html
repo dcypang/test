@@ -16253,23 +16253,35 @@ function pedHits(dt) {
 }
 
 // ---------------------------------------------------------------- saving: every few seconds on this device, and to your claude.ai account
-const cloud = { ref: null, ok: false, busy: false, pending: false, last: '', lastAt: 0, blocked: false, late: false, restored: false, resetting: false };
-async function cloudHydrate() {
-  const work = (async () => {
+const cloud = { ref: null, ok: false, busy: false, pending: false, last: '', lastAt: 0, blocked: false, late: false, restored: false, resetting: false, applying: false, fresh: false, work: null };
+function cloudApplyNow(keys, at) { // put the account save on this device and start again with it (a save on this device would otherwise win)
+  let canKeep = false; try { localStorage.setItem('solano.__t', '1'); canKeep = localStorage.getItem('solano.__t') === '1'; localStorage.removeItem('solano.__t'); if (sessionStorage.getItem('solano.fromCloud') === '1') canKeep = false; } catch (e) { canKeep = false; }
+  if (!canKeep) return false; // this device can't keep a save across a restart (or we just tried): don't restart in a loop
+  cloud.applying = true; for (const [k, v] of Object.entries(keys)) if (typeof v === 'string' && k !== 'quality') store.setRaw(k, v);
+  store.set('savedAt', at); try { sessionStorage.setItem('solano.fromCloud', '1'); } catch (e) { /* the note is only a nicety */ } location.reload(); return true;
+}
+function cloudHydrate() {
+  cloud.fresh = !(store.get('world', null) || {}).at; // nothing saved on this device yet
+  cloud.work = (async () => {
     const C = window.claude; if (!C || typeof C.use !== 'function') return;
     const [db, user] = await Promise.all([C.use('db'), C.use('user')]); if (!db || !user) return;
     const uid = await user.id(); if (!uid) return;
     const ref = db.doc('data/users/' + uid + '/save'), snap = await ref.get(), d = snap.exists ? snap.data() : null;
     const cloudAt = d && typeof d.savedAt === 'number' ? d.savedAt : 0;
     if (cloudAt > store.get('savedAt', 0) && d.keys && typeof d.keys === 'object') {
-      if (cloud.late) { cloud.blocked = true; toast('A newer save is in your account · reopen the game to load it', 6000); return; }
+      if (cloud.late) {
+        // the account answered after the game had started: on the title screen, or in a brand-new game, load the account save now (so your money and things come back)
+        if ((game.state === 'title' || cloud.fresh) && cloudApplyNow(d.keys, cloudAt)) { loadMsg.textContent = 'Found your saved game · loading it…'; $('loading').hidden = false; return; }
+        cloud.blocked = true; toast(`Your saved game (${money(Number(d.keys.cash) || 0)}) is in your account · close the game and open it again to load it`, 9000); return;
+      }
       for (const [k, v] of Object.entries(d.keys)) if (typeof v === 'string' && k !== 'quality') store.setRaw(k, v);
       store.set('savedAt', cloudAt); cloud.restored = true;
     }
     cloud.ref = ref; cloud.ok = true; cloud.last = d && d.keys ? saveCompare(d.keys) : '';
   })().catch(() => {});
-  await Promise.race([work, new Promise((r) => setTimeout(r, 4500))]); cloud.late = true;
 }
+// wait for the account save, counting from when the city is built (building the city can take many seconds on a phone)
+async function cloudWait(ms) { await Promise.race([cloud.work, new Promise((r) => setTimeout(r, ms))]); cloud.late = true; }
 function saveCompare(keys) { const k = { ...keys }; delete k.savedAt; delete k.quality; if (k.world) try { k.world = JSON.stringify({ ...JSON.parse(k.world), tod: 0 }); } catch (e) { /* keep */ } return JSON.stringify(k); }
 async function cloudSave(force) {
   if (!cloud.ok || cloud.blocked || cloud.resetting) return;
@@ -16300,7 +16312,7 @@ function snapshotWorld() {
   return w;
 }
 function saveGame(force) {
-  if (cloud.resetting || game.state === 'boot' || game.state === 'title') return;
+  if (cloud.resetting || cloud.applying || game.state === 'boot' || game.state === 'title') return;
   store.set('cash', game.cash); bikeSave(); sbSave(); const w = snapshotWorld(); if (w) { store.set('world', w); store.set('garageCars', snapshotGarage()); } store.set('savedAt', Date.now());
   cloudSave(force);
 }
@@ -16748,13 +16760,13 @@ buildBank(ROOMS.bank);
 let starterCar = null;
 async function start(data) {
   try {
-    const hydrate = cloudHydrate(); // ask for the account save while the city builds
+    cloudHydrate(); // ask for the account save while the city builds
     buildWorld();
-    loadMsg.textContent = 'Loading your saved game…'; await hydrate;
+    loadMsg.textContent = 'Loading your saved game…'; await cloudWait(cloud.fresh ? 12000 : 6000);
     game.acc = store.get('acc', {}); player.h = makeHuman(lookNow({ ...PLAYER_LOOK }), false); scene.add(player.h.root);
     const of = OUTFITS.find((o) => o.id === store.get('outfit', '')); if (of) setOutfit(of); if (game.outfit === 'astro') unwearUni();
     game.luggage = store.get('luggage', null); attachLuggage();
-    game.cash = game.shownCash = Number.isFinite(data.cash) ? data.cash : store.get('cash', 500);
+    game.cash = game.shownCash = Number.isFinite(data.cash) && !cloud.restored ? data.cash : store.get('cash', 500); // money from your account save wins over a page that only just started
     if (Number.isFinite(data.tod)) game.tod = data.tod;
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
@@ -16767,7 +16779,7 @@ async function start(data) {
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
     game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
-    { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
+    { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); let fc = false; try { fc = sessionStorage.getItem('solano.fromCloud') === '1'; sessionStorage.removeItem('solano.fromCloud'); } catch (e) { /* no note */ } si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored || fc ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
   } catch (e) { console.error(e); fail('The city failed to build: ' + e.message); }
