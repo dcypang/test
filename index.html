@@ -565,6 +565,9 @@ const DESTS = [
   { id: 'luz', name: 'Santa Luz', gate: 'B4', price: 320, rect: { x0: 1300, x1: 2000, z0: -2300, z1: -1800 }, blurb: 'Terracotta hill town of cypress trees under a sleeping volcano.', town: { style: 1, cols: [0xd9a066, 0xc8754a, 0xe8cfa0, 0xb85c38, 0xf0e2c4], fl: [2, 4], ground: [0.42, 0.4, 0.24], feature: 'volcano', cypress: true } },
   { id: 'isla', name: 'Isla Verde', gate: 'B5', price: 280, rect: ISLA, blurb: 'Resort island with three beach hotels and a beach bar.' },
   { id: 'bay', name: 'Bayside', gate: 'B6', price: 260, rect: { x0: 1500, x1: 2200, z0: 2200, z1: 2700 }, blurb: 'Boardwalk beach town with a Ferris wheel by the sea.', town: { style: 2, cols: PASTEL_T, fl: [2, 5], ground: [0.3, 0.44, 0.22], feature: 'ferris' } },
+  { id: 'brisa', name: 'Isla Brisa', gate: 'B2', price: 300, rect: { x0: -1700, x1: -1000, z0: -2700, z1: -2200 }, blurb: 'Windy island of white houses and giant spinning wind turbines · drive there over the bridge from Port Coral.', town: { style: 2, cols: [0xf4f1ea, 0xe8eef5, 0x2f6fb2, 0xf7f3e8, 0x6fa8dc, 0xffffff], fl: [1, 3], ground: [0.34, 0.42, 0.24], feature: 'windmills' } },
+  { id: 'coco', name: 'Coco Cay', gate: 'B6', price: 340, rect: { x0: 2400, x1: 3100, z0: 2200, z1: 2700 }, blurb: 'Tropical island with a turquoise lagoon, beach huts and a water slide · drive there over the bridge from Bayside.', town: { style: 2, cols: [0xffb4a2, 0x8fd3c7, 0xffe29a, 0xb5ead7, 0xffc8dd, 0xa0c4ff], fl: [1, 3], ground: [0.32, 0.48, 0.22], feature: 'lagoon' } },
+  { id: 'pino', name: 'Pino Alto', gate: 'B5', price: 320, rect: { x0: 400, x1: 1100, z0: 2200, z1: 2700 }, blurb: 'Pine forest island with a stone castle · drive there over the bridge from Bayside.', town: { style: 1, cols: [0x9c8a72, 0xc2b59b, 0x7a6a58, 0xd8cbb0, 0x6b5b4b], fl: [2, 4], ground: [0.26, 0.38, 0.2], feature: 'castle', cypress: true } },
 ];
 const ISLANDS = [...DESTS.map((d) => d.rect), SPACE, SARA];
 // every island is its own country: you need a passport to fly there, and each border stamps it on the way in and out
@@ -576,6 +579,9 @@ const COUNTRY = {
   isla: { name: 'Isla Verde', long: 'Isla Verde', ink: '#1e8a7e', flag: ['#2a9d8f', '#ffffff', '#2d8f4e'] },
   bay: { name: 'Bayside', long: 'Bayside Isles', ink: '#c2255c', flag: ['#f78fb3', '#9ad8f2', '#fde6a0'] },
   saratoga: { name: 'Saratoga', long: 'Saratoga', ink: '#2d6a4f', flag: ['#2d6a4f', '#f4efe0', '#8b5a2b'] },
+  brisa: { name: 'Isla Brisa', long: 'Republic of Isla Brisa', ink: '#2f6fb2', flag: ['#2f6fb2', '#ffffff', '#6fa8dc'] },
+  coco: { name: 'Coco Cay', long: 'Coco Cay Islands', ink: '#e76f51', flag: ['#2a9d8f', '#ffe29a', '#e76f51'] },
+  pino: { name: 'Pino Alto', long: 'Principality of Pino Alto', ink: '#3a5a40', flag: ['#3a5a40', '#d8cbb0', '#7a6a58'] },
   space: { name: 'Space Coast', long: 'Space Coast', ink: '#6a2fb8', flag: ['#14213d', '#ffffff', '#7b2cbf'] },
 };
 const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60);
@@ -600,6 +606,9 @@ const BRIDGES = [
   { name: 'Bayside Bridge', to: 'bay', pts: [[845, 1235], [1515, 2490]], link: [52, 1538, 2490, true] },
   { name: 'Space Coast Bridge', to: 'space', pts: [[-482, 420], [-1380, 420], [-1616, 440]] },
   { name: 'Saratoga Bridge', to: 'saratoga', pts: [[-482, 20], [-1616, 20]] },
+  { name: 'Brisa Bridge', to: 'brisa', from: 'coral', pts: [[-538, -2410], [-1016, -2410]], link: [278, -1154, -2410, true] },
+  { name: 'Coco Cay Bridge', to: 'coco', from: 'bay', pts: [[1908, 2610], [2416, 2610]], link: [48, 2439, 2610, true] },
+  { name: 'Pino Alto Bridge', to: 'pino', from: 'bay', pts: [[1562, 2610], [1084, 2610]], link: [278, 945, 2610, true] },
 ];
 function nearBridge(x, z, pad = 4) { for (const br of BRIDGES) for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 8 + pad) return true; } return false; }
 function buildBridges() {
@@ -630,7 +639,7 @@ function buildBridges() {
 
 // ---- borders: a passport control station on every bridge, just before you arrive · the gate stays down until you show your passport
 const BORDERS = [];
-const BORDER_COL = { isla: '#2a9d8f', marco: '#c8372d', coral: '#e8673a', luz: '#c98a12', bay: '#3a86ff', space: '#7b2cbf', saratoga: '#2d6a4f' };
+const BORDER_COL = { isla: '#2a9d8f', marco: '#c8372d', coral: '#e8673a', luz: '#c98a12', bay: '#3a86ff', space: '#7b2cbf', saratoga: '#2d6a4f', brisa: '#2f6fb2', coco: '#e76f51', pino: '#3a5a40' };
 function buildBorder(br, segs, hAt, total) {
   const v = total - 180, sg = segs.find((q) => v >= q.s0 - 0.01 && v <= q.s0 + q.l + 0.01) || segs[segs.length - 1], gx = sg.a[0] + sg.dx * (v - sg.s0), gz = sg.a[1] + sg.dz * (v - sg.s0), gy = hAt(v);
   const dd = DESTS.find((q) => q.id === br.to), place = dd ? dd.name : br.to === 'saratoga' ? 'Saratoga' : 'Space Coast', col = (COUNTRY[br.to] && COUNTRY[br.to].ink) || BORDER_COL[br.to] || '#1d3a6e';
@@ -646,12 +655,13 @@ function buildBorder(br, segs, hAt, total) {
   F.mesh(P);
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.25, 0.25) }); F.mesh([boxAt(0.55, 0.55, 0.12, -6.4, gy + 5.5, -4.3), boxAt(0.55, 0.55, 0.12, 6.4, gy + 5.5, 4.3)], lamp);
   const sm = (t, w, h, z, ry) => F.plane(new THREE.MeshBasicMaterial({ map: textTex(t, 1024, Math.round(1024 * h / w), '#ffffff'), transparent: true, color: new THREE.Color(1.4, 1.4, 1.4) }), w, h, 0, gy + 5.5, z, ry);
-  sm(`${place.toUpperCase()} BORDER · PASSPORT CONTROL`, 11, 0.95, -4.27, Math.PI); sm('SOLANO BORDER · PASSPORT CONTROL', 11, 0.95, 4.27, 0);
+  const from = br.from || 'solano', fromPlace = (COUNTRY[from] && COUNTRY[from].name) || 'Solano', fromCol = from === 'solano' ? '#ffd166' : (COUNTRY[from] && COUNTRY[from].ink) || '#ffd166';
+  sm(`${place.toUpperCase()} BORDER · PASSPORT CONTROL`, 11, 0.95, -4.27, Math.PI); sm(`${fromPlace.toUpperCase()} BORDER · PASSPORT CONTROL`, 11, 0.95, 4.27, 0);
   // two barrier arms, red and white, that lift when your passport is stamped
   const arm = (sx) => { const g = new THREE.Group(), [px, pz] = F.W(sx * 6.1, 0), parts = []; g.position.set(px, gy + 1.05, pz); g.rotation.order = 'YXZ'; g.rotation.y = F.yaw; for (let k = 0; k < 6; k++) parts.push(boxAt(1.0, 0.14, 0.12, -sx * (0.55 + k * 1.0), 0, 0, k % 2 ? 0xf4f4f4 : 0xd62828)); const m = new THREE.Mesh(mergeAll(parts), vcolMat); m.castShadow = true; g.add(m); scene.add(g); return g; };
   const look = { skin: 0x8d5a3b, shirt: NAVY, pants: 0x1b1f2e, shoes: 0x111111, hair: 0x111111, shades: false, shorts: false, cap: NAVY, top: 'long' };
   const cops = [[-6.95, -1.85, Math.PI, look], [6.95, 1.85, 0, { ...look, skin: 0xe2b48f, hair: 0x5a3825 }]].map(([x, z, ry, lk]) => { const h = makeHuman(lk, false), [px, pz] = F.W(x, z); h.root.position.set(px, gy, pz); h.root.rotation.y = F.yaw + ry; scene.add(h.root); return h; });
-  BORDERS.push({ name: `${place} Border`, place, col, to: br.to, x: gx, z: gz, y: gy, dx: sg.dx, dz: sg.dz, nx: -sg.dz, nz: sg.dx, armL: arm(-1), armR: arm(1), lamp, cops, ang: 0, open: false, side: 0, warned: false, near: false, waveT: 0, bumpT: 0 });
+  BORDERS.push({ name: `${place} Border`, place, col, to: br.to, from, fromPlace, fromCol, x: gx, z: gz, y: gy, dx: sg.dx, dz: sg.dz, nx: -sg.dz, nz: sg.dx, armL: arm(-1), armR: arm(1), lamp, cops, ang: 0, open: false, side: 0, warned: false, near: false, waveT: 0, bumpT: 0 });
 }
 function borderSubject() {
   if (game.inside || transit.ride || game.ride || game.wheel || game.heli || voyage.ride || game.pmove) return null;
@@ -676,7 +686,7 @@ function borderTick(dt) {
       else { player.pos.x += B.dx * delta; player.pos.z += B.dz * delta; const va = player.vel.x * B.dx + player.vel.z * B.dz; if (va * B.side < 0) { player.vel.x -= B.dx * va; player.vel.z -= B.dz * va; } if (BIKE.ride) BIKE.sp = 0; }
     }
     if (Math.abs(sAl) < m + 16) B.near = true;
-    if (!B.warned && Math.abs(sAl) < 60) { B.warned = true; showBanner(`${(B.side < 0 ? B.place : 'Solano').toUpperCase()} BORDER`, 'Passport control · stop at the gate and press PASSPORT', B.side < 0 ? B.col : '#ffd166', 3800); }
+    if (!B.warned && Math.abs(sAl) < 60) { B.warned = true; showBanner(`${(B.side < 0 ? B.place : B.fromPlace).toUpperCase()} BORDER`, 'Passport control · stop at the gate and press PASSPORT', B.side < 0 ? B.col : B.fromCol, 3800); }
   }
 }
 function borderNear() { for (const B of BORDERS) if (B.near && !B.open) return B; return null; }
@@ -685,10 +695,10 @@ function borderAct() {
   const B = borderNear(); if (!B) return false; const c = player.car;
   if (c && c.speed() > 3.5) { toast('Stop at the gate first', 1500); return true; }
   if (game.wanted > 0) { toast('The officer sees the police lights behind you · the gate stays down', 3000); return true; }
-  const into = B.side < 0, place = into ? B.place : 'Solano', from = into ? 'solano' : B.to, to = into ? B.to : 'solano';
+  const into = B.side < 0, home = B.from === 'solano', place = into ? B.place : B.fromPlace, from = into ? B.from : B.to, to = into ? B.to : B.from;
   let em = ''; if (!game.passport) { issuePassport(true); em = 'No passport? The officer made you an emergency one · '; }
-  passportShow({ newStamps: [[from, 'out'], [to, 'in']], msg: em + (into ? `Officer: "Passport, please… thank you! Welcome to ${place}, enjoy your visit."` : 'Officer: "Passport, please… thank you! Welcome back to Solano."'),
-    done: () => { B.open = true; B.waveT = 3; showBanner(into ? `WELCOME TO ${place.toUpperCase()}` : 'WELCOME BACK TO SOLANO', 'Passport stamped · the gate is up · drive on', into ? B.col : '#ffd166', 3200); } });
+  passportShow({ newStamps: [[from, 'out'], [to, 'in']], msg: em + (into || !home ? `Officer: "Passport, please… thank you! Welcome to ${place}, enjoy your visit."` : 'Officer: "Passport, please… thank you! Welcome back to Solano."'),
+    done: () => { B.open = true; B.waveT = 3; showBanner(into || !home ? `WELCOME TO ${place.toUpperCase()}` : 'WELCOME BACK TO SOLANO', 'Passport stamped · the gate is up · drive on', into ? B.col : B.fromCol, 3200); } });
   return true;
 }
 // ---- your passport: a booklet with your photo and a page of entry stamps
@@ -1292,7 +1302,7 @@ const ferris = { wheel: null, gond: null, a: 0, x: 0, z: 0 };
 // ---------------------------------------------------------------- street names: every road in the city and in the island towns, with green signs at the corners
 const CITY_ST_NS = ['Beach Boulevard', 'Marisol Avenue', 'Harbor Street', 'Pelican Avenue', 'Royal Palm Avenue', 'Mission Street', 'Central Avenue', 'Bay Street', 'Seaview Avenue', 'Flamingo Avenue', 'Ocean Boulevard', 'Port Avenue', 'Dockside Drive'];
 const CITY_ST_EW = ['Bayfront Drive', 'Coral Way', 'Palm Avenue', 'Mango Street', 'Calle Luna', 'Hibiscus Avenue', 'Main Street', 'Jasmine Street', 'Calle Sol', 'Orchid Avenue', 'Sunset Avenue', 'Seagrape Street', 'Lighthouse Road'];
-const TOWN_ST = { marco: ['Via Marco', 'Fountain Street', 'Canal Street', 'Harbor Way', 'Airport Road'], coral: ['Lighthouse Lane', 'Net Street', 'Wharf Road', 'Coral Street', 'Airport Road'], luz: ['Calle Volcán', 'Cypress Lane', 'Calle Mayor', 'Vineyard Road', 'Airport Road'], bay: ['Boardwalk Avenue', 'Ferris Street', 'Shell Street', 'Dune Road', 'Airport Road'] };
+const TOWN_ST = { marco: ['Via Marco', 'Fountain Street', 'Canal Street', 'Harbor Way', 'Airport Road'], coral: ['Lighthouse Lane', 'Net Street', 'Wharf Road', 'Coral Street', 'Airport Road'], luz: ['Calle Volcán', 'Cypress Lane', 'Calle Mayor', 'Vineyard Road', 'Airport Road'], bay: ['Boardwalk Avenue', 'Ferris Street', 'Shell Street', 'Dune Road', 'Airport Road'], brisa: ['Windmill Lane', 'Sail Street', 'Breeze Road', 'Harbor Steps', 'Airport Road'], coco: ['Lagoon Drive', 'Coconut Lane', 'Palm Street', 'Sunset Strip', 'Airport Road'], pino: ['Castle Road', 'Pine Street', 'Market Street', 'Forest Way', 'Airport Road'] };
 const STREET_REG = [];
 for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
@@ -1402,8 +1412,65 @@ function buildStreetSigns() {
   }
   if (P.length) scene.add(new THREE.Mesh(mergeAll(P), vcolMat)); if (B.length) scene.add(new THREE.Mesh(mergeAll(B), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })));
 }
+// ---- features of the three new islands: wind turbines on Isla Brisa, a lagoon on Coco Cay, a castle on Pino Alto
+const TURBINES = [];
+function islandFeature(d, addB) {
+  const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0;
+  if (T.feature === 'windmills') {
+    for (const [x, z] of [[X0 + 470, Z0 + 215], [X0 + 620, Z0 + 215], [X0 + 470, Z0 + 385], [X0 + 620, Z0 + 385]]) {
+      const tw = new THREE.CylinderGeometry(0.9, 1.7, 40, 14); tw.translate(0, 20, 0);
+      const parts = [colorize(tw, 0xf4f6f8), boxAt(2.6, 2.6, 7, 0, 40.6, -0.6, 0xeef1f4), boxAt(4, 0.4, 4, 0, 0.2, 0, 0xc9ced4)];
+      const m = new THREE.Mesh(mergeAll(parts), vcolMat); m.position.set(x, 0, z); m.castShadow = true; scene.add(m); addPost(x, z, 1.8, 42);
+      const hub = new THREE.Group(); hub.position.set(x, 40.6, z + 3.2); scene.add(hub); const bl = [];
+      bl.push(colorize(new THREE.SphereGeometry(1.3, 12, 10), 0xffffff));
+      for (let k = 0; k < 3; k++) { const b = new THREE.BoxGeometry(1.5, 23, 0.4); b.translate(0, 12, 0); b.rotateZ(k * Math.PI * 2 / 3); bl.push(colorize(b, 0xffffff)); const tip = new THREE.BoxGeometry(1.55, 2.4, 0.42); tip.translate(0, 22.2, 0); tip.rotateZ(k * Math.PI * 2 / 3); bl.push(colorize(tip, 0xd62828)); }
+      const bm = new THREE.Mesh(mergeAll(bl), vcolMat); bm.castShadow = true; hub.add(bm); hub.rotation.z = Math.random() * 6; TURBINES.push({ hub, sp: 0.7 + Math.random() * 0.3 });
+    }
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.6), new THREE.MeshBasicMaterial({ map: textTex('BRISA WIND FARM', 1024, 116, '#1f6fb2'), transparent: true })); sg.position.set(X0 + 545, 2.6, Z0 + 301.5); sg.rotation.y = Math.PI; scene.add(sg);
+    const post = new THREE.Mesh(mergeAll([boxAt(15, 2.2, 0.3, 0, 2.6, 0, 0xffffff), boxAt(0.3, 1.6, 0.3, -6.5, 0.8, 0, 0x9aa0a8), boxAt(0.3, 1.6, 0.3, 6.5, 0.8, 0, 0x9aa0a8)]), vcolMat); post.position.set(X0 + 545, 0, Z0 + 301.7); scene.add(post);
+  }
+  if (T.feature === 'lagoon') {
+    const lx = X0 + 560, lz = Z0 + 320, sand = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xead9a8, roughness: 0.95 }));
+    sand.position.set(lx, 0.04, lz); sand.receiveShadow = true; scene.add(sand);
+    const wat = new THREE.Mesh(new THREE.CircleGeometry(44, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2fc4cc, roughness: 0.4, metalness: 0, emissive: 0x0d8a90, emissiveIntensity: 0.55 }));
+    wat.position.set(lx, 0.07, lz); scene.add(wat); const inner = new THREE.Mesh(new THREE.CircleGeometry(26, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x149fb4, roughness: 0.35, emissive: 0x0a6a7c, emissiveIntensity: 0.5 })); inner.position.set(lx, 0.08, lz); scene.add(inner);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.2; extraPalms.push([lx + Math.cos(a) * 54, lz + Math.sin(a) * 54]); }
+    // beach huts with straw roofs
+    const hp = []; for (let k = 0; k < 5; k++) { const a = -2.6 + k * 0.42, hx = Math.cos(a) * 70, hz = Math.sin(a) * 70;
+      hp.push(boxAt(5, 3, 5, hx, 1.5, hz, [0xffb4a2, 0x8fd3c7, 0xffe29a, 0xb5ead7, 0xa0c4ff][k])); const rf = new THREE.ConeGeometry(4.6, 3.2, 4); rf.rotateY(Math.PI / 4); rf.translate(hx, 4.6, hz); hp.push(colorize(rf, 0xc9a35a)); addBox(lx + hx - 2.5, lx + hx + 2.5, lz + hz - 2.5, lz + hz + 2.5, 3); }
+    // a water slide: a tower with stairs and a long yellow chute down into the lagoon
+    const sx = lx + 30, sz = lz - 38; hp.push(boxAt(5, 12, 5, sx - lx, 6, sz - lz, 0xf4f1ea), boxAt(6, 0.5, 6, sx - lx, 12.2, sz - lz, 0xe76f51));
+    for (let k = 0; k < 14; k++) { const t = k / 13, cx = sx - lx - 3 - t * 22, cz = sz - lz + 3 + t * 20, y = 12 - t * 11.6; hp.push(boxAt(2.6, 0.5, 3.6, cx, y, cz, 0xffc300)); }
+    const hm = new THREE.Mesh(mergeAll(hp), vcolMat); hm.position.set(lx, 0, lz); hm.castShadow = true; scene.add(hm); addBox(sx - 2.5, sx + 2.5, sz - 2.5, sz + 2.5, 12);
+    const px0 = X0 + 408, path = new THREE.Mesh(new THREE.PlaneGeometry(lx - 58 - px0, 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xead9a8, roughness: 0.95 })); path.position.set((px0 + lx - 58) / 2, 0.045, lz); path.receiveShadow = true; scene.add(path);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.5), new THREE.MeshBasicMaterial({ map: textTex('COCO LAGOON', 1024, 128, '#e76f51'), transparent: true })); sg.position.set(px0 + 6.2, 2.4, lz + 12); sg.rotation.y = -Math.PI / 2; scene.add(sg);
+    const sp = new THREE.Mesh(mergeAll([boxAt(13, 2, 0.3, 0, 2.4, 0, 0xffffff), boxAt(0.3, 1.5, 0.3, -6, 0.75, 0, 0x8b5a2b), boxAt(0.3, 1.5, 0.3, 6, 0.75, 0, 0x8b5a2b)]), vcolMat); sp.position.set(px0 + 6.4, 0, lz + 12); sp.rotation.y = -Math.PI / 2; scene.add(sp);
+  }
+  if (T.feature === 'castle') {
+    const cx = X0 + 560, cz = Z0 + 250, S = 28, WALL = 0x9c9488, DK = 0x6f675c, P = [];
+    // the walls, with a gate in the south wall
+    for (const [ax, az, bx, bz] of [[-S, -S, S, -S], [-S, S, -8, S], [8, S, S, S], [-S, -S, -S, S], [S, -S, S, S]]) {
+      const w = Math.max(2.2, Math.abs(bx - ax)), dd = Math.max(2.2, Math.abs(bz - az)), mx = (ax + bx) / 2, mz = (az + bz) / 2; P.push(boxAt(w, 10, dd, mx, 5, mz, WALL));
+      const n = Math.round(Math.max(w, dd) / 3); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; P.push(boxAt(w > dd ? 1.6 : 2.4, 1.4, w > dd ? 2.4 : 1.6, ax + (bx - ax) * t, 10.7, az + (bz - az) * t, DK)); }
+      addBox(cx + Math.min(ax, bx) - 1.1, cx + Math.max(ax, bx) + 1.1, cz + Math.min(az, bz) - 1.1, cz + Math.max(az, bz) + 1.1, 10);
+    }
+    P.push(boxAt(16, 3, 2.4, 0, 11.5, S, WALL), boxAt(16.4, 0.6, 2.8, 0, 13.2, S, DK)); // the arch over the gate
+    for (const [tx, tz] of [[-S, -S], [S, -S], [-S, S], [S, S]]) { const tg = new THREE.CylinderGeometry(4.6, 5, 17, 18); tg.translate(tx, 8.5, tz); P.push(colorize(tg, WALL)); const rf = new THREE.ConeGeometry(5.8, 7, 18); rf.translate(tx, 20.5, tz); P.push(colorize(rf, 0x8e2c2c)); addPost(cx + tx, cz + tz, 5, 17); }
+    // the keep in the middle, a tall tower and flags
+    P.push(boxAt(18, 20, 18, 0, 10, -6, WALL)); for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) { P.push(boxAt(1.8, 1.4, 1.4, -7.5 + k * 3, 20.7, -6 + sd * 8.6, DK), boxAt(1.4, 1.4, 1.8, sd * 8.6, 20.7, -13.5 + k * 3, DK)); }
+    const kt = new THREE.CylinderGeometry(3.6, 3.8, 12, 16); kt.translate(5, 26, -10); P.push(colorize(kt, WALL)); const kr = new THREE.ConeGeometry(4.6, 7, 16); kr.translate(5, 35.5, -10); P.push(colorize(kr, 0x2c4a8e));
+    for (let k = 0; k < 4; k++) P.push(boxAt(1.4, 1.8, 0.15, -6 + k * 4, 13, S + 1.25, 0x2a1d12)); // windows over the gate
+    P.push(boxAt(5, 7, 0.4, 0, 3.5, -6 + 9.05, 0x5a3a24)); // the keep's door
+    const m = new THREE.Mesh(mergeAll(P), vcolMat); m.position.set(cx, 0, cz); m.castShadow = m.receiveShadow = true; scene.add(m); addBox(cx - 9, cx + 9, cz - 15, cz + 3, 20);
+    const fl = []; for (const [tx, tz, h] of [[-S, -S, 24], [S, -S, 24], [-S, S, 24], [S, S, 24], [5, -10, 39]]) { fl.push(boxAt(0.15, 4, 0.15, tx, h + 2, tz, 0x3a3a3a)); fl.push(boxAt(2.6, 1.5, 0.08, tx + 1.35, h + 3.2, tz, 0x3a5a40)); }
+    const fm = new THREE.Mesh(mergeAll(fl), vcolMat); fm.position.set(cx, 0, cz); scene.add(fm);
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(8, 70).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb7a98c, roughness: 0.95 })); path.position.set(cx, 0.045, cz + S + 35); path.scale.z = 124 / 70; path.position.z = cz + S + 62; path.receiveShadow = true; scene.add(path);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.5), new THREE.MeshBasicMaterial({ map: textTex('CASTLE PINO ALTO', 1024, 118, '#3a5a40'), transparent: true })); sg.position.set(cx + 16, 2.4, Z0 + 392.2); scene.add(sg);
+    const sp = new THREE.Mesh(mergeAll([boxAt(14, 2, 0.3, 0, 2.4, -0.2, 0xf4efe0), boxAt(0.3, 1.5, 0.3, -6.5, 0.75, -0.2, 0x5a3a24), boxAt(0.3, 1.5, 0.3, 6.5, 0.75, -0.2, 0x5a3a24)]), vcolMat); sp.position.set(cx + 16, 0, Z0 + 392); scene.add(sp);
+  }
+}
 function townZone(addB, d) {
-  const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = T.feature === 'volcano' || T.feature === 'ferris' ? 2 : 3, trees = [];
+  const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = ['volcano', 'ferris', 'windmills', 'lagoon', 'castle'].includes(T.feature) ? 2 : 3, trees = [];
   islandTerrain(I, T.ground);
   flat(560, 40, new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.8 }), X0 + 340, 0.05, Z0 + 70); flat(170, 46, aprMat, X0 + 170, 0.04, Z0 + 117);
   addB(X0 + 170, Z0 + 160, 60, 24, 9.2, 0, 0x2f5563, 0); addBox(X0 + 140, X0 + 200, Z0 + 148, Z0 + 172, 9.2);
@@ -1440,6 +1507,8 @@ function townZone(addB, d) {
     }
   }));
   for (let k = 0; k < 30; k++) { const x = rr(I.x0 + 12, I.x1 - 12), z = rr(I.z1 - 40, I.z1 - 10); trees.push([x, z]); }
+  for (let k = trees.length - 1; k >= 0; k--) if (nearBridge(trees[k][0], trees[k][1], 3)) trees.splice(k, 1);
+  islandFeature(d, addB);
   if (T.cypress) { for (const [x, z] of trees) addPost(x, z, 0.8); const cg = new THREE.ConeGeometry(1.4, 11, 8); cg.translate(0, 5.5, 0); instanced(cg, cypressMat, trees, (it, p, q, sc) => { p.set(it[0], 0, it[1]); q.identity(); const k2 = 0.8 + ((it[0] * 13.7 + it[1]) % 1 + 1) % 1 * 0.5; sc.set(1, k2, 1); }); }
   else for (const t of trees) extraPalms.push(t);
   if (T.feature === 'lighthouse') {
@@ -1501,6 +1570,7 @@ function endWheel(done) {
   toast(done ? 'What a view! Come back any time' : 'You hop off the Ferris wheel');
 }
 function updateDests(dt) {
+  for (const T of TURBINES) T.hub.rotation.z -= dt * T.sp; // the wind turbines on Isla Brisa
   if (!ferris.wheel || Math.hypot(camera.position.x - ferris.x, camera.position.z - ferris.z) > 1600) return;
   ferris.a += dt * (game.wheel ? 0.12 : 0.07); ferris.wheel.rotation.z = ferris.a;
   for (let k = 0; k < 16; k++) { const a = ferris.a + k * Math.PI / 8; _p.set(Math.cos(a) * 28, 32 + Math.sin(a) * 28 - 1.4, 0); _q.identity(); _s.set(1, 1, 1); _m4.compose(_p, _q, _s); ferris.gond.setMatrixAt(k, _m4); }
@@ -3310,6 +3380,10 @@ const airportTaxis = [];
 function extraZones(addB, roofBoxes, blink) {
   // ---------- Solano International ----------
   const RZ = 1120, RX0 = -280, RX1 = 800, AP = { x0: -300, x1: 480, z0: 860, z1: 945 };
+  // Bayside Road: from Airport Road, past the hangars, to the Bayside Bridge (and on to Coco Cay and Pino Alto)
+  roadStrip(796, 458, 840, true); roadStrip(407, 848, 1035.5, false);
+  mapPaint.push({ x0: 52, x1: 856, z0: 832, z1: 848, c: '#8b879c' }, { x0: 840, x1: 856, z0: 832, z1: 1239, c: '#8b879c' });
+  STREET_REG.push({ name: 'Bayside Road', ax: 'x', c: 840, a0: 60, a1: 848, area: 'Solano International' }, { name: 'Bayside Road', ax: 'z', c: 848, a0: 840, a1: 1235, area: 'Solano International' });
   flat(RX1 - RX0, 50, new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.8 }), (RX0 + RX1) / 2, 0.05, RZ);
   const tt = taxiTex.clone(); tt.repeat.set(30, 1); tt.needsUpdate = true;
   flat(920, 24, new THREE.MeshStandardMaterial({ map: tt, roughness: 0.8 }), 260, 0.04, 1040);
@@ -4543,7 +4617,7 @@ function restUpdate(dt) {
 // ---- hotels (20 floors) with 10-level parking garages, booking, a lobby and your own room
 const HOTELS = [], GARAGES = [];
 const HOTEL_CITY = [{ name: 'Hotel Solano Grand', color: 0x9fb9c9, price: 220, stars: 5 }, { name: 'The Coral Tower', color: 0xd99a8a, price: 180, stars: 4 }, { name: 'Sunset Palms Hotel', color: 0xe9c46a, price: 140, stars: 4 }];
-const HOTEL_ISLAND = { marco: { name: 'Marco Bay Hotel', price: 160, stars: 4 }, coral: { name: 'Lighthouse Inn & Tower', price: 120, stars: 3 }, luz: { name: 'Hotel Volcán', price: 140, stars: 4 }, bay: { name: 'Boardwalk Tower Hotel', price: 130, stars: 3 } };
+const HOTEL_ISLAND = { marco: { name: 'Marco Bay Hotel', price: 160, stars: 4 }, coral: { name: 'Lighthouse Inn & Tower', price: 120, stars: 3 }, luz: { name: 'Hotel Volcán', price: 140, stars: 4 }, bay: { name: 'Boardwalk Tower Hotel', price: 130, stars: 3 }, brisa: { name: 'Hotel Brisa', price: 120, stars: 3 }, coco: { name: 'Coco Lagoon Resort', price: 170, stars: 4 }, pino: { name: 'Castle View Inn', price: 130, stars: 3 } };
 function hotelTower(name, cx, cz, fx, fz, addB, o = {}) {
   const Wd = 24, Dp = 20, h = 20 * FLOOR[0] + 1 + CURB, alongX = Math.abs(fz) > 0.5, w = alongX ? Wd : Dp, d = alongX ? Dp : Wd;
   addB(cx, cz, w, d, h, 0, o.color || 0x9fb9c9, 0); addBox(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, h);
@@ -4564,7 +4638,7 @@ function buildHotelLot(blk, fx, fz, i, addB) {
   const r = F.rect(-28, 28, 14, 28); mapPaint.push({ ...F.rect(2, 28, -26, 14), c: '#6d7280' });
   lots.push({ ...F.rect(-27, -3, 9.5, 26), y: CURB, max: 3 }); void r;
 }
-function islandHotel(d, cx, cz, addB) { const H = HOTEL_ISLAND[d.id]; if (!H) return; hotelTower(H.name, cx, cz, 0, 1, addB, { color: [0xb5c7d3, 0xe0b48a, 0xd9a066, 0xf2b8a0][Object.keys(HOTEL_ISLAND).indexOf(d.id)], price: H.price, stars: H.stars }); islandGarage(cx + 36, cz + 11, 0, 1, H.name); }
+function islandHotel(d, cx, cz, addB) { const H = HOTEL_ISLAND[d.id]; if (!H) return; hotelTower(H.name, cx, cz, 0, 1, addB, { color: [0xb5c7d3, 0xe0b48a, 0xd9a066, 0xf2b8a0, 0xeef3f8, 0xffd6a5, 0xb7c4a0][Object.keys(HOTEL_ISLAND).indexOf(d.id)], price: H.price, stars: H.stars }); islandGarage(cx + 36, cz + 11, 0, 1, H.name); }
 function islandGarage(cx, cz, fx, fz, name) { const F = lotFrame({ cx, cz }, fx, fz); buildParkingGarage(F, -13, 13, -24, 16, name); mapPaint.push({ ...F.rect(-13, 13, -24, 16), c: '#6d7280' }); }
 const garageLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.85, 1.7) });
 const escTex0 = canvasTex(64, 64, (g) => { g.fillStyle = '#2b2e33'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#9aa0a8'; for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 64, 3); });
@@ -6600,7 +6674,8 @@ function boardTex() {
     g.fillStyle = '#0b1220'; g.fillRect(0, 0, w, 384); g.fillStyle = '#ffb000'; g.font = 'bold 44px sans-serif'; g.textBaseline = 'middle'; g.fillText('DEPARTURES', 28, 42);
     g.font = 'bold 30px monospace';
     const rows = [['17:40', 'SOLANO LOOP', 'SA 1', 'B2', 'SCENIC'], ...DESTS.map((d, i) => [`${18 + Math.floor(i / 2)}:${i % 2 ? '35' : '05'}`, d.name.toUpperCase(), 'SA ' + (102 + i * 107), d.gate, i === 3 ? 'BOARDING' : 'ON TIME'])];
-    rows.forEach((r, i) => { const y = 104 + i * 46; if (i % 2) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(16, y - 22, w - 32, 44); } g.fillStyle = '#ffb000'; g.fillText(r[0], 28, y); g.fillText(r[1], 160, y); g.fillText(r[2], 540, y); g.fillText(r[3], 700, y); g.fillStyle = r[4] === 'DELAYED' ? '#ff6b4a' : r[4] === 'BOARDING' ? '#7dff9a' : '#ffb000'; g.fillText(r[4], 790, y); });
+    const rh = Math.min(46, 270 / rows.length); g.font = `bold ${Math.round(Math.min(30, rh * 0.68))}px monospace`;
+    rows.forEach((r, i) => { const y = 92 + rh / 2 + i * rh; if (i % 2) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(16, y - rh / 2, w - 32, rh); } g.fillStyle = '#ffb000'; g.fillText(r[0], 28, y); g.fillText(r[1], 160, y); g.fillText(r[2], 540, y); g.fillText(r[3], 700, y); g.fillStyle = r[4] === 'DELAYED' ? '#ff6b4a' : r[4] === 'BOARDING' ? '#7dff9a' : '#ffb000'; g.fillText(r[4], 790, y); });
   });
 }
 const skyGradTex = canvasTex(4, 256, (g) => { const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f7fbf'); gr.addColorStop(0.6, '#a9c6e8'); gr.addColorStop(1, '#f3d1b0'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); });
@@ -6679,7 +6754,7 @@ function buildTerminal(R) {
   [-1, 1].forEach((side, si) => names[si].forEach((nm, i) => {
     const gz = cz - 28 - i * 28, wx = side < 0 ? CX0 : CX1;
     R.group.add(new THREE.Mesh(boxAt(0.1, 3, 2.4, wx - side * 0.08, IY + FH + 1.5, gz), roomLightMat));
-    roomText(R, 'GATE ' + nm, '#18b3a6', wx - side * 0.12, IY + FH + 3.8, gz, 3.2, 0.6, side < 0 ? Math.PI / 2 : -Math.PI / 2); { const dd = DESTS.find((x) => x.gate === nm); roomText(R, dd ? 'TO ' + dd.name.toUpperCase() : 'SCENIC LOOP', '#c8372d', wx - side * 0.12, IY + FH + 3.3, gz, 3.6, 0.42, side < 0 ? Math.PI / 2 : -Math.PI / 2); }
+    roomText(R, 'GATE ' + nm, '#18b3a6', wx - side * 0.12, IY + FH + 3.8, gz, 3.2, 0.6, side < 0 ? Math.PI / 2 : -Math.PI / 2); { const dd = DESTS.filter((x) => x.gate === nm).map((x) => x.name.toUpperCase()); if (nm === 'B2') dd.push('SCENIC LOOP'); roomText(R, dd.length ? 'TO ' + dd.join(' · ') : 'SCENIC LOOP', '#c8372d', wx - side * 0.12, IY + FH + 3.3, gz, 3.6, 0.42, side < 0 ? Math.PI / 2 : -Math.PI / 2); }
     R.gates.push({ name: nm, x: wx - side * 1.3, z: gz, y: FH });
     const dx = wx - side * 2.4; P.push(boxAt(1.0, 1.05, 2.4, dx, IY + FH + 0.525, gz - 4, 0x18b3a6)); ob(dx - 0.6, dx + 0.6, gz - 5.3, gz - 2.7, FH, FH + 2);
     for (const [z0, z1] of [[gz + 2, gz + 8], [gz - 10, gz - 6]]) { const bx = wx - side * 5.5; benchZ(bx, z0, z1, side); for (let k = 0; k < 2; k++) if (Math.random() < 0.8) lift(addVisitor(R, bx + side * 0.05, z0 + 1 + k * 2.6, 'sit', Math.random() < 0.3, side < 0 ? -Math.PI / 2 : Math.PI / 2), FH); }
@@ -6761,7 +6836,7 @@ function drawTV(t) {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a78c8'); gr.addColorStop(1, '#13385f'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = '#fff'; g.font = 'bold 26px sans-serif'; g.fillText('WEATHER · SOLANO REGION', 24, 44);
     [{ name: 'Solano' }, ...DESTS].forEach((pl, i) => {
-      const y = 82 + i * 34, seed = (pl.name.length * 37 + i * 11) % 7, sunny = (seed + Math.floor(game.tod / 3)) % 3 !== 0, tmp = Math.round(76 + seed + 7 * Math.sin((game.tod - 9) / 24 * Math.PI * 2));
+      const rh = Math.min(34, (H - 90) / (DESTS.length + 1)), y = 82 + i * rh, seed = (pl.name.length * 37 + i * 11) % 7, sunny = (seed + Math.floor(game.tod / 3)) % 3 !== 0, tmp = Math.round(76 + seed + 7 * Math.sin((game.tod - 9) / 24 * Math.PI * 2));
       if (i % 2) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(16, y - 24, W - 32, 32); }
       if (sunny) { g.fillStyle = '#ffc857'; g.beginPath(); g.arc(44, y - 8, 10 + Math.sin(t * 2 + i) * 1.5, 0, 7); g.fill(); } else { g.fillStyle = '#e8eef5'; for (const [dx, r] of [[-6, 8], [4, 10], [14, 7]]) { g.beginPath(); g.arc(40 + dx + Math.sin(t + i) * 2, y - 6, r, 0, 7); g.fill(); } }
       g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText(pl.name.toUpperCase(), 76, y); g.fillText(tmp + '°F', W - 90, y); g.font = '15px sans-serif'; g.fillText(sunny ? 'Sunny' : 'Passing clouds', 290, y);
@@ -8201,6 +8276,9 @@ function fsdGraph() {
     const ids = cut.map((a) => (st.ax === 'x' ? node(a, st.c) : node(st.c, a))); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.2, false);
   }
   for (const br of BRIDGES) { const ids = br.pts.map(([x, z]) => node(x, z)); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 3.6, true); }
+  // a bridge that stops a few meters short of its road still joins it
+  for (const br of BRIDGES) for (const [px, pz] of [br.pts[0], br.pts[br.pts.length - 1]]) { const b = node(px, pz); let best = -1, bd = 9;
+    N.forEach((n, i) => { if (i === b || !adj[i].length || adj[i].some((q) => q.bridge)) return; const d = Math.hypot(n.x - px, n.z - pz); if (d < bd) { bd = d; best = i; } }); if (best >= 0) edge(b, best, 2.2, false); }
   // what each corner has: city lights and stop signs, Saratoga stop signs, slow down at the island corners
   N.forEach((n, i) => {
     const deg = adj[i].length; if (Math.abs(n.x) < HALF + 2 && Math.abs(n.z) < HALF + 2) { const cn = nearestNode(n.x, n.z); if (Math.hypot(nodeX(cn) - n.x, nodeZ(cn) - n.z) < 3) n.cn = cn; }
@@ -9999,9 +10077,12 @@ const FERRY_DOCKS = [
   { id: 'isla', name: 'Isla Verde', cty: 'isla', sx: -1950, sz: -700, nx: 1, nz: 0, apS: -1, node: 'W1' },
   { id: 'bay', name: 'Bayside', cty: 'bay', sx: 1850, sz: 2200, nx: 0, nz: -1, apS: -1, node: 'S1' },
   { id: 'saratoga', name: 'Saratoga', cty: 'saratoga', sx: -1600, sz: -80, nx: 1, nz: 0, apS: -1, node: 'W2' },
+  { id: 'brisa', name: 'Isla Brisa', cty: 'brisa', sx: -1500, sz: -2200, nx: 0, nz: 1, apS: -1, node: 'N2' },
+  { id: 'coco', name: 'Coco Cay', cty: 'coco', sx: 2400, sz: 2350, nx: -1, nz: 0, apS: 1, node: 'S3' },
+  { id: 'pino', name: 'Pino Alto', cty: 'pino', sx: 1060, sz: 2200, nx: 0, nz: -1, apS: -1, node: 'S1' },
 ];
-const SEA_NODES = { P0: [1000, 107], E1: [1000, -450], E2: [800, -1550], NW: [-500, -1550], W1: [-1000, -1000], W2: [-1300, -300], S1: [1100, 700], M1: [1700, -120], L1: [1400, -1600] };
-const SEA_EDGES = [['P0', 'E1'], ['P0', 'M1'], ['P0', 'S1'], ['E1', 'E2'], ['E1', 'L1'], ['E1', 'M1'], ['E2', 'NW'], ['E2', 'L1'], ['NW', 'W1'], ['W1', 'W2'], ['M1', 'L1']];
+const SEA_NODES = { P0: [1000, 107], E1: [1000, -450], E2: [800, -1550], NW: [-500, -1550], W1: [-1000, -1000], W2: [-1300, -300], S1: [1100, 700], M1: [1700, -120], L1: [1400, -1600], N2: [-1500, -1750], S3: [2300, 1900] };
+const SEA_EDGES = [['P0', 'E1'], ['P0', 'M1'], ['P0', 'S1'], ['E1', 'E2'], ['E1', 'L1'], ['E1', 'M1'], ['E2', 'NW'], ['E2', 'L1'], ['NW', 'W1'], ['W1', 'W2'], ['M1', 'L1'], ['NW', 'N2'], ['S1', 'S3']];
 for (const d of FERRY_DOCKS) {
   if (d.id === 'solano') { d.yaw = Math.PI / 2; continue; }
   const tx = -d.nz, tz = d.nx; d.len = 55; d.bx = d.sx + d.nx * 62.5; d.bz = d.sz + d.nz * 62.5; d.yaw = Math.atan2(tx, tz);
@@ -13576,7 +13657,7 @@ function setWaypoint(x, z) {
 }
 const bm = { cx: 0, cz: 300, zoom: 0.4, ptrs: new Map(), moved: 0, pinch: 0 };
 const bmCanvas = $('bmCanvas'), bmx = bmCanvas.getContext('2d');
-const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1]];
+const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1], ['Isla Brisa', -1350, -2450, 1], ['Coco Cay', 2750, 2450, 1], ['Pino Alto', 750, 2450, 1], ['Bayside Road', 700, 862, 0]];
 function openMap() { if (game.state !== 'play') return; game.state = 'map'; $('bigmap').hidden = false; const f = focusPos(); bm.cx = f.x; bm.cz = f.z; bm.zoom = Math.min(innerWidth, innerHeight) / 650; if (document.pointerLockElement) document.exitPointerLock(); drawBigmap(); }
 function closeMap() { if (game.state !== 'map') return; $('bigmap').hidden = true; game.state = 'play'; bm.ptrs.clear(); }
 function zoomBy(k) { bm.zoom = clamp(bm.zoom * k, 0.18, 4); }
