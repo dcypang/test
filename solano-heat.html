@@ -43,6 +43,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #district.show{opacity:1}
 #tr{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #cashRow{display:flex;align-items:center;gap:10px}
+#billsHud{font:800 14px 'Barlow',sans-serif;color:#d8ffd9;background:rgba(20,70,35,.55);border:1px solid rgba(155,231,166,.6);padding:3px 8px;border-radius:10px;pointer-events:none}
 #navHud{position:absolute;left:calc(env(safe-area-inset-left,0px) + 140px);top:calc(env(safe-area-inset-top,0px) + 46px);display:flex;align-items:center;gap:8px;max-width:min(250px,36vw);padding:6px 12px 6px 6px;border-radius:12px;background:rgba(15,122,74,.94);color:#fff;text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #navHud[hidden]{display:none}body.navOn #district{visibility:hidden}#navHud canvas{width:40px;height:40px;flex:none;background:rgba(255,255,255,.14);border-radius:8px}#navHud div{display:flex;flex-direction:column;line-height:1.05;min-width:0}#navHud b{font-size:20px;font-weight:800}#navHud span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cash{font-size:32px;font-weight:800;color:var(--money);letter-spacing:.02em;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #0b3a1f,0 0 16px rgba(0,0,0,.5)}
@@ -342,7 +343,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <div id="navHud" hidden><canvas id="navHudIc" width="80" height="80"></canvas><div><b id="navHudD"></b><span id="navHudT"></span></div></div>
     <div id="tl"><div id="clock">18:00</div><div id="district">Ocean Row</div><div id="watchHud" hidden></div></div>
     <div id="tr">
-      <div id="cashRow"><div id="cash">$0</div>
+      <div id="cashRow"><div id="cash">$0</div><small id="billsHud" hidden>💵 $0</small>
         <button id="viewBtn" aria-label="Inside view" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="3.1" fill="none" stroke-width="2.2"/></svg></button>
         <button id="snowBtn" aria-label="Build a snowman" hidden>⛄</button>
         <button id="bagBtn" aria-label="Shopping bag" hidden><svg viewBox="0 0 24 24"><path d="M5 8.5h14l-1.3 12H6.3z" fill="none" stroke-width="2"/><path d="M9 8.5V6.6a3 3 0 0 1 6 0v1.9" fill="none" stroke-width="2"/></svg></button>
@@ -1302,7 +1303,7 @@ function buildWorld() {
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
-  placeOrbitStores();
+  placeOrbitStores(); placeBanks();
   buildShops();
   // building instanced mesh (custom per-instance style + seed attributes)
   const bGeo = new THREE.BoxGeometry(1, 1, 1); bGeo.translate(0, 0.5, 0);
@@ -1631,6 +1632,7 @@ function townZone(addB, d) {
       const fl = Math.max(1, Math.round(lerp(T.fl[0], T.fl[1], tall * rr(0.6, 1)))), h = fl * FLOOR[T.style] + 1;
       addB(lx, lz, w, dd, h, T.style, pick(T.cols), 0); addBox(lx - w / 2, lx + w / 2, lz - dd / 2, lz + dd / 2, h);
       if (i === 1 && j === 0 && a === 0 && b === nz - 1 && w > 13) shopsData.push({ dx: lx, dz: lz + dd / 2, nx: 0, nz: 1, type: 'orbit' });
+      if (i === 1 && j === 0 && a === nx - 1 && nx > 1 && b === nz - 1 && w > 13) shopsData.push({ dx: lx, dz: lz + dd / 2, nx: 0, nz: 1, type: 'bank', brand: BANK_ORDER[1 + (townBankN++ % 4)] });
     }
   }));
   for (let k = 0; k < 30; k++) { const x = rr(I.x0 + 12, I.x1 - 12), z = rr(I.z1 - 40, I.z1 - 10); trees.push([x, z]); }
@@ -3173,8 +3175,8 @@ function buildPlaces() {
   add('Port of Solano', 505, -60, 'place', 'port harbor ships docks cargo', { pop: 9 });
   add('Fort Halcón', 20, -722, 'place', 'army military base fort halcon soldiers duty', { pop: 10 });
   for (const [t, x, z] of MAP_LABELS) if (!DESTS.some((d) => d.name === t) && !P.some((q) => q.name.startsWith(t.split(' ')[0])) && !/Fort|Solano Freeway|Coastline|Beaumont|Saratoga/.test(t)) add(t, x, z, 'area', 'district neighborhood area', t === 'Downtown Solano' ? { pop: 11 } : {});
-  const SK = { orbit: 'orbit store phone phones cell mobile smartphone iphone apple app store tech shop', mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
-  for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel' || sp.type === 'orbit')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '')); }
+  const SK = { bank: 'bank banks money cash atm credit card debit card deposit withdraw savings vault teller banker', orbit: 'orbit store phone phones cell mobile smartphone iphone apple app store tech shop', mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
+  for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel' || sp.type === 'orbit' || sp.type === 'bank')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : sp.type === 'bank' ? BANKS[sp.brand].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '') + (sp.type === 'bank' ? ' ' + BANKS[sp.brand].name.toLowerCase() : '')); }
   for (const st of SKY.stations) add(`Sky Train · ${st.name}`, st.kx, st.kz, 'sky', 'sky train skytrain elevated monorail station rail');
   if (DEPOT.x !== undefined) add('Driver Depot', DEPOT.x, DEPOT.z, 'place', 'depot taxi bus parking driver my taxi my bus drivework', { pop: 12 });
   for (const gg of GARAGES) add(gg.name, gg.x, gg.z, 'place', 'parking garage park car levels floors ' + gg.name);
@@ -3635,8 +3637,8 @@ function spawnLotCars() {
 const signs = [];
 // ---------------------------------------------------------------- shops: storefronts + walk-in interiors (built far below the map)
 const shopsData = [], IY = -400;
-const SHOP_LOOK = { orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
-const SHOP_COL = { lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
+const SHOP_LOOK = { bank: { name: 'BANK', hex: 0x0f8b80 }, orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
+const SHOP_COL = { bank: '#ffd43b', lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
 const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: '24/7 Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
 const roomLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.15, 2.0) });
@@ -3659,6 +3661,13 @@ function shopWindowTex(type) {
       g.fillStyle = '#12151c'; g.fillRect(34, 16, 188, 74); const PC = ['#e8735a', '#5fbfa5', '#6fa8dc', '#a08ad6', '#c9a961', '#1f3a72', '#ff7aa8'];
       PC.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.roundRect(46 + i * 25, 28, 17, 50, 4); g.fill(); g.fillStyle = 'rgba(160,215,255,.9)'; g.fillRect(48 + i * 25, 32, 13, 40); });
       for (const tx of [14, 134]) { g.fillStyle = '#d9b98c'; g.fillRect(tx, 128, 108, 10); g.fillStyle = '#b8966a'; g.fillRect(tx + 8, 138, 6, 26); g.fillRect(tx + 94, 138, 6, 26); for (let k = 0; k < 5; k++) { g.fillStyle = PC[(k + tx) % PC.length]; g.fillRect(tx + 8 + k * 20, 124, 12, 5); } }
+    } else if (type === 'bank') {
+      g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8d0c2'; g.fillRect(0, 150, w, h - 150);
+      g.fillStyle = '#9aa0a8'; g.beginPath(); g.arc(186, 70, 46, 0, 7); g.fill(); g.fillStyle = '#c4c9cf'; g.beginPath(); g.arc(186, 70, 38, 0, 7); g.fill(); g.strokeStyle = '#d4af37'; g.lineWidth = 5; g.beginPath(); g.arc(186, 70, 44, 0, 7); g.stroke();
+      g.strokeStyle = '#5c6168'; g.lineWidth = 6; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(186 - Math.cos(a) * 22, 70 - Math.sin(a) * 22); g.lineTo(186 + Math.cos(a) * 22, 70 + Math.sin(a) * 22); g.stroke(); }
+      g.fillStyle = '#6b4a2b'; g.fillRect(0, 118, 150, 46); g.fillStyle = 'rgba(180,225,255,.45)'; g.fillRect(0, 80, 150, 38); g.fillStyle = '#d4af37'; for (const x of [4, 52, 100, 146]) g.fillRect(x, 80, 3, 38);
+      for (const [x, c] of [[28, '#8d5a3b'], [76, '#f1c9a5'], [124, '#c68642']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 98, 9, 0, 7); g.fill(); g.fillStyle = '#f4f4f4'; g.fillRect(x - 11, 107, 22, 12); }
+      g.fillStyle = '#d4af37'; for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) g.fillRect(170 + r * 6 + k * 14, 150 - r * 7, 12, 6);
     } else if (type === 'grocery') {
       for (let c = 0; c < 4; c++) { g.fillStyle = '#8a5a3c'; g.fillRect(8 + c * 62, 120, 56, 40); const col = ['#d62828', '#ffb703', '#8ac926', '#ff7b00'][c]; g.fillStyle = col; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(14 + c * 62 + (i % 7) * 7, 116 + Math.floor(i / 7) * 7 - (i % 2) * 2, 5, 0, 7); g.fill(); } }
       for (let r = 0; r < 2; r++) for (let x = 10; x < 246; x += 10) { g.fillStyle = P[(x + r) % P.length]; g.fillRect(x, 34 + r * 34, 8, 22); }
@@ -6601,14 +6610,15 @@ function buildShops() {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
     if (sp.beaumont || sp.type === 'lighthouse') continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
-    if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit') {
-      const L0 = SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
+    if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit' || sp.type === 'bank') {
+      const L0 = sp.type === 'bank' ? bankLook(sp) : SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
       const W = [], F = [];
       for (const sd of [-1, 1]) {
         W.push(place(new THREE.PlaneGeometry(2.6, 2.3), sd * 2.85, CURB + 1.75, 0.05));
         for (const [w, h, x, y] of [[2.8, 0.1, 0, 0.55], [2.8, 0.1, 0, 2.95], [0.1, 2.5, -1.35, 1.75], [0.1, 2.5, 1.35, 1.75]]) F.push(colorize(place(new THREE.BoxGeometry(w, h, 0.08), sd * 2.85 + x, CURB + y, 0.06), 0x1d1f24));
         F.push(colorize(place(new THREE.BoxGeometry(2.8, 0.45, 0.06), sd * 2.85, CURB + 0.27, 0.05), shade(L0.hex, 0.6)));
-        F.push(colorize(place(new THREE.CylinderGeometry(0.32, 0.26, 0.55, 12), sd * 4.65, CURB + 0.28, 0.55), 0xc8a27a), colorize(place(new THREE.SphereGeometry(0.5, 10, 8), sd * 4.65, CURB + 0.95, 0.55), 0x2e7d32));
+        if (sp.type === 'bank') { for (const cxp of [sd * 1.75, sd * 4.55]) F.push(colorize(place(new THREE.CylinderGeometry(0.28, 0.32, 3.3, 14), cxp, CURB + 1.65, 0.45), 0xf4efe6), colorize(place(new THREE.BoxGeometry(0.8, 0.22, 0.8), cxp, CURB + 3.38, 0.45), 0xe8e2d6), colorize(place(new THREE.BoxGeometry(0.8, 0.2, 0.8), cxp, CURB + 0.1, 0.45), 0xe8e2d6)); }
+        else F.push(colorize(place(new THREE.CylinderGeometry(0.32, 0.26, 0.55, 12), sd * 4.65, CURB + 0.28, 0.55), 0xc8a27a), colorize(place(new THREE.SphereGeometry(0.5, 10, 8), sd * 4.65, CURB + 0.95, 0.55), 0x2e7d32));
       }
       const a1 = new THREE.BoxGeometry(0.7, 0.95, 0.04); a1.rotateX(0.22); const a2 = new THREE.BoxGeometry(0.7, 0.95, 0.04); a2.rotateX(-0.22);
       F.push(colorize(place(a1, 2.2, CURB + 0.48, 1.42), 0x1d1f24), colorize(place(a2, 2.2, CURB + 0.48, 1.78), 0x1d1f24), colorize(place(new THREE.BoxGeometry(0.6, 0.5, 0.01), 2.2, CURB + 0.58, 1.38), L0.hex));
@@ -6616,7 +6626,7 @@ function buildShops() {
       const fm = new THREE.Mesh(mergeAll(F), vcolMat); fm.castShadow = true; scene.add(fm);
       const om = new THREE.Mesh(place(new THREE.PlaneGeometry(0.62, 0.24), 1.95, CURB + 2.55, 0.08), openMat); scene.add(om);
     }
-    const L = SHOP_LOOK[sp.type], g = new THREE.Group(); g.position.set(sp.dx, 0, sp.dz); g.rotation.y = Math.atan2(sp.nx, sp.nz);
+    const L = sp.type === 'bank' ? bankLook(sp) : SHOP_LOOK[sp.type], g = new THREE.Group(); g.position.set(sp.dx, 0, sp.dz); g.rotation.y = Math.atan2(sp.nx, sp.nz);
     const m = new THREE.Mesh(mergeAll([boxAt(2.4, 3.0, 0.14, 0, CURB + 1.5, 0.07, 0x101820), boxAt(2.9, 0.25, 0.22, 0, CURB + 3.1, 0.11, 0xf4f1ea), boxAt(5.2, 0.2, 1.9, 0, CURB + 3.65, 0.95, L.hex), boxAt(5.2, 0.5, 0.06, 0, CURB + 3.4, 1.9, L.hex)]), vcolMat);
     m.castShadow = true; g.add(m);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.95), signMat.clone()); sign.material.map = textTex(L.name, 512, 110, '#ffffff'); sign.position.set(0, CURB + 4.35, 0.16); g.add(sign); signs.push(sign);
@@ -7038,13 +7048,17 @@ const CARD_KIND = { debit: 'Debit', rewards: 'Rewards', gift: 'Gift card' };
 function cardsInit() {
   let C = store.get('cards', null);
   if (!Array.isArray(C) || !C.length) { C = [{ id: 'deb', kind: 'debit', name: 'Solano Bank', design: 'teal', last4: '4821', phone: true }, { id: 'rw', kind: 'rewards', name: 'Coral Rewards', design: 'coral', last4: '3307', phone: true }, { id: 'gift', kind: 'gift', name: 'Solano Gift Card', design: 'gold', last4: '0050', phone: false, bal: 50 }]; store.set('cards', C); }
-  game.cards = C; game.payCard = store.get('payCard', 'deb'); if (!C.find((c) => c.id === game.payCard)) game.payCard = C[0].id; game.cardPts = store.get('cardPts', 0);
+  game.cards = C; game.bills = store.get('bills', 0); game.payCard = store.get('payCard', 'deb'); if (!C.find((c) => c.id === game.payCard)) game.payCard = C[0].id; game.cardPts = store.get('cardPts', 0);
 }
 const cardsSave = () => { store.set('cards', game.cards); store.set('payCard', game.payCard); store.set('cardPts', game.cardPts); };
-const payCardObj = () => (game.cards || []).find((c) => c.id === game.payCard) || (game.cards || [])[0];
+const payCardObj = () => (game.cards || []).find((c) => c.id === game.payCard && !c.atBank) || (game.cards || []).find((c) => !c.atBank) || null;
+function cashPayPop(amt, note, extra) { const el = $('payPop'); if (!el) return; el.innerHTML = `<span class="pp-card" style="background:linear-gradient(135deg,#9be7a6,#2d8f4e)"></span><span><b>💵 Paid ${money(amt)} cash</b><small>${money(billsNow())} cash left in your pocket${esc(extra || '')}</small></span>`; el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(payPop.t); payPop.t = setTimeout(() => el.classList.remove('show'), 2600); sfxTick(true); }
 let payQuiet = false;
 function cardPay(n, note) {
-  const c = payCardObj(); if (!c || payQuiet) return n; const amt = -n; let fromCash = amt, extra = '';
+  if (payQuiet) return n; const amt = -n, bl = billsNow();
+  if (bl > 0 && bl + 1e-6 >= amt) { game.bills = bl - amt; billsSave(); cashPayPop(amt, note, ''); return n; }
+  const c = payCardObj(); if (!c) { if (bl > 0) { game.bills = 0; billsSave(); } cashPayPop(amt, note, ' · all your cards are at the bank'); return n; }
+  let fromCash = amt, extra = '';
   if (c.kind === 'gift') { const take = Math.min(c.bal || 0, amt); c.bal = Math.round(((c.bal || 0) - take) * 100) / 100; fromCash = amt - take; extra = take < amt ? ` · gift card empty, $${Math.round(fromCash)} from Solano Bank` : ` · $${Math.round(c.bal)} left on it`; }
   if (c.kind === 'rewards') { const pts = Math.max(1, Math.round(amt)); game.cardPts = (game.cardPts || 0) + pts; extra = ` · +${pts} points`; }
   cardsSave(); payPop(c, amt, note, extra); return -fromCash;
@@ -7076,11 +7090,12 @@ function walletAct(a) {
   if (game.state === 'phone') phoneRender(); if (!$('pocketW').hidden) pocketRender();
 }
 function walletPhoneHtml() {
-  const C = game.cards || [], onP = C.filter((c) => c.phone), off = C.filter((c) => !c.phone), sel = payCardObj();
-  const info = sel.kind === 'debit' ? `Your money: <b>${money(game.cash)}</b>` : sel.kind === 'rewards' ? `Pays from your Solano Bank money · <b>${game.cardPts || 0} points</b> · 100 points = $5 back` : `Gift balance: <b>${money(sel.bal || 0)}</b> · used first, then your bank money`;
+  const C = game.cards || [], onP = C.filter((c) => c.phone && !c.atBank), off = C.filter((c) => !c.phone && !c.atBank), atB = C.filter((c) => c.atBank), sel = payCardObj() || { id: '-', kind: 'none', name: 'No card with you', last4: '--', phone: false };
+  const info = sel.kind === 'none' ? `All your cards are at the bank · you pay with cash · 💵 <b>${money(billsNow())}</b>` : sel.kind === 'debit' || sel.kind === 'credit' ? `On your cards: <b>${money(cardMoney())}</b>${billsNow() > 0 ? ` · 💵 cash <b>${money(billsNow())}</b> (you pay with cash first)` : ''}` : sel.kind === 'rewards' ? `Pays from your Solano Bank money · <b>${game.cardPts || 0} points</b> · 100 points = $5 back` : `Gift balance: <b>${money(sel.bal || 0)}</b> · used first, then your bank money`;
   return `<div class="ph-scroll"><div class="ph-note">Tap a card to pay with it · it pays for everything you buy</div><div class="wstack">${onP.map((c) => `<button class="wpick" data-wal="pay:${c.id}">${cardFace(c)}</button>`).join('') || '<div class="ph-note">No cards on your phone yet</div>'}</div>`
     + `<div class="ph-card"><b>${esc(sel.name)} ••${sel.last4}</b><div class="ph-note">${info}</div>${sel.kind === 'rewards' ? `<button class="ph-btn" data-wal="redeem:x" ${(game.cardPts || 0) < 100 ? 'disabled' : ''}>REDEEM 100 POINTS</button>` : ''}${sel.phone ? `<button class="ph-link" data-wal="rm:${sel.id}">Remove from phone</button>` : ''}</div>`
     + (off.length ? `<div class="ph-sec">In your pocket wallet</div>` + off.map((c) => `<div class="ph-row"><span class="mini" style="background:linear-gradient(135deg,${CARD_DESIGNS[c.design][0]},${CARD_DESIGNS[c.design][1]})"></span><div class="ph-meta"><b>${esc(c.name)} ••${c.last4}</b><small>${CARD_KIND[c.kind]}${c.kind === 'gift' ? ' · ' + money(c.bal || 0) : ''}</small></div><button class="ph-btn" data-wal="add:${c.id}">ADD</button></div>`).join('') : '')
+    + (atB.length ? `<div class="ph-sec">Kept safe at the bank</div>` + atB.map((c) => `<div class="ph-row"><span class="mini" style="background:linear-gradient(135deg,${CARD_DESIGNS[c.design][0]},${CARD_DESIGNS[c.design][1]})"></span><div class="ph-meta"><b>${esc(c.name)} ••${c.last4}</b><small>🏦 At ${esc(BANKS[c.atBank].name)} · put cash in there to get it back</small></div></div>`).join('') : '')
     + `<div class="ph-sec">Get a new card · free</div><div class="wnew">${Object.keys(CARD_DESIGNS).map((k) => `<button data-wal="new:${k}" style="background:linear-gradient(135deg,${CARD_DESIGNS[k][0]},${CARD_DESIGNS[k][1]})" aria-label="${k} card"></button>`).join('')}</div>`
     + `<div class="ph-sec">Recent payments</div>` + ((game.txns || []).filter((t) => t.n < 0).slice(0, 8).map((t) => `<div class="ph-row"><div class="ph-meta"><b>${esc(t.note)}</b><small>${t.t}</small></div><span class="ph-amt down">−${money(-t.n)}</span></div>`).join('') || '<div class="ph-note">Nothing yet</div>') + '</div>';
 }
@@ -7092,8 +7107,9 @@ function pocketRender() {
   const el = $('pwBody'), C = game.cards || [], ids = idCards(), sel = pocketW.sel && ([...C, ...ids].find((c) => c.id === pocketW.sel));
   let html = '';
   if (sel) html += `<div class="pw-sel">${cardFace(sel, true)}<div class="pw-btns">${sel.idcard ? (sel.id === 'pass' ? '<button data-pspt="1">OPEN YOUR PASSPORT</button><small>Border officers stamp it every time you drive or fly in and out</small>' : '<small>An ID card · show it, it can\'t pay</small>') : `${sel.id === game.payCard ? '<small>✓ This card pays for everything</small>' : `<button data-wal="pay:${sel.id}">PAY WITH THIS CARD</button>`}${sel.phone ? '<small>📱 Also on your phone</small>' : `<button data-wal="add:${sel.id}">ADD TO PHONE WALLET</button>`}${sel.kind === 'gift' ? `<small>Gift balance ${money(sel.bal || 0)}</small>` : sel.kind === 'rewards' ? `<small>${game.cardPts || 0} reward points</small>` : ''}`}<button class="pw-back" data-pwback="1">PUT IT BACK</button></div></div>`;
-  html += `<div class="pw-leather"><div class="pw-side"><div class="pw-lbl">IDs &amp; passes</div>${ids.map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}</div><div class="pw-side"><div class="pw-lbl">Bank cards</div>${C.map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}<div class="pw-cash"><span>$</span><span>$</span><small>${money(game.cash)} in Solano Bank</small></div></div></div>`;
+  html += `<div class="pw-leather"><div class="pw-side"><div class="pw-lbl">IDs &amp; passes</div>${ids.map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}</div><div class="pw-side"><div class="pw-lbl">Bank cards</div>${C.filter((c) => !c.atBank).map((c, i) => `<button class="pw-slot" style="z-index:${i}" data-pw="${c.id}">${cardFace(c)}</button>`).join('')}<div class="pw-cash"><span>$</span><span>$</span><small>${money(cardMoney())} on your cards${billsNow() > 0 ? ` · 💵 ${money(billsNow())} cash` : ''}</small></div></div></div>`;
   if (!sel) html += '<div class="pw-tip">Tap a card to take it out</div>';
+  if (!sel && C.some((c) => c.atBank)) html += `<div class="pw-bag"><b>🏦 Kept safe at the bank</b><small>${C.filter((c) => c.atBank).map((c) => esc(`${c.name} ••${c.last4} · at ${BANKS[c.atBank].name}`)).join(' · ')}</small><small>Put your cash back in at that bank to get your card back</small></div>`;
   if (!sel && (game.stuff || []).length) { html += `<div class="pw-bag"><b>🛍️ Your shopping bag · ${game.stuff.length} thing${game.stuff.length === 1 ? '' : 's'}</b><small>${stuffList(game.stuff).map(([n, k]) => esc(k > 1 ? `${stuffName(n)} ×${k}` : stuffName(n))).join(' · ')}</small><button data-bag="1">USE YOUR THINGS</button></div>`; }
   if (!sel) { const tr = Object.values(game.trunkStuff || {}).reduce((a, t) => a + t.length, 0); if (tr) html += `<div class="pw-bag"><b>🚗 In your trunk · ${tr} thing${tr === 1 ? '' : 's'}</b><small>Open the trunk at the back of your car to take them out</small></div>`; }
   el.innerHTML = html;
@@ -8731,6 +8747,7 @@ function enterShop(s) {
     if (s.type === 'school') { srWalkIn(s); schoolSet(s); }
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
+    if (s.type === 'bank') bankSet(s);
     const Rm = s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
@@ -13825,7 +13842,7 @@ function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; 
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
   { name: 'Stay on this floor', desc: 'Close the doors', price: 0, label: 'STAY', buy: () => { closeShopPanel(); return null; } }]; }
 const SHOP_ITEMS = {
-  catch: catchItems, xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
+  catch: catchItems, bank: () => bankItems(), xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
   sbag: () => shopBagItems(), gw: () => gwItems(), drivein: () => diItems(), disnack: () => diSnackItems(), djob: () => djItems(), mm: () => mmItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
   cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), ocean: () => oceanItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
@@ -13922,7 +13939,7 @@ function renderShop() {
   }
 }
 function openShopPanel(ct) {
-  if (ct.type === 'metro') { openSearch('metro'); return; } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
+  if (ct.type === 'metro') { openSearch('metro'); return; } if (ct.type === 'bank') { BK.ui = 'main'; BK.card = null; } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeShopPanel() {
   $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
   if (ct.back) { player.pos.x = ct.x + ct.back[0]; player.pos.z = ct.z + ct.back[1]; } else { player.pos.x = ct.x + dx / l * 1.7; player.pos.z = ct.z + dz / l * 1.7; } player.vel.set(0, 0, 0); shopCD = 0.6; if (ct.desk && ct.desk.busy === 'player') ct.desk.busy = null;
@@ -14237,7 +14254,7 @@ $('bmClose').addEventListener('click', closeMap); $('bmHome').addEventListener('
 $('mapWrap').addEventListener('click', () => { initAudio(); openMap(); });
 let bankLast = null, txnNote = '';
 function logTxn(n, note) { if (!n) return; (game.txns = game.txns || []).unshift({ n, note: note || (n > 0 ? 'Money in' : 'Payment'), t: fmtTime(game.tod) }); if (game.txns.length > 16) game.txns.pop(); }
-function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnNote); const c0 = game.cash; game.cash = Math.max(0, game.cash + n); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
+function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnNote); const c0 = game.cash; game.cash = Math.max(0, game.cash + n); if ((game.bills || 0) > game.cash) billsSave(); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
 function districtAt(x, z) {
   if (inHillsRect(x, z)) return 'Lickmore Hills';
   const de = destAt(x, z); if (de) return de.name;
@@ -15725,6 +15742,7 @@ function updateHUD(dt) {
   if (bankLast === null) bankLast = game.cash; else if (game.cash !== bankLast) { logTxn(game.cash - bankLast, ''); bankLast = game.cash; }
   game.shownCash = Math.abs(game.shownCash - game.cash) < 1 ? game.cash : damp(game.shownCash, game.cash, 6, dt);
   const cs = Math.round(game.shownCash); if (cs !== lastCash) { lastCash = cs; ui.cash.textContent = '$' + cs.toLocaleString('en-US'); }
+  { const bl = Math.round(billsNow()); if (bl !== game.billsShown) { game.billsShown = bl; const e = $('billsHud'); e.hidden = !bl; e.textContent = '💵 $' + bl.toLocaleString('en-US'); } }
   const hh = Math.floor(game.tod), mn = Math.floor((game.tod - hh) * 60), ck = `${CAL_DAYS[gameDate().getDay()]} ${hh % 12 === 0 ? 12 : hh % 12}:${String(mn).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
   if (ck !== lastClock + SEASON.icon) { lastClock = ck + SEASON.icon; ui.clock.textContent = ck + (SEASON.icon ? ' ' + SEASON.icon : ''); }
   const f = focusPos(), dn = onMoon() ? 'The Moon' : voyage.ride && (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home') ? 'Outer space' : hudPlace(f.x, f.z);
@@ -16438,6 +16456,142 @@ function aiHill(car, dt) {
   steerTo(car, tx, tz, want, dt);
 }
 
+// ---- banks: made-up banks with a banker at the desk. Get the bank's own credit card, hand a card in for cash (the bank keeps it safe), then put cash back in to get your card back
+const BANKS = {
+  solano: { name: 'Solano Bank', design: 'teal', hex: 0x0f8b80, banker: 'Maya', skin: 0x8d5a3b, hair: 0x111111 },
+  sunrise: { name: 'Sunrise Bank', design: 'sunrise', hex: 0xe8590c, banker: 'Leo', skin: 0xf1c9a5, hair: 0x6b4226 },
+  harbor: { name: 'Harbor Trust Bank', design: 'harbor', hex: 0x1d3f72, banker: 'Ana', skin: 0xc68642, hair: 0x2b1a0e },
+  palm: { name: 'Palm Savings Bank', design: 'palm', hex: 0x1b7a4a, banker: 'Sam', skin: 0xe0ac69, hair: 0x3b2314 },
+  coralc: { name: 'Coral Coast Bank', design: 'coralc', hex: 0xc2255c, banker: 'Rosa', skin: 0xa86b42, hair: 0x1a1a1a },
+};
+const BANK_ORDER = ['solano', 'sunrise', 'harbor', 'palm', 'coralc'];
+Object.assign(CARD_DESIGNS, { sunrise: ['#ffc46b', '#e8590c'], harbor: ['#5b8fd6', '#0b1f3a'], palm: ['#7be3a0', '#0b6b45'], coralc: ['#ffa8c8', '#c2255c'] });
+CARD_KIND.credit = 'Credit card';
+ROOMS.bank = { name: 'Bank', cx: 3700, cz: -400, w: 24, d: 18, H: 6, hello: 'Bank' };
+const BK = { key: 'solano', ui: 'main', card: null };
+const bankLook = (sp) => { const B = BANKS[sp.brand] || BANKS.solano; return { name: B.name.toUpperCase(), hex: B.hex }; };
+const billsNow = () => Math.min(game.bills || 0, game.cash);
+const cardMoney = () => Math.max(0, game.cash - billsNow());
+const billsSave = () => { game.bills = Math.round(Math.max(0, Math.min(game.bills || 0, game.cash)) * 100) / 100; store.set('bills', game.bills); };
+const heldAt = (key) => (game.cards || []).filter((c) => c.atBank === key);
+const usableCards = () => (game.cards || []).filter((c) => !c.atBank);
+const cardLabel = (c) => `${c.name} ••${c.last4}`;
+// pick out where to put the banks: city blocks with a free shop front (spread out over the city), plus one in each island town
+function placeBanks() {
+  const pts = shopsData.map((q) => [q.dx, q.dz]), C = ORBIT_CAND.filter((c) => pts.every(([x, z]) => Math.hypot(c.dx - x, c.dz - z) > 24) && Math.abs(c.dx) < 600 && Math.abs(c.dz) < 600), picked = [];
+  const first = C.reduce((b, c) => (!b || Math.hypot(c.dx + 30, c.dz - 20) < Math.hypot(b.dx + 30, b.dz - 20) ? c : b), null); if (first) { picked.push(first); pts.push([first.dx, first.dz]); }
+  while (picked.length < 8) { let best = null, bd = -1; for (const c of C) { if (picked.includes(c)) continue; let d = 1e9; for (const [x, z] of pts) d = Math.min(d, Math.hypot(c.dx - x, c.dz - z)); if (d > bd) { bd = d; best = c; } } if (!best || bd < 60) break; picked.push(best); pts.push([best.dx, best.dz]); }
+  picked.forEach((c, i) => shopsData.push({ dx: c.dx, dz: c.dz, nx: c.nx, nz: c.nz, type: 'bank', brand: BANK_ORDER[i % BANK_ORDER.length] }));
+}
+let townBankN = 0;
+const marbleTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#efebe3'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1800, ['rgba(0,0,0,.03)', 'rgba(255,255,255,.2)'], 2);
+  g.strokeStyle = 'rgba(120,112,100,.22)'; g.lineWidth = 1.4; for (let k = 0; k < 5; k++) { g.beginPath(); let x = Math.random() * w, y = 0; g.moveTo(x, y); while (y < h) { x += (Math.random() - 0.5) * 30; y += 12 + Math.random() * 14; g.lineTo(x, y); } g.stroke(); }
+  g.fillStyle = 'rgba(80,72,60,.18)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
+});
+const BANK_SIGNS = {};
+function buildBank(R) {
+  buildRoom(R, marbleTex, 0xf4efe6); const { cx, cz, w, d } = R, P = R.parts, Z0 = cz - d / 2, Z1 = cz + d / 2, X0 = cx - w / 2, X1 = cx + w / 2, WOOD = 0x6b4a2b, GOLD = 0xd4af37;
+  // the big round vault door in the back wall, with gold bars in a glass case next to it
+  { const vx = cx, vz = Z0 + 0.16, vy = IY + 2.3; P.push(colorize(new THREE.CylinderGeometry(2.25, 2.25, 0.25, 40).rotateX(Math.PI / 2).translate(vx, vy, vz), 0x8d939a), colorize(new THREE.CylinderGeometry(1.95, 1.95, 0.3, 40).rotateX(Math.PI / 2).translate(vx, vy, vz + 0.05), 0xb9bec4));
+    const sp = []; for (let k = 0; k < 3; k++) { const g = new THREE.BoxGeometry(2.5, 0.16, 0.12); g.rotateZ(k * Math.PI / 3); g.translate(vx + 1.35, vy, vz + 0.3); sp.push(colorize(g, 0x5c6168)); } P.push(...sp);
+    P.push(colorize(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 20).rotateX(Math.PI / 2).translate(vx + 1.35, vy, vz + 0.3), GOLD), colorize(new THREE.TorusGeometry(2.1, 0.09, 8, 40).translate(vx, vy, vz + 0.2), GOLD));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.push(colorize(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 10).rotateX(Math.PI / 2).translate(vx + Math.cos(a) * 1.75, vy + Math.sin(a) * 1.75, vz + 0.24), GOLD)); }
+    const gx = cx + 4.2, gz = Z0 + 1.2; P.push(boxAt(2.0, 0.9, 1.1, gx, IY + 0.45, gz, WOOD));
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) P.push(boxAt(0.36, 0.14, 0.18, gx - 0.6 + r * 0.2 + k * 0.4, IY + 0.97 + r * 0.14, gz, GOLD));
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 1.0), new THREE.MeshPhysicalMaterial({ color: 0xcfeaf5, roughness: 0.05, transparent: true, opacity: 0.22 })); glass.position.set(gx, IY + 1.36, gz); R.group.add(glass); R.obst.push({ minX: gx - 1.05, maxX: gx + 1.05, minZ: gz - 0.6, maxZ: gz + 0.6 }); }
+  // the teller counter on the left, with glass windows and three tellers
+  { const tx = X0 + 4, z0 = cz - 6, z1 = cz + 3.5; P.push(boxAt(1.0, 1.1, z1 - z0, tx, IY + 0.55, (z0 + z1) / 2, WOOD), boxAt(1.2, 0.08, z1 - z0 + 0.2, tx, IY + 1.14, (z0 + z1) / 2, 0xeee6d6));
+    R.obst.push({ minX: tx - 0.6, maxX: tx + 0.6, minZ: z0, maxZ: z1 }); R.obst.push({ minX: X0, maxX: tx, minZ: z1 - 0.2, maxZ: z1 + 0.1 });
+    for (let z = z0 + 0.4; z < z1; z += 3.15) P.push(boxAt(0.1, 1.2, 0.1, tx, IY + 1.78, z, GOLD));
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.1, z1 - z0), new THREE.MeshPhysicalMaterial({ color: 0xcfeaf5, roughness: 0.05, transparent: true, opacity: 0.2 })); gl.position.set(tx, IY + 1.75, (z0 + z1) / 2); R.group.add(gl);
+    [cz - 4.4, cz - 1.25, cz + 1.9].forEach((z, i) => { P.push(boxAt(0.5, 0.04, 0.9, tx + 0.35, IY + 1.2, z, 0xd9cfbd)); addClerk(R, tx - 1.1, z, Math.PI / 2, { skin: [0xf1c9a5, 0x8d5a3b, 0xc68642][i], shirt: 0xf4f4f4, pants: 0x2a2f38, shoes: 0x2b1a0e, hair: [0x6b4226, 0x111111, 0x2b1a0e][i], shades: false, shorts: false });
+      R.counters.push({ x: tx + 1.35, z, type: 'bank', who: 'teller', title: 'Teller window', r: 1.0, back: [1.3, 0] }); });
+    // a velvet rope line
+    for (const z of [cz - 5.5, cz - 2.8, cz - 0.1, cz + 2.6]) { P.push(boxAt(0.14, 1.0, 0.14, tx + 3.1, IY + 0.5, z, GOLD), boxAt(0.36, 0.06, 0.36, tx + 3.1, IY + 0.03, z, GOLD)); R.obst.push({ minX: tx + 2.95, maxX: tx + 3.25, minZ: z - 0.15, maxZ: z + 0.15 }); }
+    for (const [a, b] of [[cz - 5.5, cz - 2.8], [cz - 2.8, cz - 0.1], [cz - 0.1, cz + 2.6]]) P.push(boxAt(0.06, 0.06, b - a, tx + 3.1, IY + 0.82, (a + b) / 2, 0xa3172c)); }
+  // the banker's desk on the right: walk up and ask for help
+  { const dx = X1 - 4.6, dz = cz - 0.8; P.push(boxAt(1.4, 0.08, 2.8, dx, IY + 0.82, dz, WOOD), boxAt(1.3, 0.78, 0.1, dx, IY + 0.4, dz - 1.3, 0x5a3d22), boxAt(1.3, 0.78, 0.1, dx, IY + 0.4, dz + 1.3, 0x5a3d22), boxAt(0.1, 0.7, 2.6, dx - 0.6, IY + 0.42, dz, 0x5a3d22));
+    P.push(boxAt(0.5, 0.35, 0.05, dx - 0.1, IY + 1.08, dz + 0.9, 0x1d1f24), boxAt(0.05, 0.22, 0.7, dx - 0.35, IY + 0.97, dz - 0.6, 0x2b2e33), boxAt(0.25, 0.08, 0.08, dx - 0.62, IY + 0.92, dz, GOLD));
+    R.obst.push({ minX: dx - 0.75, maxX: dx + 0.75, minZ: dz - 1.45, maxZ: dz + 1.45 });
+    for (const s of [-0.75, 0.75]) { P.push(boxAt(0.6, 0.08, 0.6, dx - 1.6, IY + 0.48, dz + s, 0x2f5d7a), boxAt(0.08, 0.6, 0.6, dx - 1.9, IY + 0.75, dz + s, 0x2f5d7a), boxAt(0.06, 0.44, 0.06, dx - 1.6, IY + 0.22, dz + s, 0x2b2e33)); }
+    P.push(boxAt(0.6, 0.08, 0.6, dx + 1.2, IY + 0.5, dz, 0x1d1f24), boxAt(0.08, 0.8, 0.6, dx + 1.5, IY + 0.9, dz, 0x1d1f24));
+    R.banker = addClerk(R, dx + 1.1, dz, -Math.PI / 2, { skin: 0x8d5a3b, shirt: 0x24324a, pants: 0x24324a, shoes: 0x111111, hair: 0x111111, shades: false, shorts: false });
+    R.counters.push({ x: dx - 1.6, z: dz, type: 'bank', who: 'banker', title: 'Banker', r: 1.3, back: [-1.4, 0] });
+    R.plate = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff })); R.plate.position.set(dx - 0.66, IY + 0.97, dz); R.plate.rotation.y = -Math.PI / 2; R.group.add(R.plate); }
+  // benches, plants and a clock
+  for (const sx of [-1, 1]) { P.push(boxAt(0.8, 0.65, 0.8, cx + sx * 6, IY + 0.33, Z1 - 1.3, 0xd8d0c2), colorize(new THREE.SphereGeometry(0.62, 10, 8).translate(cx + sx * 6, IY + 1.15, Z1 - 1.3), 0x2e7d32)); R.obst.push({ minX: cx + sx * 6 - 0.5, maxX: cx + sx * 6 + 0.5, minZ: Z1 - 1.8, maxZ: Z1 - 0.8 }); }
+  P.push(boxAt(3.0, 0.12, 0.8, cx + 1.5, IY + 0.48, cz + 4.6, WOOD), boxAt(0.1, 0.44, 0.6, cx + 0.2, IY + 0.22, cz + 4.6, 0x2b2e33), boxAt(0.1, 0.44, 0.6, cx + 2.8, IY + 0.22, cz + 4.6, 0x2b2e33)); R.obst.push({ minX: cx, maxX: cx + 3, minZ: cz + 4.2, maxZ: cz + 5 });
+  P.push(colorize(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24).rotateX(Math.PI / 2).translate(X1 - 0.3, IY + 3.3, cz - 0.8), 0xffffff).rotateY(0), colorize(new THREE.TorusGeometry(0.44, 0.05, 6, 24).rotateY(Math.PI / 2).translate(X1 - 0.27, IY + 3.3, cz - 0.8), GOLD));
+  // the bank's name over the vault and a stripe in the bank's colour; both change to match the bank you walked into
+  R.stripe = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.5), new THREE.MeshBasicMaterial({ color: 0x0f8b80 })); R.stripe.position.set(cx, IY + 4.25, Z0 + 0.03); R.group.add(R.stripe);
+  R.sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.1), new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.2, 1.2, 1.2) })); R.sign.position.set(cx, IY + 5.1, Z0 + 0.03); R.group.add(R.sign);
+  R.spots = [[cx - 2, cz + 6], [cx + 2.5, cz - 4], [cx - 3, cz - 1], [cx + 4, cz + 2]]; addVisitor(R, cx - 2, cz + 6, 'walk'); addVisitor(R, cx + 2.5, cz - 4, 'walk');
+  const m = new THREE.Mesh(mergeAll(R.parts), vcolMat); m.castShadow = m.receiveShadow = true; R.group.add(m);
+}
+function bankSet(s) {
+  const key = BANKS[s.brand] ? s.brand : 'solano', B = BANKS[key], R = ROOMS.bank; BK.key = key; BK.ui = 'main'; BK.card = null;
+  if (!BANK_SIGNS[key]) BANK_SIGNS[key] = { sign: textTex(B.name.toUpperCase(), 1024, 125, '#' + B.hex.toString(16).padStart(6, '0')), plate: textTex(B.banker.toUpperCase() + ' · BANKER', 256, 58, '#24324a') };
+  R.sign.material.map = BANK_SIGNS[key].sign; R.sign.material.needsUpdate = true; R.plate.material.map = BANK_SIGNS[key].plate; R.plate.material.needsUpdate = true; R.stripe.material.color.setHex(B.hex);
+  for (const ct of R.counters) ct.title = ct.who === 'banker' ? `${B.name} · ${B.banker} at the desk` : `${B.name} · teller window`;
+  const held = heldAt(key).length;
+  R.hello = held ? `${B.name} · your card is safe here · put cash back in at the desk to get it back` : `${B.name} · walk up to ${B.banker} at the desk for a credit card, or to turn a card into cash`;
+}
+function bankItems() {
+  const B = BANKS[BK.key], key = BK.key, who = game.counter && game.counter.who === 'banker' ? B.banker : 'The teller', bills = billsNow(), onCards = cardMoney(), mine = (game.cards || []).find((c) => c.kind === 'credit' && c.bank === key), held = heldAt(key), back = { name: '◀ Back', desc: 'Something else', price: 0, label: 'BACK', buy: () => { BK.ui = 'main'; BK.card = null; return null; } };
+  const info = { name: `Hi! I'm ${who === 'The teller' ? 'the teller' : who}. How can I help you?`, desc: `💳 ${money(onCards)} on your cards · 💵 ${money(bills)} cash in your pocket`, price: 0, label: '👋', disabled: true, buy: () => null };
+  if (BK.ui === 'card') {
+    const L = usableCards().filter((c) => c.kind !== 'gift');
+    return [{ ...info, name: 'Which card do you want to turn into cash?', desc: `${who} keeps the card safe in the vault until you come back` }, ...L.map((c) => ({ name: cardLabel(c), desc: `${CARD_KIND[c.kind] || 'Card'}${c.id === game.payCard ? ' · pays for things now' : ''}`, price: 0, label: 'PICK', sw: parseInt(CARD_DESIGNS[c.design][1].slice(1), 16), buy: () => { BK.card = c.id; BK.ui = 'amount'; return null; } })), back];
+  }
+  if (BK.ui === 'amount') {
+    const c = (game.cards || []).find((q) => q.id === BK.card); if (!c) { BK.ui = 'main'; return bankItems(); }
+    const amts = [20, 50, 100, 500].filter((a) => a < onCards), L = [...amts.map((a) => ({ a, name: `${money(a)} in cash` })), ...(onCards >= 1 ? [{ a: Math.floor(onCards), name: `All of it · ${money(Math.floor(onCards))}` }] : [])];
+    return [{ ...info, name: `How much cash do you want for your ${cardLabel(c)}?`, desc: `You have ${money(onCards)} on your cards` }, ...L.map((o) => ({ name: o.name, desc: 'Paper money · you pay with cash first when you have enough', price: 0, label: '💵 CASH', sw: 0x6fbf73, buy: () => bankCashOut(c, o.a) })), back];
+  }
+  if (BK.ui === 'deposit') {
+    const amts = [20, 50, 100].filter((a) => a < bills), L = [...amts.map((a) => ({ a, name: `Put in ${money(a)}` })), { a: bills, name: `Put in all my cash · ${money(bills)}` }];
+    return [{ ...info, name: 'How much cash do you want to put in?', desc: held.length ? `Then you get back your ${held.map(cardLabel).join(' and ')}` : 'It goes back on your cards' }, ...L.map((o) => ({ name: o.name, desc: held.length ? `and get your card${held.length > 1 ? 's' : ''} back` : 'back on your cards', price: 0, label: '🏦 PUT IN', sw: 0xd4af37, buy: () => bankDeposit(o.a) })), back];
+  }
+  const out = [info];
+  if (held.length) out.push({ name: `🏦 Your ${held.map(cardLabel).join(' and ')} ${held.length > 1 ? 'are' : 'is'} here`, desc: bills > 0 ? `Put your cash back in to get ${held.length > 1 ? 'them' : 'it'} back` : `You have no cash left · ${who} gives ${held.length > 1 ? 'them' : 'it'} back to you`, price: 0, label: bills > 0 ? 'PUT CASH IN' : 'GET IT BACK', sw: 0xd4af37, buy: () => { if (bills > 0) { BK.ui = 'deposit'; return null; } return bankReturn(); } });
+  if (!mine) out.push({ name: `💳 Get a ${B.name} credit card`, desc: `${B.name} is written on the front · it pays for anything you buy`, price: 10, sw: parseInt(CARD_DESIGNS[B.design][1].slice(1), 16), disabled: (game.cards || []).filter((c) => !c.idcard).length >= 10, buy: () => bankNewCard(key) });
+  else out.push({ name: `✓ You have a ${B.name} card ••${mine.last4}`, desc: mine.atBank ? `It's at ${BANKS[mine.atBank].name} right now` : mine.id === game.payCard ? 'It pays for everything you buy' : 'Tap to pay with it from now on', price: 0, label: mine.id === game.payCard || mine.atBank ? '✓' : 'USE IT', disabled: mine.id === game.payCard || !!mine.atBank, buy: () => { game.payCard = mine.id; cardsSave(); return `Your ${cardLabel(mine)} pays for everything now`; } });
+  const canCash = usableCards().some((c) => c.kind !== 'gift') && onCards >= 1;
+  out.push({ name: '💵 Turn a card into cash', desc: canCash ? `${who} keeps your card safe and gives you its money as paper cash` : onCards < 1 ? 'There is no money on your cards right now' : 'You have no bank card with you', price: 0, label: 'CASH', sw: 0x6fbf73, disabled: !canCash, buy: () => { BK.ui = 'card'; return null; } });
+  if (bills > 0 && !held.length) out.push({ name: '🏦 Put my cash in', desc: `You have ${money(bills)} cash · put it back on your cards`, price: 0, label: 'PUT IN', sw: 0xd4af37, buy: () => { BK.ui = 'deposit'; return null; } });
+  const away = (game.cards || []).filter((c) => c.atBank && c.atBank !== key);
+  if (away.length) out.push({ name: `Your ${away.map(cardLabel).join(' and ')}`, desc: `${away.length > 1 ? 'They are' : 'It is'} at ${[...new Set(away.map((c) => BANKS[c.atBank].name))].join(' and ')} · go there to get ${away.length > 1 ? 'them' : 'it'} back`, price: 0, label: 'ROUTE', buy: () => { const sp = nearestBank(away[0].atBank); if (sp) { setWaypoint(sp.dx + sp.nx * 3, sp.dz + sp.nz * 3); closeShopPanel(); return `Follow the purple line to ${BANKS[away[0].atBank].name}`; } return null; } });
+  return out;
+}
+function nearestBank(key) { const f = game.inside ? game.inside.out : player.pos; let best = null, bd = Infinity; for (const sp of shopsData) if (sp.type === 'bank' && sp.brand === key) { const d = Math.hypot(sp.dx - f.x, sp.dz - f.z); if (d < bd) { bd = d; best = sp; } } return best; }
+function bankNewCard(key) {
+  const B = BANKS[key], c = { id: 'bk' + Date.now().toString(36), kind: 'credit', name: B.name, design: B.design, last4: String(1000 + Math.floor(Math.random() * 9000)), phone: true, bank: key };
+  game.cards.push(c); game.payCard = c.id; cardsSave(); BK.ui = 'main'; sfxChime();
+  return `${B.banker} hands you a shiny ${B.name} credit card ••${c.last4} 💳 · it's in your wallet and on your phone, and it pays for things now`;
+}
+function bankCashOut(c, amt) {
+  amt = Math.min(amt, Math.floor(cardMoney())); if (amt <= 0) return null;
+  game.bills = billsNow() + amt; billsSave(); c.atBank = BK.key;
+  if (game.payCard === c.id) { const o = usableCards().find((q) => q.kind !== 'gift') || usableCards()[0]; if (o) game.payCard = o.id; }
+  cardsSave(); BK.ui = 'main'; BK.card = null; cashPop(amt, true);
+  const B = BANKS[BK.key]; return `${game.counter && game.counter.who === 'banker' ? B.banker : 'The teller'} keeps your ${cardLabel(c)} safe in the vault and counts out ${money(amt)} in cash for you 💵`;
+}
+function bankDeposit(amt) {
+  amt = Math.min(amt, billsNow()); if (amt <= 0) return null;
+  game.bills = billsNow() - amt; billsSave(); const back = heldAt(BK.key); for (const c of back) delete c.atBank;
+  if (back.length && !usableCards().some((q) => q.id === game.payCard)) game.payCard = back[0].id;
+  cardsSave(); BK.ui = 'main'; cashPop(amt, false);
+  return back.length ? `You put ${money(amt)} back on your cards · here's your ${back.map(cardLabel).join(' and ')} back 💳` : `You put ${money(amt)} back on your cards 🏦`;
+}
+function bankReturn() { const back = heldAt(BK.key); for (const c of back) delete c.atBank; if (back.length && !usableCards().some((q) => q.id === game.payCard)) game.payCard = back[0].id; cardsSave(); return back.length ? `Here's your ${back.map(cardLabel).join(' and ')} back 💳` : null; }
+function cashPop(amt, out) {
+  const el = $('payPop'); if (!el) return;
+  el.innerHTML = `<span class="pp-card" style="background:linear-gradient(135deg,#9be7a6,#2d8f4e)"></span><span><b>${out ? '💵 +' + money(amt) + ' cash' : '🏦 ' + money(amt) + ' put in'}</b><small>${money(billsNow())} cash in your pocket · ${money(cardMoney())} on your cards</small></span>`;
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(payPop.t); payPop.t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+buildBank(ROOMS.bank);
+
 // ---------------------------------------------------------------- boot
 let starterCar = null;
 async function start(data) {
@@ -16460,7 +16614,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
