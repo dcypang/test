@@ -559,6 +559,50 @@ const DESTS = [
   { id: 'pino', name: 'Pino Alto', gate: 'B5', price: 320, rect: { x0: 400, x1: 1100, z0: 2200, z1: 2700 }, blurb: 'Pine forest island with a stone castle · drive there over the bridge from Bayside.', town: { style: 1, cols: [0x9c8a72, 0xc2b59b, 0x7a6a58, 0xd8cbb0, 0x6b5b4b], fl: [2, 4], ground: [0.26, 0.38, 0.2], feature: 'castle', cypress: true } },
 ];
 const ISLANDS = [...DESTS.map((d) => d.rect), SPACE, SARA];
+// bigger islands: every island town gets a new neighborhood next to it, with streets that carry on from the town's own roads, and houses and apartment buildings along them
+const ANNEX = {
+  marco: { rect: { x0: 2300, x1: 2760, z0: 250, z1: 540 }, roads: [['z', 2430, 210, 520, 'Via Sole'], ['z', 2600, 210, 520, 'Olive Grove Road'], ['x', 380, 2335, 2725, 'Piazza Lane'], ['x', 520, 2430, 2600, 'Vista Street']] },
+  coral: { rect: { x0: 100, x1: 400, z0: -2620, z1: -2240 }, roads: [['x', -2410, -40, 370, 'Seashell Way'], ['x', -2290, -40, 370, 'Anchor Avenue'], ['z', 370, -2600, -2290, 'Gull Lane'], ['z', 235, -2600, -2290, 'Pelican Street'], ['x', -2600, 235, 370, 'Sandbar Road']] },
+  luz: { rect: { x0: 1020, x1: 1300, z0: -2120, z1: -1860 }, low: -2000, roads: [['x', -2010, 1045, 1362, 'Calle Sol'], ['x', -1890, 1045, 1362, 'Lemon Tree Lane'], ['z', 1045, -2100, -1890, 'Orchard Road'], ['z', 1185, -2100, -1890, 'Mirador Street']] },
+  bay: { rect: { x0: 1620, x1: 2020, z0: 2700, z1: 2960 }, roads: [['z', 1730, 2660, 2940, 'Sandpiper Street'], ['z', 1900, 2660, 2940, 'Tidepool Lane'], ['x', 2820, 1645, 2000, 'Seagrass Road'], ['x', 2940, 1730, 1900, 'Sunset Row']] },
+  coco: { rect: { x0: 2520, x1: 2920, z0: 2700, z1: 2960 }, roads: [['z', 2630, 2660, 2940, 'Mango Street'], ['z', 2800, 2660, 2940, 'Hibiscus Lane'], ['x', 2820, 2545, 2900, 'Reef Road'], ['x', 2940, 2630, 2800, 'Starfish Row']] },
+  pino: { rect: { x0: 520, x1: 920, z0: 2700, z1: 2960 }, roads: [['z', 630, 2660, 2940, 'Pinecone Lane'], ['z', 800, 2660, 2940, 'Juniper Street'], ['x', 2820, 545, 900, 'Ridgeview Road'], ['x', 2940, 630, 800, 'Maple Row']] },
+  brisa: { rect: { x0: -1330, x1: -1040, z0: -2200, z1: -1960 }, west: -1290, roads: [['z', -1300, -2240, -1975, 'Kite Street'], ['x', -2100, -1300, -1060, 'Gull Lane'], ['x', -1990, -1300, -1060, 'Tern Street'], ['z', -1060, -2100, -1990, 'Dune Way']] },
+};
+for (const d of DESTS) if (ANNEX[d.id]) { d.annex = ANNEX[d.id].rect; ISLANDS.push(d.annex); }
+const nearAnnexRoad = (x, z, pad) => { for (const k in ANNEX) for (const [ax, c, a0, a1] of ANNEX[k].roads) { const along = ax === 'x' ? x : z, off = ax === 'x' ? z : x; if (along > a0 - pad && along < a1 + pad && Math.abs(off - c) < 8 + pad) return true; } return false; };
+function annexLots(A, rnd) {
+  const R = A.rect, out = [], segD = (x, z, r) => { const [ax, c, a0, a1] = r, along = ax === 'x' ? x : z, off = ax === 'x' ? z : x, t = clamp(along, a0, a1); return Math.hypot(along - t, off - c); };
+  const inside = (x, z, m) => x > R.x0 + m && x < R.x1 - m && z > R.z0 + m && z < R.z1 - m && (A.west === undefined || x > A.west);
+  A.roads.forEach((r, ri) => {
+    const [ax, c, a0, a1] = r;
+    for (const sd of [-1, 1]) for (let a = a0 + 14; a < a1 - 8; a += 23) {
+      const apt = (ri >= 2 && rnd() < 0.45) || rnd() < 0.12, off = apt ? 22 : 20.5, x = ax === 'x' ? a : c + sd * off, z = ax === 'x' ? c + sd * off : a;
+      if (!inside(x, z, apt ? 13 : 10) || (apt && A.low !== undefined && z < A.low)) continue;
+      if (A.roads.some((q, qi) => qi !== ri && segD(x, z, q) < (apt ? 24 : 21))) continue;
+      if (out.some((L) => Math.hypot(L.x - x, L.z - z) < (apt || L.kind === 'apt' ? 27 : 21))) continue;
+      const nx = ax === 'x' ? 0 : sd, nz = ax === 'x' ? sd : 0;
+      if (apt) { const w = 22 + Math.floor(rnd() * 5), dd = 14; out.push({ kind: 'apt', x, z, w: ax === 'x' ? w : dd, d: ax === 'x' ? dd : w, y: 0.6, road: ri, i: a, side: sd, rad: 15, nx, nz, floors: 3 + Math.floor(rnd() * 3), style: rnd() < 0.6 ? 2 : 1, c: rnd() }); }
+      else out.push({ kind: 'house', x, z, yaw: Math.atan2(-nx, -nz), y: 0, road: ri, i: a, side: sd, rad: 11, nx, nz, c: rnd(), g: rnd() < 0.5 ? -1 : 1 });
+    }
+  });
+  return out;
+}
+function buildAnnex(addB, d, A) {
+  const rnd = mulberry32(5000 + d.id.length * 131 + Math.round(A.rect.x0)), T = d.town;
+  { const I = A.rect, icx = (I.x0 + I.x1) / 2, icz = (I.z0 + I.z1) / 2, tg = new THREE.PlaneGeometry(I.x1 - I.x0 + 200, I.z1 - I.z0 + 200, 70, 56); tg.rotateX(-Math.PI / 2); tg.translate(icx, 0, icz);
+    const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
+    for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i), h = terrainH(x, z); let r, g, b; if (h === 0) { tp.setY(i, -0.05); const v = 0.9 + 0.2 * Math.sin(x * 0.05) * Math.cos(z * 0.07); r = T.ground[0] * v; g = T.ground[1] * v; b = T.ground[2] * v; } else { tp.setY(i, h - 0.03); const wet = smooth(-0.3, -0.72, h), under = smooth(-0.75, -3, h); r = lerp(lerp(0.84, 0.58, wet), 0.42, under); g = lerp(lerp(0.72, 0.48, wet), 0.4, under); b = lerp(lerp(0.52, 0.34, wet), 0.32, under); } tc[i * 3] = r; tc[i * 3 + 1] = g; tc[i * 3 + 2] = b; }
+    tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals(); const land = new THREE.Mesh(tg, terrainMat); land.receiveShadow = true; scene.add(land); }
+  for (const [ax, c, a0, a1, name] of A.roads) {
+    const len = a1 - a0, mid = (a0 + a1) / 2; if (ax === 'x') { roadStrip(len, mid, c, true); mapPaint.push({ x0: a0, x1: a1, z0: c - 8, z1: c + 8, c: '#8b879c' }); } else { roadStrip(len, c, mid, false); mapPaint.push({ x0: c - 8, x1: c + 8, z0: a0, z1: a1, c: '#8b879c' }); }
+    STREET_REG.push({ name, ax, c, a0, a1, area: d.name });
+  }
+  const lots = annexLots(A, rnd), tree = []; A.lots = lots;
+  buildHomeLots(lots, () => 0, tree, addB, rnd);
+  for (let k = 0; k < 90; k++) { const x = A.rect.x0 + 14 + rnd() * (A.rect.x1 - A.rect.x0 - 28), z = A.rect.z0 + 14 + rnd() * (A.rect.z1 - A.rect.z0 - 28); if (A.west !== undefined && x < A.west) continue; if (nearAnnexRoad(x, z, 4) || lots.some((L) => Math.hypot(L.x - x, L.z - z) < L.rad + 4)) continue; tree.push([x, z]); }
+  for (const [x, z] of tree.map((t) => (Array.isArray(t) ? t : [t.x, t.z]))) extraPalms.push([x, z]);
+}
 // every island is its own country: you need a passport to fly there, and each border stamps it on the way in and out
 const COUNTRY = {
   solano: { name: 'Solano', long: 'Republic of Solano', ink: '#1f6fb2', flag: ['#1f6fb2', '#ffffff', '#e63946'] },
@@ -573,8 +617,8 @@ const COUNTRY = {
   pino: { name: 'Pino Alto', long: 'Principality of Pino Alto', ink: '#3a5a40', flag: ['#3a5a40', '#d8cbb0', '#7a6a58'] },
   space: { name: 'Space Coast', long: 'Space Coast', ink: '#6a2fb8', flag: ['#14213d', '#ffffff', '#7b2cbf'] },
 };
-const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60);
-const MAP = { x0: -2900, z0: -2900, w: 6000, h: 5700, px: 2048 };
+const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60 || (d.annex && rectD(d.annex, x, z) < 60));
+const MAP = { x0: -2900, z0: -2900, w: 6000, h: 6100, px: 2048 };
 function rectD(r, x, z) { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1); return dx === 0 && dz === 0 ? 0 : Math.hypot(dx, dz); }
 // ---------------------------------------------------------------- Lickmore Hills: rolling green hills southwest of the city, with winding roads you drive up and over
 // the ground is a height map (5 m squares); the roads are smooth curves that climb gently and are cut into the hillsides; homes and apartments sit on flat pads beside them
@@ -1234,7 +1278,7 @@ function buildWorld() {
 
   // ---- blocks + buildings
   const B = [], neon = [], blink = [], roofBoxes = [], slabs = [], parks = [];
-  const addB = (x, z, w, d, h, style, color, base) => B.push({ x, z, w, d, h, y: base, style, color, seed: rand() * 97 });
+  const addB = (x, z, w, d, h, style, color, base, seed) => B.push({ x, z, w, d, h, y: base, style, color, seed: seed ?? rand() * 97 }); // the new neighborhoods pass their own seed so the city's random layout stays the same
   for (let bi = 0; bi < NB; bi++) for (let bj = 0; bj < NB; bj++) {
     const x0 = roadC(bi) + ROAD / 2, z0 = roadC(bj) + ROAD / 2, cx = x0 + BLOCK / 2, cz = z0 + BLOCK / 2, key = bi + ',' + bj;
     const blk = { bi, bj, cx, cz, kind: 'city', rect: { x0: cx - 30, x1: cx + 30, z0: cz - 30, z1: cz + 30 } };
@@ -1599,7 +1643,7 @@ function islandFeature(d, addB) {
 }
 function townZone(addB, d) {
   const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = ['volcano', 'ferris', 'windmills', 'lagoon', 'castle'].includes(T.feature) ? 2 : 3, trees = [];
-  islandTerrain(I, T.ground);
+  islandTerrain(I, T.ground); if (ANNEX[d.id]) buildAnnex(addB, d, ANNEX[d.id]);
   flat(560, 40, new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.8 }), X0 + 340, 0.05, Z0 + 70); flat(170, 46, aprMat, X0 + 170, 0.04, Z0 + 117);
   addB(X0 + 170, Z0 + 160, 60, 24, 9.2, 0, 0x2f5563, 0); addBox(X0 + 140, X0 + 200, Z0 + 148, Z0 + 172, 9.2);
   shopsData.push({ dx: X0 + 170, dz: Z0 + 172, nx: 0, nz: 1, type: 'airstrip', dest: d.id });
@@ -1636,7 +1680,7 @@ function townZone(addB, d) {
     }
   }));
   for (let k = 0; k < 30; k++) { const x = rr(I.x0 + 12, I.x1 - 12), z = rr(I.z1 - 40, I.z1 - 10); trees.push([x, z]); }
-  for (let k = trees.length - 1; k >= 0; k--) if (nearBridge(trees[k][0], trees[k][1], 3)) trees.splice(k, 1);
+  for (let k = trees.length - 1; k >= 0; k--) if (nearBridge(trees[k][0], trees[k][1], 3) || nearAnnexRoad(trees[k][0], trees[k][1], 3)) trees.splice(k, 1);
   islandFeature(d, addB);
   if (T.cypress) { for (const [x, z] of trees) addPost(x, z, 0.8); const cg = new THREE.ConeGeometry(1.4, 11, 8); cg.translate(0, 5.5, 0); instanced(cg, cypressMat, trees, (it, p, q, sc) => { p.set(it[0], 0, it[1]); q.identity(); const k2 = 0.8 + ((it[0] * 13.7 + it[1]) % 1 + 1) % 1 * 0.5; sc.set(1, k2, 1); }); }
   else for (const t of trees) extraPalms.push(t);
@@ -16333,53 +16377,7 @@ function buildHills(addB) {
     }
   }
   if (RL.length) { const rm = new THREE.Mesh(mergeAll(RL), vcolMat); rm.castShadow = true; scene.add(rm); }
-  // ---- homes: a house, a roof, a garage, a front door, windows that glow at night, a driveway down to the road, bushes and a mailbox
-  const P = [], G = [], tree = [], blob = [];
-  for (const L of H.lots) {
-    if (L.kind !== 'house') continue;
-    const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = 10.5 + L.c * 2.5, Dd = 9.2, two = L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
-    const wall = HILL_WALLS[Math.floor(L.c * 97) % HILL_WALLS.length], roof = HILL_ROOFS[Math.floor(L.c * 53) % HILL_ROOFS.length], door = HILL_DOORS[Math.floor(L.c * 31) % HILL_DOORS.length], trim = 0xf6f2e8, Lp = [];
-    Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall), colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
-    if (two) Lp.push(boxAt(Wd + 0.06, 0.18, Dd + 0.06, ox, 2.9, 0, trim));
-    if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
-    Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
-    for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3));
-    Lp.push(boxAt(1.0, 2.1, 0.08, dx, 1.05, front + 0.04, door), boxAt(1.3, 2.3, 0.05, dx, 1.15, front + 0.02, trim), boxAt(2.2, 0.3, 1.3, dx, 0.05, front + 0.65, 0xb5b0a6), boxAt(0.4, 0.06, 0.03, dx, 0.85, front + 0.09, 0xd4af37));
-    const dwL = 12.5 - front + 0.6; Lp.push(boxAt(4.8, 0.5, dwL, gx, -0.22, front + dwL / 2, 0x6e6c6a), boxAt(1.1, 0.4, 2.0, dx, -0.17, front + 1.6, 0xc9c5bd));
-    for (let k = 0; k < 3; k++) { const sx = ox - gs * Wd * 0.36 + gs * k * Wd * 0.17, rr0 = 0.75 + rnd() * 0.5; if (Math.abs(sx - dx) < 1.3) continue; Lp.push(colorize(new THREE.SphereGeometry(rr0, 9, 7).scale(1, 1.1, 0.9).translate(sx, rr0, front + 1.0), 0x2e4a26)); }
-    { const mx = gx - gs * 3.2, mz = 12.0; Lp.push(boxAt(0.12, 1.1, 0.12, mx, 0.55, mz, 0x2b2e33), boxAt(0.45, 0.32, 0.6, mx, 1.25, mz, 0x2b2e33)); }
-    const win = [[ox - gs * Wd * 0.3, 1.6, 2.8], [ox + gs * Wd * 0.33, 1.6, 1.5]]; if (two) win.push([ox - gs * Wd * 0.3, 4.3, 2.4], [ox + gs * Wd * 0.1, 4.3, 2.0]);
-    for (const [wx, wy, ww] of win) { Lp.push(boxAt(ww + 0.2, 1.45, 0.06, wx, wy, front + 0.03, 0xf4f4f0)); G.push(boxAt(ww, 1.25, 0.06, wx, wy, front + 0.06).rotateY(yaw).translate(L.x, L.y, L.z)); }
-    for (const sx of [-1, 1]) { G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 1.6, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); if (two) G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 4.3, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); }
-    for (const g of Lp) { g.rotateY(yaw); g.translate(L.x, L.y, L.z); P.push(g); }
-    const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], col = (lx, lz, r0, h) => { const [x, z] = W2(lx, lz); addCollider({ box: false, x, z, r: r0, minX: x - r0, maxX: x + r0, minZ: z - r0, maxZ: z + r0, h: L.y + h, y0: L.y - 0.5 }); };
-    for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8); col(gx, front - 3.6, 3.5, 3.6);
-    { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
-    if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: hillH(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
-    const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
-    L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5);
-  }
-  if (P.length) { const hm = new THREE.Mesh(mergeAll(P), vcolMat); hm.castShadow = true; hm.receiveShadow = true; scene.add(hm); scene.add(new THREE.Mesh(mergeAll(G), houseGlowMat)); }
-  // ---- apartment buildings: the same windows as the city towers, with balconies and a roof edge
-  const BAL = [];
-  for (const L of H.lots) {
-    if (L.kind !== 'apt') continue;
-    const fl = L.floors, hh = fl * FLOOR[L.style] + 1.0, color = (L.style === 2 ? PASTEL : STONE)[Math.floor(L.c * 89) % (L.style === 2 ? PASTEL.length : STONE.length)];
-    addB(L.x, L.z, L.w, L.d, hh, L.style, color, L.y - 0.6);
-    BOX_TINT = color; addBoxY(L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2, L.z + L.d / 2, L.y - 0.6, L.y + hh - 0.6); BOX_TINT = null;
-    BAL.push(boxAt(L.w + 0.6, 1.2, L.d + 0.6, L.x, L.y - 0.9, L.z, 0x8d877d), boxAt(L.w + 0.4, 0.5, L.d + 0.4, L.x, L.y + hh - 0.35, L.z, 0xe8e2d6));
-    // balconies on the side that faces the road
-    const alongX = L.w > L.d, sgn = alongX ? Math.sign(L.nz) || 1 : Math.sign(L.nx) || 1, face = alongX ? L.w : L.d, nb = Math.max(2, Math.floor(face / 5.5));
-    for (let f = 1; f < fl; f++) for (let k = 0; k < nb; k++) {
-      const a = -face / 2 + (k + 0.5) * face / nb, y = L.y - 0.6 + f * FLOOR[L.style] + 0.1, rail = 0xf2f2ee;
-      if (alongX) { const z = L.z + sgn * (L.d / 2 + 0.7); BAL.push(boxAt(2.8, 0.15, 1.4, L.x + a, y, z, 0xd8d3c8), boxAt(2.8, 0.85, 0.06, L.x + a, y + 0.5, z + sgn * 0.68, rail)); }
-      else { const x = L.x + sgn * (L.w / 2 + 0.7); BAL.push(boxAt(1.4, 0.15, 2.8, x, y, L.z + a, 0xd8d3c8), boxAt(0.06, 0.85, 2.8, x + sgn * 0.68, y + 0.5, L.z + a, rail)); }
-    }
-    { const ex = alongX ? L.x : L.x + sgn * (L.w / 2 + 2.6), ez = alongX ? L.z + sgn * (L.d / 2 + 2.6) : L.z; BAL.push(boxAt(alongX ? 3.2 : 4.6, 0.25, alongX ? 4.6 : 3.2, ex, L.y + 3.1, ez, 0xf0ece4)); }
-    mapPaintHill.push([L.x, L.z, Math.max(L.w, L.d), '#' + color.toString(16).padStart(6, '0'), L.w, L.d]);
-    L.door = alongX ? [L.x, L.z + sgn * (L.d / 2 + 1.5)] : [L.x + sgn * (L.w / 2 + 1.5), L.z];
-  }
-  if (BAL.length) { const bm = new THREE.Mesh(mergeAll(BAL), vcolMat); bm.castShadow = true; bm.receiveShadow = true; scene.add(bm); }
+  const tree = []; buildHomeLots(H.lots, hillH, tree, addB, rnd);
   // ---- trees all over the hills (pines and round oaks), never on a road or a yard
   for (let k = 0; k < 2600 && tree.length < 1500; k++) {
     const x = H.x0 + 30 + rnd() * (H.x1 - H.x0 - 60), z = H.z0 + 30 + rnd() * (H.z1 - H.z0 - 60), i = Math.round((x - H.x0) / R), j = Math.round((z - H.z0) / R);
@@ -16404,6 +16402,56 @@ function buildHills(addB) {
   // ---- a welcome sign where Lickmore Drive leaves the city
   { const r = H.roads[0], i = 40, x = r.x[i] + 9, z = r.z[i], y = hillH(x, z), board = new THREE.Mesh(mergeAll([boxAt(8.6, 2.6, 0.25, 0, 2.3, 0, 0x2d6a4f), boxAt(0.25, 1.4, 0.25, -3.4, 0.7, 0, 0x5b4030), boxAt(0.25, 1.4, 0.25, 3.4, 0.7, 0, 0x5b4030)]), vcolMat);
     board.position.set(x, y, z); board.rotation.y = -Math.PI / 2; scene.add(board); const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.2), signMat.clone()); sign.material.map = textTex('WELCOME TO LICKMORE HILLS', 1024, 260, '#ffffff'); sign.material.color.setRGB(1.2, 1.2, 1.2); sign.position.set(x - 0.14, y + 2.3, z); sign.rotation.y = -Math.PI / 2; scene.add(sign); signs.push(sign); addPost(x, z, 0.8, y + 3.6); }
+}
+// homes and apartment buildings on lots beside a road (used by Lickmore Hills and the new island neighborhoods)
+function buildHomeLots(lots, ground, tree, addB, rnd) {
+  // ---- homes: a house, a roof, a garage, a front door, windows that glow at night, a driveway down to the road, bushes and a mailbox
+  const P = [], G = [];
+  for (const L of lots) {
+    if (L.kind !== 'house') continue;
+    const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = 10.5 + L.c * 2.5, Dd = 9.2, two = L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
+    const wall = HILL_WALLS[Math.floor(L.c * 97) % HILL_WALLS.length], roof = HILL_ROOFS[Math.floor(L.c * 53) % HILL_ROOFS.length], door = HILL_DOORS[Math.floor(L.c * 31) % HILL_DOORS.length], trim = 0xf6f2e8, Lp = [];
+    Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall), colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
+    if (two) Lp.push(boxAt(Wd + 0.06, 0.18, Dd + 0.06, ox, 2.9, 0, trim));
+    if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
+    Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
+    for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3));
+    Lp.push(boxAt(1.0, 2.1, 0.08, dx, 1.05, front + 0.04, door), boxAt(1.3, 2.3, 0.05, dx, 1.15, front + 0.02, trim), boxAt(2.2, 0.3, 1.3, dx, 0.05, front + 0.65, 0xb5b0a6), boxAt(0.4, 0.06, 0.03, dx, 0.85, front + 0.09, 0xd4af37));
+    const dwL = 12.5 - front + 0.6; Lp.push(boxAt(4.8, 0.5, dwL, gx, -0.22, front + dwL / 2, 0x6e6c6a), boxAt(1.1, 0.4, 2.0, dx, -0.17, front + 1.6, 0xc9c5bd));
+    for (let k = 0; k < 3; k++) { const sx = ox - gs * Wd * 0.36 + gs * k * Wd * 0.17, rr0 = 0.75 + rnd() * 0.5; if (Math.abs(sx - dx) < 1.3) continue; Lp.push(colorize(new THREE.SphereGeometry(rr0, 9, 7).scale(1, 1.1, 0.9).translate(sx, rr0, front + 1.0), 0x2e4a26)); }
+    { const mx = gx - gs * 3.2, mz = 12.0; Lp.push(boxAt(0.12, 1.1, 0.12, mx, 0.55, mz, 0x2b2e33), boxAt(0.45, 0.32, 0.6, mx, 1.25, mz, 0x2b2e33)); }
+    const win = [[ox - gs * Wd * 0.3, 1.6, 2.8], [ox + gs * Wd * 0.33, 1.6, 1.5]]; if (two) win.push([ox - gs * Wd * 0.3, 4.3, 2.4], [ox + gs * Wd * 0.1, 4.3, 2.0]);
+    for (const [wx, wy, ww] of win) { Lp.push(boxAt(ww + 0.2, 1.45, 0.06, wx, wy, front + 0.03, 0xf4f4f0)); G.push(boxAt(ww, 1.25, 0.06, wx, wy, front + 0.06).rotateY(yaw).translate(L.x, L.y, L.z)); }
+    for (const sx of [-1, 1]) { G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 1.6, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); if (two) G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 4.3, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); }
+    for (const g of Lp) { g.rotateY(yaw); g.translate(L.x, L.y, L.z); P.push(g); }
+    const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], col = (lx, lz, r0, h) => { const [x, z] = W2(lx, lz); addCollider({ box: false, x, z, r: r0, minX: x - r0, maxX: x + r0, minZ: z - r0, maxZ: z + r0, h: L.y + h, y0: L.y - 0.5 }); };
+    for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8); col(gx, front - 3.6, 3.5, 3.6);
+    { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
+    if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: ground(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
+    const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
+    L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5);
+  }
+  if (P.length) { const hm = new THREE.Mesh(mergeAll(P), vcolMat); hm.castShadow = true; hm.receiveShadow = true; scene.add(hm); scene.add(new THREE.Mesh(mergeAll(G), houseGlowMat)); }
+  // ---- apartment buildings: the same windows as the city towers, with balconies and a roof edge
+  const BAL = [];
+  for (const L of lots) {
+    if (L.kind !== 'apt') continue;
+    const fl = L.floors, hh = fl * FLOOR[L.style] + 1.0, color = (L.style === 2 ? PASTEL : STONE)[Math.floor(L.c * 89) % (L.style === 2 ? PASTEL.length : STONE.length)];
+    addB(L.x, L.z, L.w, L.d, hh, L.style, color, L.y - 0.6, rnd() * 97);
+    BOX_TINT = color; addBoxY(L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2, L.z + L.d / 2, L.y - 0.6, L.y + hh - 0.6); BOX_TINT = null;
+    BAL.push(boxAt(L.w + 0.6, 1.2, L.d + 0.6, L.x, L.y - 0.9, L.z, 0x8d877d), boxAt(L.w + 0.4, 0.5, L.d + 0.4, L.x, L.y + hh - 0.35, L.z, 0xe8e2d6));
+    // balconies on the side that faces the road
+    const alongX = L.w > L.d, sgn = alongX ? Math.sign(L.nz) || 1 : Math.sign(L.nx) || 1, face = alongX ? L.w : L.d, nb = Math.max(2, Math.floor(face / 5.5));
+    for (let f = 1; f < fl; f++) for (let k = 0; k < nb; k++) {
+      const a = -face / 2 + (k + 0.5) * face / nb, y = L.y - 0.6 + f * FLOOR[L.style] + 0.1, rail = 0xf2f2ee;
+      if (alongX) { const z = L.z + sgn * (L.d / 2 + 0.7); BAL.push(boxAt(2.8, 0.15, 1.4, L.x + a, y, z, 0xd8d3c8), boxAt(2.8, 0.85, 0.06, L.x + a, y + 0.5, z + sgn * 0.68, rail)); }
+      else { const x = L.x + sgn * (L.w / 2 + 0.7); BAL.push(boxAt(1.4, 0.15, 2.8, x, y, L.z + a, 0xd8d3c8), boxAt(0.06, 0.85, 2.8, x + sgn * 0.68, y + 0.5, L.z + a, rail)); }
+    }
+    { const ex = alongX ? L.x : L.x + sgn * (L.w / 2 + 2.6), ez = alongX ? L.z + sgn * (L.d / 2 + 2.6) : L.z; BAL.push(boxAt(alongX ? 3.2 : 4.6, 0.25, alongX ? 4.6 : 3.2, ex, L.y + 3.1, ez, 0xf0ece4)); }
+    mapPaintHill.push([L.x, L.z, Math.max(L.w, L.d), '#' + color.toString(16).padStart(6, '0'), L.w, L.d]);
+    L.door = alongX ? [L.x, L.z + sgn * (L.d / 2 + 1.5)] : [L.x + sgn * (L.w / 2 + 1.5), L.z];
+  }
+  if (BAL.length) { const bm = new THREE.Mesh(mergeAll(BAL), vcolMat); bm.castShadow = true; bm.receiveShadow = true; scene.add(bm); }
 }
 const mapPaintHill = [];
 function hillRoadAtOther(r, x, z) { const q = hillRoadAt(x, z); return !!q && q !== r; }
@@ -16614,7 +16662,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
