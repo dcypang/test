@@ -154,6 +154,7 @@ The game saves every few seconds, when you pause and when you switch away: where
 - Ocean with analytic shoreline depth, multi-wave normals, foam
 - Wind-swayed palm fronds, tire smoke, street-light pools at night
 - Quality presets (Ultra / High / Balanced) plus automatic resolution scaling to hold 60 fps
+- Light on phone memory: still shapes are stored in small numbers without unused texture positions, sign and poster pictures drop their drawing copy once they are on the graphics chip (and are drawn again, at half size on phones for big ones, the first time they come into view), and phones use lighter shadows and smoothing; if the phone takes the graphics away the game saves and starts again cleanly
 
 ## Files
 
