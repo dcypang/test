@@ -1269,6 +1269,7 @@ function buildWorld() {
   buildBridges();
   buildHighways(); buildRampMeters(); buildSpeedSigns(); buildExitSigns();
   mapImg = buildMapImage(B, parks);
+  oceanBuild();
 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.82 });
 const mapPaint = [], extraPalms = [], extraUmb = [], lots = [];
@@ -1961,7 +1962,7 @@ function updateTransit(dt) {
   }
   if (DEALER.group) { const dd = Math.hypot(camera.position.x - DEALER.x, camera.position.z - DEALER.z); DEALER.group.visible = dd < 75; DEALER.lite.visible = dd >= 75 && dd < 700; }
 }
-const onFootFree = () => !player.car && !game.inside && !game.ride && !game.wheel && !game.heli && !transit.ride && player.alive;
+const onFootFree = () => !player.car && !game.inside && !game.ride && !game.wheel && !game.heli && !transit.ride && !OCEAN.ride && player.alive;
 function busAtStop() { if (!transit.built || !onFootFree()) return null; for (const b of transit.buses) if (b.wait > 0.8 && b.at && Math.hypot(player.pos.x - b.at.px, player.pos.z - b.at.pz) < 7) return b; return null; }
 function nearStop() { if (!transit.built || !onFootFree()) return null; for (const st of transit.stops) if (Math.hypot(player.pos.x - st.sx, player.pos.z - st.sz) < 4.5) return st; return null; }
 function nearRank() { if (!transit.built || !onFootFree()) return null; for (const r of transit.ranks) if (Math.hypot(player.pos.x - r.sx, player.pos.z - r.sz) < 3.5) return r; return null; }
@@ -2054,7 +2055,7 @@ const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 function phoneMsg(t) { const el = $('phPop'); el.textContent = t; el.classList.add('show'); clearTimeout(phone.popT); phone.popT = setTimeout(() => el.classList.remove('show'), 2300); }
 function openPhone() {
   if (game.state !== 'play') return;
-  if (game.ride || game.wheel || game.heli || transit.ride || (skyrail.ride && skyrail.ride.phase !== 'wait')) { toast('Use your phone when you get there'); return; }
+  if (game.ride || game.wheel || game.heli || transit.ride || OCEAN.ride || (skyrail.ride && skyrail.ride.phase !== 'wait')) { toast('Use your phone when you get there'); return; }
   game.state = 'phone'; phone.open = true; phone.app = null; phone.edit = false; $('phone').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); phoneRender();
 }
 function closePhone() { if (!phone.open) return; phoneStopGame(); phone.open = false; phone.app = null; $('phone').hidden = true; if (game.state === 'phone') game.state = 'play'; }
@@ -3060,6 +3061,7 @@ function buildPlaces() {
   for (const st of shopsData) if (st.type === 'metro') add(`Metro · ${st.name}`, st.dx + st.nx * 3, st.dz + st.nz * 3, 'metro', 'metro subway underground train station ' + st.area.toLowerCase(), { station: st });
   for (const br of BRIDGES) add(br.name, br.pts[0][0], br.pts[0][1], 'place', 'bridge drive road island space ' + (DESTS.find((d) => d.id === br.to) || { name: br.to === 'saratoga' ? 'Saratoga Beaumont Avenue homes' : 'Solano Space Center' }).name, { bridge: br });
   add('Solano Marina · boats to drive', QX + 4, 150, 'boat', 'marina boat boats drive a boat jet ski jetski speedboat speed boat sailboat sail yacht fishing boat pontoon dock pier water sea fish fishing go fishing catch fish fishing rod lucky catch', { pop: 6 });
+  for (const st of OCEAN.st) if (st.sx !== undefined) add(`Ocean Line · ${st.name}`, st.sx, st.sz, 'boat', 'ocean line underwater train under the sea glass tube subway fish');
   for (const d of FERRY_DOCKS) add(d.id === 'solano' ? 'Ferry Terminal · Solano' : `Ferry dock · ${d.name}`, d.walk[0], d.walk[1], 'boat', 'ferry ferry boat fairy boat ship dock pier terminal sea captain ' + d.name.toLowerCase(), d.id === 'solano' ? { pop: 7 } : {});
   for (const sp of shopsData) if (sp.type === 'lighthouse') add(`Lighthouse · ${sp.lh === 'coral' ? 'Port Coral' : 'Solano'} · walk inside`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, 'lighthouse', 'lighthouse light house tower lamp stairs keeper beacon');
   for (const d of DESTS) add(d.name, (d.rect.x0 + d.rect.x1) / 2, (d.rect.z0 + d.rect.z1) / 2, 'island', 'island fly flight ' + d.blurb + (d.id === 'bay' ? ' ferris wheel' : ''), { dest: d.id, pop: 20 });
@@ -8909,7 +8911,7 @@ function borderCheck(Rm) {
 function stampSvg(s, i) {
   const C = COUNTRY[s.c] || COUNTRY.solano, ink = C.ink, rot = ((i * 47) % 31) - 15, [y, m, d] = String(s.d).split('-'), date = `${+d} ${(CAL_MONTHS[+m - 1] || '').slice(0, 3).toUpperCase()} ${y}`, nm = C.name.toUpperCase(), fs = Math.min(12.5, 58 / (nm.length * 0.66)).toFixed(1);
   const shape = s.io === 'in' ? `<circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="${ink}" stroke-width="1.4"/>` : `<rect x="5" y="20" width="90" height="60" rx="9" fill="none" stroke="${ink}" stroke-width="4"/><rect x="11" y="26" width="78" height="48" rx="5" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
-  return `<svg viewBox="0 0 100 100" aria-label="${esc(C.name)} ${s.io === 'in' ? 'arrival' : 'departure'} stamp, ${date}"><g transform="rotate(${rot} 50 50)" fill="${ink}" opacity=".86" font-family="system-ui,sans-serif" text-anchor="middle">${shape}<text x="50" y="${s.io === 'in' ? 40 : 41}" font-size="${fs}" font-weight="900">${esc(nm)}</text><text x="50" y="${s.io === 'in' ? 55 : 56}" font-size="10" font-weight="800">${s.by === 'road' ? '🚗' : s.by === 'sea' ? '⛴' : '✈'} ${s.io === 'in' ? 'ARRIVED' : 'DEPARTED'}</text><text x="50" y="${s.io === 'in' ? 69 : 69}" font-size="8.5" font-weight="700">${date}</text></g></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-label="${esc(C.name)} ${s.io === 'in' ? 'arrival' : 'departure'} stamp, ${date}"><g transform="rotate(${rot} 50 50)" fill="${ink}" opacity=".86" font-family="system-ui,sans-serif" text-anchor="middle">${shape}<text x="50" y="${s.io === 'in' ? 40 : 41}" font-size="${fs}" font-weight="900">${esc(nm)}</text><text x="50" y="${s.io === 'in' ? 55 : 56}" font-size="10" font-weight="800">${s.by === 'road' ? '🚗' : s.by === 'sea' ? '⛴' : s.by === 'train' ? '🚆' : '✈'} ${s.io === 'in' ? 'ARRIVED' : 'DEPARTED'}</text><text x="50" y="${s.io === 'in' ? 69 : 69}" font-size="8.5" font-weight="700">${date}</text></g></svg>`;
 }
 function passportHtml() {
   const P = game.passport, nm = (P.name || '').trim(), visited = new Set(game.stamps.filter((q) => q.io === 'in').map((q) => q.c)), flag = (c) => { const f = COUNTRY[c].flag; return `<i style="background:linear-gradient(180deg,${f[0]} 0 33.3%,${f[1]} 33.3% 66.6%,${f[2]} 66.6%)"></i>`; };
@@ -9356,7 +9358,7 @@ function followUpdate(dt) {
     return;
   }
   if (cineFamSeat()) return;
-  if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { if (m.srShow) continue; m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
+  if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || OCEAN.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { if (m.srShow) continue; m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
   const Rm = game.inside && game.inside.room;
   if (!player.sit && (Rm || player.onGround)) trailPush();
@@ -10086,6 +10088,229 @@ function seaPath(a, b) {
 function ferryRoute(A, B) { const mids = A.node === B.node ? [SEA_NODES[A.node]] : seaPath(A.node, B.node); return [A.ap, ...mids, B.ap, [B.bx, B.bz]]; }
 const routeLen = (pts, x, z) => { let s = 0, px = x, pz = z; for (const p of pts) { s += Math.hypot(p[0] - px, p[1] - pz); px = p[0]; pz = p[1]; } return s; };
 function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (rectD(SARA, x, z) < 60) return 'saratoga'; return 'solano'; }
+// ---- Ocean Line: an underwater train in glass tubes on the sea floor, from the Ferry Terminal to every island ferry dock
+const OCEAN = { TY: -9.2, R: 2.7, FLOOR: -14.5, st: [], segs: [], hubs: [], ride: null, cars: [], schools: [], swim: [], jelly: [], laid: false, built: false, life: null, fishMesh: null, bubbles: null };
+const ocTerrain = (x, z) => (x > -1378 && x < 2018 && z > -1378 && z < 2018 ? terrainH(x, z) : OCEAN.FLOOR);
+const ocBed = (x, z) => Math.max(ocTerrain(x, z), OCEAN.FLOOR);
+function oceanLayout() {
+  if (OCEAN.laid) return; OCEAN.laid = true;
+  for (const d of FERRY_DOCKS) {
+    const [qx, qz] = SEA_NODES[d.node]; let dx = qx - d.bx, dz = qz - d.bz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    let s = 0; for (; s < L - 40; s += 5) { const x = d.bx + dx * s, z = d.bz + dz * s; if (terrainH(x, z) < -12.8 && !destAt(x, z)) break; }
+    s = Math.min(Math.max(40, L - 40), s + 30);
+    // step to the side of the ferry's path so boats don't sail through the buoy over the station
+    let px = d.bx + dx * s, pz = d.bz + dz * s; ocSide: for (const off of [36, 60, 90]) for (const back of [0, 30, -30]) for (const side of [1, -1]) { const x = px - dz * off * side + dx * back, z = pz + dx * off * side + dz * back; if (ocTerrain(x, z) < -12.8 && ocTerrain((x + qx) / 2, (z + qz) / 2) < -12.8 && !destAt(x, z)) { px = x; pz = z; break ocSide; } }
+    const ql = Math.hypot(qx - px, qz - pz) || 1;
+    OCEAN.st.push({ id: d.id, name: d.id === 'solano' ? 'Ferry Terminal' : d.name, cty: d.cty || 'solano', dock: d, node: d.node, px, pz, dx: (qx - px) / ql, dz: (qz - pz) / ql });
+  }
+  const seen = new Set(), seg = (a, b, kind) => { const k = a.join() + '|' + b.join(), k2 = b.join() + '|' + a.join(); if (seen.has(k) || seen.has(k2)) return; seen.add(k); OCEAN.segs.push({ a, b, kind }); };
+  for (const st of OCEAN.st) seg([st.px, st.pz], SEA_NODES[st.node], 'spur');
+  for (const [p, q] of SEA_EDGES) seg(SEA_NODES[p], SEA_NODES[q], 'main');
+  OCEAN.hubs = Object.keys(SEA_NODES).map((k) => SEA_NODES[k]);
+}
+// the route under the sea from one station to another: out of the station, along the tubes, into the other station
+function oceanPath(A, B) {
+  const mids = A.node === B.node ? [SEA_NODES[A.node]] : seaPath(A.node, B.node), raw = [[A.px - A.dx * 8, A.pz - A.dz * 8], [A.px, A.pz], ...mids, [B.px, B.pz], [B.px - B.dx * 8, B.pz - B.dz * 8]];
+  const pts = [raw[0]], corners = [];
+  for (let i = 1; i < raw.length - 1; i++) {
+    const [px, pz] = raw[i], [ax, az] = pts[pts.length - 1], [bx, bz] = raw[i + 1], la = Math.hypot(px - ax, pz - az), lb = Math.hypot(bx - px, bz - pz); if (la < 0.5 || lb < 0.5) continue;
+    const r = Math.min(16, la * 0.45, lb * 0.45), p0 = [px + (ax - px) / la * r, pz + (az - pz) / la * r], p2 = [px + (bx - px) / lb * r, pz + (bz - pz) / lb * r];
+    const turn = Math.abs(angDiff(Math.atan2(px - ax, pz - az), Math.atan2(bx - px, bz - pz))); corners.push({ i: pts.length + 4, turn });
+    for (let k = 0; k <= 8; k++) { const t = k / 8, u = 1 - t; pts.push([u * u * p0[0] + 2 * u * t * px + t * t * p2[0], u * u * p0[1] + 2 * u * t * pz + t * t * p2[1]]); }
+  }
+  pts.push(raw[raw.length - 1]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, len: cum[cum.length - 1], corners: corners.map((c) => ({ s: cum[Math.min(c.i, cum.length - 1)], turn: c.turn })) };
+}
+function ocAt(P, s) {
+  const { pts, cum } = P; if (s <= 0) { const [ax, az] = pts[0], [bx, bz] = pts[1], l = cum[1] || 1, yaw = Math.atan2(bx - ax, bz - az); return [ax + (bx - ax) / l * s, az + (bz - az) / l * s, yaw]; }
+  let lo = 0, hi = cum.length - 1; if (s >= cum[hi]) { const [ax, az] = pts[hi - 1], [bx, bz] = pts[hi]; return [bx, bz, Math.atan2(bx - ax, bz - az)]; }
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+  const [ax, az] = pts[lo], [bx, bz] = pts[hi], t = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1); return [ax + (bx - ax) * t, az + (bz - az) * t, Math.atan2(bx - ax, bz - az)];
+}
+const oceanFare = (len) => 5 + Math.round(len / 600);
+// the stations on land: a teal booth with an elevator down to the sea floor, next to each ferry dock
+function oceanKiosks() {
+  const streets = [...STREET_REG, ...SARA_STREETS, ...EXTRA_ROADS], onRoad = (x, z) => streets.some((st) => { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; return Math.abs(ac - st.c) < 11 && al > st.a0 - 11 && al < st.a1 + 11; });
+  const busy = (x, z) => query(x, z, 5).some((c) => x > c.minX - 3.2 && x < c.maxX + 3.2 && z > c.minZ - 3.2 && z < c.maxZ + 3.2);
+  for (const st of OCEAN.st) {
+    const d = st.dock, nx = d.nx ?? 1, nz = d.nz ?? 0, tx = -nz, tz = nx, [wx, wz] = d.walk; let best = null;
+    for (const [b, t] of [[8, 10], [8, -10], [8, 16], [8, -16], [13, 9], [13, -9], [13, 0], [18, 13], [18, -13], [5, 22], [5, -22], [24, 0], [24, 18], [24, -18], [30, 0]]) {
+      const x = wx - nx * b + tx * t, z = wz - nz * b + tz * t; if (terrainH(x, z) !== 0 || terrainH(x + 3, z) !== 0 || terrainH(x - 3, z) !== 0 || terrainH(x, z + 3) !== 0 || terrainH(x, z - 3) !== 0 || onRoad(x, z) || busy(x, z)) continue; best = [x, z]; break;
+    }
+    if (!best) best = [wx - nx * 8 + tx * 10, wz - nz * 8 + tz * 10];
+    const [kx, kz] = best, fl = Math.hypot(wx - kx, wz - kz) || 1; st.kx = kx; st.kz = kz; st.fx = (wx - kx) / fl; st.fz = (wz - kz) / fl; st.sx = kx + st.fx * 2.6; st.sz = kz + st.fz * 2.6;
+    const g = new THREE.Group(); g.position.set(kx, 0, kz); g.rotation.y = Math.atan2(st.fx, st.fz); scene.add(g);
+    const body = new THREE.Mesh(mergeAll([boxAt(3.2, 0.25, 2.8, 0, 0.12, 0, 0xdfe6ea), boxAt(3, 3.1, 2.4, 0, 1.75, 0, 0x0e7fa8), boxAt(3.02, 0.36, 2.42, 0, 2.75, 0, 0x7fe3f0), boxAt(3.5, 0.32, 2.9, 0, 3.46, 0, 0xffffff),
+      boxAt(1.5, 2.3, 0.08, 0, 1.45, 1.22, 0x9fe8f5), boxAt(0.06, 2.3, 0.1, 0, 1.45, 1.27, 0x5c6770), boxAt(0.22, 4.6, 0.22, 1.95, 2.3, 0.9, 0x8d969e)]), vcolMat); body.castShadow = true; g.add(body);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.62), new THREE.MeshBasicMaterial({ map: textTex('OCEAN LINE', 1024, 220, '#ffffff'), transparent: true, color: new THREE.Color(1.3, 1.3, 1.3) })); sign.position.set(0, 3.05, 1.23); g.add(sign);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 28), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c) => { c.fillStyle = '#1d8fb8'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); for (let x = 18; x <= 110; x += 2) { const y = 70 + Math.sin(x / 9) * 9; x === 18 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); c.fillStyle = '#fff'; c.font = '900 40px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('O', 64, 50); }), side: THREE.DoubleSide }));
+    disc.position.set(1.95, 4.95, 0.9); g.add(disc);
+    const c = Math.abs(Math.cos(g.rotation.y)), sn = Math.abs(Math.sin(g.rotation.y)), hx = 1.6 * c + 1.4 * sn, hz = 1.6 * sn + 1.4 * c; addBox(kx - hx, kx + hx, kz - hz, kz + hz, 3.6);
+  }
+}
+function oceanBuild() {
+  oceanLayout(); oceanKiosks();
+  const { TY, R } = OCEAN, glass = [], track = [], strip = [], ringM = [], legs = [], tubeMat = new THREE.MeshStandardMaterial({ color: 0xc6f3ff, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  const ringGeo = new THREE.TorusGeometry(R + 0.06, 0.13, 5, 16), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  for (const sg of OCEAN.segs) {
+    const [ax, az] = sg.a, [bx, bz] = sg.b, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue; const yaw = Math.atan2(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const c = new THREE.CylinderGeometry(R, R, L, 20, 1, true); c.rotateX(Math.PI / 2); c.rotateY(yaw); c.translate(mx, TY, mz); glass.push(c);
+    const tk = new THREE.BoxGeometry(1.8, 0.3, L); tk.rotateY(yaw); tk.translate(mx, TY - R + 0.5, mz); track.push(colorize(tk, 0x55606a));
+    for (const o of [-0.62, 0.62]) { const rl = new THREE.BoxGeometry(0.12, 0.12, L); rl.translate(o, 0, 0); rl.rotateY(yaw); rl.translate(mx, TY - R + 0.71, mz); track.push(colorize(rl, 0xb8c2ca)); }
+    const top = new THREE.BoxGeometry(0.3, 0.08, L); top.rotateY(yaw); top.translate(mx, TY + R - 0.12, mz); strip.push(top);
+    for (let s = 8; s < L - 4; s += 16) { v.set(ax + (bx - ax) * s / L, TY, az + (bz - az) * s / L); q.setFromEuler(e.set(0, yaw, 0)); m4.compose(v, q, one); ringM.push(m4.clone()); }
+    for (let s = 24; s < L - 10; s += 48) { const x = ax + (bx - ax) * s / L, z = az + (bz - az) * s / L, y0 = ocBed(x, z), h = TY - R - y0; if (h < 0.3) continue; for (const o of [-1.1, 1.1]) { const lg = new THREE.BoxGeometry(0.5, h, 0.5); lg.translate(o, y0 + h / 2 - TY, 0); lg.rotateY(yaw); lg.translate(x, TY, z); legs.push(colorize(lg, 0x7c8790)); } }
+  }
+  // glass hubs where the tubes meet, and a glass dome station on the sea floor at every stop with an elevator up to a buoy
+  for (const [x, z] of OCEAN.hubs) { const s = new THREE.SphereGeometry(R * 2.9, 22, 14); s.translate(x, TY, z); glass.push(s); const fl = new THREE.CylinderGeometry(R * 2.6, R * 2.6, 0.4, 22); fl.translate(x, TY - R + 0.3, z); track.push(colorize(fl, 0x66737d)); const lg = new THREE.CylinderGeometry(1.2, 1.8, Math.max(0.5, TY - R - ocBed(x, z)), 10); lg.translate(x, (TY - R + ocBed(x, z)) / 2, z); legs.push(colorize(lg, 0x7c8790)); }
+  const buoy = [], lamp = [];
+  for (const st of OCEAN.st) {
+    const y0 = Math.min(ocBed(st.px, st.pz), -13.5), d = new THREE.SphereGeometry(12, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2); d.translate(st.px, y0, st.pz); glass.push(d);
+    const pf = new THREE.CylinderGeometry(11.4, 12, 1.1, 28); pf.translate(st.px, y0 + 0.55, st.pz); track.push(colorize(pf, 0xe3e8ec));
+    const sh = new THREE.CylinderGeometry(2.1, 2.1, WATER_Y - y0 - 11, 16, 1, true); sh.translate(st.px, (WATER_Y + y0 + 11) / 2, st.pz); glass.push(sh);
+    buoy.push(colorize(new THREE.CylinderGeometry(4, 4.4, 1.3, 22).translate(st.px, WATER_Y + 0.35, st.pz), 0xffffff), colorize(new THREE.CylinderGeometry(4.42, 4.42, 0.35, 22).translate(st.px, WATER_Y + 0.55, st.pz), 0x1d8fb8), colorize(new THREE.CylinderGeometry(0.25, 0.25, 3.4, 8).translate(st.px, WATER_Y + 2.6, st.pz), 0x8d969e));
+    lamp.push(new THREE.SphereGeometry(0.55, 12, 8).translate(st.px, WATER_Y + 4.5, st.pz), new THREE.TorusGeometry(11.6, 0.18, 6, 40).rotateX(Math.PI / 2).translate(st.px, y0 + 1.15, st.pz));
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.3), new THREE.MeshBasicMaterial({ map: textTex(`OCEAN LINE · ${st.name.toUpperCase()}`, 1024, 150, '#7fe3f0'), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    t.position.set(st.px - st.dx * 4, TY + R + 1.6, st.pz - st.dz * 4); t.rotation.y = Math.atan2(st.dx, st.dz); OCEAN.lifeAdd = OCEAN.lifeAdd || []; OCEAN.lifeAdd.push(t);
+  }
+  const gm = new THREE.Mesh(mergeAll(glass), tubeMat); gm.renderOrder = 2; scene.add(gm);
+  const tm = new THREE.Mesh(mergeAll([...track, ...legs]), vcolMat); tm.receiveShadow = true; scene.add(tm);
+  const sm = new THREE.Mesh(mergeAll([...strip, ...lamp]), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.2, 2.6) })); scene.add(sm);
+  const bm = new THREE.Mesh(mergeAll(buoy), vcolMat); bm.castShadow = true; scene.add(bm);
+  const rm = new THREE.InstancedMesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0xd7dee4, metalness: 0.6, roughness: 0.35 }), ringM.length); ringM.forEach((m, i) => rm.setMatrixAt(i, m)); scene.add(rm);
+  // the train: three white cars with a teal stripe, big windows and a glass bubble roof
+  const carGeo = (front) => mergeAll([colorize(new RoundedBoxGeometry(2.3, 2.2, 11.4, 2, 0.55).translate(0, 1.1, 0), 0xf3f6f8), boxAt(2.34, 0.3, 10.8, 0, 0.75, 0, 0x18b3a6), boxAt(2.35, 0.85, 9.9, 0, 1.55, 0, 0x1e3040), boxAt(1.6, 0.18, 10, 0, 2.25, 0, 0x7fe3f0),
+    ...(front ? [boxAt(1.9, 0.9, 0.2, 0, 1.5, 5.66, 0x1e3040), boxAt(0.4, 0.22, 0.12, -0.7, 0.8, 5.72, 0xfff4c2), boxAt(0.4, 0.22, 0.12, 0.7, 0.8, 5.72, 0xfff4c2)] : [])]);
+  for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(carGeo(k === 0), vcolMat); m.visible = false; scene.add(m); OCEAN.cars.push(m); }
+  OCEAN.beam = new THREE.Mesh(new THREE.ConeGeometry(4, 26, 20, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 13), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.45, 0.55), transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  OCEAN.beam.visible = false; scene.add(OCEAN.beam);
+  oceanLife(); OCEAN.built = true;
+}
+// sea life along the tubes: coral, kelp, rocks, starfish, schools of fish, turtles, whales, glowing jellyfish and a shipwreck
+function oceanLife() {
+  const G = new THREE.Group(); G.visible = false; scene.add(G); OCEAN.life = G; for (const o of OCEAN.lifeAdd || []) G.add(o);
+  let sd = 4242; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), pick = (a) => a[Math.floor(rnd() * a.length)];
+  const CORAL = [0xff6f91, 0xffb347, 0xc77dff, 0x5ad1e6, 0xff5d5d, 0xfde047, 0x7ae582, 0xff8fab], coral = [], kelp = [], rock = [], star = [];
+  const starShape = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = k % 2 ? 0.22 : 0.6; k ? starShape.lineTo(Math.sin(a) * r, Math.cos(a) * r) : starShape.moveTo(Math.sin(a) * r, Math.cos(a) * r); }
+  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.14, bevelEnabled: false }); starGeo.rotateX(-Math.PI / 2);
+  const spots = [];
+  for (const sg of OCEAN.segs) { const [ax, az] = sg.a, [bx, bz] = sg.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; let side = 1;
+    for (let s = 20; s < L - 20; s += 55 + rnd() * 30) { side = -side; const off = side * (7 + rnd() * 14), x = ax + ux * s - uz * off, z = az + uz * s + ux * off, y = ocBed(x, z); if (y > -11.5) continue; spots.push([x, y, z, ux, uz]); } }
+  for (const [x, y, z] of spots) {
+    const n = 4 + Math.floor(rnd() * 6);
+    for (let k = 0; k < n; k++) { const px = x + (rnd() - 0.5) * 7, pz = z + (rnd() - 0.5) * 7, col = pick(CORAL), kind = rnd();
+      if (kind < 0.35) { for (let b = 0; b < 4; b++) { const h = 1 + rnd() * 2.2, br = new THREE.CylinderGeometry(0.1, 0.2, h, 6); br.translate(0, h / 2, 0); br.rotateZ((rnd() - 0.5) * 0.9); br.rotateY(rnd() * 6); br.translate(px, y, pz); coral.push(colorize(br, col)); const tip = new THREE.SphereGeometry(0.2, 6, 4); tip.translate(px, y + h * 0.9, pz); coral.push(colorize(tip, col)); } }
+      else if (kind < 0.6) { const s = new THREE.SphereGeometry(0.6 + rnd() * 0.8, 10, 7); s.scale(1, 0.6, 1); s.translate(px, y + 0.3, pz); coral.push(colorize(s, col)); }
+      else if (kind < 0.78) { const f = new THREE.CircleGeometry(1 + rnd() * 0.9, 10, 0, Math.PI); f.rotateY(rnd() * 6); f.translate(px, y + 0.15, pz); coral.push(colorize(f, col)); }
+      else if (kind < 0.9) { const a = new THREE.ConeGeometry(0.35, 0.9, 8, 1, true); a.translate(px, y + 0.45, pz); coral.push(colorize(a, col)); }
+      else { const r = new THREE.DodecahedronGeometry(0.7 + rnd() * 1.4, 0); r.scale(1, 0.6, 1); r.translate(px, y + 0.3, pz); rock.push(colorize(r, pick([0x6b7178, 0x7f8790, 0x5c636a]))); }
+    }
+    if (rnd() < 0.55) for (let k = 0; k < 5; k++) { const h = 5 + rnd() * 6, kb = new THREE.BoxGeometry(0.5, h, 0.08, 1, 4, 1); const p = kb.attributes.position; for (let i = 0; i < p.count; i++) { const yy = p.getY(i) + h / 2; p.setX(i, p.getX(i) + Math.sin(yy * 0.7 + k) * 0.25 * yy / h); } kb.translate(0, h / 2, 0); kb.rotateY(rnd() * 3); kb.translate(x + (rnd() - 0.5) * 10, y, z + (rnd() - 0.5) * 10); kelp.push(colorize(kb, pick([0x2f8f46, 0x3fa34d, 0x5a8f29]))); }
+    if (rnd() < 0.6) { const s = starGeo.clone(); s.rotateY(rnd() * 6); s.translate(x + (rnd() - 0.5) * 8, y + 0.05, z + (rnd() - 0.5) * 8); star.push(colorize(s, pick([0xff7b39, 0xff4d6d, 0xffd166, 0xc77dff]))); }
+  }
+  const cm = new THREE.Mesh(mergeAll([...coral, ...rock, ...star]), vcolMat); G.add(cm);
+  const km = new THREE.Mesh(mergeAll(kelp), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 })); G.add(km); OCEAN.kelp = km;
+  // schools of fish: each school swims in a loop next to a tube
+  const fg = mergeAll([colorize(new THREE.SphereGeometry(0.28, 8, 6).scale(0.55, 0.9, 1.6), 0xffffff), colorize(new THREE.ConeGeometry(0.26, 0.4, 4).rotateX(Math.PI / 2).translate(0, 0, -0.55), 0xffffff)]);
+  const FISH = [0xffd166, 0xff7b39, 0x4cc9f0, 0xf72585, 0xb5e48c, 0xffa6c9, 0xff4d6d, 0x80ffdb], sch = [];
+  for (let k = 0; k < spots.length; k += 2) { const [x, , z, ux, uz] = spots[k]; sch.push({ x: x + uz * 4, y: OCEAN.TY + (rnd() - 0.3) * 5, z: z - ux * 4, r: 3 + rnd() * 5, sp: (0.25 + rnd() * 0.4) * (rnd() < 0.5 ? -1 : 1), ph: rnd() * 6, n: 7 + Math.floor(rnd() * 8), col: pick(FISH), big: rnd() < 0.15 }); }
+  const total = sch.reduce((a, s) => a + s.n, 0), fm = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15, emissive: 0x111111 }), total), col = new THREE.Color();
+  let i = 0; for (const s of sch) { s.i0 = i; for (let k = 0; k < s.n; k++, i++) { col.setHex(s.col).offsetHSL((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.15); fm.setColorAt(i, col); } s.jit = Array.from({ length: s.n }, () => [rnd() * 6, (rnd() - 0.5) * 1.6, rnd() * 0.8 + 0.6]); }
+  fm.frustumCulled = false; G.add(fm); OCEAN.fishMesh = fm; OCEAN.schools = sch;
+  // turtles and whales that swim slow laps, jellyfish that bob, and an old shipwreck with a glowing treasure chest
+  const turtle = mergeAll([colorize(new THREE.SphereGeometry(1, 12, 8).scale(1, 0.38, 1.25), 0x4f772d), colorize(new THREE.SphereGeometry(0.36, 8, 6).translate(0, 0.05, 1.35), 0x90a955), ...[[-0.95, 0.6], [0.95, 0.6], [-0.7, -0.8], [0.7, -0.8]].map(([fx, fz]) => colorize(new THREE.BoxGeometry(0.9, 0.08, 0.36).rotateY(fx * 0.5).translate(fx, -0.08, fz), 0x90a955))]);
+  const whale = mergeAll([colorize(new THREE.SphereGeometry(3, 18, 12).scale(1, 0.85, 3.4), 0x34506b), colorize(new THREE.SphereGeometry(2.8, 16, 10).scale(0.95, 0.5, 3.2).translate(0, -0.9, 0.3), 0xcfd8de), colorize(new THREE.ConeGeometry(1.4, 4, 8).rotateX(-Math.PI / 2).translate(0, 0.2, -11.4), 0x34506b), colorize(new THREE.BoxGeometry(7, 0.3, 2.2).translate(0, 0.2, -13.6), 0x34506b), colorize(new THREE.BoxGeometry(6.4, 0.25, 1.6).rotateZ(0.25).translate(0, -1.2, 2.5), 0x34506b), colorize(new THREE.SphereGeometry(0.28, 8, 6).translate(2.3, 0.5, 6.6), 0x111111), colorize(new THREE.SphereGeometry(0.28, 8, 6).translate(-2.3, 0.5, 6.6), 0x111111)]);
+  const lane = (a, off, f) => { const S = OCEAN.segs[a % OCEAN.segs.length], [ax, az] = S.a, [bx, bz] = S.b, L = Math.hypot(bx - ax, bz - az) || 1, px = -(bz - az) / L, pz = (bx - ax) / L; return [ax + (bx - ax) * f + px * off, az + (bz - az) * f + pz * off]; };
+  for (let k = 0; k < 12; k++) { const [x, z] = lane(k * 3 + 1, (rnd() < 0.5 ? -1 : 1) * 24, 0.3 + rnd() * 0.4), m = new THREE.Mesh(turtle, vcolMat); G.add(m); OCEAN.swim.push({ m, x, z, y: OCEAN.TY + rnd() * 3, r: 6 + rnd() * 8, sp: 0.05 + rnd() * 0.04, ph: rnd() * 6, s: 1 }); }
+  for (let k = 0; k < 4; k++) { const [x, z] = lane(k * 5 + 2, 0, 0.5), m = new THREE.Mesh(whale, vcolMat); G.add(m); OCEAN.swim.push({ m, x, z, y: -3.7, r: 38 + rnd() * 20, sp: 0.03 + rnd() * 0.015, ph: rnd() * 6, s: 1.2, whale: true }); }
+  const jg = new THREE.SphereGeometry(0.8, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tg = []; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, t = new THREE.CylinderGeometry(0.03, 0.03, 2, 3); t.translate(Math.cos(a) * 0.5, -1, Math.sin(a) * 0.5); tg.push(t); }
+  const jgeo = mergeAll([jg, ...tg]);
+  for (let k = 0; k < 40; k++) { const [x, z] = lane(k * 2 + 5, (rnd() < 0.5 ? -1 : 1) * (7 + rnd() * 14), rnd()), c = pick([[2.4, 0.6, 1.8], [1.2, 0.7, 2.6], [0.6, 2.2, 2.4]]), m = new THREE.Mesh(jgeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: 0.55, depthWrite: false })); m.position.set(x, OCEAN.TY + (rnd() - 0.5) * 6, z); G.add(m); OCEAN.jelly.push({ m, y: m.position.y, ph: rnd() * 6 }); }
+  { const [x, z] = lane(1, 26, 0.5), y = ocBed(x, z), W = 0x6b4a2b, D = 0x4a3220, P = [boxAt(5, 3, 20, 0, 1.5, 0, W), boxAt(4, 0.3, 18, 0, 3.1, 0, D), boxAt(0.5, 11, 0.5, 0, 7, 2, D), boxAt(0.5, 8, 0.5, 0, 5.5, -5, D), boxAt(6, 4, 0.1, 0, 9, 2.1, 0xcdb89a), boxAt(4.6, 2.2, 3.6, 0, 3.8, -8, W)];
+    const sh = new THREE.Mesh(mergeAll(P), vcolMat); sh.position.set(x, y, z); sh.rotation.set(0.12, 0.7, 0.32); G.add(sh);
+    const ch = new THREE.Mesh(mergeAll([boxAt(1.6, 1, 1, 0, 0.5, 0, 0x7a4a22), boxAt(1.64, 0.18, 1.04, 0, 0.9, 0, 0xffc300), boxAt(1.2, 0.08, 0.7, 0, 1.03, 0, 0xffe066)]), vcolMat); ch.position.set(x + 7, y, z - 5); ch.rotation.y = 0.4; G.add(ch);
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 0.3), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); gl.position.set(x + 7, y + 1, z - 5); G.add(gl); }
+  // floating bubbles around you, a sandy sea floor and the bright water surface overhead
+  const bp = new Float32Array(160 * 3); for (let k = 0; k < 160; k++) { bp[k * 3] = (rnd() - 0.5) * 40; bp[k * 3 + 1] = rnd() * 16; bp[k * 3 + 2] = (rnd() - 0.5) * 40; }
+  const bgeo = new THREE.BufferGeometry(); bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  OCEAN.bubbles = new THREE.Points(bgeo, new THREE.PointsMaterial({ color: 0xe8fbff, size: 0.22, transparent: true, opacity: 0.75, depthWrite: false })); OCEAN.bubbles.frustumCulled = false; G.add(OCEAN.bubbles);
+  OCEAN.floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9c8a62, roughness: 1 })); OCEAN.floor.position.y = OCEAN.FLOOR - 0.05; G.add(OCEAN.floor);
+  OCEAN.ceil = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fe6f2, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide })); OCEAN.ceil.position.y = WATER_Y - 0.06; G.add(OCEAN.ceil);
+}
+// under the water everything turns blue: thick blue fog, no sky, the water surface glowing overhead, and the sea life comes alive
+const UW = { on: false, col: new THREE.Color() };
+function oceanFx(dt) {
+  if (!OCEAN.built) return; const cy = camera.position.y, under = !!OCEAN.ride || (cy < WATER_Y - 0.3 && !game.inside && !metro.ride && ocTerrain(camera.position.x, camera.position.z) < cy - 0.2);
+  if (under !== UW.on) { UW.on = under; OCEAN.life.visible = under; sky.visible = !under; scene.background = under ? UW.col : null; }
+  if (!under) return;
+  const n = sunState.night || 0, cx = camera.position.x, cz = camera.position.z; UW.col.setRGB(lerp(0.015, 0.005, n), lerp(0.22, 0.05, n), lerp(0.4, 0.13, n)); scene.fog.color.copy(UW.col); scene.fog.density = 0.0105; sun.intensity *= 0.5; hemi.intensity *= 0.8;
+  OCEAN.floor.position.set(Math.round(cx / 20) * 20, OCEAN.FLOOR - 0.05, Math.round(cz / 20) * 20); OCEAN.ceil.position.set(Math.round(cx / 20) * 20, WATER_Y - 0.06, Math.round(cz / 20) * 20);
+  OCEAN.ceil.material.color.setRGB(lerp(0.32, 0.04, n), lerp(0.7, 0.12, n), lerp(0.84, 0.24, n));
+  const t = game.time, M = OCEAN.fishMesh, mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  for (const s of OCEAN.schools) { const far = Math.hypot(s.x - cx, s.z - cz) > 220; if (far && s.hid) continue; s.hid = far;
+    for (let k = 0; k < s.n; k++) { const [jp, jy, js] = s.jit[k], a = s.ph + t * s.sp + k * 0.42 + jp * 0.08, r = s.r + Math.sin(jp + t * 0.7) * 0.8;
+      p.set(s.x + Math.cos(a) * r, s.y + jy + Math.sin(a * 2 + jp) * 0.4, s.z + Math.sin(a) * r); if (far) p.y = -500; const sg = Math.sign(s.sp), yaw = Math.atan2(-Math.sin(a) * sg, Math.cos(a) * sg);
+      q.setFromEuler(e.set(0, yaw + Math.sin(t * 9 + k) * 0.12, 0)); sc.setScalar(js * (s.big ? 2.4 : 1.3)); mm.compose(p, q, sc); M.setMatrixAt(s.i0 + k, mm); } }
+  M.instanceMatrix.needsUpdate = true;
+  for (const w of OCEAN.swim) { const a = w.ph + t * w.sp, x = w.x + Math.cos(a) * w.r, z = w.z + Math.sin(a) * w.r; w.m.position.set(x, w.y + Math.sin(t * 0.5 + w.ph) * (w.whale ? 0.4 : 0.4), z); w.m.rotation.set(Math.sin(t * 0.8 + w.ph) * 0.05, Math.atan2(-Math.sin(a), Math.cos(a)), Math.sin(t * 0.6) * 0.06); }
+  for (const j of OCEAN.jelly) { j.m.position.y = j.y + Math.sin(t * 0.9 + j.ph) * 0.9; const s = 1 + Math.sin(t * 2.2 + j.ph) * 0.12; j.m.scale.set(s, 1 / s, s); }
+  const bp = OCEAN.bubbles.geometry.attributes.position; for (let k = 0; k < bp.count; k++) { let y = bp.getY(k) + dt * (0.8 + (k % 5) * 0.2); if (y > 16) y = 0; bp.setY(k, y); } bp.needsUpdate = true;
+  OCEAN.bubbles.position.set(Math.round(cx / 40) * 40, OCEAN.FLOOR + 0.5, Math.round(cz / 40) * 40);
+}
+// ---- riding the Ocean Line
+const nearOcean = () => { if (!OCEAN.built || OCEAN.ride || !onFootFree() || BIKE.ride) return null; for (const st of OCEAN.st) if (Math.hypot(player.pos.x - st.sx, player.pos.z - st.sz) < 2.6 && player.pos.y < 3) return st; return null; };
+function oceanItems() {
+  const from = game.counter.st;
+  return [...OCEAN.st.filter((q) => q !== from).map((q) => { const P = oceanPath(from, q), min = Math.max(1, Math.round(P.len / 30 / 60)); return { name: `🌊 ${q.name}`, desc: `${(P.len / 1609).toFixed(1)} miles under the sea · about ${min} min · fish, coral, turtles and whales on the way`, price: oceanFare(P.len), sw: 0x1d8fb8, buy: () => { oceanStart(from, q, P); return null; } }; }),
+    { name: 'How the Ocean Line works', desc: 'An elevator takes you down to a glass dome on the sea floor · the train rides through glass tubes under the sea · drag to look around · tap SKIP to get there fast', price: 0, disabled: true, buy: () => null }];
+}
+function oceanStart(from, to, P) {
+  closeShopPanel(); if (BIKE.ride) bikeOff(true);
+  OCEAN.ride = { from, to, P, s: 36, v: 0, phase: 'board', t: 0, sEnd: P.len - 8 }; player.h.root.visible = false; player.vel.set(0, 0, 0); cam.manual = 0;
+  OCEAN.cars.forEach((m) => { m.visible = true; }); OCEAN.beam.visible = true; oceanPlace();
+  if (from.cty !== to.cty) addStamp(from.cty, 'out', 'train');
+  fadeFlash(`Going down to the Ocean Line…`, 1.4); radioOn && radioOn(false);
+  setTimeout(() => { if (OCEAN.ride) showBanner('OCEAN LINE', `Under the sea to ${to.name} · look for fish, turtles and whales!`, '#7fe3f0', 4200); }, 900);
+}
+function oceanPlace() {
+  const R = OCEAN.ride, P = R.P; OCEAN.cars.forEach((m, k) => { const s = R.s - 5.7 - k * 12.1, [x, z, yaw] = ocAt(P, s), [x2, z2] = ocAt(P, s + 3), [x1, z1] = ocAt(P, s - 3); m.position.set(x, OCEAN.TY - OCEAN.R + 0.75, z); m.rotation.set(0, Math.atan2(x2 - x1, z2 - z1) || yaw, 0); });
+  const [fx, fz, fy] = ocAt(P, R.s + 0.2); OCEAN.beam.position.set(fx, OCEAN.TY - 0.9, fz); OCEAN.beam.rotation.y = fy;
+  player.pos.set(fx, OCEAN.TY, fz);
+}
+function updateOcean(dt) {
+  const R = OCEAN.ride; R.t += dt;
+  if (R.phase === 'board') { if (R.t > 1.6) { R.phase = 'go'; R.t = 0; } }
+  else if (R.phase === 'go') {
+    let vmax = 40; for (const c of R.P.corners) { const d = c.s - R.s; if (d < -6 || d > 140) continue; const slow = c.turn > 1.2 ? 10 : c.turn > 0.5 ? 15 : c.turn > 0.2 ? 24 : 40; vmax = Math.min(vmax, slow + Math.max(0, d - 8) * 0.28); }
+    const rem = R.sEnd - R.s; vmax = Math.min(vmax, Math.sqrt(2 * 3.2 * Math.max(0, rem)) + 0.6);
+    R.v = R.v < vmax ? Math.min(vmax, R.v + 4.5 * dt) : Math.max(vmax, R.v - 9 * dt); R.s = Math.min(R.sEnd, R.s + R.v * dt);
+    if (rem < 0.3) { R.phase = 'arrive'; R.t = 0; fadeFlash(`Going up to ${R.to.name}…`, 1.3); sfxChime(); }
+  } else if (R.phase === 'arrive' && R.t > 0.7) { oceanEnd(); return; }
+  oceanPlace();
+}
+function oceanEnd() {
+  const R = OCEAN.ride, st = R.to; OCEAN.ride = null; OCEAN.cars.forEach((m) => { m.visible = false; }); OCEAN.beam.visible = false;
+  player.h.root.visible = true; player.pos.set(st.sx, surfaceH(st.sx, st.sz, 0.5) + 0.05, st.sz); player.vel.set(0, 0, 0); player.onGround = false; player.yaw = Math.atan2(st.fx, st.fz);
+  cam.init = false; cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; fam.snap = true; if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+  if (R.from.cty !== st.cty) addStamp(st.cty, 'in', 'train');
+  showBanner(`WELCOME TO ${st.name.toUpperCase()}`, 'Ocean Line · you came up by the ferry dock', '#7fe3f0', 3200); game.oceanRides = (game.oceanRides || 0) + 1; store.set('oceanRides', game.oceanRides);
+}
+function oceanSkip() { const R = OCEAN.ride; if (!R) return; if (R.phase === 'go' && R.sEnd - R.s > 90) { R.s = R.sEnd - 80; R.v = Math.min(R.v, 18); fadeFlash('Zooming ahead…', 0.8); } }
+function oceanHint() { const R = OCEAN.ride; if (R.phase === 'board') return `🌊 Ocean Line to ${R.to.name} · all aboard!`; const rem = Math.max(0, R.sEnd - R.s); return `🌊 Ocean Line to ${R.to.name} · ${rem > 950 ? (rem / 1609).toFixed(1) + ' mi' : Math.round(rem) + ' m'} to go · ${Math.round(R.v * 2.237)} mph · drag to look around · ${TOUCH ? 'tap SKIP' : 'F'} to get there fast`; }
+function oceanCamera(dt) {
+  const R = OCEAN.ride; if (!R) return false; const T = OCEAN.TY, [mx, mz, myaw] = ocAt(R.P, R.s - 18); cam.manual -= dt;
+  if (cam.manual > 0) { const cp = Math.cos(cam.pitch), d = 16; camera.position.set(mx + Math.sin(cam.yaw) * cp * d, clamp(T + Math.sin(cam.pitch) * d, OCEAN.FLOOR + 1.2, WATER_Y - 1.2), mz + Math.cos(cam.yaw) * cp * d); camera.lookAt(mx, T, mz); }
+  else { const [bx, bz] = ocAt(R.P, R.s - 46), [fx, fz] = ocAt(R.P, R.s - 4); camera.position.set(bx, T + 1.35 + Math.sin(game.time * 0.8) * 0.06, bz); camera.lookAt(fx, T + 0.15, fz); cam.yaw = myaw + Math.PI; cam.pitch = 0.12; }
+  cam.init = false; if (Math.abs(camera.fov - (baseFov + 6)) > 0.05) { camera.fov = baseFov + 6; camera.updateProjectionMatrix(); } return true;
+}
+// the Ocean Line on the map: dashed light-blue lines under the sea with a dot at every station
+function oceanMapDraw(g, X) {
+  oceanLayout(); g.save(); g.strokeStyle = 'rgba(127,227,240,.85)'; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineCap = 'round';
+  for (const sg of OCEAN.segs) { g.beginPath(); g.moveTo(X(sg.a[0]), X(sg.a[1])); g.lineTo(X(sg.b[0]), X(sg.b[1])); g.stroke(); }
+  g.setLineDash([]); for (const st of OCEAN.st) { g.fillStyle = '#1d8fb8'; g.beginPath(); g.arc(X(st.px), X(st.pz), 6, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  g.restore();
+}
 // a tiny seeded random for building, so the rest of the city keeps its own random numbers
 let boatSeed = 7; const brand = () => ((boatSeed = (boatSeed * 16807) % 2147483647) / 2147483647);
 function hullGeo(l, w, h, y0, hex, bow = 0.3) {
@@ -13295,7 +13520,7 @@ function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; 
 const SHOP_ITEMS = {
   catch: catchItems, xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
   sbag: () => shopBagItems(), gw: () => gwItems(), drivein: () => diItems(), disnack: () => diSnackItems(), mm: () => mmItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
-  cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
+  cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), ocean: () => oceanItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
     { name: 'Café cubano', desc: 'Strong and sweet. Restores 25 health.', price: 4, buy: () => { heal(25); return 'Café cubano · +25 health'; } },
     { name: 'Mango smoothie', desc: 'Restores all your health.', price: 9, buy: () => { heal(100); return 'Fully refreshed'; } },
@@ -14045,7 +14270,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (OCEAN.ride) { oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -15025,6 +15250,7 @@ function updateCamera(dt) {
     if (Math.abs(camera.fov - (baseFov + 8)) > 0.05) { camera.fov = baseFov + 8; camera.updateProjectionMatrix(); }
     return;
   }
+  if (OCEAN.ride && oceanCamera(dt)) return;
   if (voyage.ride && voyageCamera(dt)) return;
   if (onMoon() && moonCar.on) {
     const C = moonCar; cam.manual -= dt; if (cam.manual <= 0 && Math.abs(C.v) > 1) { cam.yaw += angDiff(cam.yaw, C.yaw + Math.PI) * (1 - Math.exp(-2.5 * dt)); cam.pitch = damp(cam.pitch, 0.24, 2, dt); }
@@ -15144,6 +15370,7 @@ function buildMapImage(B, parks) {
   g.fillStyle = '#8b879c'; for (let i = 0; i < NN; i++) { g.fillRect(X(roadC(i) - 8), X(-HALF - 8), 16 * k, (2 * HALF + 16) * k); g.fillRect(X(-HALF - 8), X(roadC(i) - 8), (2 * HALF + 16) * k, 16 * k); }
   g.fillStyle = '#211e2b'; for (const b of B) if (b.y === 0) g.fillRect(X(b.x - b.w / 2), X(b.z - b.d / 2), b.w * k, b.d * k);
   g.lineCap = 'butt'; for (const d of decks) { if (d.garage) continue; g.strokeStyle = d.h0 < 1 && d.h1 < 1 ? '#a07a52' : '#e2dcea'; g.lineWidth = Math.max(2, d.w * k); g.beginPath(); g.moveTo(X(d.ax), X(d.az)); g.lineTo(X(d.bx), X(d.bz)); g.stroke(); }
+  oceanMapDraw(g, X);
   return c;
 }
 function drawMinimap() {
@@ -15198,7 +15425,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : OCEAN.ride ? 'SKIP' : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -15250,7 +15477,7 @@ function updateHUD(dt) {
   if (!hint) hint = nearSchoolBusHint();
   if (!hint) hint = rampHint();
   if (drv.on && !hint) hint = drvHint();
-  if (skyrail.ride) hint = skyHint(); else if (!hint) { const ks = nearSky(); if (ks) hint = `Sky Train · ${ks.name} · ${TOUCH ? 'tap TICKET' : 'press F'} to buy a ticket`; else { const gp = nearGaragePed(); if (gp) hint = `${GPED_NAME[gp.kind]} · you're on P${gp.L + 1} · ${TOUCH ? 'tap ' + GPED_LABEL[gp.kind] : 'press F'} to ${gp.kind === 'lift' ? 'pick a floor' : 'go up or down'}`; } }
+  if (OCEAN.ride) hint = oceanHint(); else if (!hint && nearOcean()) hint = `Ocean Line · ${nearOcean().name} · ${TOUCH ? 'tap TICKET' : 'press F'} to ride the underwater train`; else if (skyrail.ride) hint = skyHint(); else if (!hint) { const ks = nearSky(); if (ks) hint = `Sky Train · ${ks.name} · ${TOUCH ? 'tap TICKET' : 'press F'} to buy a ticket`; else { const gp = nearGaragePed(); if (gp) hint = `${GPED_NAME[gp.kind]} · you're on P${gp.L + 1} · ${TOUCH ? 'tap ' + GPED_LABEL[gp.kind] : 'press F'} to ${gp.kind === 'lift' ? 'pick a floor' : 'go up or down'}`; } }
   if (!hint && game.inside && game.inside.room === ROOMS.suite && stayActive()) hint = `Room ${game.stay.room} · Floor ${game.stay.floor} · ${HOTELS[game.stay.h].name}`;
   if (nearWorkSpot()) hint = TOUCH ? 'Work a shift at the register · tap WORK' : 'Press F to work a shift at the register';
   if (metro.ride && metro.ride.phase === 'drive') hint = metroDriveHint();
@@ -15460,7 +15687,7 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
-  } else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
+  } else if (OCEAN.ride) updateOcean(dt); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
   bikeTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
@@ -15497,7 +15724,7 @@ function step(dt) {
   if (playing || game.state === 'down') updatePickups(dt);
   if (game.state === 'down') { game.downT -= dt; if (game.downT <= 0) respawnAt(game.downTo); }
   updateSmoke(dt);
-  updateCamera(dt);
+  updateCamera(dt); oceanFx(dt);
   placeShadow();
   smokeMat.uniforms.uScale.value = innerHeight * curPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   updateAudio(dt);
@@ -15590,6 +15817,7 @@ function snapshotWorld() {
   const r2 = (n) => Math.round(n * 100) / 100, foot = (x, z, yaw) => ({ kind: 'foot', x: r2(x), y: 0, z: r2(z), yaw: r2(yaw) });
   const w = { tod: r2(game.tod), health: Math.round(player.health), fedT: Math.round(game.fedT || 0), lastDest: game.lastDest || null, busPassLeft: Math.max(0, Math.round((game.busPassUntil || 0) - game.time)), famTrip: !!fam.trip, txns: (game.txns || []).slice(0, 16), waypoint: game.waypoint ? { x: r2(game.waypoint.x), z: r2(game.waypoint.z) } : null };
   if (voyage.ride || onMoon()) w.at = moonSnapshot();
+  else if (OCEAN.ride) { const st = OCEAN.ride.to; w.at = foot(st.sx, st.sz, Math.atan2(st.fx, st.fz)); }
   else if (game.ride && game.ride.back) { const sp = (game.ride.pilot && game.ride.fromShop) || game.ride.back; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (transit.ride) { const r = transit.ride; if (r.kind === 'taxi') w.at = foot(r.dest.p.x, r.dest.p.z, 0); else { const st = r.bus.at || nextStopAfter(r.bus.s)[0]; w.at = foot(st.px, st.pz, 0); } }
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
@@ -15689,7 +15917,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame);
