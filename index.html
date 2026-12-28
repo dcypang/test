@@ -1255,6 +1255,46 @@ function instanced(geo, mat, list, setter, { cast = true, receive = true } = {})
 const blocks = [];
 const LOT_BLOCKS = new Set(['8,5', '5,10', '10,8', '4,3', '8,4', '7,9']);
 const PARKS = new Set(['1,5', '6,1', '3,6', '9,9', '10,3', '2,10', '7,10']), PLAZA = '4,2';
+// ---- curvy roads: winding drives through the city parks, two in Saratoga and one on every island, with homes and a few cars along them
+const BEND = { roads: [], cells: new Map(), W: 10, C: 20, scanT: 0, lots: [] };
+function bendDefs() {
+  const D = [], rel = (id, name, P) => { const d = DESTS.find((q) => q.id === id); if (d) D.push({ name, area: d.name, pts: P.map(([x, z]) => [d.rect.x0 + x, d.rect.z0 + z]), homes: 1, cars: 3 }); };
+  rel('bay', 'Ferris Loop', [[407, 290], [440, 290], [480, 262], [530, 212], [590, 192], [648, 215], [668, 278], [655, 342], [600, 372], [530, 352], [470, 364], [430, 360], [407, 360]]);
+  rel('coco', 'Lagoon Loop', [[407, 290], [440, 290], [470, 252], [515, 208], [590, 192], [650, 222], [668, 300], [655, 382], [600, 415], [530, 408], [470, 422], [438, 410], [407, 410]]);
+  rel('pino', 'Castle Bend', [[407, 290], [442, 292], [490, 318], [545, 336], [610, 334], [655, 350], [662, 382], [652, 401]]);
+  rel('brisa', 'Windmill Way', [[407, 410], [442, 413], [492, 432], [538, 418], [556, 372], [545, 330], [555, 297]]);
+  rel('luz', 'Lava Loop', [[407, 290], [442, 292], [478, 322], [488, 365], [520, 398], [585, 410], [650, 415], [676, 440], [650, 465], [580, 470], [520, 458], [470, 436], [440, 414], [407, 410]]);
+  rel('marco', 'Belvedere Curve', [[559, 290], [600, 284], [625, 250], [615, 205], [635, 158], [668, 165], [676, 240], [668, 320], [655, 388], [612, 412], [559, 410]]);
+  D.push({ name: 'Lighthouse Loop', area: 'Port Coral', pts: [[-28, -2417], [-32, -2462], [-8, -2522], [42, -2566], [86, -2548], [95, -2492], [82, -2450], [80, -2417]], homes: 1, cars: 2 });
+  D.push({ name: 'Palm Beach Drive', area: 'Isla Verde', pts: [[-2481, -472], [-2520, -480], [-2565, -515], [-2585, -575], [-2572, -640], [-2535, -700], [-2475, -738], [-2400, -746], [-2338, -742], [-2306, -722], [-2300, -681]], homes: 0, cars: 2 });
+  D.push({ name: 'Willow Bend', area: 'Saratoga', pts: [[-2067, 140], [-2095, 142], [-2125, 165], [-2130, 205], [-2095, 245], [-2030, 265], [-1975, 300], [-1975, 350], [-2020, 385], [-2045, 410], [-2045, 433]], homes: 1, cars: 2, sara: 1 });
+  D.push({ name: 'Aspen Loop', area: 'Saratoga', pts: [[-1689, 270], [-1722, 268], [-1775, 255], [-1832, 268], [-1880, 302], [-1890, 350], [-1850, 394], [-1780, 402], [-1730, 412], [-1689, 405]], homes: 1, cars: 2, sara: 1 });
+  // a winding drive through every city park (one runs north to south, the next west to east)
+  const PN = ['Mirador', 'Jacaranda', 'Old Mission', 'Sunset', 'Ocotillo', 'Las Palmas', 'Bayview']; let pi = 0;
+  for (let bi = 0; bi < NB; bi++) for (let bj = 0; bj < NB; bj++) {
+    if (!PARKS.has(bi + ',' + bj)) continue; const cx = roadC(bi) + PITCH / 2, cz = roadC(bj) + PITCH / 2, k = pi++, ns = k % 2 === 0, f = k % 4 < 2 ? 1 : -1;
+    const P = ns ? [[-12, -33], [-12, -25], [-4, -13], [10, -4], [17, 8], [16, 22], [13, 33]] : [[-33, -15], [-25, -16], [-12, -9], [2, -4], [16, -9], [26, -16], [33, -16]];
+    D.push({ name: PN[k % 7] + ' Park Drive', area: null, park: 1, pts: P.map(([a, b]) => (ns ? [cx + a * f, cz + b] : [cx + a, cz + b])), homes: 0, cars: 0 });
+  }
+  return D;
+}
+function bendsPrepare() {
+  for (const def of bendDefs()) {
+    const S = hillCurve(def.pts, 2), n = S.length, r = { ...def, id: BEND.roads.length, n, x: new Float32Array(n), z: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n) };
+    for (let i = 0; i < n; i++) { r.x[i] = S[i][0]; r.z[i] = S[i][1]; if (i) r.s[i] = r.s[i - 1] + Math.hypot(r.x[i] - r.x[i - 1], r.z[i] - r.z[i - 1]); }
+    if (def.park) { const raw = Array.from({ length: n }, (_, i) => (axisBlock(r.x[i]) >= 0 && axisBlock(r.z[i]) >= 0 ? CURB : 0)); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 1); k++) { s += raw[k]; c++; } r.h[i] = s / c; } }
+    r.bx0 = Math.min(...r.x) - 10; r.bx1 = Math.max(...r.x) + 10; r.bz0 = Math.min(...r.z) - 10; r.bz1 = Math.max(...r.z) + 10;
+    BEND.roads.push(r);
+    for (let i = 0; i < n; i++) { const key = (Math.floor(r.x[i] / BEND.C) + 500) * 1000 + Math.floor(r.z[i] / BEND.C) + 500; let L = BEND.cells.get(key); if (!L) BEND.cells.set(key, L = []); L.push(r.id, i); }
+  }
+}
+function bendHit(x, z, pad = 0) { // the curvy road at (x, z), counting half its width plus pad, or null
+  const C = BEND.C, kx = Math.floor(x / C) + 500, kz = Math.floor(z / C) + 500; let best = null, bd = (BEND.W / 2 + pad) ** 2;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = BEND.cells.get((kx + a) * 1000 + kz + b); if (!L) continue; for (let k = 0; k < L.length; k += 2) { const r = BEND.roads[L[k]], i = L[k + 1], d = (r.x[i] - x) ** 2 + (r.z[i] - z) ** 2; if (d < bd) { bd = d; best = r; } } }
+  return best;
+}
+const nearBend = (x, z, pad = 0) => !!bendHit(x, z, pad);
+bendsPrepare();
 const GLASS = [0x47657a, 0x7d97a8, 0x8f7c5c, 0x2f5563, 0xa4adb6, 0x5b6684, 0x3f6f6a];
 const STONE = [0xd9d0c1, 0xc5baa9, 0xe8dfcf, 0xaba398, 0xd2c6b1, 0xbca98f, 0x9c9a94];
 const PASTEL = [0xf7b8c8, 0xa6e8d8, 0xfde6a0, 0xcdb9f4, 0xffcca8, 0xf4efe4, 0x9ad8f2, 0xffb3a1];
@@ -1358,7 +1398,7 @@ function buildWorld() {
     if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'mall') buildMallLot(blk, SP[1], SP[2]); else if (SP[0] === 'school') buildSchoolLot(blk, SP[1], SP[2]); else if (SP[0] === 'drivein') diBuild(); else if (SP[0] === 'motormile') mmBuild(); else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
   }
   extraZones(addB, roofBoxes, blink);
-  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB);
+  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB); buildBends(addB);
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
@@ -1402,7 +1442,7 @@ function buildWorld() {
 
   // ---- street lights along every segment
   const poles = [], lamps = [], pools = [];
-  const addLamp = (x, z, yaw) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 2)) return;
+  const addLamp = (x, z, yaw) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 2) || nearBend(x, z, 1.5)) return;
     poles.push({ x, z, yaw }); addPost(x, z, 0.22);
     const c = Math.cos(yaw), s = Math.sin(yaw);
     lamps.push({ x: x + c * 2.1, z: z - s * 2.1, yaw }); pools.push({ x: x + c * 2.8, z: z - s * 2.8 });
@@ -1419,7 +1459,7 @@ function buildWorld() {
 
   // ---- palms
   const palms = [];
-  const addPalm = (x, z, collide = true) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 3)) return; const pm = { x, z, h: rr(7, 12.5), yaw: rr(0, Math.PI * 2), fy: rr(0, Math.PI * 2), fs: rr(0.85, 1.15) }; palms.push(pm); if (collide) { pm.col = { box: false, x, z, r: 0.36, minX: x - 0.36, maxX: x + 0.36, minZ: z - 0.36, maxZ: z + 0.36, h: 8, palm: true }; addCollider(pm.col); } };
+  const addPalm = (x, z, collide = true) => { if ((z > HALF && Math.abs(x - 60) < 12) || nearBridge(x, z, 3) || nearBend(x, z, 2.5)) return; const pm = { x, z, h: rr(7, 12.5), yaw: rr(0, Math.PI * 2), fy: rr(0, Math.PI * 2), fs: rr(0.85, 1.15) }; palms.push(pm); if (collide) { pm.col = { box: false, x, z, r: 0.36, minX: x - 0.36, maxX: x + 0.36, minZ: z - 0.36, maxZ: z + 0.36, h: 8, palm: true }; addCollider(pm.col); } };
   PALMS = palms;
   const PROM = LAND - 4;
   for (let z = -LAND + 13; z <= LAND - 8; z += 15) addPalm(-PROM + rr(-0.6, 0.6), z + rr(-2, 2));
@@ -1516,6 +1556,7 @@ for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c:
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
 function hudPlace(x, z) {
   if (inHillsRect(x, z)) { const hr = hillRoadAt(x, z); return hr ? `${hr.name} · Lickmore Hills` : 'Lickmore Hills'; }
+  { const br = bendHit(x, z, 0.5); if (br) return `${br.name} · ${br.area || districtAt(x, z)}`; }
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
   if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
 }
@@ -1551,7 +1592,7 @@ function speedSignAtlas() {
 function buildSpeedSigns() {
   const S = [], P = [], M = new THREE.Matrix4(), tex = speedSignAtlas(); tex.anisotropy = MAX_ANISO;
   const plane = (tile, w, h, m4) => { const g2 = new THREE.PlaneGeometry(w, h), uv = g2.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (tile + 0.01 + uv.getX(k) * 0.98) / 8); g2.applyMatrix4(m4); S.push(g2); };
-  const free = (x, z, y) => !insideBuilding(x, y + 1, z, 0.4) && !nearBridge(x, z, 1) || y > 2;
+  const free = (x, z, y) => !insideBuilding(x, y + 1, z, 0.4) && !nearBridge(x, z, 1) && !nearBend(x, z, 1.5) || y > 2;
   // a sign on the right side of the road for traffic going along (dx, dz), facing the drivers who are coming
   const sign = (cx, cz, y, dx, dz, tile, side = 9.6) => { const x = cx - dz * side, z = cz + dx * side; if (y === undefined) y = surfaceH(x, z); if (!free(x, z, y)) return false; const yaw = Math.atan2(-dx, -dz);
     P.push(boxAt(0.1, 3.4, 0.1, x, y + 1.7, z, 0x8d949c)); plane(tile, 1.2, 1.5, M.makeRotationY(yaw).setPosition(x - dx * 0.06, y + 3.0, z - dz * 0.06)); plane(7, 1.2, 1.5, M.makeRotationY(yaw + Math.PI).setPosition(x, y + 3.0, z)); if (y < 2) addPost(x, z, 0.1, 3.6); return true; };
@@ -1717,7 +1758,7 @@ function townZone(addB, d) {
     }
   }));
   for (let k = 0; k < 30; k++) { const x = rr(I.x0 + 12, I.x1 - 12), z = rr(I.z1 - 40, I.z1 - 10); trees.push([x, z]); }
-  for (let k = trees.length - 1; k >= 0; k--) if (nearBridge(trees[k][0], trees[k][1], 3) || nearAnnexRoad(trees[k][0], trees[k][1], 3)) trees.splice(k, 1);
+  for (let k = trees.length - 1; k >= 0; k--) if (nearBridge(trees[k][0], trees[k][1], 3) || nearAnnexRoad(trees[k][0], trees[k][1], 3) || nearBend(trees[k][0], trees[k][1], 3)) trees.splice(k, 1);
   islandFeature(d, addB);
   if (T.cypress) { for (const [x, z] of trees) addPost(x, z, 0.8); const cg = new THREE.ConeGeometry(1.4, 11, 8); cg.translate(0, 5.5, 0); instanced(cg, cypressMat, trees, (it, p, q, sc) => { p.set(it[0], 0, it[1]); q.identity(); const k2 = 0.8 + ((it[0] * 13.7 + it[1]) % 1 + 1) % 1 * 0.5; sc.set(1, k2, 1); }); }
   else for (const t of trees) extraPalms.push(t);
@@ -8195,6 +8236,7 @@ function freeAhead(car, range) {
     if (o === car || Math.abs(o.y - car.y) > 3) continue; const ox = o.pos.x - car.pos.x, oz = o.pos.z - car.pos.z; if (ox * ox + oz * oz > range * range) continue;
     const along = ox * fx + oz * fz; if (along <= 0) continue; if (Math.abs(ox * rx + oz * rz) < 2.3) free = Math.min(free, along - 4.8);
   }
+  for (const p of pedCrossers) { const ox = p.pos.x - car.pos.x, oz = p.pos.z - car.pos.z, along = ox * fx + oz * fz; if (along > 0 && along < range && Math.abs(ox * rx + oz * rz) < 2.8) free = Math.min(free, along - 3.4); } // people on a crosswalk
   if (!player.car && player.alive && Math.abs(player.pos.y - car.y) < 3) { const ox = player.pos.x - car.pos.x, oz = player.pos.z - car.pos.z, along = ox * fx + oz * fz; if (along > 0 && along < range && Math.abs(ox * rx + oz * rz) < 1.7) free = Math.min(free, along - 3.2); }
   return free;
 }
@@ -8217,7 +8259,7 @@ function stopSignParts(P, T, x, z, dx, dz, back = 10.4, side = 9.0) {
   P.push(colorize(new THREE.BoxGeometry(7.2, 0.025, 0.45).rotateY(yaw).translate(x - dx * 9.6 + rx * 4, ROAD_Y + 0.03, z - dz * 9.6 + rz * 4), 0xf4f4f0));
 }
 function buildTrafficControls() {
-  const P = [], T = [], L = { zr: [], zy: [], zg: [], xr: [], xy: [], xg: [] };
+  const P = [], T = [], L = { zr: [], zy: [], zg: [], xr: [], xy: [], xg: [] }, PS = { xh: [], xw: [], zh: [], zw: [] };
   for (let i = 1; i < NB; i++) for (let j = 1; j < NB; j++) {
     const n = nodeId(i, j), light = j === 6 || (i % 3 === 0 && j % 3 === 0), stop = !light && (i + j) % 4 === 1;
     if (light) CTRL.set(n, 'light'); else if (stop) CTRL.set(n, 'stop'); else continue;
@@ -8226,6 +8268,10 @@ function buildTrafficControls() {
       if (stop) { stopSignParts(P, T, x, z, dx, dz); continue; }
       const rx = -dz, rz = dx, px = x + dx * 10 + rx * 9.4, pz = z + dz * 10 + rz * 9.4, hx = x + dx * 10 + rx * 4.2, hz = z + dz * 10 + rz * 4.2, yaw = Math.atan2(dx, dz), ax = Math.abs(dx) > 0.5 ? 'x' : 'z';
       P.push(colorize(new THREE.CylinderGeometry(0.14, 0.17, 6.4, 8).translate(px, 3.2, pz), 0x3b4048), colorize(new THREE.BoxGeometry(0.16, 0.16, 5.4).rotateY(yaw + Math.PI / 2).translate((px + hx) / 2 + rx * 0.2, 6.15, (pz + hz) / 2 + rz * 0.2), 0x3b4048));
+      { const qx = Math.sign(px - x), qz = Math.sign(pz - z); // the walk lights on this corner's pole, one for each crossing, facing the people across the street
+        for (const cax of ['x', 'z']) { const fx = cax === 'x' ? -qx : 0, fz = cax === 'z' ? -qz : 0, yaw2 = Math.atan2(fx, fz), cxh = px + fx * 0.4, czh = pz + fz * 0.4;
+          P.push(colorize(new THREE.BoxGeometry(0.46, 0.92, 0.26).rotateY(yaw2).translate(cxh, 2.4, czh), 0x2b2e33), colorize(new THREE.BoxGeometry(0.08, 0.08, 0.26).rotateY(yaw2).translate(px + fx * 0.15, 2.4, pz + fz * 0.15), 0x3b4048));
+          PS[cax + 'h'].push(new THREE.PlaneGeometry(0.36, 0.36).rotateY(yaw2).translate(cxh + fx * 0.135, 2.62, czh + fz * 0.135)); PS[cax + 'w'].push(new THREE.PlaneGeometry(0.36, 0.36).rotateY(yaw2).translate(cxh + fx * 0.135, 2.18, czh + fz * 0.135)); } }
       P.push(colorize(new THREE.BoxGeometry(0.55, 1.45, 0.42).rotateY(yaw).translate(hx, 5.35, hz), 0x1d1f24), colorize(new THREE.BoxGeometry(0.75, 1.65, 0.06).rotateY(yaw).translate(hx + dx * 0.22, 5.35, hz + dz * 0.22), 0x2b2e33));
       for (const [c, y] of [['r', 5.8], ['y', 5.35], ['g', 4.9]]) L[ax + c].push(new THREE.BoxGeometry(0.32, 0.32, 0.06).rotateY(yaw).translate(hx - dx * 0.24, y, hz - dz * 0.24));
       P.push(colorize(new THREE.BoxGeometry(7.2, 0.025, 0.45).rotateY(yaw).translate(x - dx * 9.6 + rx * 4, ROAD_Y + 0.03, z - dz * 9.6 + rz * 4), 0xf4f4f0));
@@ -8234,9 +8280,19 @@ function buildTrafficControls() {
   const pm = new THREE.Mesh(mergeAll(P), vcolMat); pm.castShadow = true; scene.add(pm);
   if (T.length) scene.add(new THREE.Mesh(mergeAll(T), new THREE.MeshBasicMaterial({ map: textTex('STOP', 256, 104, '#ffffff'), transparent: true })));
   LIGHTS.mats = {}; for (const k in L) { const m = new THREE.MeshBasicMaterial({ color: 0x111111 }); LIGHTS.mats[k] = m; if (L[k].length) scene.add(new THREE.Mesh(mergeAll(L[k]), m)); }
+  PEDSIG.mats = {}; for (const k in PS) if (PS[k].length) { const m = new THREE.MeshBasicMaterial({ map: k[1] === 'h' ? walkHandTex : walkManTex, color: 0x111111 }); PEDSIG.mats[k] = m; scene.add(new THREE.Mesh(mergeAll(PS[k]), m)); }
+}
+const PEDSIG = { mats: null, key: '' };
+const walkManTex = canvasTex(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(35, 11, 6, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(33, 21); g.lineTo(29, 38); g.moveTo(22, 30); g.lineTo(31, 23); g.lineTo(41, 31); g.moveTo(29, 38); g.lineTo(21, 56); g.moveTo(29, 38); g.lineTo(39, 46); g.lineTo(41, 57); g.stroke(); });
+const walkHandTex = canvasTex(64, 64, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, t] of [[20, 14], [27, 9], [34, 9], [41, 13]]) { g.beginPath(); g.roundRect(x, t, 6, 26, 3); g.fill(); } g.beginPath(); g.roundRect(19, 28, 29, 28, 8); g.fill(); g.save(); g.translate(17, 40); g.rotate(-0.7); g.beginPath(); g.roundRect(-3, -14, 7, 18, 3); g.fill(); g.restore(); });
+function pedSignalsTick() {
+  if (!PEDSIG.mats) return; const fl = Math.floor(game.time * 2) % 2, sx = walkSignal(true), sz = walkSignal(false), key = sx + sz + fl; if (key === PEDSIG.key) return; PEDSIG.key = key;
+  for (const [ax, st] of [['x', sx], ['z', sz]]) { const h = PEDSIG.mats[ax + 'h'], w = PEDSIG.mats[ax + 'w']; if (!h || !w) continue;
+    if (st === 'walk') w.color.setRGB(1.8, 1.8, 1.8); else w.color.setRGB(0.09, 0.09, 0.09);
+    if (st === 'stop' || (st === 'flash' && fl)) h.color.setRGB(2.4, 0.95, 0.2); else h.color.setRGB(0.1, 0.06, 0.03); }
 }
 const LAMP_ON = { r: [3, 0.16, 0.1], y: [3, 1.9, 0.1], g: [0.15, 2.8, 0.7] }, LAMP_OFF = { r: [0.16, 0.03, 0.03], y: [0.16, 0.12, 0.03], g: [0.03, 0.13, 0.06] };
-function trafficLightsTick() { if (!LIGHTS.mats) return; const ph = trafficPhase(game.time); if (ph === LIGHTS.ph) return; LIGHTS.ph = ph; for (const [ax, i] of [['z', 0], ['x', 1]]) for (const c of ['r', 'y', 'g']) LIGHTS.mats[ax + c].color.setRGB(...(ph[i] === c ? LAMP_ON : LAMP_OFF)[c]); }
+function trafficLightsTick() { pedSignalsTick(); if (!LIGHTS.mats) return; const ph = trafficPhase(game.time); if (ph === LIGHTS.ph) return; LIGHTS.ph = ph; for (const [ax, i] of [['z', 0], ['x', 1]]) for (const c of ['r', 'y', 'g']) LIGHTS.mats[ax + c].color.setRGB(...(ph[i] === c ? LAMP_ON : LAMP_OFF)[c]); }
 function trafficHold(ai, t, len, alongX, vf, dt, node) {
   const ctl = CTRL.get(node); if (!ctl) return Infinity; const dStop = len - 10.6 - t; if (dStop < -1.5) return Infinity;
   if (ctl === 'light') { const ph = trafficPhase(game.time)[alongX ? 1 : 0]; return ph === 'r' || (ph === 'y' && dStop > 5) ? Math.max(0, dStop * 0.75) : Infinity; }
@@ -8549,6 +8605,11 @@ function fsdGraph() {
   const ST = allStreets(), taps = new Map(ST.map((s) => [s, []]));
   // where a bridge touches a street, that street gets a corner there
   for (const br of BRIDGES) for (const [px, pz] of [br.pts[0], br.pts[br.pts.length - 1]]) for (const st of ST) { const along = st.ax === 'x' ? px : pz, off = st.ax === 'x' ? pz : px; if (Math.abs(off - st.c) < 6 && along >= st.a0 - 2 && along <= st.a1 + 2) taps.get(st).push(along); }
+  // where a curvy road meets a street, that street gets a corner there
+  const bendLinks = [];
+  for (const r of BEND.roads) for (const k of [0, r.n - 1]) { const px = r.x[k], pz = r.z[k]; let best = null, bd = 12;
+    for (const st of ST) { const along = st.ax === 'x' ? px : pz, off = st.ax === 'x' ? pz : px; if (along < st.a0 - 2 || along > st.a1 + 2) continue; const d = Math.abs(off - st.c); if (d < bd) { bd = d; best = st; } }
+    if (best) { const along = best.ax === 'x' ? px : pz; taps.get(best).push(along); bendLinks.push([px, pz, best.ax === 'x' ? along : best.c, best.ax === 'x' ? best.c : along]); } }
   for (const st of ST) {
     let cut = [...st.cuts, ...taps.get(st)].filter((a) => a >= st.a0 - 9.5 && a <= st.a1 + 9.5);
     let a0 = st.a0, a1 = st.a1; if (cut.length) { const lo = Math.min(...cut), hi = Math.max(...cut); if (lo - a0 < 10) a0 = lo; if (a1 - hi < 10) a1 = hi; }
@@ -8556,6 +8617,8 @@ function fsdGraph() {
     const ids = cut.map((a) => (st.ax === 'x' ? node(a, st.c) : node(st.c, a))); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.2, false);
   }
   for (const br of BRIDGES) { const ids = br.pts.map(([x, z]) => node(x, z)); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 3.6, true); }
+  for (const r of BEND.roads) { const ids = []; for (let i = 0; i < r.n - 1; i += 5) ids.push(node(r.x[i], r.z[i])); ids.push(node(r.x[r.n - 1], r.z[r.n - 1])); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.2, false); }
+  for (const [ax, az, bx, bz] of bendLinks) edge(node(ax, az), node(bx, bz), 2.2, false);
   // a bridge that stops a few meters short of its road still joins it
   for (const br of BRIDGES) for (const [px, pz] of [br.pts[0], br.pts[br.pts.length - 1]]) { const b = node(px, pz); let best = -1, bd = 9;
     N.forEach((n, i) => { if (i === b || !adj[i].length || adj[i].some((q) => q.bridge)) return; const d = Math.hypot(n.x - px, n.z - pz); if (d < bd) { bd = d; best = i; } }); if (best >= 0) edge(b, best, 2.2, false); }
@@ -8750,16 +8813,16 @@ class Ped {
   constructor(look) {
     this.h = makeHuman(look || randomLook(), true); this.cop = false; this.h.root.scale.setScalar(rr(0.92, 1.06)); scene.add(this.h.root);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.state = 'walk'; this.t = 0; this.speed = 0;
-    this.walk = rr(1.1, 1.6); this.dir = Math.random() < 0.5 ? 1 : -1; this.rect = null; this.lie = 0; this.spinV = 0;
+    this.walk = rr(1.1, 1.6); this.dir = Math.random() < 0.5 ? 1 : -1; this.rect = null; this.lie = 0; this.spinV = 0; this.blk = null; this.cw = null; this.lastC = -1; this.run = false;
   }
-  assign(blk, s) { this.rect = blk.rect; const [x, z] = loopPoint(this.rect, s ?? Math.random() * 240); this.pos.set(x, CURB, z); this.state = 'walk'; this.t = rr(3, 12); this.lie = 0; this.vel.set(0, 0, 0); }
+  assign(blk, s) { this.rect = blk.rect; this.blk = blk; this.cw = null; this.lastC = -1; this.run = false; const [x, z] = loopPoint(this.rect, s ?? Math.random() * 240); this.pos.set(x, CURB, z); this.state = 'walk'; this.t = rr(3, 12); this.lie = 0; this.vel.set(0, 0, 0); }
   knock(vx, vz) {
     if (this.state === 'down') return false;
-    const sp = Math.hypot(vx, vz); this.state = 'down'; this.t = rr(3, 4.5);
+    const sp = Math.hypot(vx, vz); this.state = 'down'; this.t = rr(3, 4.5); this.cw = null; this.run = false;
     this.vel.set(vx * 0.7 + (Math.random() - 0.5) * 2, 3 + sp * 0.18, vz * 0.7 + (Math.random() - 0.5) * 2); this.spinV = (Math.random() - 0.5) * 8; return true;
   }
   scare(fromX, fromZ, time) {
-    if (this.cop || this.state === 'down' || this.state === 'getup') return; this.state = 'flee'; this.t = time;
+    if (this.cop || this.state === 'down' || this.state === 'getup') return; if ((this.state === 'cross' || this.state === 'xwait') && this.cw) { this.state = 'cross'; this.run = true; return; } this.state = 'flee'; this.t = time;
     const s = loopProject(this.rect, this.pos.x, this.pos.z), [ax, az] = loopPoint(this.rect, s + 3), [bx, bz] = loopPoint(this.rect, s - 3);
     this.dir = Math.hypot(ax - fromX, az - fromZ) > Math.hypot(bx - fromX, bz - fromZ) ? 1 : -1;
   }
@@ -8781,6 +8844,8 @@ class Ped {
       for (const v of vehicles) if (v.pos.distanceToSquared(this.pos) < 16) { tmpV.set(this.pos.x, this.pos.y, this.pos.z); if (pushOutOfCar(v, tmpV, 0.3)) { this.pos.x = tmpV.x; this.pos.z = tmpV.z; } }
       this.yaw += angDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt));
       this.pos.y = damp(this.pos.y, surfaceH(this.pos.x, this.pos.z, this.pos.y), 14, dt);
+    } else if (this.state === 'cross' || this.state === 'xwait') {
+      sp = pedCrossStep(this, dt); this.pos.y = damp(this.pos.y, surfaceH(this.pos.x, this.pos.z, this.pos.y), 14, dt);
     } else {
       if (this.state === 'idle') { if (this.t <= 0) { this.state = 'walk'; this.t = rr(6, 16); } }
       else {
@@ -8789,6 +8854,7 @@ class Ped {
         const dx = tx - this.pos.x, dz = tz - this.pos.z, l = Math.hypot(dx, dz) || 1;
         this.pos.x += dx / l * spd * dt; this.pos.z += dz / l * spd * dt; sp = spd;
         this.yaw += angDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-8 * dt));
+        if (!run) pedCornerCheck(this);
         if (this.t <= 0) { if (run) { this.state = 'walk'; this.t = rr(6, 14); } else if (Math.random() < 0.35) { this.state = 'idle'; this.t = rr(1.5, 4); } else { this.t = rr(6, 14); if (Math.random() < 0.2) this.dir *= -1; } }
       }
       this.pos.y = damp(this.pos.y, surfaceH(this.pos.x, this.pos.z, this.pos.y), 14, dt);
@@ -8800,6 +8866,51 @@ class Ped {
     humanLod(this.h, dist > 42); humanShadow(this.h, dist < 55);
     if (dist < 42) poseHuman(this.h, dt, sp, this.state === 'down' && this.pos.y > surfaceH(this.pos.x, this.pos.z) + 0.2, t);
   }
+}
+// ---- crossing the street: at a corner, people sometimes cross on the zebra stripes to the next block.
+// At a traffic light they wait for the white WALK person; at other corners they look both ways first. Cars wait for them.
+let BLOCK_IX = null, pedCrossers = [];
+function blockAt(bi, bj) { if (!BLOCK_IX) { BLOCK_IX = new Map(); for (const b of blocks) if (b.bi !== undefined) BLOCK_IX.set(b.bi + ',' + b.bj, b); } return BLOCK_IX.get(bi + ',' + bj); }
+function walkSignal(alongX) { const c = ((game.time % 24) + 24) % 24, u = ((c - (alongX ? 12 : 0)) % 24 + 24) % 24; return u < 3 ? 'walk' : u < 11.5 ? 'flash' : 'stop'; } // WALK at the start of the green for the cars going the same way
+function pedCrossPlan(b, cx, cz) {
+  const i = Math.round((cx + HALF) / PITCH), j = Math.round((cz + HALF) / PITCH); if (i < 0 || i > NB || j < 0 || j > NB) return null;
+  const X = roadC(i), Z = roadC(j), qx = Math.sign(cx - X), qz = Math.sign(cz - Z); if (Math.abs(Math.abs(cx - X) - 10) > 1.5 || Math.abs(Math.abs(cz - Z) - 10) > 1.5) return null;
+  const opts = [], nX = blockAt(b.bi - qx, b.bj), nZ = blockAt(b.bi, b.bj - qz);
+  if (nX) opts.push({ ax: 'x', blk: nX, pts: [[X + qx * 8.6, Z + qz * 8.6], [X + qx * 7.4, Z + qz * 6.8], [X - qx * 7.4, Z + qz * 6.8], [X - qx * 8.6, Z + qz * 8.6], [X - qx * 10, Z + qz * 10]] });
+  if (nZ) opts.push({ ax: 'z', blk: nZ, pts: [[X + qx * 8.6, Z + qz * 8.6], [X + qx * 6.8, Z + qz * 7.4], [X + qx * 6.8, Z - qz * 7.4], [X + qx * 8.6, Z - qz * 8.6], [X + qx * 10, Z - qz * 10]] });
+  if (!opts.length) return null; const o = mpick(opts); o.node = nodeId(i, j); o.k = 0; return o;
+}
+function pedCornerCheck(p) {
+  const r = p.rect, b = p.blk; if (!b || b.bi === undefined || !r) return;
+  const nx = Math.abs(p.pos.x - r.x0) < Math.abs(p.pos.x - r.x1) ? 0 : 1, nz = Math.abs(p.pos.z - r.z0) < Math.abs(p.pos.z - r.z1) ? 0 : 1, cx = nx ? r.x1 : r.x0, cz = nz ? r.z1 : r.z0, d = Math.max(Math.abs(p.pos.x - cx), Math.abs(p.pos.z - cz));
+  if (d > 4) { p.lastC = -1; return; } if (d > 1.7) return; // people round the corner a little, so 'at the corner' is close, not exact
+  const id = nx + nz * 2; if (id === p.lastC) return; p.lastC = id;
+  if (Math.random() > 0.55) return;
+  const o = pedCrossPlan(b, cx, cz); if (!o) return; p.cw = o; p.state = 'cross'; p.waitT = 0; p.run = false;
+}
+function pedMayCross(o) {
+  if (CTRL.get(o.node) === 'light') return walkSignal(o.ax === 'x') === 'walk';
+  const mx = (o.pts[1][0] + o.pts[2][0]) / 2, mz = (o.pts[1][1] + o.pts[2][1]) / 2; // no light: look both ways
+  for (const v of vehicles) { const dx = v.pos.x - mx, dz = v.pos.z - mz, d2 = dx * dx + dz * dz; if (d2 > 1100 || Math.abs(v.pos.y - CURB) > 3) continue; if (d2 < 64) return false; if (Math.hypot(v.vx, v.vz) > 1.5 && dx * v.vx + dz * v.vz < 0) return false; }
+  return true;
+}
+function pedCrossStep(p, dt) {
+  const o = p.cw; if (!o) { p.state = 'walk'; return 0; }
+  if (p.state === 'xwait') {
+    const [ax, az] = o.pts[2]; p.yaw += angDiff(p.yaw, Math.atan2(ax - p.pos.x, az - p.pos.z)) * (1 - Math.exp(-6 * dt)); p.waitT += dt;
+    if (p.run || pedMayCross(o)) p.state = 'cross'; else { if (p.waitT > 45) { p.cw = null; p.state = 'walk'; p.t = rr(6, 14); } return 0; }
+  }
+  const [tx, tz] = o.pts[o.k], dx = tx - p.pos.x, dz = tz - p.pos.z, l = Math.hypot(dx, dz), spd = p.run ? 4.4 : o.k === 0 || o.k === 4 ? p.walk : 1.9;
+  if (l < 0.2) {
+    if (o.k === 0) { o.k = 1; p.state = 'xwait'; p.waitT = 0; return 0; }
+    if (++o.k >= o.pts.length) { // across: carry on around the new block
+      p.blk = o.blk; p.rect = o.blk.rect; p.cw = null; p.state = 'walk'; p.run = false; p.t = rr(6, 14);
+      const r = p.rect; p.lastC = (Math.abs(p.pos.x - r.x0) < Math.abs(p.pos.x - r.x1) ? 0 : 1) + (Math.abs(p.pos.z - r.z0) < Math.abs(p.pos.z - r.z1) ? 0 : 2);
+    }
+    return 0;
+  }
+  const st = Math.min(l, spd * dt); p.pos.x += dx / l * st; p.pos.z += dz / l * st;
+  p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); return spd;
 }
 function randomBlockNear(x, z, minD, maxD) {
   const opts = blocks.filter((b) => { const d = Math.hypot(b.cx - x, b.cz - z); return d >= minD && d <= maxD; });
@@ -11519,7 +11630,7 @@ function seasonGeo(k) {
   return mergeAll(P);
 }
 function seasonPropsBuild() {
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), free = (x, z) => !insideBuilding(x, 1, z, 0.9) && surfaceH(x, z, 1) > -0.25 && surfaceH(x, z, 1) < 0.6;
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), free = (x, z) => !insideBuilding(x, 1, z, 0.9) && surfaceH(x, z, 1) > -0.25 && surfaceH(x, z, 1) < 0.6 && !nearBend(x, z, 2);
   const L = { snowman: [], pumpkin: [], leaves: [], flowers: [], castle: [] };
   for (const [x, z, yaw] of SEASON_SPOTS.yard) { const r = rnd(); if (r < 0.45) L.snowman.push({ x, z, yaw }); if (r > 0.3 && r < 0.85) L.leaves.push({ x: x + 0.6, z: z + 0.4, yaw: r * 9 }); if (r > 0.15) L.flowers.push({ x, z, yaw }); }
   for (const [x, z, yaw] of SEASON_SPOTS.porch) { const r = rnd(); if (r < 0.65) L.pumpkin.push({ x, z, yaw: yaw + r * 3, s: 0.95 + r * 0.5 }); }
@@ -13822,6 +13933,11 @@ function cpRoadFill(v, mode, L) {
       for (let k = Math.ceil(a0 / 5) * 5; k < a1; k += 5) for (const o of [-6.5, -4, 0, 4, 6.5]) { const h = cpHash(k + o * 7.1, st.c); if (h > 0.42 || st.cuts.some((cu) => Math.abs(cu - k) < ROAD / 2 + 1)) continue; const [sx, sz] = at(k + cpHash(o, k) * 3, o + (cpHash(k, o) - 0.5) * 0.8); const sm = o ? 1 : 0.6; put(R.snow, sx, 0.05, sz, yaw, 0, (1.4 + h * 3.2) * sm, 1, (2.4 + cpHash(st.c, k) * 4.5) * sm); }
     }
   }
+  // the curvy roads (park drives, Saratoga and the islands)
+  if (py < 6) for (const r of BEND.roads) {
+    if (px < r.bx0 - RANGE || px > r.bx1 + RANGE || pz < r.bz0 - RANGE || pz > r.bz1 + RANGE) continue;
+    for (let i = 0; i + 3 < r.n; i += 3) { const ax = r.x[i], az = r.z[i], bx = r.x[i + 3], bz = r.z[i + 3], mx = (ax + bx) / 2, mz = (az + bz) / 2; if (!near(mx, mz)) continue; put(R.roads, mx, r.h[i] + 0.02, mz, Math.atan2(bx - ax, bz - az), 0, BEND.W, 1, Math.hypot(bx - ax, bz - az) + 0.8); }
+  }
   // the freeway, its ramps and the bridges, at their own heights
   for (const d of decks) {
     if (d.garage || (d.h0 < 1 && d.h1 < 1 && !d.bridge)) continue;
@@ -15844,6 +15960,7 @@ function buildMapImage(B, parks) {
   hillsMapDraw(g, kk, (x) => (x - MAP.x0) * kk, (z) => (z - MAP.z0) * kk);
   const k = S / MAP.w, X = (x) => (x - MAP.x0) * k;
   g.fillStyle = '#3f6e3a'; for (const p of parks) g.fillRect(X(p.cx - 32), X(p.cz - 32), 64 * k, 64 * k);
+  bendsMapDraw(g, k, X, X);
   g.fillStyle = '#8b879c'; for (let i = 0; i < NN; i++) { g.fillRect(X(roadC(i) - 8), X(-HALF - 8), 16 * k, (2 * HALF + 16) * k); g.fillRect(X(-HALF - 8), X(roadC(i) - 8), (2 * HALF + 16) * k, 16 * k); }
   g.fillStyle = '#211e2b'; for (const b of B) if (b.y === 0) g.fillRect(X(b.x - b.w / 2), X(b.z - b.d / 2), b.w * k, b.d * k);
   g.lineCap = 'butt'; for (const d of decks) { if (d.garage) continue; g.strokeStyle = d.h0 < 1 && d.h1 < 1 ? '#a07a52' : '#e2dcea'; g.lineWidth = Math.max(2, d.w * k); g.beginPath(); g.moveTo(X(d.ax), X(d.az)); g.lineTo(X(d.bx), X(d.bz)); g.stroke(); }
@@ -16170,7 +16287,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -16178,7 +16295,7 @@ function step(dt) {
   for (const v of vehicles) {
     const d = v.pos.distanceTo(f);
     if (v.scripted) { v.root.visible = d < 420; v.lodSwap(d); continue; }
-    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'hill') aiHill(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
+    if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'hill') aiHill(v, dt); else if (v.ai.kind === 'bend') aiBend(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
     else if (v.driver === 'police') copAI(v, dt);
     else if (v.driver === 'resp') respAI(v, dt);
     else if (v.driver === null) { v.thr = 0; v.hb = true; if (d > 300 && v !== starterCar && !v.keep) { v.dispose(); continue; } }
@@ -16200,6 +16317,7 @@ function step(dt) {
     if (p.pos.distanceTo(f) > 170 && p.state !== 'down') { const b = randomBlockNear(f.x, f.z, 50, 170); p.assign(b); }
     p.update(dt, game.time, d);
   }
+  pedCrossers = peds.filter((p) => p.state === 'cross' && p.cw && p.cw.k >= 1 && p.cw.k <= 3);
   for (const o of officers) o.update(dt, game.time, o.pos.distanceTo(camera.position));
   pedHits(dt);
   if (playing) { updatePolice(dt); updateCrashCase(dt); }
@@ -16247,6 +16365,7 @@ function pedHits(dt) {
       if (v.driver === 'player' && sp > 3 && Math.abs(p.pos.y - v.y) < 1.5) { const ah = v.vf >= 0 ? lz : -lz; if (ah > 0 && ah < v.d.l / 2 + sp * 0.45 && Math.abs(lx) < v.d.w / 2 + 0.8) { const sd = lx >= 0 ? 1 : -1, st = Math.min(v.d.w / 2 + 0.9 - Math.abs(lx), 8 * dt); p.pos.x += rx * sd * st; p.pos.z += rz * sd * st; if (p.state === 'walk') p.scare(v.pos.x, v.pos.z, 2); } }
       if (Math.abs(lx) < v.d.w / 2 + 0.3 && Math.abs(lz) < v.d.l / 2 + 0.3 && Math.abs(p.pos.y - v.y) < 1.5) {
         if (v.driver === 'player' || v.driver === 'resp') { const sd = lx >= 0 ? 1 : -1, need = v.d.w / 2 + 0.5 - Math.abs(lx); p.pos.x += rx * sd * need; p.pos.z += rz * sd * need; continue; }
+        if (v.driver === 'ai' && (p.state === 'cross' || p.state === 'xwait')) { tmpV.copy(p.pos); pushOutOfCar(v, tmpV, 0.3); p.pos.x = tmpV.x; p.pos.z = tmpV.z; v.vx *= 0.5; v.vz *= 0.5; continue; } // a car never knocks down someone on the crosswalk
         if (sp > 3.5) { if (p.knock(v.vx, v.vz) && v.driver === 'player') { crime(p.cop ? 3 : 1, p.cop ? 'You ran down an officer' : game.wanted === 0 ? 'Hit-and-run reported' : null); sfxImpact(0.5); cam.shake = 0.25; } v.vx *= 0.94; v.vz *= 0.94; }
         else { tmpV.copy(p.pos); pushOutOfCar(v, tmpV, 0.3); p.pos.x = tmpV.x; p.pos.z = tmpV.z; }
       }
@@ -16579,6 +16698,107 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
   }
   if (BAL.length) { const bm = new THREE.Mesh(mergeAll(BAL), vcolMat); bm.castShadow = true; bm.receiveShadow = true; scene.add(bm); }
 }
+// ---- the curvy roads: the road itself, homes along the island and Saratoga ones, a street sign at each end
+function bendStreetD(x, z) { // how far (x, z) is from the middle of the nearest straight street
+  let d = 1e9; for (const st of BEND.st || (BEND.st = [...STREET_REG, ...SARA_STREETS, ...EXTRA_ROADS, ...BRIDGES.filter((br) => br.link).map((br) => { const [len, x, z, ax] = br.link; return ax ? { ax: 'x', c: z, a0: x - len / 2, a1: x + len / 2 } : { ax: 'z', c: x, a0: z - len / 2, a1: z + len / 2 }; })])) { const al = st.ax === 'x' ? x : z, of = st.ax === 'x' ? z : x, t = clamp(al, st.a0, st.a1); d = Math.min(d, Math.hypot(al - t, of - st.c)); } return d;
+}
+function bendLotOk(pts, rad, cx, cz) {
+  for (const [x, z] of pts) {
+    if (terrainH(x, z) !== 0 || (Math.abs(x) < HALF + 40 && Math.abs(z) < HALF + 40) || inHillsRect(x, z) || nearBridge(x, z, 8) || bendHit(x, z, 1.5) || bendStreetD(x, z) < 11) return false;
+    for (const L of lots) if (x > L.x0 - 3 && x < L.x1 + 3 && z > L.z0 - 3 && z < L.z1 + 3) return false;
+    for (const d of DESTS) { const R = d.rect; if (d.id !== 'isla' && x > R.x0 + 40 && x < R.x0 + 640 && z > R.z0 + 30 && z < R.z0 + 152) return false; }
+  }
+  for (const s of SCHOOLS) if (Math.hypot(s.x - cx, s.z - cz) < 80) return false;
+  for (const c of query(cx, cz, rad + 6)) { if (c.palm) continue; const d = c.box ? Math.hypot(Math.max(c.minX - cx, 0, cx - c.maxX), Math.max(c.minZ - cz, 0, cz - c.maxZ)) : Math.hypot(c.x - cx, c.z - cz) - c.r; if (d < rad + 1) return false; }
+  return true;
+}
+function buildBends(addB) {
+  const rnd = mulberry32(6161), hw = BEND.W / 2, pos = [], uv = [], idx = [];
+  for (const r of BEND.roads) {
+    const base = pos.length / 3;
+    for (let i = 0; i < r.n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(r.n - 1, i + 1), dx = r.x[b] - r.x[a], dz = r.z[b] - r.z[a], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, y = r.h[i] + 0.055;
+      pos.push(r.x[i] + nx * hw, y, r.z[i] + nz * hw, r.x[i] - nx * hw, y, r.z[i] - nz * hw); uv.push(0, r.s[i] / 30, 1, r.s[i] / 30);
+      if (i) { const q = base + (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+    }
+  }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
+  const rm = new THREE.Mesh(rg, hillRoadMat); rm.receiveShadow = true; scene.add(rm);
+  // homes on both sides, each on its own spot that is clear of buildings, streets, the runway and the water (apartments too on the islands)
+  const L = BEND.lots, clear = (x, z, r0) => L.every((q) => Math.hypot(q.x - x, q.z - z) > r0 + q.rad);
+  for (const r of BEND.roads) {
+    if (!r.homes) continue;
+    for (let i = 8; i < r.n - 8; i += 11 + Math.floor(rnd() * 4)) {
+      const x = r.x[i], z = r.z[i], dx = r.x[i + 1] - r.x[i - 1], dz = r.z[i + 1] - r.z[i - 1], l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l;
+      for (const side of [-1, 1]) {
+        if (rnd() < 0.12) continue;
+        const nx = -tz * side, nz = tx * side;
+        if (!r.sara && rnd() < 0.24) {
+          const alongX = Math.abs(tx) > Math.abs(tz), w = alongX ? 22 + rnd() * 5 : 14, d = alongX ? 14 : 22 + rnd() * 5;
+          for (const o of [22, 26]) { const cx = x + nx * o, cz = z + nz * o, C = [[cx - w / 2, cz - d / 2], [cx + w / 2, cz - d / 2], [cx - w / 2, cz + d / 2], [cx + w / 2, cz + d / 2], [cx, cz]];
+            if (!clear(cx, cz, 15) || !bendLotOk(C, 15, cx, cz)) continue;
+            L.push({ kind: 'apt', x: cx, z: cz, w, d, y: 0.6, road: r.id, i, side, rad: 15, nx: -nx, nz: -nz, floors: 3 + Math.floor(rnd() * 3), style: rnd() < 0.6 ? 2 : 1, c: rnd() }); break; }
+        } else {
+          const o = 17.5, cx = x + nx * o, cz = z + nz * o, yaw = Math.atan2(-nx, -nz), c = Math.cos(yaw), s = Math.sin(yaw), W2 = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+          const C = [W2(-9.5, -6), W2(9.5, -6), W2(-9.5, 5), W2(9.5, 5), W2(0, 0), W2(-9.5, -15), W2(9.5, -15)];
+          if (!clear(cx, cz, 11) || !bendLotOk(C, 11, cx, cz)) continue;
+          L.push({ kind: 'house', x: cx, z: cz, yaw, y: 0, road: r.id, i, side, rad: 11, nx: -nx, nz: -nz, c: rnd(), g: rnd() < 0.5 ? -1 : 1 });
+        }
+      }
+    }
+  }
+  const tree = []; buildHomeLots(L, () => 0, tree, addB, rnd); for (const t of tree) extraPalms.push([t.x, t.z]);
+  // a green street sign where each curvy road leaves the street (all the names on one shared picture)
+  { const names = BEND.roads.map((r) => r.name), rows = Math.ceil(names.length / 2), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64 * rows; const g = cv.getContext('2d');
+    names.forEach((n, i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 64; g.fillStyle = '#1f6b4a'; g.fillRect(x, y, 512, 64); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(x + 5, y + 5, 502, 54); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, shortSt(n), x + 256, y + 35, 460, 40); });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; const B = [], P = [], M = new THREE.Matrix4();
+    for (const r of BEND.roads) for (const end of [0, r.n - 1]) {
+      const k = end ? end - 6 : 6, k0 = Math.max(0, k - 1), k1 = Math.min(r.n - 1, k + 1), dx = r.x[k1] - r.x[k0], dz = r.z[k1] - r.z[k0], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, side = end ? -1 : 1;
+      const px = r.x[k] + nx * (hw + 1.3) * side, pz = r.z[k] + nz * (hw + 1.3) * side; if (query(px, pz, 1.5).some((c) => !c.palm)) continue;
+      const y0 = r.h[k], th = Math.atan2(-dz, dx), sx = Math.sin(th), sz = Math.cos(th); P.push(boxAt(0.1, 3.0, 0.1, px, y0 + 1.5, pz, 0x5b6168)); addPost(px, pz, 0.12, y0 + 3);
+      for (const sd of [1, -1]) { const g2 = new THREE.PlaneGeometry(2.3, 0.29), uv = g2.attributes.uv, u0 = (r.id % 2) / 2, v0 = 1 - (Math.floor(r.id / 2) + 1) / rows; for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 2, v0 + uv.getY(q) / rows); g2.applyMatrix4(M.makeRotationY(th + (sd > 0 ? 0 : Math.PI)).setPosition(px + sx * 0.03 * sd, y0 + 2.75, pz + sz * 0.03 * sd)); B.push(g2); }
+    }
+    if (P.length) scene.add(new THREE.Mesh(mergeAll(P), vcolMat)); if (B.length) scene.add(new THREE.Mesh(mergeAll(B), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1) })));
+  }
+}
+function bendsMapDraw(g, k, X, Z) { // the curvy roads on the big map
+  g.save(); g.strokeStyle = '#8b879c'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(2, BEND.W * k);
+  for (const r of BEND.roads) { g.beginPath(); for (let i = 0; i < r.n; i += 2) { const px = X(r.x[i]), pz = Z(r.z[i]); if (i) g.lineTo(px, pz); else g.moveTo(px, pz); } g.lineTo(X(r.x[r.n - 1]), Z(r.z[r.n - 1])); g.stroke(); }
+  g.restore();
+}
+// ---- cars on the curvy roads: they drive along, and turn around at the end (or go away if you can't see them)
+const bendCars = () => vehicles.filter((v) => v.driver === 'ai' && v.ai && v.ai.kind === 'bend');
+function bendCarPlace(car, r, i, dir) {
+  const a = Math.max(0, i - 1), b = Math.min(r.n - 1, i + 1), dx = (r.x[b] - r.x[a]) * dir, dz = (r.z[b] - r.z[a]) * dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, px = r.x[i] - fz * 2.5, pz = r.z[i] + fx * 2.5;
+  if (vehicles.some((o) => o !== car && Math.hypot(o.pos.x - px, o.pos.z - pz) < 18)) return false;
+  car.place(px, pz, Math.atan2(fx, fz), r.h[i] + 1); car.ai = { kind: 'bend', r, i, dir, cruise: rr(10, 14), slT: 0 }; car.driver = 'ai'; car.vx = fx * 5; car.vz = fz * 5; return true;
+}
+function bendTrafficTick(dt) {
+  if ((BEND.scanT -= dt) > 0) return; BEND.scanT = 1.3;
+  const f = focusPos(), off = !!game.inside || !!game.ride;
+  for (const v of bendCars()) if (off || Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 430) v.dispose();
+  if (off) return;
+  for (const r of BEND.roads) {
+    if (!r.cars || f.x < r.bx0 - 380 || f.x > r.bx1 + 380 || f.z < r.bz0 - 380 || f.z > r.bz1 + 380) continue;
+    for (let k = bendCars().filter((v) => v.ai.r === r).length; k < r.cars; k++) {
+      const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
+      for (let t = 0; t < 12 && !ok; t++) { const i = 8 + ((Math.random() * (r.n - 16)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z); if (d < 90 || d > 400) continue; ok = bendCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1); }
+      if (!ok) { car.dispose(); break; }
+    }
+  }
+}
+function aiBend(car, dt) {
+  const ai = car.ai, r = ai.r; let best = ai.i, bd = Infinity;
+  for (let k = Math.max(0, ai.i - 12); k <= Math.min(r.n - 1, ai.i + 12); k++) { const d = (r.x[k] - car.pos.x) ** 2 + (r.z[k] - car.pos.z) ** 2; if (d < bd) { bd = d; best = k; } } ai.i = best;
+  const end = ai.dir > 0 ? r.n - 1 : 0, left = (end - ai.i) * ai.dir;
+  if (left < 6) { const fp = focusPos(); if (Math.hypot(car.pos.x - fp.x, car.pos.z - fp.z) > 90) { car.dispose(); return; } ai.dir = -ai.dir; return; }
+  const ahead = clamp(ai.i + ai.dir * 5, 0, r.n - 1), a2 = clamp(ahead - 1, 0, r.n - 1), b2 = clamp(ahead + 1, 0, r.n - 1), dx = (r.x[b2] - r.x[a2]) * ai.dir, dz = (r.z[b2] - r.z[a2]) * ai.dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l;
+  const tx = r.x[ahead] - fz * 2.5, tz = r.z[ahead] + fx * 2.5;
+  const far = clamp(ai.i + ai.dir * 12, 1, r.n - 2), ex = (r.x[far + 1] - r.x[far - 1]) * ai.dir, ez = (r.z[far + 1] - r.z[far - 1]) * ai.dir, bend = Math.abs(angDiff(Math.atan2(fx, fz), Math.atan2(ex, ez)));
+  const want = Math.min(slCap(car, dt), ai.cruise * (1 - clamp(bend * 0.9, 0, 0.55)), Math.max(0, freeAhead(car, 26) * 0.9));
+  ai.wait = want < 0.5 && Math.hypot(car.vx, car.vz) < 0.5 ? (ai.wait || 0) + dt : 0; if (ai.wait > 8) { ai.wait = 0; ai.dir = -ai.dir; } // stuck behind a parked car: turn around
+  steerTo(car, tx, tz, want, dt);
+}
 const mapPaintHill = [];
 const HILL_HOME = { x: null, z: null };
 const hillHomeTex = canvasTex(256, 86, (g) => { g.fillStyle = '#fdf3dc'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#264653'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#c92a2a'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#264653'; g.font = '700 15px Arial, sans-serif'; g.fillText('LICKMORE HILLS', 128, 66); });
@@ -16790,7 +17010,7 @@ async function start(data) {
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { BEND, bendHit, bendCars, hudPlace, get pedCrossers() { return pedCrossers; }, walkSignal, PEDSIG, blockAt, pedCrossPlan, HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); let fc = false; try { fc = sessionStorage.getItem('solano.fromCloud') === '1'; sessionStorage.removeItem('solano.fromCloud'); } catch (e) { /* no note */ } si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored || fc ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
