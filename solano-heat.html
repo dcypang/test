@@ -535,7 +535,7 @@ const LAND = HALF + ROAD / 2 + 10; // edge of the promenade
 // sidewalks bend with them. The game still runs on its straight street grid underneath (traffic, people, crossings, routes and parking all stay the
 // same), and the picture is bent the same way everywhere, so cars and people follow the curves by themselves. Saratoga, the islands, the freeway
 // ring and the rooms inside buildings are not bent
-const CW = { on: true, live: false, A1: 20, A2: 5, K1: 2 * Math.PI / 460, K2: 2 * Math.PI / 230, R0: 330, R1: 455 };
+const CW = { on: true, live: false, A1: 28, A2: 6, K1: 2 * Math.PI / 540, K2: 2 * Math.PI / 270, R0: 310, R1: 455 };
 const CWU = { x: 1, y: 0, z: 0, w: 0 }; // one shared switch for every built-in material (a plain object, so each material's uniforms point at this one)
 const cwS = (a, b, t) => { const u = t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a); return u * u * (3 - 2 * u); };
 const CW_O = [0, 0];
@@ -547,7 +547,7 @@ function cwD(x, z, y = 0, o = CW_O) {
   return o;
 }
 const cwPt = (x, z, y = 0) => { const d = cwD(x, z, y); return [x + d[0], z + d[1]]; };
-function cwInv(x, z) { let gx = x, gz = z; for (let i = 0; i < 20; i++) { const d = cwD(gx, gz); gx = x - d[0]; gz = z - d[1]; } return [gx, gz]; } // from the picture back to the street grid
+function cwInv(x, z) { let gx = x, gz = z; for (let i = 0; i < 30; i++) { const d = cwD(gx, gz); gx = x - d[0]; gz = z - d[1]; } return [gx, gz]; } // from the picture back to the street grid
 function cwYaw(x, z, yaw) { const a = cwPt(x, z), b = cwPt(x + Math.sin(yaw), z + Math.cos(yaw)); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
 // a line on the street grid, cut into short pieces so it bends with the city (the points stay on the grid; draw each one through cwPt)
 function cwDense(pts, step = 8) {
@@ -1072,7 +1072,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.15, 6
       if (camOk) { ca.position.copy(p0); ca.quaternion.copy(q0); ca.updateMatrixWorld(); }
     }
   };
-  const io = THREE.Frustum.prototype.intersectsObject, is = THREE.Frustum.prototype.intersectsSprite, sp = new THREE.Sphere(), grow = () => { const d = cwD(sp.center.x, sp.center.z, sp.center.y); sp.center.x += d[0]; sp.center.z += d[1]; sp.radius = sp.radius * 1.5 + 1; }; // parts of a shape can be bent a bit more or less than its middle
+  const io = THREE.Frustum.prototype.intersectsObject, is = THREE.Frustum.prototype.intersectsSprite, sp = new THREE.Sphere(), grow = () => { const d = cwD(sp.center.x, sp.center.z, sp.center.y); sp.center.x += d[0]; sp.center.z += d[1]; sp.radius = sp.radius * 1.6 + 1; }; // parts of a shape can be bent a bit more or less than its middle
   THREE.Frustum.prototype.intersectsObject = function (o) {
     if (!CW.live) return io.call(this, o);
     if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); sp.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
