@@ -461,12 +461,12 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
       <div><div class="bm-title">Solano</div><div class="bm-hint">Drag to pan · pinch to zoom · tap to drop a waypoint</div></div>
       <div class="bm-actions"><button class="ghost" id="bmSearch">Search</button><button class="ghost" id="bmHome">Home</button><button class="ghost" id="bmClear" hidden>Clear waypoint</button><button class="bm-btn" id="bmIn" aria-label="Zoom in">+</button><button class="bm-btn" id="bmOut" aria-label="Zoom out">−</button><button class="bm-btn" id="bmClose" aria-label="Close map">✕</button></div>
     </div>
-    <div class="bm-legend"><span><i style="background:#fff3e8"></i>You</span><span><i style="background:#ff3f8e"></i>Jobs</span><span><i class="sq" style="background:#2be0cf"></i>24/7 Mart</span><span><i class="sq" style="background:#ff7aa8"></i>Threads</span><span><i class="sq" style="background:#9be15d"></i>Groceries</span><span><i class="sq" style="background:#9ad8f2"></i>Airport terminal</span><span><i class="sq" style="background:#ffd36e"></i>Home</span><span><i style="background:#86ffb0"></i>Cash</span><span><i style="background:#3fa9f5"></i>Bus stop · B</span><span><i style="background:#ffc21a"></i>Taxi stand · T</span><span><i style="background:#e63946"></i>Metro · M</span><span><i style="background:#ff8c42"></i>Restaurant · R</span><span><i style="background:#8b5a2b"></i>Police station · ★</span><span><i style="background:#ff4d6d"></i>Hospital · +</span><span><i style="background:#d62828"></i>Fire station · F</span><span><i style="background:#3a86ff"></i>Space Center · ▲</span><span><i style="background:#e0a800"></i>Solano Mall · ◆</span><span><i style="background:#1d3a6e"></i>Border · 🛂</span><span><i style="background:#c9a227"></i>Your jet · ✈</span><span><i style="background:#7dff9a"></i>Your bike</span><span><i style="background:#ff3fa4"></i>Event now · !</span><span><i style="background:#9b5de5"></i>Hotel · H</span><span><i style="background:#18b3a6"></i>Sky Train · S</span><span><i style="background:#f4b400"></i>Driver Depot · D</span><span><i style="background:#1f6fb2"></i>Parking garage · P</span><span><i class="sq" style="background:#3fa9f5;height:3px;width:14px"></i>Bus route</span><span><i style="background:#b18cff"></i>Waypoint</span><span><i style="background:#ff3050"></i>Police</span></div>
+    <div class="bm-legend"><span><i style="background:#fff3e8"></i>You</span><span><i style="background:#ff3f8e"></i>Jobs</span><span><i class="sq" style="background:#2be0cf"></i>Corner Mart</span><span><i class="sq" style="background:#ff7aa8"></i>Threads</span><span><i class="sq" style="background:#9be15d"></i>Groceries</span><span><i class="sq" style="background:#9ad8f2"></i>Airport terminal</span><span><i class="sq" style="background:#ffd36e"></i>Home</span><span><i style="background:#86ffb0"></i>Cash</span><span><i style="background:#3fa9f5"></i>Bus stop · B</span><span><i style="background:#ffc21a"></i>Taxi stand · T</span><span><i style="background:#e63946"></i>Metro · M</span><span><i style="background:#ff8c42"></i>Restaurant · R</span><span><i style="background:#8b5a2b"></i>Police station · ★</span><span><i style="background:#ff4d6d"></i>Hospital · +</span><span><i style="background:#d62828"></i>Fire station · F</span><span><i style="background:#3a86ff"></i>Space Center · ▲</span><span><i style="background:#e0a800"></i>Solano Mall · ◆</span><span><i style="background:#1d3a6e"></i>Border · 🛂</span><span><i style="background:#c9a227"></i>Your jet · ✈</span><span><i style="background:#7dff9a"></i>Your bike</span><span><i style="background:#ff3fa4"></i>Event now · !</span><span><i style="background:#9b5de5"></i>Hotel · H</span><span><i style="background:#18b3a6"></i>Sky Train · S</span><span><i style="background:#f4b400"></i>Driver Depot · D</span><span><i style="background:#1f6fb2"></i>Parking garage · P</span><span><i class="sq" style="background:#3fa9f5;height:3px;width:14px"></i>Bus route</span><span><i style="background:#b18cff"></i>Waypoint</span><span><i style="background:#ff3050"></i>Police</span></div>
   </div>
 
   <div id="shop" class="overlay" hidden>
     <div class="pcard">
-      <h2 id="shopName">24/7 Mart</h2>
+      <h2 id="shopName">Corner Mart</h2>
       <div class="stat" id="shopCash"></div>
       <div class="shoplist" id="shopItems"></div>
       <button class="cta" id="shopClose">Done</button>
@@ -2065,7 +2065,7 @@ function buildMilitary(addB) {
     reds.push(boxAt(16, 0.15, 0.15, hx, 10.2, hz + L / 2 + 0.3)); addBox(hx - r, hx + r, hz - L / 2, hz + L / 2, r);
   }
   // jets on the apron, helicopters on their pads, control tower, radar
-  const jet = jetGeo(); for (let i = 0; i < 6; i++) P.push(place(jet, -240 + i * 60, -1262));
+  { const jg = jetGeo().translate(0, -2.2, 0); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(jg, vcolMat); m.castShadow = true; m.rotation.order = 'YXZ'; m.position.set(-240 + i * 60, 2.2, -1262); scene.add(m); FIGHTERS.push(m); } }
   const heli = heliGeo(); P.push(place(heli, 230, -1270, 0.4), place(heli, 350, -1270, -0.3));
   { const g = new THREE.Group(), body = new THREE.Mesh(heliGeo(false), vcolMat), rotor = new THREE.Group(); body.castShadow = true; g.add(body);
     const bl = []; for (let k = 0; k < 4; k++) { const b = new THREE.BoxGeometry(0.35, 0.06, 6.2); b.translate(0, 0, 3.1); b.rotateY(k * Math.PI / 2 + Math.PI / 4); bl.push(colorize(b, 0x1c1d20)); }
@@ -2195,7 +2195,7 @@ const nearHeliPad = () => mil.built && game.enlisted && !player.car && !game.ins
 function enlist() {
   game.enlisted = true; store.set('enlisted', true); fadeFlash('Welcome to Fort Halcón, recruit!', 1.6); sfxChime();
   const o = OUTFITS.find((x) => x.id === 'fatigues'); if (o) setOutfit(o);
-  toast('You enlisted! Your pass opens the gate · army trucks by the gate, helicopter flights from the helipad', 5000);
+  toast('You enlisted! Your pass opens the gate · army trucks by the gate, helicopter flights from the helipad, and you can fly the fighter jets on the runway', 5000);
 }
 const HELI_PATH = new THREE.CatmullRomCurve3([[290, 0.2, -1270], [290, 35, -1268], [250, 70, -1120], [110, 80, -820], [25, 90, -520], [-150, 105, -220], [-320, 110, 140], [-40, 120, 380], [300, 110, 180], [360, 100, -230], [260, 80, -700], [300, 55, -1120], [290, 14, -1262], [290, 0.2, -1270]].map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal');
 const HELI_LEN = HELI_PATH.getLength();
@@ -2367,7 +2367,7 @@ function taxiDests() {
   const pp = game.inside ? game.inside.out : player.pos, nearShop = (type) => { let best = null, bd = 1e9; for (const sp of shopsData) if (sp.type === type && Math.abs(sp.dx) < 520 && Math.abs(sp.dz) < 520) { const dd = Math.hypot(sp.dx - pp.x, sp.dz - pp.z); if (dd < bd) { bd = dd; best = sp; } } return best && { x: best.dx + best.nx * 3, z: best.dz + best.nz * 3 }; };
   const home = mainHome();
   return [{ name: 'Home', p: { x: home.dx + home.nx * 3, z: home.dz + home.nz * 3 } }, { name: 'Coastline Motors (cars)', p: { x: DEALER.x, z: DEALER.z + 36 } }, { name: 'Solano International (airport)', p: { x: -20, z: 786 } }, { name: 'Port of Solano', p: { x: 505, z: -60 } },
-    { name: 'Marisol Beach', p: { x: -520, z: 140 } }, { name: 'Downtown', p: { x: 12, z: 12 } }, { name: 'Fort Halcón gate', p: { x: 20, z: -722 } }, { name: 'Nearest Mercado Fresco', p: nearShop('grocery') }, { name: 'Nearest 24/7 Mart', p: nearShop('mart') }, { name: 'Nearest Threads', p: nearShop('threads') }].filter((d) => d.p);
+    { name: 'Marisol Beach', p: { x: -520, z: 140 } }, { name: 'Downtown', p: { x: 12, z: 12 } }, { name: 'Fort Halcón gate', p: { x: 20, z: -722 } }, { name: 'Nearest Mercado Fresco', p: nearShop('grocery') }, { name: 'Nearest Corner Mart', p: nearShop('mart') }, { name: 'Nearest Threads', p: nearShop('threads') }].filter((d) => d.p);
 }
 function taxiItems() { const rk = game.counter && game.counter.rank; if (!rk) return []; return taxiDests().map((d) => { const pl = taxiPlan(rk, d); return { name: d.name, desc: `About ${Math.max(10, Math.round(pl.path.len / 16))} s ride`, price: pl.fare, sw: 0xffc21a, buy: () => { closeShopPanel(); startTaxi(rk, d, pl); return null; } }; }); }
 function startTaxi(rk, dest, pl) {
@@ -2734,15 +2734,15 @@ const EVENTS = [
   { id: 'tacos', day: 2, s: 8, e: 22, name: 'Taco Tuesday', at: 'La Brisa Taquería', where: 'tacos', kind: 'line', banner: 'TACO TUESDAY' },
   { id: 'airshow', day: 3, s: 13, e: 17, name: 'Air show', at: 'Marisol Beach', where: 'airshow', kind: 'airshow', closed: 'Beach road closed between the airshow barriers' },
   { id: 'yoga', day: 3, s: 18, e: 20, name: 'Sunset yoga', at: 'Marisol Beach', where: 'yoga', kind: 'yoga' },
-  { id: 'ferris', day: 4, s: 20, e: 24, name: 'Ferris wheel night rides', at: 'Bayside', where: 'ferris', kind: 'line', banner: 'NIGHT RIDES' },
+  { id: 'ferris', day: 4, s: 19, e: 22, name: 'Ferris wheel night rides', at: 'Bayside', where: 'ferris', kind: 'line', banner: 'NIGHT RIDES' },
   { id: 'pizza', day: 5, s: 8, e: 22, name: 'Pizza Friday', at: 'Marea Pizza', where: 'pizza', kind: 'line', banner: 'PIZZA FRIDAY' },
-  { id: 'nightmkt', day: 5, s: 18, e: 24, name: 'Night market', at: 'Plaza Central', where: 'plaza', kind: 'stalls', banner: 'NIGHT MARKET' },
+  { id: 'nightmkt', day: 5, s: 18, e: 22, name: 'Night market', at: 'Plaza Central', where: 'plaza', kind: 'stalls', banner: 'NIGHT MARKET' },
   { id: 'carshow', day: 6, s: 11, e: 17, name: 'Car show', at: 'Coastline Motors', where: 'cars', kind: 'carshow', closed: 'Street in front of Coastline Motors closed' },
   { id: 'concert', day: 6, s: 18, e: 22, name: 'Sunset concert', at: 'Marisol Beach', where: 'concert', kind: 'concert' },
 ];
 const evTime = (h) => (h >= 24 ? 'midnight' : `${((Math.floor(h) + 11) % 12) + 1}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`);
 const evSpan = (E) => `${evTime(E.s)} – ${evTime(E.e)}`;
-const evActive = (E) => gameDate().getDay() === E.day && game.tod >= E.s && game.tod < E.e;
+const evActive = (E) => gameDate().getDay() === E.day && game.tod >= E.s && game.tod < Math.min(E.e, 22);
 const CLOSED = new Set(), edgeKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a), roadClosed = (a, b) => CLOSED.size > 0 && CLOSED.has(edgeKey(a, b));
 const evRnd = (a, b) => a + (b - a) * Math.random();
 // where each event happens: a point to walk to, and a little frame (along t, out along n) to lay things out in
@@ -3395,7 +3395,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', '24/7 Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
+const SR_KIND = { lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', 'Corner Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
@@ -3403,12 +3403,13 @@ function buildPlaces() {
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
   add('Solano International Airport', -20, 786, 'airport', 'airport plane flights fly terminal tickets', { pop: 3 });
+  add('Sky Plaza · food hall at the airport', -20, 786, 'airport', 'sky plaza airport food hall restaurants food court burger pizza sushi noodles tacos pancakes curry duty free toy planes souvenirs kids play lounge', { pop: 13 });
   add('Coastline Motors', DEALER.x, DEALER.z + 36, 'cars', 'car dealer buy cars dealership motors', { pop: 4 });
   add('Marisol Beach', -520, 140, 'place', 'beach sand sea ocean swim', { pop: 8 });
   add('Port of Solano', 505, -60, 'place', 'port harbor ships docks cargo', { pop: 9 });
   add('Fort Halcón', 20, -722, 'place', 'army military base fort halcon soldiers duty', { pop: 10 });
   for (const [t, x, z] of MAP_LABELS) if (!DESTS.some((d) => d.name === t) && !P.some((q) => q.name.startsWith(t.split(' ')[0])) && !/Fort|Solano Freeway|Coastline|Beaumont|Saratoga/.test(t)) add(t, x, z, 'area', 'district neighborhood area', t === 'Downtown Solano' ? { pop: 11 } : {});
-  const SK = { bank: 'bank banks money cash atm credit card debit card deposit withdraw savings vault teller banker', orbit: 'orbit store phone phones cell mobile smartphone iphone apple app store tech shop', mart: 'store shop snacks convenience food drinks 24/7 mart', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
+  const SK = { bank: 'bank banks money cash atm credit card debit card deposit withdraw savings vault teller banker', orbit: 'orbit store phone phones cell mobile smartphone iphone apple app store tech shop', mart: 'store shop snacks convenience food drinks corner mart market', grocery: 'grocery groceries supermarket food market fresh ingredients cook mercado', threads: 'clothes clothing outfit fashion shop threads', restaurant: 'restaurant food eat dinner lunch breakfast meal hungry', hotel: 'hotel hotels stay room sleep suite inn book booking' };
   for (const sp of shopsData) if (SK[sp.type] && (!destAt(sp.dx, sp.dz) || sp.type === 'hotel' || sp.type === 'orbit' || sp.type === 'bank')) { const rb = sp.type === 'restaurant' && RESTAURANTS[sp.brand]; add(`${rb ? rb.name : sp.type === 'hotel' ? HOTELS[sp.hotel].name : sp.type === 'bank' ? BANKS[sp.brand].name : ROOMS[sp.type].name} · ${districtAt(sp.dx, sp.dz)}`, sp.dx + sp.nx * 3, sp.dz + sp.nz * 3, sp.type, SK[sp.type] + (rb ? ' ' + rb.key : '') + (sp.type === 'bank' ? ' ' + BANKS[sp.brand].name.toLowerCase() : '')); }
   for (const st of SKY.stations) add(`Sky Train · ${st.name}`, st.kx, st.kz, 'sky', 'sky train skytrain elevated monorail station rail');
   if (DEPOT.x !== undefined) add('Driver Depot', DEPOT.x, DEPOT.z, 'place', 'depot taxi bus parking driver my taxi my bus drivework', { pop: 12 });
@@ -3485,7 +3486,7 @@ function renderSearch() {
         if (mBtn) acts.push(mBtn);
       }
     }
-    return `<div class="sr-row"><span class="sr-ic" style="background:${col}">${glyph}</span><div class="sr-meta"><b>${esc(pl.name)}</b><small>${pl.kind === 'island' ? label : `${srDist(dist(pl))} · ${label}`}</small></div><div class="sr-acts">${acts.join('')}</div></div>`;
+    return `<div class="sr-row"><span class="sr-ic" style="background:${col}">${glyph}</span><div class="sr-meta"><b>${esc(pl.name)}</b><small>${pl.kind === 'island' ? label : `${srDist(dist(pl))} · ${label}${HOURS_TYPES.has(pl.kind) ? (shopOpenNow() ? ' · open till 9 PM' : ` · closed · opens ${opensWhen()}`) : pl.kind === 'terminal' || pl.kind === 'airstrip' || pl.kind === 'airport' ? ' · open 24 hours' : ''}`}</small></div><div class="sr-acts">${acts.join('')}</div></div>`;
   }).join('') : `<div class="sr-empty">No places match “${esc(q)}” · try airport, home, beach, groceries, bus, taxi or an island</div>`;
 }
 $('srInput').addEventListener('input', renderSearch);
@@ -3530,7 +3531,7 @@ $('carScrX').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stop
 $('viewBtn').addEventListener('click', () => { initAudio(); if (game.state === 'play') viewToggle(); });
 $('searchBtn').addEventListener('click', () => { initAudio(); if (game.state === 'search') closeSearch(); else openSearch(); });
 $('bmSearch').addEventListener('click', () => { closeMap(); openSearch(); });
-// ---------------------------------------------------------------- shop shifts: run the register at a 24/7 Mart, Mercado Fresco or Threads
+// ---------------------------------------------------------------- shop shifts: run the register at a Corner Mart, Mercado Fresco or Threads
 const shift = { on: false, cust: null };
 const SHIFT_TYPES = ['mart', 'grocery', 'threads', 'restaurant', 'hotel', 'hospital'];
 const SHIFT_VERB = { restaurant: 'SERVE', hotel: 'CHECK IN', hospital: 'TREAT' };
@@ -3780,8 +3781,8 @@ function extraZones(addB, roofBoxes, blink) {
   const tl = []; for (let x = -200; x <= 720; x += 24) tl.push({ x, z: 1027 }, { x, z: 1053 });
   instanced(boxAt(0.3, 0.2, 0.3, 0, 0.1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.6, 2.4) }), tl, (it, p, q, s2) => { p.set(it.x, 0, it.z); q.identity(); s2.set(1, 1, 1); }, { cast: false, receive: false });
   airportTaxis.push([-230, 786.5], [-200, 786.5], [-170, 786.5]);
-  gates.forEach((gx, gi) => { const a = makeAirliner(['sunburst', 'coastline', 'pacific'][gi]); a.position.set(gx, 3.4, 898); a.rotation.y = Math.PI; addBox(gx - 2.3, gx + 2.3, 876, 923, 6); addPost(gx + 6.5, 899.4, 1.3); addPost(gx - 6.5, 899.4, 1.3); });
-  { const w = makeAirliner('pacific', 'wide'); w.position.set(268, AIRLINER_GH.wide, 902); w.rotation.y = Math.PI; addBox(264.5, 271.5, 865, 942, 9); }
+  gates.forEach((gx, gi) => { const a = makeAirliner(['sunburst', 'coastline', 'pacific'][gi]); a.position.set(gx, 3.4, 898); a.rotation.y = Math.PI; addPlane(['Sunburst Air jet', 'Coastline Airways jet', 'Pacific Star jet'][gi], 'airliner', a, 26); addBox(gx - 2.3, gx + 2.3, 876, 923, 6); addPost(gx + 6.5, 899.4, 1.3); addPost(gx - 6.5, 899.4, 1.3); });
+  { const w = makeAirliner('pacific', 'wide'); w.position.set(268, AIRLINER_GH.wide, 902); w.rotation.y = Math.PI; addPlane('Pacific Star widebody', 'wide', w, 34); addBox(264.5, 271.5, 865, 942, 9); }
   const rl = []; for (let x = RX0; x <= RX1; x += 45) rl.push({ x, z: RZ - 26 }, { x, z: RZ + 26 });
   instanced(boxAt(0.5, 0.3, 0.5, 0, 0.15, 0), lampMat, rl, (it, p, q, s) => { p.set(it.x, 0, it.z); q.identity(); s.set(1, 1, 1); }, { cast: false, receive: false });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(150, 13), signMat.clone()); sign.material.map = textTex('SOLANO INTERNATIONAL', 2048, 176, '#ffffff'); sign.material.color.setRGB(0.9, 1.6, 1.5); sign.position.set(-135, 25, 799); sign.rotation.y = Math.PI; scene.add(sign); signs.push(sign);
@@ -3870,9 +3871,9 @@ function spawnLotCars() {
 const signs = [];
 // ---------------------------------------------------------------- shops: storefronts + walk-in interiors (built far below the map)
 const shopsData = [], IY = -400;
-const SHOP_LOOK = { bank: { name: 'BANK', hex: 0x0f8b80 }, orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: '24/7 MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
+const SHOP_LOOK = { bank: { name: 'BANK', hex: 0x0f8b80 }, orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: 'CORNER MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
 const SHOP_COL = { bank: '#ffd43b', lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
-const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: '24/7 Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
+const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: 'Corner Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
 const roomLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.15, 2.0) });
 const fridgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.3, 1.5) });
@@ -3914,6 +3915,8 @@ function shopWindowTex(type) {
   }));
 }
 const openTex = canvasTex(256, 96, (g) => { g.clearRect(0, 0, 256, 96); g.strokeStyle = '#ff3f6e'; g.lineWidth = 7; g.strokeRect(10, 10, 236, 76); g.fillStyle = '#ff7a9a'; g.font = "800 58px Impact, 'Arial Black', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OPEN', 128, 52); });
+const closedTex = canvasTex(256, 96, (g) => { g.clearRect(0, 0, 256, 96); g.strokeStyle = '#5d6b80'; g.lineWidth = 7; g.strokeRect(10, 10, 236, 76); g.fillStyle = '#9aa7b8'; g.font = "800 44px Impact, 'Arial Black', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CLOSED', 128, 52); });
+const SHOP_SIGN = { mat: null, open: true };
 function addMetroStations(parks) {
   const PARK_NAMES = ['Mirador Park', 'Jacaranda Park', 'Old Mission Park', 'Sunset Park', 'Ocotillo Park', 'Las Palmas Park', 'Bayview Park'];
   const list = [], park = (b, name) => list.push({ dx: b.cx, dz: b.cz + 12.5, nx: 0, nz: -1, area: districtAt(b.cx, b.cz), name });
@@ -5160,7 +5163,7 @@ function jobsItems() {
   const go = (x, z, msg) => () => { if (curJob()) quitCurJob('You changed jobs'); closeShopPanel(); setWaypoint(x, z); toast(msg, 4500); return null; };
   if (cur) items.push({ name: `Quit: ${cur}`, desc: 'Stop the job you are doing now · or pick another job below to change jobs', price: 0, label: 'QUIT', sw: 0xff6b6b, buy: () => { quitCurJob('You quit'); closeShopPanel(); return 'You stopped working'; } });
   if (cap) items.push({ name: 'Captain ★', desc: 'You help more people everywhere: 10 customers a shift with 1.5× pay, and 6 police calls a shift', price: 0, label: '★', sw: 0xffd166, disabled: true, buy: () => null });
-  for (const [type, nm, what] of [['mart', 'Cashier · 24/7 Mart', 'scan items'], ['grocery', 'Checkout · Mercado Fresco', 'scan groceries'], ['threads', 'Sales · Threads', 'ring up clothes'], ['restaurant', 'Server · restaurant', 'serve meals'], ['hotel', 'Front desk · hotel', 'check in guests'], ['hospital', 'Nurse · hospital', 'treat patients']]) {
+  for (const [type, nm, what] of [['mart', 'Cashier · Corner Mart', 'scan items'], ['grocery', 'Checkout · Mercado Fresco', 'scan groceries'], ['threads', 'Sales · Threads', 'ring up clothes'], ['restaurant', 'Server · restaurant', 'serve meals'], ['hotel', 'Front desk · hotel', 'check in guests'], ['hospital', 'Nurse · hospital', 'treat patients']]) {
     const sp = near(shopsData.filter((q) => q.type === type), (q) => q.dx, (q) => q.dz); if (!sp) continue;
     const here = !!(game.inside && game.inside.shop.type === type && game.inside.room === ROOMS[type]), place = here ? ROOMS[type].name : type === 'restaurant' ? RESTAURANTS[sp.brand].name : type === 'hotel' ? HOTELS[sp.hotel].name : type === 'hospital' ? sp.name : ROOMS[type].name, n = cap ? 10 : 6;
     const working = shift.on && shift.type === type && here;
@@ -5986,7 +5989,8 @@ function updateSaratoga(dt) {
   if (MY_HOME.door) { const f = player.car ? player.car.pos : player.pos, want = !game.inside && Math.hypot(f.x - MY_HOME.gdx, f.z - MY_HOME.gdz) < 13; MY_HOME.gt = clamp(MY_HOME.gt + (want ? dt : -dt) * 0.8, 0, 1); MY_HOME.door.scale.y = 1 - MY_HOME.gt * 0.92; MY_HOME.dcol.h = MY_HOME.gt > 0.8 ? -1 : 2.2; }
   const cp = camera.position, near = Math.hypot(cp.x + 1900, cp.z - 20) < 420;
   for (const q of saraPeople) {
-    q.h.root.visible = near; if (!near) continue;
+    if (NIGHT.on) { if (!q.zz && (!near || Math.hypot(cp.x - q.x, cp.z - q.z) > 30 || offView(q.x, 1, q.z))) q.zz = true; } else q.zz = false;
+    q.h.root.visible = near && !q.zz; if (!near || q.zz) continue;
     let sp = 0; const dx = q.tx - q.x;
     if (q.wait > 0) q.wait -= dt; else if (Math.abs(dx) < 0.3) { q.wait = 2 + Math.random() * 5; q.tx = clamp(q.x + (Math.random() - 0.5) * 120, -2150, -1690); }
     else { const st = Math.min(Math.abs(dx), 1.1 * dt) * Math.sign(dx); q.x += st; q.yaw += angDiff(q.yaw, dx > 0 ? Math.PI / 2 : -Math.PI / 2) * Math.min(1, dt * 6); sp = 1.1; }
@@ -6839,7 +6843,7 @@ function mallBayProps(R, P, S, bx, y, zb, dir) {
 }
 function mallTick() { const R = ROOMS.mall, p = player.pos; MALL.cull = (MALL.cull || 0) + 1; if (MALL.cull % 8) return; for (const c of R.clerks) c.root.visible = Math.hypot(c.root.position.x - p.x, c.root.position.z - p.z) < 30; for (const v of R.visitors) v.h.root.visible = Math.hypot(v.x - p.x, v.z - p.z) < 30; }
 function buildShops() {
-  const openMat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
+  const openMat = SHOP_SIGN.mat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
   for (const sp of shopsData) {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
     if (sp.beaumont || sp.hill || sp.type === 'lighthouse') continue;
@@ -6868,6 +6872,7 @@ function buildShops() {
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
   buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); addPilotDesks(); buildAirportExtras();
+  for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
 }
@@ -6953,6 +6958,7 @@ function addVisitor(R, x, z, mode, suitcase, yaw) {
   h.root.position.set(x, IY, z); h.root.rotation.y = v.yaw; R.visitors.push(v); return v;
 }
 function updateVisitors(R, dt) {
+  roomNight(R);
   for (const v of R.visitors) {
     if (v.mode === 'sit') continue;
     let sp = 0;
@@ -7058,13 +7064,134 @@ const skyBackMat = new THREE.MeshBasicMaterial({ map: skyGradTex });
 function roomText(R, text, hex, x, y, z, w, h, yaw = 0) { const t = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: textTex(text, 1024, Math.round(1024 * h / w), hex), transparent: true, color: new THREE.Color(1.5, 1.5, 1.5) })); t.position.set(x, y, z); t.rotation.y = yaw; R.group.add(t); }
 const glassPaneMat = new THREE.MeshPhysicalMaterial({ color: 0x9fd3e0, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.18, side: THREE.DoubleSide });
 const lift = (v, y) => { v.y = y; v.h.root.position.y = IY + y; return v; };
+// ---- the Sky Plaza: a big food hall and shopping street at the far end of the gates hall, upstairs past passport control
+const AP_STORES = [
+  { id: 'ap_burger', name: 'Runway Burgers', side: 'n', x: -36, band: 0xffb703, sign: '#7a1f2b', wall: 0xfff6e0, kind: 'food' },
+  { id: 'ap_pizza', name: 'Cloud Nine Pizza', side: 'n', x: -24, band: 0xe63946, sign: '#ffffff', wall: 0xfdf0e6, kind: 'food' },
+  { id: 'ap_noodle', name: 'Jet Noodles', side: 'n', x: -12, band: 0x1b1b1b, sign: '#ff4d4d', wall: 0xf6eee6, kind: 'food' },
+  { id: 'ap_taco', name: 'Taco Takeoff', side: 'n', x: 0, band: 0x2d6a4f, sign: '#ffd166', wall: 0xf2efe0, kind: 'food' },
+  { id: 'ap_sushi', name: 'Sushi Skyway', side: 'n', x: 12, band: 0x264653, sign: '#ffffff', wall: 0xeef4f2, kind: 'food' },
+  { id: 'ap_pancake', name: 'Pancake Hangar', side: 'n', x: 24, band: 0xb5651d, sign: '#fff3e0', wall: 0xfdf3e3, kind: 'food' },
+  { id: 'ap_curry', name: 'Curry Express', side: 'n', x: 36, band: 0xe76f51, sign: '#fff3b0', wall: 0xfdeee6, kind: 'food' },
+  { id: 'ap_duty', name: 'Duty Free', title: 'Duty Free · sweets & gifts', side: 's', x: -36, band: 0x7b2cbf, sign: '#fff3b0', wall: 0xf5edff, kind: 'candy' },
+  { id: 'ap_news', name: 'Sky News & Books', title: 'Sky News & Books · books, comics, neck pillows', side: 's', x: -24, band: 0x1d3557, sign: '#ffffff', wall: 0xeef2f8, kind: 'books' },
+  { id: 'ap_toys', name: 'Toy Hangar', title: 'Toy Hangar · toy planes', side: 's', x: 24, band: 0xff6b6b, sign: '#fff3b0', wall: 0xfff1e6, kind: 'toys' },
+  { id: 'ap_tech', name: 'Gate Gadgets', title: 'Gate Gadgets · headphones, chargers, tablets', side: 's', x: 36, band: 0x3a0ca3, sign: '#9ad8f2', wall: 0xeeeaf8, kind: 'gadgets' },
+];
+const AP_KIOSKS = [
+  { id: 'ap_coffee', name: 'Jet Lag Coffee', x: -21, k: 25, band: 0x6b4226 },
+  { id: 'ap_cream', name: 'Contrail Creamery', x: 21, k: 25, band: 0xff7fb0 },
+  { id: 'hats', name: 'Shades & Caps', x: -21, k: 33, band: 0xe9c46a },
+  { id: 'ap_souv', name: 'Solano Souvenirs', x: 21, k: 33, band: 0x2a9d8f },
+  { id: 'packs', name: 'Travel Gear · backpacks', x: -8, k: 37, band: 0x1f6fb2 },
+  { id: 'ap_snack', name: 'Snack Stop', x: 8, k: 37, band: 0xff8c42 },
+];
+Object.assign(MALL_FOOD, {
+  ap_burger: [['Runway burger', 9, 55], ['Double decker burger', 12, 80], ['Crispy chicken sandwich', 9, 55], ['Fries', 4, 20], ['Onion rings', 5, 22], ['Milkshake', 6, 30], ['Kids meal with a toy plane', 6, 40]],
+  ap_pizza: [['Cheese slice', 4, 30], ['Pepperoni slice', 5, 35], ['Pineapple slice', 5, 35], ['Garlic bread', 4, 20], ['Pizza to share', 16, 100], ['Lemonade', 3, 15]],
+  ap_noodle: [['Ramen bowl', 12, 70], ['Lo mein', 10, 60], ['Dumplings', 8, 40], ['Fried rice', 9, 50], ['Spring rolls', 6, 30], ['Bubble tea', 5, 20]],
+  ap_taco: [['Three tacos', 9, 50], ['Big burrito', 10, 65], ['Nachos', 7, 35], ['Quesadilla', 8, 45], ['Churros', 5, 25], ['Horchata', 3, 15]],
+  ap_sushi: [['Salmon roll', 10, 50], ['Rainbow roll', 13, 65], ['Cucumber roll', 7, 35], ['Chicken teriyaki bowl', 11, 60], ['Miso soup', 4, 20], ['Green tea', 3, 10]],
+  ap_pancake: [['Stack of pancakes', 9, 55], ['Waffle with berries', 9, 55], ['French toast', 8, 45], ['Eggs and toast', 7, 40], ['Orange juice', 3, 15], ['Hot chocolate', 4, 20]],
+  ap_curry: [['Chicken curry with rice', 12, 70], ['Veggie curry', 10, 60], ['Butter naan', 3, 15], ['Samosas', 6, 30], ['Mango lassi', 5, 25]],
+  ap_coffee: [['Latte', 5, 25], ['Hot cocoa', 4, 25], ['Blueberry muffin', 4, 25], ['Croissant', 4, 25], ['Iced tea', 3, 15]],
+  ap_cream: [['Vanilla cone', 4, 20], ['Cookies and cream cup', 6, 35], ['Strawberry shake', 7, 45], ['Rainbow sprinkle cone', 5, 30]],
+  ap_snack: [['Soft pretzel', 4, 20], ['Popcorn', 4, 15], ['Fruit cup', 5, 30], ['Granola bar', 2, 12], ['Bottle of water', 2, 10]],
+});
+const AP_USE = {
+  'Snow globe': () => ['SHAKE', 'Shake it and watch the snow', () => { sfxChime(); return '❄️ You shake the snow globe · tiny snowflakes swirl around a little Solano'; }],
+  'Neck pillow': () => ['NAP', 'A quick nap · +20 health', () => { heal(20); fadeFlash('Zzz…', 1.0); return '😴 A cozy little nap · +20 health'; }],
+  'Model jumbo jet': () => ['ZOOM', 'Fly it around in your hand', () => { sfxChime(); return '✈️ Neeeeooowww! You zoom the model jumbo jet around'; }],
+  'Mini airplane': () => ['ZOOM', 'Fly it around in your hand', () => { sfxChime(); return '✈️ Your mini SolanoAir jet does a loop-the-loop'; }],
+  'Pilot teddy bear': () => ['HUG', 'Give it a big hug', () => { heal(10); return '🧸 A big hug for Captain Teddy · +10 health'; }],
+  'Puzzle book': () => ['PLAY', 'Solve a maze', () => { heal(5); return '🧩 You solve a maze and a word search · +5 health'; }],
+  'Sky magazine': () => ['READ', 'All about airplanes', () => 'Did you know? The Super Jumbo has two whole floors of seats'],
+  'Postcard set': () => ['WRITE', 'Send one to your family', () => '✉️ You write "Having fun!" on a postcard of Marisol Beach'],
+};
+function buildSkyPlaza(R, P, o) {
+  const { cx, FH, HT, ZN, CX0, CX1, ob, glass, floorPlane, DARK, WALL } = o, PX0 = cx - 44, PX1 = cx + 44, PZ0 = ZN - 46, PZ1 = ZN, Y = IY + FH, BD = 7, TOP = FH + 4.6;
+  const GLS = [], LP = [], zc = (PZ0 + PZ1) / 2;
+  const seat = (x, z, top, yaw) => { addSeat(R, x, z, FH, top, yaw); const st = R.seats[R.seats.length - 1]; st.out = [x - Math.sin(yaw) * 0.75, z - Math.cos(yaw) * 0.75]; return st; };
+  // shell: floor slab on pillars, roof with lights, glass on every side above the stores
+  floorPlane(PX0, PX1, PZ0, PZ1, FH);
+  P.push(boxAt(PX1 - PX0, 0.5, PZ1 - PZ0, cx, IY + FH - 0.25, zc, 0xd9dde2), boxAt(PX1 - PX0 + 1, 0.4, PZ1 - PZ0 + 1, cx, IY + HT + 0.2, zc, 0xf1efe9));
+  for (let x = PX0 + 4; x <= PX1 - 4; x += 12) for (let z = PZ0 + 4; z <= PZ1 - 4; z += 12) P.push(boxAt(1, FH - 0.5, 1, x, IY + (FH - 0.5) / 2, z, 0x9aa0a8));
+  for (const x of [PX0, PX1]) { const s0 = x < cx ? -0.2 : 0.2; P.push(boxAt(0.4, 1.0, PZ1 - PZ0, x + s0, Y + 0.5, zc, DARK), boxAt(0.4, 1.4, PZ1 - PZ0, x + s0, IY + HT - 0.7, zc, WALL)); glass(PZ1 - PZ0, HT - FH - 2.4, x + s0, FH + 1 + (HT - FH - 2.4) / 2, zc, Math.PI / 2); for (let z = PZ0; z <= PZ1; z += 9.2) P.push(boxAt(0.3, HT - FH, 0.3, x + s0, IY + (HT + FH) / 2, z, DARK)); }
+  for (const [z, sg] of [[PZ0, -1], [PZ1, 1]]) {
+    const segs = sg < 0 ? [[PX0, PX1]] : [[PX0, CX0], [CX1, PX1]];
+    for (const [a0, a1] of segs) { P.push(boxAt(a1 - a0, TOP - FH, 0.4, (a0 + a1) / 2, Y + (TOP - FH) / 2, z + sg * 0.2, WALL), boxAt(a1 - a0, 1.0, 0.4, (a0 + a1) / 2, IY + HT - 0.5, z + sg * 0.2, WALL)); glass(a1 - a0, HT - TOP - 1, (a0 + a1) / 2, TOP + (HT - TOP - 1) / 2, z + sg * 0.2); }
+  }
+  for (let x = PX0 + 6; x < PX1; x += 12) for (let z = PZ0 + 9; z < PZ1 - 8; z += 8) LP.push(boxAt(5, 0.08, 1.2, x, IY + HT - 0.05, z));
+  // the restaurants (north wall) and the shops (south wall), built like the mall's stores
+  AP_STORES.forEach((S, i) => {
+    const sd = S.side === 'n' ? -1 : 1, zb = sd < 0 ? PZ0 : PZ1, zf = zb - sd * BD, dir = -sd, bx = cx + S.x;
+    P.push(boxAt(11.4, 0.02, BD - 0.1, bx, Y + 0.02, (zb + zf) / 2, 0xe9e2d6), boxAt(11.4, TOP - FH - 0.6, 0.06, bx, Y + (TOP - FH - 0.6) / 2 + 0.2, zb + dir * 0.04, S.wall));
+    for (const ex of [-5.8, 5.8]) { P.push(boxAt(0.3, TOP - FH, BD, bx + ex, Y + (TOP - FH) / 2, (zb + zf) / 2, WALL)); ob(bx + ex - 0.2, bx + ex + 0.2, Math.min(zb, zf), Math.max(zb, zf), FH, FH + 4); }
+    for (const sx of [-1, 1]) { GLS.push(boxAt(3.2, 2.9, 0.05, bx + sx * 4.1, Y + 1.85, zf)); P.push(boxAt(3.2, 0.4, 0.3, bx + sx * 4.1, Y + 0.2, zf, DARK), boxAt(3.2, 0.08, 0.14, bx + sx * 4.1, Y + 3.3, zf, DARK)); ob(bx + sx * 4.1 - 1.6, bx + sx * 4.1 + 1.6, zf - 0.16, zf + 0.16, FH, FH + 3.3); }
+    P.push(boxAt(11.8, 1.1, 0.34, bx, Y + 3.85, zf, S.band), boxAt(11.8, TOP - FH - 4.4, 0.3, bx, Y + (4.4 + TOP - FH) / 2, zf, WALL));
+    roomText(R, S.name.toUpperCase(), S.sign, bx, Y + 3.85, zf + dir * 0.18, 7.6, 0.8, dir > 0 ? 0 : Math.PI);
+    LP.push(boxAt(4, 0.06, 1.2, bx, IY + TOP - 0.05, zb + dir * 3.5));
+    const cw = S.kind === 'food' ? 5 : 3.2, kz = zb + dir * 2.4;
+    P.push(boxAt(cw, 1.0, 0.8, bx, Y + 0.5, kz, shade(S.band, 0.85)), boxAt(cw + 0.1, 0.07, 0.9, bx, Y + 1.035, kz, 0xf4f1ea), boxAt(0.42, 0.3, 0.32, bx + cw / 2 - 0.5, Y + 1.22, kz, 0x2b2e33));
+    ob(bx - cw / 2 - 0.05, bx + cw / 2 + 0.05, kz - 0.45, kz + 0.45, FH, FH + 1.6);
+    const sk = MALL_SKINS[i % MALL_SKINS.length], ck = addClerk(R, bx, zb + dir * 1.35, dir > 0 ? 0 : Math.PI, { ...MALL_STAFF, shirt: S.band === 0x1b1b1b ? 0xf4f1ea : S.band, skin: sk[0], hair: sk[1] }); ck.root.position.y = Y;
+    R.counters.push({ x: bx, z: zb + dir * 3.5, y: FH, type: 'mall', store: S.id, title: (S.title || S.name) + ' · Sky Plaza', r: 1.1, back: [0, dir * 1.7] });
+    mallBayProps(R, P, S, bx, FH, zb, dir);
+  });
+  // a blank stretch of wall by the gates hall: the plaza directory
+  for (const sx of [-1, 1]) { const x = cx + sx * 15.1; P.push(boxAt(5, 3.2, 0.12, x, Y + 2.2, PZ1 - 0.3, 0x1d2b4a)); }
+  roomText(R, 'SKY PLAZA', '#ffc857', cx - 15.1, Y + 3.2, PZ1 - 0.38, 4.4, 0.7, Math.PI); roomText(R, 'FOOD HALL · NORTH', '#ffffff', cx - 15.1, Y + 2.3, PZ1 - 0.38, 4.4, 0.42, Math.PI); roomText(R, 'SHOPS · ALL AROUND', '#ffffff', cx - 15.1, Y + 1.6, PZ1 - 0.38, 4.4, 0.42, Math.PI);
+  roomText(R, 'OPEN 24 HOURS', '#7dff9a', cx + 15.1, Y + 3.0, PZ1 - 0.38, 4.4, 0.6, Math.PI); roomText(R, 'GATES B1–B6 ↓', '#9ad8f2', cx + 15.1, Y + 2.0, PZ1 - 0.38, 4.4, 0.5, Math.PI);
+  // the food court: tables with seats in front of the restaurants
+  for (let tx = PX0 + 6; tx <= PX1 - 6; tx += 7) for (const tk of [10.5, 15.5]) {
+    const tz = PZ0 + tk; P.push(colorize(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 16).translate(tx, Y + 0.76, tz), 0xf4f1ea), colorize(new THREE.CylinderGeometry(0.07, 0.07, 0.74, 6).translate(tx, Y + 0.37, tz), 0x2b2b30)); ob(tx - 0.62, tx + 0.62, tz - 0.62, tz + 0.62, FH, FH + 1);
+    for (const sx of [-1, 1]) { P.push(boxAt(0.45, 0.06, 0.45, tx + sx * 0.95, Y + 0.47, tz, 0x18b3a6), boxAt(0.36, 0.44, 0.36, tx + sx * 0.95, Y + 0.22, tz, 0x5b3b22), boxAt(0.06, 0.5, 0.45, tx + sx * 1.17, Y + 0.75, tz, 0x18b3a6)); seat(tx + sx * 0.95, tz, 0.5, sx < 0 ? Math.PI / 2 : -Math.PI / 2); }
+  }
+  P.push(boxAt(8, 1.2, 0.1, cx, IY + HT - 1.6, PZ0 + 13, 0x1d2b4a)); roomText(R, 'FOOD HALL', '#ff8c42', cx, IY + HT - 1.6, PZ0 + 13.06, 7, 0.95); roomText(R, 'FOOD HALL', '#ff8c42', cx, IY + HT - 1.6, PZ0 + 12.94, 7, 0.95, Math.PI);
+  // a fountain with palm trees in the middle
+  { const fz = PZ0 + 29; P.push(colorize(new THREE.CylinderGeometry(3.2, 3.4, 0.6, 28).translate(cx, Y + 0.3, fz), 0xd9d2c3), colorize(new THREE.CylinderGeometry(2.9, 2.9, 0.08, 28).translate(cx, Y + 0.6, fz), 0x4cc9f0), colorize(new THREE.CylinderGeometry(0.35, 0.5, 1.8, 12).translate(cx, Y + 1.2, fz), 0xd9d2c3), colorize(new THREE.SphereGeometry(0.55, 12, 8).translate(cx, Y + 2.2, fz), 0x8fd8f8)); ob(cx - 3.4, cx + 3.4, fz - 3.4, fz + 3.4, FH, FH + 2.5);
+    for (const [px, pz] of [[-5, -3.6], [5, -3.6], [-5, 3.6], [5, 3.6]]) { const x = cx + px, z = fz + pz; P.push(boxAt(1.2, 0.7, 1.2, x, Y + 0.35, z, 0xc8a27a), colorize(new THREE.CylinderGeometry(0.16, 0.22, 3.6, 8).translate(x, Y + 2.5, z), 0x8a6a46)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, lf = new THREE.BoxGeometry(0.5, 0.06, 2.0); lf.translate(0, 0, 1.0); lf.rotateX(0.35); lf.rotateY(a); lf.translate(x, Y + 4.3, z); P.push(colorize(lf, 0x2e7d32)); } ob(x - 0.65, x + 0.65, z - 0.65, z + 0.65, FH, FH + 2); }
+    for (const sx of [-1, 1]) { const bx = cx + sx * 9; P.push(boxAt(0.6, 0.45, 3, bx, Y + 0.225, fz, 0x8a5a3c), boxAt(0.12, 0.5, 3, bx + sx * 0.3, Y + 0.7, fz, 0x8a5a3c)); ob(bx - 0.35, bx + 0.35, fz - 1.5, fz + 1.5, FH, FH + 1); for (const z of [-0.8, 0.8]) seat(bx, fz + z, 0.45, sx < 0 ? Math.PI / 2 : -Math.PI / 2); } }
+  // little shop stands around the fountain
+  AP_KIOSKS.forEach((K, i) => {
+    const x = cx + K.x, z = PZ0 + K.k; P.push(boxAt(3.2, 1.05, 1.6, x, Y + 0.525, z, shade(K.band, 0.9)), boxAt(3.4, 0.07, 1.8, x, Y + 1.09, z, 0xf4f1ea), boxAt(0.12, 2.3, 0.12, x - 1.6, Y + 2.2, z, 0x9aa0a8), boxAt(0.12, 2.3, 0.12, x + 1.6, Y + 2.2, z, 0x9aa0a8), boxAt(3.8, 0.25, 2.2, x, Y + 3.4, z, K.band));
+    ob(x - 1.7, x + 1.7, z - 0.85, z + 0.85, FH, FH + 2);
+    for (let k = 0; k < 4; k++) P.push(boxAt(0.4, 0.3, 0.3, x - 1.0 + k * 0.66, Y + 1.27, z, [0xff6b6b, 0xffd166, 0x2a9d8f, 0x3a86ff][(k + i) % 4]));
+    roomText(R, K.name.toUpperCase(), '#ffffff', x, Y + 3.4, z + 1.12, 3.6, 0.36); roomText(R, K.name.toUpperCase(), '#ffffff', x, Y + 3.4, z - 1.12, 3.6, 0.36, Math.PI);
+    const sk = MALL_SKINS[(i + 3) % MALL_SKINS.length], ck = addClerk(R, x, z - 0.3, Math.PI, { ...MALL_STAFF, shirt: K.band, skin: sk[0], hair: sk[1] }); ck.root.position.y = Y;
+    R.counters.push({ x, z: z + 1.6, y: FH, type: 'mall', store: K.id, title: K.name + ' · Sky Plaza', r: 1.0, back: [0, 1.6] });
+  });
+  // kids' play area (west): a little airplane to climb, a slide and soft blocks
+  { const kx = cx - 36, kz = PZ0 + 29; P.push(boxAt(12, 0.06, 9, kx, Y + 0.03, kz, 0x8ac926), boxAt(12.2, 0.6, 0.15, kx, Y + 0.3, kz - 4.55, 0xff6b6b), boxAt(12.2, 0.6, 0.15, kx, Y + 0.3, kz + 4.55, 0xff6b6b), boxAt(0.15, 0.6, 9.2, kx - 6.05, Y + 0.3, kz, 0xff6b6b));
+    P.push(colorize(new THREE.CylinderGeometry(0.9, 0.9, 6, 16).rotateZ(Math.PI / 2).translate(kx, Y + 1.1, kz - 1), 0xf4f4f4), colorize(new THREE.SphereGeometry(0.9, 16, 10).translate(kx + 3, Y + 1.1, kz - 1), 0xf4f4f4), boxAt(1.2, 0.2, 7, kx - 0.5, Y + 1.0, kz - 1, 0x18b3a6), boxAt(0.2, 1.8, 1.2, kx - 2.8, Y + 2.2, kz - 1, 0x18b3a6));
+    const sl = new THREE.BoxGeometry(1.0, 0.12, 3.4); sl.rotateX(0.55); sl.translate(kx + 3.4, Y + 1.0, kz + 2.4); P.push(colorize(sl, 0xffd166), boxAt(1.2, 2, 1.2, kx + 3.4, Y + 1.0, kz + 0.4, 0x3a86ff));
+    for (let k = 0; k < 6; k++) P.push(boxAt(0.7, 0.7, 0.7, kx - 4.5 + (k % 3) * 0.9, Y + 0.35 + Math.floor(k / 3) * 0.7, kz + 2.6, [0xff6b6b, 0xffd166, 0x3a86ff, 0x9b5de5, 0x8ac926, 0xff7aa8][k]));
+    ob(kx - 3.4, kx + 4.0, kz - 2.0, kz, FH, FH + 2.5); ob(kx + 2.7, kx + 4.1, kz - 0.3, kz + 4.2, FH, FH + 2); ob(kx - 4.9, kx - 2.6, kz + 2.2, kz + 3.0, FH, FH + 1.5);
+    roomText(R, 'KIDS PLAY ZONE', '#ff6b6b', kx, Y + 2.6, kz + 4.6, 4.4, 0.6, 0); }
+  // the lounge (east): comfy sofas and a big TV showing the flights
+  { const lx = cx + 36, lz = PZ0 + 29; P.push(boxAt(12, 0.04, 9, lx, Y + 0.02, lz, 0x3a5a8c));
+    for (const [sx, sz, yaw] of [[-3, 2.6, Math.PI], [3, 2.6, Math.PI], [-3, -0.6, Math.PI], [3, -0.6, Math.PI]]) { const x = lx + sx, z = lz + sz; P.push(boxAt(3.4, 0.45, 1.0, x, Y + 0.225, z, 0x6b4c9a), boxAt(3.4, 0.6, 0.25, x, Y + 0.75, z + 0.45, 0x6b4c9a)); ob(x - 1.75, x + 1.75, z - 0.55, z + 0.6, FH, FH + 1.2); for (const dx of [-1, 0, 1]) seat(x + dx, z, 0.45, yaw); }
+    const tv = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.25), new THREE.MeshBasicMaterial({ map: boardTex(), color: new THREE.Color(1.3, 1.3, 1.3) })); tv.position.set(lx, Y + 2.6, lz - 4.2); R.group.add(tv); P.push(boxAt(6.3, 2.5, 0.1, lx, Y + 2.6, lz - 4.28, 0x111111));
+    roomText(R, 'SKY LOUNGE', '#9ad8f2', lx, Y + 4.1, lz - 4.2, 3.6, 0.5); }
+  // the big departures board you see when you walk in
+  { const bd = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: boardTex(), color: new THREE.Color(1.4, 1.4, 1.4) })); bd.position.set(cx, IY + HT - 3.2, PZ0 + 38.6); R.group.add(bd); P.push(boxAt(12.4, 4.8, 0.2, cx, IY + HT - 3.2, PZ0 + 38.45, 0x111111)); }
+  // more jets parked outside the north windows
+  for (const [lv, x, z, ry] of [['sunburst', cx - 22, PZ0 - 30, Math.PI / 2], ['coastline', cx + 24, PZ0 - 34, -Math.PI / 2]]) { const pl = makeAirliner(lv); scene.remove(pl); R.group.add(pl); pl.position.set(x, IY + 3.4, z); pl.rotation.y = ry; }
+  // travellers walking around and eating
+  const sp = [[-30, 20], [-10, 20], [10, 20], [30, 20], [-28, 36], [-14, 36], [14, 36], [28, 36], [-14, 24], [14, 24]].map(([x, k]) => [cx + x, PZ0 + k]);
+  sp.forEach((p0, i) => { if (i % 2 === 0) lift(addVisitor(R, p0[0], p0[1], 'walk', i % 4 === 0), FH).spots = sp; });
+  const fc = R.seats.filter((st) => st.y === FH && st.z < PZ0 + 17 && st.z > PZ0 + 9);
+  for (const k of [1, 6, 11, 17, 22, 30]) { const st = fc[k]; if (!st) continue; st.taken = 'npc'; lift(addVisitor(R, st.x, st.z, 'sit', false, st.yaw), FH); }
+  R.group.add(new THREE.Mesh(mergeAll(GLS), glassPaneMat), new THREE.Mesh(mergeAll(LP), roomLightMat));
+  R.helloDay = R.hello = 'Solano International · open 24 hours · check in downstairs, go up the escalator to the gates · keep walking past the gates to the Sky Plaza: 7 restaurants, shops, a kids play zone and a lounge';
+}
 function buildTerminal(R) {
   // two floors: ground = check-in + security + lower lobby; upstairs = mezzanine café + a 90 m glass concourse with gates B1–B6
   const { cx, cz } = R, FH = 5, HT = 13, X0 = cx - 28, X1 = cx + 28, ZS = cz + 24, ZM = cz - 10, ZMS = cz - 2, CX0 = cx - 12, CX1 = cx + 12, ZN = cz - 100;
   R.group = new THREE.Group(); R.group.visible = false; scene.add(R.group);
   Object.assign(R, { obst: [], clerks: [], counters: [], visitors: [], spots: [], walls: [], gates: [], seats: [], FH, followLight: true, mezzZ: ZMS,
-    bounds: { x0: X0, x1: X1, z0: ZN, z1: ZS, h: HT },
-    areas: [{ lv: 0, x0: X0 + 0.4, x1: X1 - 0.4, z0: ZM + 0.4, z1: ZS - 0.4 }, { lv: 1, x0: X0 + 0.4, x1: X1 - 0.4, z0: ZM + 0.4, z1: ZMS - 0.3 }, { lv: 1, x0: CX0 + 0.4, x1: CX1 - 0.4, z0: ZN + 0.4, z1: ZM + 1 }],
+    bounds: { x0: X0, x1: X1, z0: ZN - 46, z1: ZS, h: HT }, nightEmpty: true, plaza: { x0: cx - 44, x1: cx + 44, z0: ZN - 46, z1: ZN },
+    areas: [{ lv: 0, x0: X0 + 0.4, x1: X1 - 0.4, z0: ZM + 0.4, z1: ZS - 0.4 }, { lv: 1, x0: X0 + 0.4, x1: X1 - 0.4, z0: ZM + 0.4, z1: ZMS - 0.3 }, { lv: 1, x0: CX0 + 0.4, x1: CX1 - 0.4, z0: ZN + 0.4, z1: ZM + 1 }, { lv: 1, x0: cx - 43.6, x1: cx + 43.6, z0: ZN - 45.6, z1: ZN - 0.3 }, { lv: 1, x0: CX0 + 0.4, x1: CX1 - 0.4, z0: ZN - 1, z1: ZN + 1 }],
     ramps: [{ x0: cx + 10.4, x1: cx + 12.2, zTop: ZMS - 0.5, zBot: ZMS + 8 }, { x0: cx + 12.8, x1: cx + 14.6, zTop: ZMS - 0.5, zBot: ZMS + 8 }],
     walkways: [{ x0: cx - 4, x1: cx - 1, z0: ZN + 6, z1: ZM - 4, v: -2.6 }, { x0: cx + 1, x1: cx + 4, z0: ZN + 6, z1: ZM - 4, v: 2.6 }],
     door: { x: cx, z: ZS - 0.8 }, spawn: { x: cx, z: ZS - 2.4 } });
@@ -7117,7 +7244,7 @@ function buildTerminal(R) {
     const o = x < cx ? -0.2 : 0.2; P.push(boxAt(0.4, 1.0, CL, x + o, IY + FH + 0.5, CZ, DARK), boxAt(0.4, 1.4, CL, x + o, IY + HT - 0.7, CZ, WALL)); glass(CL, HT - FH - 2.4, x + o, FH + 1 + (HT - FH - 2.4) / 2, CZ, Math.PI / 2);
     for (let z = ZN; z <= ZM; z += 10) P.push(boxAt(0.3, HT - FH, 0.3, x + o, IY + (HT + FH) / 2, z, DARK));
   }
-  P.push(boxAt(CX1 - CX0 + 0.8, 1.0, 0.4, cx, IY + FH + 0.5, ZN - 0.2, DARK), boxAt(CX1 - CX0 + 0.8, 1.4, 0.4, cx, IY + HT - 0.7, ZN - 0.2, WALL)); glass(CX1 - CX0, HT - FH - 2.4, cx, FH + 1 + (HT - FH - 2.4) / 2, ZN - 0.2);
+  P.push(boxAt(CX1 - CX0 + 0.8, 1.4, 0.4, cx, IY + HT - 0.7, ZN - 0.2, WALL)); roomText(R, 'SKY PLAZA · 7 RESTAURANTS · SHOPS ↑', '#ffc857', cx, IY + HT - 0.7, ZN + 0.02, 11, 0.8, Math.PI);
   for (let z = ZN + 5; z < ZM; z += 15) for (const x of [CX0 + 1, CX1 - 1]) P.push(boxAt(1, FH - 0.5, 1, x, IY + (FH - 0.5) / 2, z, 0x9aa0a8));
   for (const wv of R.walkways) { const zc = (wv.z0 + wv.z1) / 2, len = wv.z1 - wv.z0; P.push(boxAt(wv.x1 - wv.x0, 0.12, len, (wv.x0 + wv.x1) / 2, IY + FH + 0.06, zc, 0x3a3f46), boxAt(0.12, 0.95, len, wv.x0, IY + FH + 0.5, zc, 0xc9ced4), boxAt(0.12, 0.95, len, wv.x1, IY + FH + 0.5, zc, 0xc9ced4)); ob(wv.x0 - 0.1, wv.x0 + 0.1, wv.z0, wv.z1, FH, FH + 1.2); ob(wv.x1 - 0.1, wv.x1 + 0.1, wv.z0, wv.z1, FH, FH + 1.2); }
   roomText(R, '← B1 · B3 · B5          B2 · B4 · B6 →', '#ffc857', cx, IY + FH + 4.4, ZM - 0.6, 11, 0.6);
@@ -7154,8 +7281,8 @@ function buildTerminal(R) {
   for (let i = 0; i < 8; i++) { const v = addVisitor(R, cx - 13 + i * 1.05, cz + 18.6, 'queue', Math.random() < 0.6, -Math.PI / 2); R.queue.line.push(v); }
   for (const [x, z] of [[cx + 13, cz + 17.05], [cx + 19, cz + 20.55], [cx - 19, cz + 0.95], [cx - 13, cz - 5.05]]) addVisitor(R, x, z, 'sit', false, x > cx ? 0 : Math.PI);
   // the apron and sky outside the glass
-  const tarmac = new THREE.Mesh(new THREE.PlaneGeometry(330, 170).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55565c, roughness: 0.85 })); tarmac.position.set(cx, IY - 0.02, CZ - 20); tarmac.receiveShadow = true; R.group.add(tarmac);
-  for (const [x, z, ry, w] of [[cx - 165, CZ - 20, Math.PI / 2, 340], [cx + 165, CZ - 20, -Math.PI / 2, 340], [cx, ZN - 80, 0, 340]]) { const bk = new THREE.Mesh(new THREE.PlaneGeometry(w, 160), skyBackMat); bk.position.set(x, IY + 75, z); bk.rotation.y = ry; R.group.add(bk); }
+  const tarmac = new THREE.Mesh(new THREE.PlaneGeometry(330, 270).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55565c, roughness: 0.85 })); tarmac.position.set(cx, IY - 0.02, CZ - 70); tarmac.receiveShadow = true; R.group.add(tarmac);
+  for (const [x, z, ry, w] of [[cx - 165, CZ - 60, Math.PI / 2, 420], [cx + 165, CZ - 60, -Math.PI / 2, 420], [cx, ZN - 140, 0, 340]]) { const bk = new THREE.Mesh(new THREE.PlaneGeometry(w, 160), skyBackMat); bk.position.set(x, IY + 75, z); bk.rotation.y = ry; R.group.add(bk); }
   // passport office (landside, right of the front door) and passport control at the mouth of the gates concourse
   const PPB = 0x1d2b4a, OFF = { ...STAFF, shirt: PPB, skin: 0xe2b48f, hair: 0x3b2414 };
   P.push(boxAt(1.2, 1.1, 4, cx + 25.4, IY + 0.55, cz + 12, PPB), boxAt(1.4, 0.08, 4.2, cx + 25.4, IY + 1.14, cz + 12, 0xf4f4f0), boxAt(0.1, 1.6, 2.6, cx + 27.7, IY + 2.2, cz + 12, 0xf4efe0)); ob(cx + 24.8, cx + 28, cz + 9.9, cz + 14.1, 0, 3);
@@ -7167,6 +7294,7 @@ function buildTerminal(R) {
   roomText(R, 'PASSPORT CONTROL', '#7dd3ff', cx, IY + FH + 3.5, ZM - 0.35, 7, 0.7);
   R.border = { z: ZM - 1.3, back: ZM + 0.9, x0: CX0, x1: CX1, y: FH };
   addRestroom(R, P, X0, cx - 23.5, cz + 18.5, ZS, 'e'); addRestroom(R, P, CX0, cx - 7.5, ZN, ZN + 5, 'e', FH);
+  buildSkyPlaza(R, P, { cx, cz, FH, HT, ZN, CX0, CX1, ob, glass, floorPlane, DARK, WALL });
   const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = m.receiveShadow = true; R.group.add(m);
 }
 function buildAirstrip(R) {
@@ -8479,7 +8607,7 @@ function rampTick(dt) {
   for (const R of RAMPM.list) {
     const d = Math.hypot(R.lineX - f.x, R.lineZ - f.z), mine = rampCars(R);
     if (game.inside || d > 380) { for (const v of mine) if (Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 200) v.dispose(); continue; }
-    const want = on ? 4 : 1; if (mine.length >= want) continue;
+    const want = NIGHT.on ? 0 : on ? 4 : 1; if (mine.length >= want) continue;
     if (!mine.length && d > 60) { for (const s of on ? [RM_LINE - 3.2, RM_LINE - 11.2, RM_LINE - 19.2] : [12]) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!rampCarPlace(car, R, s)) car.dispose(); } continue; }
     const [sx, sz] = rmAt(R.r, 3, 4), pc = player.car ? player.car.pos : player.pos;
     if (Math.hypot(sx - pc.x, sz - pc.z) < 45) continue;
@@ -8533,7 +8661,7 @@ function bridgeTrafficTick(dt) {
   const len = brSegs(pick) && pick._len, have = bridgeCars();
   for (const dir of [1, -1]) {
     const mine = have.filter((v) => v.ai.dir === dir).length;
-    for (let k = mine; k < 3; k++) {
+    for (let k = mine; k < (NIGHT.on ? 0 : 3); k++) {
       const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
       for (let tries = 0; tries < 8 && !ok; tries++) { const back = rr(260, 480), sAt = clamp(ps - dir * back + (have.length ? 0 : dir * rr(0, 420)), 25, len - 25); if (Math.abs(sAt - ps) < 60 && Math.hypot(...brPoint(pick, sAt).slice(0, 2).map((q, i) => q - (i ? f.z : f.x))) < 60) continue; ok = bridgeCarPlace(car, pick, dir, sAt); }
       if (!ok) car.dispose();
@@ -8567,7 +8695,7 @@ function saraTrafficTick(dt) {
   const f = focusPos(), near = !game.inside && rectD(SARA, f.x, f.z) < 260;
   for (const v of pathCars()) if (!near || Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 420) v.dispose();
   if (!near) return;
-  for (let k = pathCars().length; k < 4; k++) {
+  for (let k = pathCars().length; k < (NIGHT.on ? 0 : 4); k++) {
     const type = mpick(TRAFFIC_TYPES.filter((t) => t !== 'taxi')), car = new Vehicle(type, mpick(PAINTS)); let ok = false;
     for (let tries = 0; tries < 12 && !ok; tries++) {
       const a = (Math.random() * SGRAPH.nodes.length) | 0, b = mpick(SGRAPH.adj[a]); if (b === undefined) continue; const A = SGRAPH.nodes[a], Bn = SGRAPH.nodes[b], l = Math.hypot(Bn.x - A.x, Bn.z - A.z), dx = (Bn.x - A.x) / l, dz = (Bn.z - A.z) / l, t = rr(12, Math.max(13, l - 20)), px = A.x + dx * t - dz * 2.6, pz = A.z + dz * t + dx * 2.6, d = Math.hypot(px - f.x, pz - f.z);
@@ -9063,7 +9191,7 @@ function enterCar(c) {
 }
 function ejectDriver(c) {
   let far = null, fd = -1; for (const p of peds) { const d = p.pos.distanceTo(player.pos); if (d > fd && p.state !== 'down') { fd = d; far = p; } }
-  if (!far) return;
+  if (!far) return; far.zz = false;
   const blk = blocks.reduce((best, b) => (Math.hypot(b.cx - c.pos.x, b.cz - c.pos.z) < Math.hypot(best.cx - c.pos.x, best.cz - c.pos.z) ? b : best), blocks[0]);
   far.rect = blk.rect; far.pos.set(c.pos.x + Math.cos(c.yaw) * 1.6, CURB, c.pos.z - Math.sin(c.yaw) * 1.6); far.scare(player.pos.x, player.pos.z, 7);
 }
@@ -9080,11 +9208,60 @@ function exitCar() {
   radioOn(false);
 }
 let shopCD = 0;
+// ---- night and shop hours: everyone goes to bed at 10 PM and gets up at 6 AM · shops are open 10 AM – 9 PM · the airport never closes
+const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant']);
+const NIGHT = { on: false, t: 0, staff: [], kickT: 0, inst: true, famSent: false }, NIGHT_V = new THREE.Vector3();
+const cityAsleep = () => game.tod >= 22 || game.tod < 6;
+const shopOpenNow = () => game.tod >= SHOP_OPEN && game.tod < SHOP_CLOSE;
+const hasHours = (s) => !!s && HOURS_TYPES.has(s.type);
+const placeName = (s) => s.type === 'restaurant' && RESTAURANTS[s.brand] ? RESTAURANTS[s.brand].name : s.type === 'bank' && BANKS[s.brand] ? BANKS[s.brand].name : s.name || (ROOMS[s.type] && ROOMS[s.type].name) || 'This shop';
+const opensWhen = () => game.tod >= SHOP_CLOSE ? 'tomorrow at 10 AM' : 'at 10 AM';
+const closedMsg = (nm) => `${nm} is closed · open every day 10 AM – 9 PM · it opens ${opensWhen()}`;
+function closedToast(nm) { toast(`🌙 ${closedMsg(nm)}`, 3600); }
+function offView(x, y, z) { const dx = x - camera.position.x, dy = y - camera.position.y, dz = z - camera.position.z, l = Math.hypot(dx, dy, dz) || 1; camera.getWorldDirection(NIGHT_V); return (dx * NIGHT_V.x + dy * NIGHT_V.y + dz * NIGHT_V.z) / l < 0.3; }
+function nightWake() {
+  NIGHT.famSent = false;
+  let hw = 0; for (const v of vehicles) if (v.driver === 'ai' && v.ai && v.ai.kind === 'hwy') hw++;
+  for (let i = hw; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, true)) c.dispose(); }
+}
+function nightTick(dt) {
+  const on = cityAsleep();
+  if (on !== NIGHT.on) {
+    NIGHT.on = on; NIGHT.t = 0;
+    if (!NIGHT.inst) { if (on) toast('🌙 It\'s 10 PM · everyone in the city goes to bed · you can stay up, drive around and go to sleep whenever you like', 5600); else toast('☀️ 6 AM · good morning! People and cars come back out · shops open at 10 AM', 4600); }
+    if (!on) nightWake();
+  }
+  NIGHT.inst = false; NIGHT.t += dt;
+  if (on && !NIGHT.famSent && fam.out && !CINE.show) { NIGHT.famSent = true; famEndTrip('😴 It\'s 10 PM · your family is sleepy and goes home to bed'); }
+  if (SHOP_SIGN.mat) { const op = shopOpenNow(); if (SHOP_SIGN.open !== op) { SHOP_SIGN.open = op; SHOP_SIGN.mat.map = op ? openTex : closedTex; SHOP_SIGN.mat.needsUpdate = true; } }
+  const S = game.inside && game.inside.shop;
+  if (S && hasHours(S) && !shopOpenNow() && !CINE.show) {
+    if (!NIGHT.kickT) { NIGHT.kickT = 6; toast(`🕘 ${placeName(S)} is closing now · it opens again ${opensWhen()}`, 4200); }
+    else if ((NIGHT.kickT -= dt) <= 0) { NIGHT.kickT = 0; if (!$('shop').hidden) closeShopPanel(); if (player.sit) standUp(); if (game.inside) exitShop(); toast(`${placeName(S)} is closed for the night · open every day 10 AM – 9 PM`, 3800); }
+  } else NIGHT.kickT = 0;
+  for (const q of NIGHT.staff) {
+    const want = q.on ? q.on() : shopOpenNow(); if (want === q.root.visible && q.done) continue;
+    const p = q.root.position; if (!q.done || Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 30 || offView(p.x, p.y + 1, p.z)) { q.root.visible = want; q.done = true; }
+  }
+}
+// an empty airport at night: nobody walks around, the line is gone, but the doors stay open and the desks still work
+function roomNight(R) {
+  const empty = !!R.nightEmpty && cityAsleep(); if (R.emptyNow === empty) return; R.emptyNow = empty;
+  for (const v of R.visitors) v.h.root.visible = !empty;
+  for (const c of R.clerks) if (!c.mannequin) c.root.visible = !empty;
+  const Q = R.queue; if (!Q) return;
+  if (empty) {
+    for (const d of Q.desks) if (d.busy && d.busy !== 'player') d.busy = null;
+    Q.line = Q.line.filter((x) => x === 'player');
+    for (const v of R.visitors) if (v.mode === 'queue' || v.mode === 'toDesk' || v.mode === 'served' || v.rejoin !== undefined) { v.mode = 'walk'; v.desk = null; v.spots = R.landSpots; const s0 = mpick(R.landSpots); v.tx = s0[0]; v.tz = s0[1]; v.wait = 0; v.walkT = 0; v.rejoin = 1e9; v.nightQ = true; }
+  } else for (const v of R.visitors) if (v.nightQ) { v.nightQ = false; v.rejoin = 3 + Math.random() * 25; }
+}
 function checkShopDoors(dt) {
   shopCD -= dt; if (shopCD > 0 || player.knock > 0) return;
   for (const s of shopsData) {
     if (Math.hypot(player.pos.x - (s.dx + s.nx * 1.3), player.pos.z - (s.dz + s.nz * 1.3)) > 1.1 || Math.abs(player.pos.y - (s.y ?? CURB)) > 1) continue;
     if (s.type === 'school' && !schoolOpen()) { toast(`${s.name} is closed · it opens at 8:30 AM every day`, 3400); shopCD = 3; return; }
+    if (hasHours(s) && !shopOpenNow()) { closedToast(placeName(s)); shopCD = 3; return; }
     if (game.wanted > 0 && s.type !== 'police') { toast('The owner locks the door. Lose the cops first.'); shopCD = 3; return; }
     enterShop(s); return;
   }
@@ -9104,7 +9281,7 @@ function enterShop(s) {
     const Rm = s.hill ? ROOMS.hill : s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, s.y ?? CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
-    fam.snap = true; if (s.type === 'home' && !s.beaumont && !s.hill && famRoom() !== ROOMS.home) Rm.hello = 'Your beach villa · two floors · your family lives at your one-floor home on Beaumont Avenue, Saratoga'; toast((s.type === 'home' && (s.beaumont || famRoom() === ROOMS.home) && famEnter()) || Rm.hello || `${Rm.name} · walk up to the counter to buy`); shopCD = 1.2;
+    fam.snap = true; if (s.type === 'home' && !s.beaumont && !s.hill && famRoom() !== ROOMS.home) Rm.hello = 'Your beach villa · two floors · your family lives at your one-floor home on Beaumont Avenue, Saratoga'; if (Rm.nightEmpty) { roomNight(Rm); Rm.hello = (Rm.helloDay || `${Rm.name}`) + (cityAsleep() ? ' · 🌙 it is the middle of the night, so nobody is here · the airport never closes' : ''); } toast((s.type === 'home' && (s.beaumont || famRoom() === ROOMS.home) && famEnter()) || Rm.hello || `${Rm.name} · walk up to the counter to buy`); shopCD = 1.2;
     if (s.type === 'metro') {
       metroSetStation(s); if (metro.ride && metro.ride.phase === 'depart') { metro.ride = null; Rm.train.visible = false; }
       toast(`${s.name} station · walk up to a ticket machine and type where you want to go`, 4000);
@@ -9208,7 +9385,10 @@ function obstacleTop(x, z, r) {
   }
   return top;
 }
+const FIGHTERS = [];
 const CRAFT = {
+  wide: { name: 'Pacific Star widebody', gh: 5.3, cruise: 72, slow: 56, climb: 14, vrot: 63, accel: 9, turn: 0.38 },
+  fighter: { name: 'fighter jet', gh: 2.2, cruise: 150, slow: 64, climb: 36, vrot: 48, accel: 22, turn: 0.85 },
   airliner: { name: 'SolanoAir jet', gh: 3.4, cruise: 74, slow: 54, climb: 17, vrot: 60, accel: 10, turn: 0.45 },
   jumbo: { name: 'Super Jumbo', gh: 5.9, cruise: 70, slow: 58, climb: 12, vrot: 66, accel: 8, turn: 0.32 },
   jet: { name: 'your jet', gh: 2.0, cruise: 112, slow: 60, climb: 26, vrot: 50, accel: 15, turn: 0.62 },
@@ -9266,7 +9446,8 @@ const jetStand = (k) => { if (k === 'solano' || !RUNWAYS[k]) return [400, 924, 0
 function jetPark(k) { if (!RUNWAYS[k]) k = 'solano'; const [x, z, yaw] = jetStand(k); Object.assign(JET, { at: k, x, z, yaw }); JET.mesh.position.set(x, pilotGround(x, z) + CRAFT.jet.gh, z); JET.mesh.rotation.set(0, yaw, 0, 'YXZ'); JET.mesh.visible = true; store.set('jet', k); }
 function buildAirportExtras() {
   // the Super Jumbo at a remote stand, nose toward the terminal
-  JUMBO.parked = makeJumbo(); JUMBO.parked.position.set(150, CRAFT.jumbo.gh, 902); JUMBO.parked.rotation.set(0, Math.PI, 0, 'YXZ'); scene.add(JUMBO.parked);
+  JUMBO.parked = makeJumbo(); JUMBO.parked.position.set(150, CRAFT.jumbo.gh, 902); JUMBO.parked.rotation.set(0, Math.PI, 0, 'YXZ'); scene.add(JUMBO.parked); addPlane('Super Jumbo', 'jumbo', JUMBO.parked, 38);
+  FIGHTERS.forEach((m, i) => addPlane(`Fighter jet ${i + 1}`, 'fighter', m, 10));
   addBox(146.5, 153.5, 866, 940, 11); for (const ex of [-21.5, -11, 11, 21.5]) addPost(150 + ex, 902 + 2.5, 1.6, 3);
   JUMBO.fly = makeJumbo(); JUMBO.fly.visible = false; scene.add(JUMBO.fly);
   // your private jet hangar at the east end of the apron
@@ -9306,17 +9487,41 @@ function pilotItems() {
     { name: 'How to fly', desc: 'Hold the stick UP to race down the runway and lift off · UP climbs, DOWN dives, LEFT and RIGHT turn · follow the yellow arrow, line up with the runway and come down gently · or press AUTO-LAND when you are close', price: 0, disabled: true, buy: () => null },
   ];
 }
-function pilotLaunch(from, craft) {
+// ---- fly any plane: every jet parked at Solano International (and the fighter jets at Fort Halcón) has a FLY button
+const PLANES = [];
+function addPlane(name, craft, mesh, r) { PLANES.push({ name, craft, mesh, x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, yaw: mesh.rotation.y, r }); }
+function planeHome(p) { p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.set(0, p.yaw, 0, 'YXZ'); p.mesh.visible = true; }
+const nearPlane = () => {
+  if (!PLANES.length || player.car || game.inside || game.ride || transit.ride || game.wheel || game.heli || player.knock > 0 || BOAT.ride || OCEAN.ride || PILOT.on) return null;
+  let best = null, bd = Infinity; for (const p of PLANES) { if (!p.mesh.visible || (p.craft === 'fighter' && !game.enlisted)) continue; const d = Math.hypot(player.pos.x - p.x, player.pos.z - p.z); if (d < p.r && d < bd && Math.abs(player.pos.y - pilotGround(p.x, p.z)) < 3) { bd = d; best = p; } }
+  return best;
+};
+function planeAct() { const p = nearPlane(); if (!p) return false; initAudio(); startPlane(p); return true; }
+function planeHint() { const p = nearPlane(); return p ? `✈ ${p.name} · tap FLY to fly it yourself${p.craft === 'fighter' ? ' · super fast!' : ''}` : ''; }
+const nearFighterNoPass = () => !game.enlisted && !player.car && !game.inside && !game.ride && FIGHTERS.some((m) => Math.hypot(player.pos.x - m.position.x, player.pos.z - m.position.z) < 12);
+function startPlane(p) {
+  const fighter = p.craft === 'fighter', k = 'solano', back = shopsData.find((sp) => sp.type === 'terminal');
+  if (BIKE.ride) bikeOff(true);
+  p.px = player.pos.x; p.pz = player.pos.z; p.pyaw = player.yaw;
+  game.ride = { back, kind: k, pilot: true, jet: true, fromShop: back }; player.h.root.visible = false; player.vel.set(0, 0, 0);
+  Object.assign(PILOT, { on: true, jet: true, free: p, phase: 'ground', from: k, to: null, pax: 0, pay: 0, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
+  pilotLaunch(k, p.craft, p.mesh);
+  if (fighter) { const K = CRAFT.fighter; Object.assign(flight, { x: p.x, z: p.z, y: pilotGround(p.x, p.z) + 80, yaw: p.yaw, v: K.cruise * 0.8, pitch: 0.1, roll: 0 }); PILOT.phase = 'air'; PILOT.vy = 8; fadeFlash('Fighter jet launch! 🚀', 1.0); }
+  else fadeFlash('Taxiing to the runway…', 0.9);
+  cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
+  showBanner(p.name.toUpperCase(), fighter ? 'Super fast! UP climbs, DOWN dives, LEFT and RIGHT turn · land on any airport runway' : 'Fly anywhere you like · land on any airport runway · hold the stick UP to take off', '#9ad8f2', 5000);
+}
+function pilotLaunch(from, craft, mesh) {
   const K = CRAFT[craft], q = rwRect(from), x = q.x0 + 10, z = RUNWAYS[from].z;
   Object.assign(flight, { st: 'pilot', x, z, y: pilotGround(x, z) + K.gh, yaw: Math.PI / 2, v: 0, pitch: 0, roll: 0, trip: null, warp: 0 });
-  PILOT.craft = craft; PILOT.mesh = craft === 'airliner' ? null : craft === 'jumbo' ? JUMBO.fly : JET.mesh;
-  flight.m.visible = craft === 'airliner'; if (PILOT.mesh) PILOT.mesh.visible = true;
+  PILOT.craft = craft; PILOT.mesh = mesh || (craft === 'airliner' ? null : craft === 'jumbo' ? JUMBO.fly : JET.mesh);
+  flight.m.visible = !PILOT.mesh; if (PILOT.mesh) PILOT.mesh.visible = true;
 }
 function startPilot(from, o) {
   const s = game.inside.shop; closeShopPanel(); game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; game.state = 'play';
   const back = o.to === 'solano' ? shopsData.find((sp) => sp.type === 'terminal') : shopsData.find((sp) => sp.type === 'airstrip' && sp.dest === o.to);
   game.ride = { back, kind: o.to, pilot: true, fromShop: s }; player.h.root.visible = false; player.vel.set(0, 0, 0);
-  Object.assign(PILOT, { on: true, jet: false, phase: 'ground', from, to: o.to, pax: o.pax, pay: o.pay, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
+  Object.assign(PILOT, { on: true, jet: false, free: null, phase: 'ground', from, to: o.to, pax: o.pax, pay: o.pay, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
   pilotLaunch(from, o.craft || 'airliner');
   if (game.passport) addStamp(from, 'out');
   cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
@@ -9328,7 +9533,7 @@ function startJet() {
   const k = JET.at, back = k === 'solano' ? shopsData.find((sp) => sp.type === 'terminal') : shopsData.find((sp) => sp.type === 'airstrip' && sp.dest === k);
   if (BIKE.ride) bikeOff(true);
   game.ride = { back, kind: k, pilot: true, jet: true, fromShop: back }; player.h.root.visible = false; player.vel.set(0, 0, 0);
-  Object.assign(PILOT, { on: true, jet: true, phase: 'ground', from: k, to: null, pax: 0, pay: 0, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
+  Object.assign(PILOT, { on: true, jet: true, free: null, phase: 'ground', from: k, to: null, pax: 0, pay: 0, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
   pilotLaunch(k, 'jet'); fadeFlash('Taxiing to the runway…', 0.9);
   cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
   showBanner('YOUR JET', 'Fly anywhere you like · land on any airport runway · hold the stick UP to take off', '#ffc857', 5000);
@@ -9374,7 +9579,7 @@ function pilotHud(dt) {
   const tgt = far > 1100 ? (Math.hypot(eA[0] - F.x, eA[1] - F.z) < Math.hypot(eB[0] - F.x, eB[1] - F.z) ? eA : eB) : mid;
   const rel = angDiff(F.yaw, Math.atan2(tgt[0] - F.x, tgt[1] - F.z)), alt = Math.max(0, F.y - K.gh - pilotGround(F.x, F.z)), nm = RUNWAYS[dk].name;
   const st = P.auto ? 'AUTO-LAND · sit back and relax' : P.phase === 'ground' ? (F.v < 5 ? 'Hold the stick UP to race down the runway' : F.v < K.vrot ? `Speeding up… ${Math.round(F.v * 3.6)} km/h` : 'Keep holding UP to lift off!') : P.phase === 'rollout' ? 'Braking…' : far < 1100 ? (alt > 60 ? 'Runway ahead · come DOWN gently' : 'Fly straight along the runway · touch down softly') : P.jet ? 'Fly anywhere · land on any airport runway' : `Follow the arrow to ${nm}`;
-  $('plhArrow').style.transform = `rotate(${(-rel).toFixed(3)}rad)`; $('plhTo').textContent = P.jet ? `Your jet · nearest airport: ${nm} · ${(far / 1000).toFixed(1)} km` : `${nm} · ${(far / 1000).toFixed(1)} km`; $('plhAlt').textContent = `ALT ${Math.round(alt)} m · ${Math.round(F.v * 3.6)} km/h${P.jet ? '' : ` · ${P.pax} passengers`}`; $('plhSt').textContent = st;
+  $('plhArrow').style.transform = `rotate(${(-rel).toFixed(3)}rad)`; $('plhTo').textContent = P.jet ? `${P.free ? P.free.name : 'Your jet'} · nearest airport: ${nm} · ${(far / 1000).toFixed(1)} km` : `${nm} · ${(far / 1000).toFixed(1)} km`; $('plhAlt').textContent = `ALT ${Math.round(alt)} m · ${Math.round(F.v * 3.6)} km/h${P.jet ? '' : ` · ${P.pax} passengers`}`; $('plhSt').textContent = st;
 }
 const pilotNear = () => { const mid = rwMid(pilotDest()), F = flight; return Math.hypot(F.x - mid[0], F.z - mid[1]) < 1500; };
 function pilotLbl() { const P = PILOT; return !P.on ? 'LAND' : P.auto || P.phase === 'rollout' ? 'LANDING' : P.phase === 'air' && pilotNear() ? 'AUTO-LAND' : 'FLYING'; }
@@ -9382,9 +9587,9 @@ function pilotButton() {
   const P = PILOT; if (!P.on || P.auto || P.phase === 'rollout') return;
   if (P.phase === 'air' && pilotNear()) { const dk = pilotDest(); P.auto = true; P.autoK = dk; fadeFlash('Auto-land…', 1.2); setTimeout(() => { if (PILOT.on && PILOT.auto) warpFlight(RUNWAYS[dk]); }, 500); toast(P.jet ? `Auto-land at ${RUNWAYS[dk].name}` : 'Auto-land · the plane lands itself · 20% less pay than landing it yourself', 3200); return; }
   if (P.cancelT > 0) { pilotCancel(); return; }
-  P.cancelT = 3; const dk = pilotDest(), mid = rwMid(dk); toast(P.jet ? `Nearest airport: ${RUNWAYS[dk].name} · ${(Math.hypot(flight.x - mid[0], flight.z - mid[1]) / 1000).toFixed(1)} km · land on any runway · press again now to go back to your hangar` : `Flying to ${RUNWAYS[dk].name} · ${(Math.hypot(flight.x - mid[0], flight.z - mid[1]) / 1000).toFixed(1)} km · follow the yellow arrow · press again now to cancel the flight`, 3200);
+  P.cancelT = 3; const dk = pilotDest(), mid = rwMid(dk); toast(P.jet ? `Nearest airport: ${RUNWAYS[dk].name} · ${(Math.hypot(flight.x - mid[0], flight.z - mid[1]) / 1000).toFixed(1)} km · land on any runway · press again now to go back to ${P.free ? 'where you started' : 'your hangar'}` : `Flying to ${RUNWAYS[dk].name} · ${(Math.hypot(flight.x - mid[0], flight.z - mid[1]) / 1000).toFixed(1)} km · follow the yellow arrow · press again now to cancel the flight`, 3200);
 }
-function pilotCancel() { if (PILOT.jet) { fadeFlash('Back at your jet', 1.0); jetFinish(PILOT.from, true); return; } PILOT.on = false; game.ride.back = game.ride.fromShop; game.ride.kind = PILOT.from; flight.st = 'parked'; flight.t = 25; flight.v = 0; fadeFlash('Flight cancelled · back at the airport', 1.0); endRide(); }
+function pilotCancel() { if (PILOT.jet) { fadeFlash(PILOT.free ? `Back at the ${PILOT.free.name}` : 'Back at your jet', 1.0); jetFinish(PILOT.from, true); return; } PILOT.on = false; game.ride.back = game.ride.fromShop; game.ride.kind = PILOT.from; flight.st = 'parked'; flight.t = 25; flight.v = 0; fadeFlash('Flight cancelled · back at the airport', 1.0); endRide(); }
 function pilotFinish() {
   const P = PILOT; if (!P.on) return; P.on = false; const smooth = !P.auto && !P.bounced && P.landV > -3.5, pay = Math.round(P.pay * (P.auto ? 0.8 : smooth ? 1.25 : 1)), before = pilotRank();
   flight.st = 'parked'; flight.t = 25; flight.v = 0;
@@ -9394,11 +9599,13 @@ function pilotFinish() {
   showBanner(up ? `PROMOTED · ${pilotRank().toUpperCase()}` : 'FLIGHT COMPLETE', `${P.pax} passengers to ${RUNWAYS[P.to].name} · +${money(pay)}${smooth ? ' · smooth landing bonus!' : P.auto ? ' · auto-land' : ''}`, '#7dff9a', 4800);
 }
 function jetFinish(k, back) {
-  const P = PILOT, from = P.from; P.on = false; P.mesh = null; $('pilotHud').hidden = true; game.ride = null; flight.trip = null; flight.m.visible = true; resetFlight(20); radioOn(false);
-  jetPark(k); const [x, z, yaw] = jetStand(k), px = x + Math.cos(yaw) * 5, pz = z - Math.sin(yaw) * 5;
-  player.h.root.visible = true; player.pos.set(px, surfaceH(px, pz), pz); player.vel.set(0, 0, 0); player.yaw = yaw + Math.PI / 2; cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.init = false; shopCD = 2;
-  if (back) { toast('Back at your jet · walk up to it and press FLY JET to fly again', 3500); return; }
+  const P = PILOT, from = P.from, fr = P.free; P.on = false; P.mesh = null; P.free = null; $('pilotHud').hidden = true; game.ride = null; flight.trip = null; flight.m.visible = true; resetFlight(20); radioOn(false);
+  if (fr) planeHome(fr); else jetPark(k);
+  let px, pz, pyaw; if (fr && (back || (k === 'solano' && fr.craft !== 'fighter'))) { px = fr.px; pz = fr.pz; pyaw = fr.pyaw; } else { const [x, z, yaw] = jetStand(k); px = x + Math.cos(yaw) * 5; pz = z - Math.sin(yaw) * 5; pyaw = yaw + Math.PI / 2; }
+  player.h.root.visible = true; player.pos.set(px, surfaceH(px, pz), pz); player.vel.set(0, 0, 0); player.yaw = pyaw; cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.init = false; shopCD = 2;
+  if (back) { toast(fr ? `Back at the ${fr.name} · tap FLY to fly it again` : 'Back at your jet · walk up to it and press FLY JET to fly again', 3500); return; }
   if (game.passport && k !== from) { addStamp(from, 'out'); addStamp(k, 'in'); }
+  if (fr) { game.planeFlights = (game.planeFlights || 0) + 1; store.set('planeFlights', game.planeFlights); sfxChime(); showBanner(k === 'solano' ? 'WELCOME BACK TO SOLANO' : `WELCOME TO ${RUNWAYS[k].name.toUpperCase()}`, `Great flying! The ground crew takes the ${fr.name} back to its ${fr.craft === 'fighter' ? 'base' : 'stand'} · fly it again any time`, '#9ad8f2', 4800); return; }
   game.jetFlights = (game.jetFlights || 0) + 1; store.set('jetFlights', game.jetFlights); sfxChime();
   showBanner(k === 'solano' ? 'WELCOME BACK TO SOLANO' : `WELCOME TO ${RUNWAYS[k].name.toUpperCase()}`, 'Your jet is parked right here · walk up to it and press FLY JET to fly again', '#ffc857', 4800);
 }
@@ -9515,7 +9722,7 @@ const FAM_LINES = {
   kid: ['Can we ride the Ferris wheel?', 'Look, I drew an airplane!', 'Can you make pancakes?', 'Race you up the stairs!', 'I built a fort in my room!', 'You are the best!'],
 };
 const fam = { list: [] };
-const famNight = () => game.tod >= 21.5 || game.tod < 6.5;
+const famNight = () => game.tod >= 22 || game.tod < 6.5;
 function famName(role) { const used = game.family.map((m) => m.name), pool = (role === 'kid' ? KID_NAMES : PARTNER_NAMES).filter((n) => !used.includes(n)); return mpick(pool.length ? pool : KID_NAMES); }
 function addFamily(role) {
   const d = { role, name: famName(role), look: { ...randomLook(), shades: false } }; game.family.push(d); store.set('family', game.family);
@@ -9940,6 +10147,13 @@ const MALL_GOODS = {
   tunes: [['Acoustic guitar', 180, 'Six strings', 0xb5835a], ['Ukulele', 60, 'Island sounds', 0xd9a066], ['Keyboard', 260, '61 keys', 0x111111], ['Drum sticks', 12, 'Practice pad included', 0xd9a066], ['Vinyl record', 25, 'Solano 88.4 greatest hits', 0x1d1d1f], ['Bongo drums', 45, 'Tap tap tap', 0x8a5a3c]],
   pets: [['Goldfish in a bowl', 15, 'His name is Bubbles', 0xff9f1c], ['Puppy chew toy', 8, 'Squeaks', 0xff7aa8], ['Cat scratching post', 30, 'Saves your sofa', 0xd9cbb5], ['Bird seed', 5, 'For the parrots on the island', 0xe9c46a], ['Pet bed', 45, 'Extra fluffy', 0x8ecae6]],
 };
+Object.assign(MALL_GOODS, {
+  ap_duty: [['Box of chocolates', 18, 'A gift for your family', 0x6b4226], ['Snow globe', 14, 'Shake it and watch the snow fall', 0x8ecae6], ['Solano T-shirt', 20, 'I ♥ Solano', 0xff7aa8], ['Giant lollipop', 4, 'Rainbow swirl', 0xff6b6b], ['Souvenir keychain', 6, 'A tiny palm tree', 0xffc857]],
+  ap_news: [['Solano travel guide', 12, 'Every beach and island', 0x2a9d8f], ['Puzzle book', 7, 'Mazes, word searches and dot-to-dots', 0xffb703], ['Space comic', 8, 'Astronauts and moon buggies', 0x3a86ff], ['Neck pillow', 15, 'Comfy for long flights · and naps', 0x9b5de5], ['Sky magazine', 5, 'All about airplanes', 0x1d3557]],
+  ap_toys: [['RC jet plane', 55, 'Flies by itself · you steer · does loops', 0x3a86ff], ['Foam glider', 6, 'Throw it and watch it glide', 0xffb703], ['Paper airplane kit', 3, 'Fold it and throw it', 0xf4f4f4], ['Model jumbo jet', 35, 'A shiny double-decker model plane', 0x14284b], ['Pilot teddy bear', 16, 'With a little pilot hat', 0xb5835a], ['Toy rocket', 28, 'Counts down and blasts off', 0xd62828]],
+  ap_tech: [['Wireless headphones', 120, 'Noise cancelling · great on planes', 0x2b2e33], ['Phone charger', 15, 'Fills up your phone battery', 0xf4f4f4], ['Travel adapter', 12, 'Plugs in anywhere in the world', 0xd9d9de], ['Tablet', 299, 'Games, movies and music', 0x111111]],
+  ap_souv: [['Palm tree magnet', 3, 'For your fridge', 0x2e7d32], ['Postcard set', 4, 'Beaches, bridges and the lighthouse', 0xffd166], ['Toy lighthouse', 12, 'It really lights up', 0xf4f4f4], ['Dolphin plush', 18, 'Soft and squishy', 0x8ecae6], ['Mini airplane', 8, 'A little SolanoAir jet', 0x18b3a6]],
+});
 const MALL_EXTRA = {
   tunes: () => [{ name: 'Try the piano', desc: 'Play a little tune in the store', price: 0, label: 'PLAY', sw: 0x111111, buy: () => { sfxChime(); return '🎹 You play a happy little tune · people clap'; } }],
   pets: () => [{ name: 'Pet the puppies', desc: 'They are so happy to see you', price: 0, label: 'PET', sw: 0xb5835a, buy: () => { heal(10); return '🐶 The puppies wag their tails · +10 health'; } }],
@@ -10195,6 +10409,7 @@ const BOOKS = {
 };
 function useInfo(n) {
   { const X = xmasUse(n); if (X) return X; }
+  if (AP_USE[n]) return AP_USE[n]();
   if (LH_GIFTS[n]) return LH_GIFTS[n];
   if (n.startsWith('g:')) return ['HOME', 'Groceries · they go in your fridge when you walk into your house', () => { if (isHomeRoom(game.inside && game.inside.room)) { groceriesAway(); return null; } const hm = mainHome(); setWaypoint(hm.dx + hm.nx * 3, hm.dz + hm.nz * 3); return '🏠 Take your groceries home · the route is on your map'; }];
   if (n.startsWith('Phone box · ')) { const M = PHONE_MODELS.find((q) => q.name === n.slice(12)), on = M && game.phoneModel === M.id; return [on ? 'IN USE' : 'OPEN', on ? 'This is the phone you are using' : 'Open the box and switch to this phone', () => { if (!M) return 'The box is empty'; setPhoneModel(M.id); return `📦 You open the box · your ${M.name} is on · open your phone to see it`; }, on]; }
@@ -12209,7 +12424,7 @@ const CJOB = { on: false, n: 0, goal: 6, earned: 0, cust: null, phase: null, ct:
 const cineH = (lz) => clamp((lz + 6) / 14.6, 0, 1) * CINE_TOP;
 const cineMovie = (i) => CAR_MOVIES[i];
 const cineScreenNo = (i) => i % 2 ? 2 : 1;
-const cineShows = (i) => [11, 13.5, 16, 18.5, 21].map((h) => h + (i % 3) * 0.25);
+const cineShows = (i) => [11, 13, 15, 17, 18.5].map((h) => h + (i % 3) * 0.25);
 const cineNext = (i) => { const t = cineShows(i).find((h) => h > game.tod + 0.05); return t === undefined ? 'tomorrow 11:00 AM' : fmtTime(t); };
 const cineRowName = (r) => 'ABCDEFG'[r];
 function cineSaveTix() { store.set('cineTix', CINE.tix); }
@@ -12958,7 +13173,7 @@ function diBuild() {
   for (let k = 0; k < 6; k++) P.push(boxAt(0.48, 0.25, 3.0, bx - 1.2 + k * 0.48 + 0.24, Y + 2.65, bz - 0.2, k % 2 ? 0xffffff : 0xd62828));
   addBox(bx - 1.25, bx + 1.25, bz - 1.15, bz + 1.15, 2.8);
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), new THREE.MeshBasicMaterial({ map: textTex('🎟 TICKETS', 512, 116, '#ffd166'), transparent: true, color: new THREE.Color(1.5, 1.5, 1.5) })); sg.position.set(bx, Y + 2.15, bz - 1.14); sg.rotation.y = Math.PI; scene.add(sg);
-  const clerk = makeHuman({ ...randomLook(), shirt: 0xd62828 }, false); clerk.root.position.set(bx, Y, bz - 0.4); clerk.root.rotation.y = Math.PI; scene.add(clerk.root); DI.clerk = clerk;
+  const clerk = makeHuman({ ...randomLook(), shirt: 0xd62828 }, false); clerk.root.position.set(bx, Y, bz - 0.4); clerk.root.rotation.y = Math.PI; scene.add(clerk.root); DI.clerk = clerk; NIGHT.staff.push({ root: clerk.root, on: () => shopOpenNow() && !DJ.on });
   { const arm = new THREE.Group(), parts = []; for (let k = 0; k < 7; k++) parts.push(boxAt(0.12, 0.12, 0.95, 0, 0, -0.5 - k * 0.95, k % 2 ? 0xffffff : 0xd62828)); arm.add(new THREE.Mesh(mergeAll(parts), vcolMat)); arm.position.set(bx - 1.6, Y + 1.05, bz - 1.35); scene.add(arm); DI.arm = arm;
     P.push(boxAt(0.3, 1.1, 0.3, bx - 1.6, Y + 0.55, bz - 1.35, 0xffd166)); }
   // the snack shack with a giant popcorn box on the roof
@@ -12966,7 +13181,7 @@ function diBuild() {
   for (let k = 0; k < 8; k++) P.push(boxAt(0.36, 1.6, 1.3, kx - 1.26 + k * 0.36, Y + 4.3, kz, k % 2 ? 0xffffff : 0xd62828)); for (let k = 0; k < 14; k++) P.push(colorize(new THREE.SphereGeometry(0.32, 8, 6).translate(kx - 1.0 + (k % 5) * 0.5, Y + 5.2 + Math.floor(k / 5) * 0.25, kz - 0.4 + (k % 3) * 0.4), 0xfff3c4));
   addBox(kx - 4.6, kx + 4.6, kz - 2.6, kz + 2.6, 3.4);
   const ss = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.7), new THREE.MeshBasicMaterial({ map: textTex('SNACK SHACK', 512, 82, '#ffffff'), transparent: true, color: new THREE.Color(1.4, 1.4, 1.4) })); ss.position.set(kx, Y + 2.75, kz + 2.54); scene.add(ss);
-  const sk = makeHuman({ ...randomLook(), shirt: 0xffd166 }, false); sk.root.position.set(kx, Y, kz + 1.7); scene.add(sk.root);
+  const sk = makeHuman({ ...randomLook(), shirt: 0xffd166 }, false); sk.root.position.set(kx, Y, kz + 1.7); scene.add(sk.root); NIGHT.staff.push({ root: sk.root });
   // the big sign by the road: STARLIGHT DRIVE-IN · NOW SHOWING
   P.push(boxAt(0.5, 9, 0.5, -330.6, Y + 4.5, 28, 0x3a3f46), boxAt(0.5, 9, 0.5, -330.6, Y + 4.5, 33.5, 0x3a3f46));
   const mcv = document.createElement('canvas'); mcv.width = 512; mcv.height = 384; DI.mq = mcv.getContext('2d'); DI.mqTex = new THREE.CanvasTexture(mcv); DI.mqTex.colorSpace = THREE.SRGBColorSpace;
@@ -13000,7 +13215,7 @@ function diMarquee() {
 const diAtBooth = () => { const v = player.car, p = v ? v.pos : player.pos; return p.x > -343 && p.x < -329 && p.z > 33.5 && p.z < 43; };
 const diAtSnack = () => !player.car && !game.inside && Math.abs(player.pos.x - DI.snack.x) < 2.6 && player.pos.z > 15.5 && player.pos.z < 19.5;
 function diLbl() { if (game.inside) return ''; if (diAtSnack()) return 'SNACKS'; if (player.car && diAtBooth() && player.car.speed() < 4) return 'TICKETS'; return ''; }
-function diAct() { const l = diLbl(); if (!l) return false; initAudio(); if (l === 'SNACKS') openShopPanel({ type: 'disnack', title: '🍿 Snack Shack · Starlight Drive-In', outdoor: true }); else { DI.pick = null; if (player.car) { player.car.thr = 0; } openShopPanel({ type: 'drivein', title: '🎬 Starlight Drive-In · tickets', outdoor: true }); } return true; }
+function diAct() { const l = diLbl(); if (!l) return false; initAudio(); if (!shopOpenNow() && !DJ.on) { closedToast(l === 'SNACKS' ? 'The Snack Shack' : 'The Starlight Drive-In'); return true; } if (l === 'SNACKS') openShopPanel({ type: 'disnack', title: '🍿 Snack Shack · Starlight Drive-In', outdoor: true }); else { DI.pick = null; if (player.car) { player.car.thr = 0; } openShopPanel({ type: 'drivein', title: '🎬 Starlight Drive-In · tickets', outdoor: true }); } return true; }
 function diHint() {
   if (game.inside) return ''; const p = player.car ? player.car.pos : player.pos; if (!inDI(p.x, p.z) && !(p.x > -330 && p.x < -320 && p.z > 28 && p.z < 48 && player.car)) return '';
   const S = DI.show; if (S) { const left = Math.max(0, Math.ceil(MOVIE_LEN - S.t)); return `🎬 ${S.M.name} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${player.car ? ' · the sound is on your car radio' : ' · get back in your car to hear it'}`; }
@@ -13352,7 +13567,7 @@ function mmBuild() {
       pm.position.set(py + (ry ? -0.22 : 0.22), Y + 6.2, pz); pm.rotation.y = ry + Math.PI / 2; scene.add(pm); }
     // the sales desk with a salesperson
     const dx = x0 + 3.2, dz = fz - dir * 2.8; P.push(boxAt(2.6, 1.0, 0.9, dx, Y + 0.5, dz, Bd.band), boxAt(2.7, 0.06, 1.0, dx, Y + 1.03, dz, 0xffffff)); addBox(dx - 1.3, dx + 1.3, dz - 0.45, dz + 0.45, 1.1);
-    const clerk = makeHuman({ ...randomLook(), shirt: Bd.band }, false); clerk.root.position.set(dx, Y + 0.04, dz - dir * 0.9); clerk.root.rotation.y = N ? Math.PI : 0; scene.add(clerk.root);
+    const clerk = makeHuman({ ...randomLook(), shirt: Bd.band }, false); clerk.root.position.set(dx, Y + 0.04, dz - dir * 0.9); clerk.root.rotation.y = N ? Math.PI : 0; scene.add(clerk.root); NIGHT.staff.push({ root: clerk.root });
     MM.desks.push({ b: bk, x: dx, z: dz + dir * 0.95, out: N ? [cxs, roadC(7) + 5.8, Math.PI / 2] : [cxs, roadC(8) - 5.8, -Math.PI / 2] });
     // cars (or motorcycles) inside on round stands and outside on the lot
     const list = bk === 'thunder' ? Object.keys(MOTO_KINDS) : MM_CARS.filter((c) => c.brand === bk), inside = list.slice(0, 2), outside = list.slice(2);
@@ -13372,7 +13587,7 @@ function mmBuild() {
 }
 const mmDesk = () => { if (game.inside || player.car || BIKE.ride || player.sit) return null; for (const d of MM.desks) if (Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 2.3) return d; return null; };
 function mmLbl() { return mmDesk() ? 'SHOP' : ''; }
-function mmAct() { const d = mmDesk(); if (!d) return false; initAudio(); MM.cur = d; openShopPanel({ type: 'mm', title: `${d.b === 'thunder' ? '🏍️' : '🚗'} ${MM_BRANDS[d.b].name} · ${MM_BRANDS[d.b].tag.toLowerCase()}`, outdoor: true }); return true; }
+function mmAct() { const d = mmDesk(); if (!d) return false; initAudio(); if (!shopOpenNow()) { closedToast(MM_BRANDS[d.b].name); return true; } MM.cur = d; openShopPanel({ type: 'mm', title: `${d.b === 'thunder' ? '🏍️' : '🚗'} ${MM_BRANDS[d.b].name} · ${MM_BRANDS[d.b].tag.toLowerCase()}`, outdoor: true }); return true; }
 function mmHint() { const d = mmDesk(); if (d) return `Tap SHOP to see the ${d.b === 'thunder' ? 'motorcycles' : 'cars'} at ${MM_BRANDS[d.b].name}`; if (nearMoto()) return `🏍️ Your ${MOTO_KINDS[MOTO.kind].name} · tap RIDE`; return ''; }
 function mmItems() {
   const d = MM.cur; if (!d) return []; const B = MM_BRANDS[d.b];
@@ -14256,6 +14471,8 @@ const SHOP_ITEMS = {
     { name: 'Sleep until morning', desc: 'Wake at 7:00 AM with full health. Your cash is saved.', price: 0, buy: () => sleepUntil(7) },
     { name: 'Nap until golden hour', desc: 'Wake at 5:30 PM.', price: 0, buy: () => sleepUntil(17.5) },
     { name: 'Sleep until night', desc: 'Wake at 10:00 PM, when the neon is on.', price: 0, buy: () => sleepUntil(22) },
+    { name: 'Take a nap · 1 hour', desc: 'A quick rest · sleep whenever you like', price: 0, buy: () => sleepUntil((game.tod + 1) % 24) },
+    { name: 'Sleep 8 hours', desc: 'A full night’s sleep, any time', price: 0, buy: () => sleepUntil((game.tod + 8) % 24) },
   ],
   fridge: () => [
     { name: 'Leftover pastelitos', desc: 'Restores 50 health.', price: 0, buy: () => { heal(50); return 'Still flaky · +50 health'; } },
@@ -14975,7 +15192,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -15866,7 +16083,7 @@ function viewCtx() {
   if (S && SKY.cars[0] && ['ride', 'dwell', 'drive'].includes(S.phase)) return { key: 'sky', kind: 'sky', par: SKY.cars[0], mesh: SKY.cars[0], eyes: S.phase === 'drive' ? ['front', 'seat'] : ['seat', 'front'] };
   if (game.ride) {
     const pil = !!(game.ride.pilot && PILOT.on), craft = pil ? PILOT.craft || 'airliner' : 'airliner', par = (game.ride.pilot && PILOT.mesh) || flight.m;
-    if (!par) return null;
+    if (!par || craft === 'fighter') return null;
     return { key: 'plane:' + craft + (pil ? ':p' : ''), kind: craft, par, mesh: par, pilot: pil, eyes: pil ? ['cockpit', 'cabin'] : ['cabin', 'jump'] };
   }
   if (transit.ride) { const bus = transit.ride.kind === 'bus', v = bus ? transit.ride.bus && transit.ride.bus.v : transit.ride.v; if (!v || !v.body) return null; return { key: 'ride:' + v.type, kind: 'car', v, par: v.body, ride: true, eyes: bus ? ['seat', 'driverRide'] : ['back', 'driverRide'] }; }
@@ -15982,7 +16199,7 @@ function updateCamera(dt) {
     const cp = Math.cos(cam.pitch); let dd = Rm.camD || 3.4;
     if (Rm.walls) for (let k = 1; k <= 8; k++) { const t = 3.4 * k / 8, qx = p.x + Math.sin(cam.yaw) * cp * t, qz = p.z + Math.cos(cam.yaw) * cp * t; if (Rm.walls.some((o) => hitsY(o, p.y - IY) && qx > o.minX - 0.25 && qx < o.maxX + 0.25 && qz > o.minZ - 0.25 && qz < o.maxZ + 0.25)) { dd = Math.max(0.8, t - 0.45); break; } }
     const B = Rm.bounds || { x0: Rm.cx - Rm.w / 2, x1: Rm.cx + Rm.w / 2, z0: Rm.cz - Rm.d / 2, z1: Rm.cz + Rm.d / 2, h: Rm.H }, fyr = p.y - IY;
-    let bx0 = B.x0, bx1 = B.x1; if (Rm.concourse && fyr > Rm.FH - 1 && p.z < Rm.concourse.z1 - 1) { bx0 = Rm.concourse.x0; bx1 = Rm.concourse.x1; }
+    let bx0 = B.x0, bx1 = B.x1; if (Rm.plaza && fyr > Rm.FH - 1 && p.z < Rm.plaza.z1 - 0.5) { bx0 = Rm.plaza.x0; bx1 = Rm.plaza.x1; } else if (Rm.concourse && fyr > Rm.FH - 1 && p.z < Rm.concourse.z1 - 1) { bx0 = Rm.concourse.x0; bx1 = Rm.concourse.x1; }
     const camX = clamp(p.x + Math.sin(cam.yaw) * cp * dd, bx0 + 0.3, bx1 - 0.3), camZ = clamp(p.z + Math.cos(cam.yaw) * cp * dd, B.z0 + 0.3, B.z1 - 0.3);
     let camY = clamp(p.y + 1.45 + Math.sin(cam.pitch) * dd, p.y + 0.4, IY + B.h - 0.3); if (Rm.moon) camY = Math.max(camY, moonGround(camX, camZ) + 0.6); if (Rm.FH && fyr < Rm.FH - 1 && camZ < Rm.mezzZ + 0.4) camY = Math.min(camY, IY + Rm.FH - 0.7);
     camera.position.set(camX, camY, camZ);
@@ -16011,7 +16228,7 @@ function updateCamera(dt) {
   if (game.ride) {
     const tg = (game.ride.pilot && PILOT.mesh ? PILOT.mesh : flight.m).position; cam.manual -= dt;
     if (cam.manual <= 0) { cam.yaw += angDiff(cam.yaw, flight.yaw + Math.PI) * (1 - Math.exp(-(game.ride.pilot ? 3.2 : 1.2) * dt)); cam.pitch = damp(cam.pitch, game.ride.pilot ? 0.16 : 0.22, 1, dt); }
-    const cp = Math.cos(cam.pitch), dd = game.ride.pilot ? (PILOT.craft === 'jumbo' ? 82 : PILOT.craft === 'jet' ? 26 : 36) : 52;
+    const cp = Math.cos(cam.pitch), dd = game.ride.pilot ? (PILOT.craft === 'jumbo' ? 82 : PILOT.craft === 'wide' ? 58 : PILOT.craft === 'fighter' ? 20 : PILOT.craft === 'jet' ? 26 : 36) : 52;
     camera.position.set(tg.x + Math.sin(cam.yaw) * cp * dd, Math.max(tg.y + Math.sin(cam.pitch) * dd, 4), tg.z + Math.cos(cam.yaw) * cp * dd);
     cam.tgt.copy(tg); camera.lookAt(tg.x, tg.y + 2, tg.z); cam.init = false;
     if (Math.abs(camera.fov - baseFov) > 0.05) { camera.fov = damp(camera.fov, baseFov, 3, dt); camera.updateProjectionMatrix(); }
@@ -16146,7 +16363,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -16212,6 +16429,7 @@ function updateHUD(dt) {
   { const sh = game.state === 'play' ? srHint() : ''; if (sh) hint = sh; }
   { const lh = game.state === 'play' ? smHint() : ''; if (lh) hint = lh; }
   { const mh = game.state === 'play' && !game.inside && !player.car ? mmHint() : ''; if (mh) hint = mh; }
+  { const ph = game.state === 'play' && !game.inside && !player.car ? (planeHint() || (nearFighterNoPass() ? '✈ Fighter jets are for the army · join up for free at the Fort Halcón gate, then come back and tap FLY' : '')) : ''; if (ph) hint = ph; }
   if (hint !== lastHint) { lastHint = hint; ui.hint.textContent = hint; ui.hint.hidden = !hint; }
   const j0 = game.job, j = j0 ? { m: `Deliver ${j0.cargo} to ${j0.where}`, t: j0.t } : duty.on ? { m: dutyTitle(), t: duty.t } : cop.on ? { m: copTitle(), t: cop.call ? cop.call.t : 0 } : fire.on ? { m: fireTitle(), t: fire.call ? fire.call.t : 0 } : sjob.on ? { m: spaceTitle(), t: sjob.task ? sjob.task.t : 0 } : drv.on ? { m: drvTitle(), t: Math.max(0, drv.until - game.time) } : shift.on ? { m: shiftTitle(), t: shift.t } : null;
   if (j) { const m = j.m; if (m !== lastMission) { lastMission = m; ui.mTitle.textContent = m; } ui.mission.hidden = false; const s = Math.max(0, Math.ceil(j.t)); ui.mTimer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; ui.mTimer.classList.toggle('low', s <= 10); }
@@ -16421,6 +16639,7 @@ function step(dt) {
   for (const v of vehicles) {
     const d = v.pos.distanceTo(f);
     if (v.scripted) { v.root.visible = d < 420; v.lodSwap(d); continue; }
+    if (NIGHT.on && v.driver === 'ai' && v.ai && !v.held && !v.keep && v !== starterCar && (d > 110 || (d > 30 && offView(v.pos.x, v.y + 1, v.pos.z)))) { v.dispose(); continue; }
     if (v.driver === 'ai') { if (v.held) { v.thr = 0; v.hb = true; v.str = 0; } else if (v.ai.kind === 'hwy') { if (d > 470) { if (v.ai.rampOut) v.dispose(); else placeHwy(v, true); continue; } aiHwy(v, dt); } else if (v.ai.kind === 'ramp') aiRamp(v, dt); else if (v.ai.kind === 'bridge') aiBridge(v, dt); else if (v.ai.kind === 'hill') aiHill(v, dt); else if (v.ai.kind === 'bend') aiBend(v, dt); else if (v.ai.kind === 'path') aiPath(v, dt); else { if (d > 240 && !v.leaving && !v.flagged) { recycleCar(v); continue; } if (v.leaving && d > 170) { v.dispose(); continue; } aiTraffic(v, dt); } }
     else if (v.driver === 'police') copAI(v, dt);
     else if (v.driver === 'resp') respAI(v, dt);
@@ -16434,16 +16653,18 @@ function step(dt) {
   }
   // keep traffic topped up
   let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy' && v.ai.kind !== 'bridge' && v.ai.kind !== 'path' && v.ai.kind !== 'hill') tc++;
-  if (tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
+  if (!NIGHT.on && tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
-  updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
+  nightTick(dt); updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
   // pedestrians
   for (const p of peds) {
     const d = p.pos.distanceTo(camera.position);
+    if (NIGHT.on) { if (p.zzD === undefined) p.zzD = Math.random() * 20; if (!p.zz && p.state !== 'down' && NIGHT.t > p.zzD && (d > 30 || offView(p.pos.x, p.pos.y + 1, p.pos.z))) { p.zz = true; p.h.root.visible = false; p.cw = null; p.state = 'walk'; } if (p.zz) continue; }
+    else if (p.zz) { p.zz = false; p.zzD = undefined; p.assign(randomBlockNear(f.x, f.z, 90, 170)); }
     if (p.pos.distanceTo(f) > 170 && p.state !== 'down') { const b = randomBlockNear(f.x, f.z, 50, 170); p.assign(b); }
     p.update(dt, game.time, d);
   }
-  pedCrossers = peds.filter((p) => p.state === 'cross' && p.cw && p.cw.k >= 1 && p.cw.k <= 3);
+  pedCrossers = peds.filter((p) => !p.zz && p.state === 'cross' && p.cw && p.cw.k >= 1 && p.cw.k <= 3);
   for (const o of officers) o.update(dt, game.time, o.pos.distanceTo(camera.position));
   pedHits(dt);
   if (playing) { updatePolice(dt); updateCrashCase(dt); }
@@ -16481,12 +16702,12 @@ function collideVehicles() {
   }
 }
 function pedHits(dt) {
-  if (!player.car && !game.inside) for (const p of walkers) { const dx = p.pos.x - player.pos.x, dz = p.pos.z - player.pos.z, d = Math.hypot(dx, dz); if (d < 0.65 && d > 1e-3 && Math.abs(p.pos.y - player.pos.y) < 1.2) { const k = (0.65 - d) / d; p.pos.x += dx * k; p.pos.z += dz * k; } }
+  if (!player.car && !game.inside) for (const p of walkers) { if (p.zz) continue; const dx = p.pos.x - player.pos.x, dz = p.pos.z - player.pos.z, d = Math.hypot(dx, dz); if (d < 0.65 && d > 1e-3 && Math.abs(p.pos.y - player.pos.y) < 1.2) { const k = (0.65 - d) / d; p.pos.x += dx * k; p.pos.z += dz * k; } }
   for (const v of vehicles) {
     if (v.asleep) continue;
     const sp = v.speed(); const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = -fz, rz = fx;
     for (const p of walkers) {
-      const ox = p.pos.x - v.pos.x, oz = p.pos.z - v.pos.z; if (ox * ox + oz * oz > 16) continue;
+      if (p.zz) continue; const ox = p.pos.x - v.pos.x, oz = p.pos.z - v.pos.z; if (ox * ox + oz * oz > 16) continue;
       const lz = ox * fx + oz * fz, lx = ox * rx + oz * rz;
       if (v.driver === 'player' && sp > 3 && Math.abs(p.pos.y - v.y) < 1.5) { const ah = v.vf >= 0 ? lz : -lz; if (ah > 0 && ah < v.d.l / 2 + sp * 0.45 && Math.abs(lx) < v.d.w / 2 + 0.8) { const sd = lx >= 0 ? 1 : -1, st = Math.min(v.d.w / 2 + 0.9 - Math.abs(lx), 8 * dt); p.pos.x += rx * sd * st; p.pos.z += rz * sd * st; if (p.state === 'walk') p.scare(v.pos.x, v.pos.z, 2); } }
       if (Math.abs(lx) < v.d.w / 2 + 0.3 && Math.abs(lz) < v.d.l / 2 + 0.3 && Math.abs(p.pos.y - v.y) < 1.5) {
@@ -16496,7 +16717,7 @@ function pedHits(dt) {
         else { tmpV.copy(p.pos); pushOutOfCar(v, tmpV, 0.3); p.pos.x = tmpV.x; p.pos.z = tmpV.z; }
       }
     }
-    if (v.driver === 'player') for (const p of peds) if (sp > 12 && p.state === 'walk' && p.pos.distanceToSquared(v.pos) < 64 && Math.random() < 0.3) p.scare(v.pos.x, v.pos.z, 3);
+    if (v.driver === 'player') for (const p of peds) if (sp > 12 && !p.zz && p.state === 'walk' && p.pos.distanceToSquared(v.pos) < 64 && Math.random() < 0.3) p.scare(v.pos.x, v.pos.z, 3);
     if (!player.car && player.knock <= 0 && player.alive) {
       const ox = player.pos.x - v.pos.x, oz = player.pos.z - v.pos.z;
       if (ox * ox + oz * oz < 12 && sp > 5) {
@@ -16945,7 +17166,7 @@ function bendTrafficTick(dt) {
   if (off) return;
   for (const r of BEND.roads) {
     if (!r.cars || f.x < r.bx0 - 380 || f.x > r.bx1 + 380 || f.z < r.bz0 - 380 || f.z > r.bz1 + 380) continue;
-    for (let k = bendCars().filter((v) => v.ai.r === r).length; k < r.cars; k++) {
+    for (let k = bendCars().filter((v) => v.ai.r === r).length; k < (NIGHT.on ? 0 : r.cars); k++) {
       const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
       for (let t = 0; t < 12 && !ok; t++) { const i = 8 + ((Math.random() * (r.n - 16)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z); if (d < 90 || d > 400) continue; ok = bendCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1); }
       if (!ok) { car.dispose(); break; }
@@ -16986,7 +17207,7 @@ function hillTrafficTick(dt) {
   const f = focusPos(), near = !game.inside && rectD(HILLS, f.x, f.z) < 220;
   for (const v of hillCars()) if (!near || Math.hypot(v.pos.x - f.x, v.pos.z - f.z) > 460) v.dispose();
   if (!near) return;
-  for (let k = hillCars().length; k < 7; k++) {
+  for (let k = hillCars().length; k < (NIGHT.on ? 0 : 7); k++) {
     const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
     for (let tries = 0; tries < 14 && !ok; tries++) {
       const r = HILLS.roads[Math.random() < 0.45 ? 0 : (Math.random() * HILLS.roads.length) | 0], i = 6 + ((Math.random() * (r.n - 12)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z);
