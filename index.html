@@ -547,7 +547,7 @@ const LAND = HALF + ROAD / 2 + 10; // edge of the promenade
 // sidewalks bend with them. The game still runs on its straight street grid underneath (traffic, people, crossings, routes and parking all stay the
 // same), and the picture is bent the same way everywhere, so cars and people follow the curves by themselves. Saratoga, the islands, the freeway
 // ring and the rooms inside buildings are not bent
-const CW = { on: true, live: false, A1: 7, A2: 2, K1: 2 * Math.PI / 340, K2: 2 * Math.PI / 170, R0: 350, R1: 455 };
+const CW = { on: true, live: false, A1: 13, A2: 3.5, K1: 2 * Math.PI / 400, K2: 2 * Math.PI / 200, R0: 340, R1: 455 };
 const CWU = { x: 1, y: 0, z: 0, w: 0 }; // one shared switch for every built-in material (a plain object, so each material's uniforms point at this one)
 const cwS = (a, b, t) => { const u = t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a); return u * u * (3 - 2 * u); };
 const CW_O = [0, 0];
@@ -559,7 +559,7 @@ function cwD(x, z, y = 0, o = CW_O) {
   return o;
 }
 const cwPt = (x, z, y = 0) => { const d = cwD(x, z, y); return [x + d[0], z + d[1]]; };
-function cwInv(x, z) { let gx = x, gz = z; for (let i = 0; i < 8; i++) { const d = cwD(gx, gz); gx = x - d[0]; gz = z - d[1]; } return [gx, gz]; } // from the picture back to the street grid
+function cwInv(x, z) { let gx = x, gz = z; for (let i = 0; i < 14; i++) { const d = cwD(gx, gz); gx = x - d[0]; gz = z - d[1]; } return [gx, gz]; } // from the picture back to the street grid
 function cwYaw(x, z, yaw) { const a = cwPt(x, z), b = cwPt(x + Math.sin(yaw), z + Math.cos(yaw)); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
 // a line on the street grid, cut into short pieces so it bends with the city (the points stay on the grid; draw each one through cwPt)
 function cwDense(pts, step = 8) {
@@ -1048,11 +1048,11 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.15, 6
 // ---- curvy city: each picture of the city is taken from the bent spot of the camera, and the sun's shadow box and the car lights move with the bend.
 // Shapes near the edge of the picture are kept a little longer, since they are drawn up to a few meters from where the game keeps them
 {
-  const r1 = renderer.render, fw = new THREE.Vector3(), f2 = new THREE.Vector3(), dq = new THREE.Quaternion(), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), LP = [], LD = [0, 0];
+  const r1 = renderer.render, RIG = [], RA = new THREE.Matrix4(), fw = new THREE.Vector3(), f2 = new THREE.Vector3(), dq = new THREE.Quaternion(), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), LP = [], LD = [0, 0];
   renderer.render = (sc, ca) => {
     const on = CW.on && sc === scene; CWU.x = on ? 1 : 0;
     if (!on) return r1(sc, ca);
-    const camOk = !ca.parent;
+    const camOk = !ca.parent, ccx = ca.matrixWorld.elements[12], ccz = ca.matrixWorld.elements[14];
     if (camOk) {
       const p = ca.position; fw.set(0, 0, -1).applyQuaternion(ca.quaternion);
       let d = 10; if (ca === camera) { const f = focusPos(); d = clamp(Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z), 2, 60); }
@@ -1063,9 +1063,24 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.15, 6
     const L = [sun, sun.target, headSpot, headSpot.target, copLight, interiorLight]; LP.length = 0;
     const st = sun.target.position, sd = cwD(st.x, st.z, st.y, LD), sx = sd[0], sz = sd[1];
     L.forEach((o, i) => { LP.push(o.position.x, o.position.z); if (i < 2) { o.position.x += sx; o.position.z += sz; } else { const d = cwD(o.position.x, o.position.z, o.position.y); o.position.x += d[0]; o.position.z += d[1]; } });
+    // cars and people near the camera keep their shape: each one is given the opposite of the local bend, turned to follow its street, so after the
+    // bend it is drawn as one solid piece in the right spot
+    RIG.length = 0;
+    for (const o of sc.children) {
+      if (!o.userData.cwRigid || !o.visible || !o.matrixAutoUpdate) continue; const p = o.position;
+      if (Math.abs(p.x) > CW.R1 || Math.abs(p.z) > CW.R1 || p.y < -70 || (p.x - ccx) ** 2 + (p.z - ccz) ** 2 > 180 * 180) continue;
+      const d0 = cwD(p.x, p.z, p.y), a0 = d0[0], b0 = d0[1], dxx = cwD(p.x + 0.5, p.z, p.y), j00 = 1 + (dxx[0] - a0) * 2, j10 = (dxx[1] - b0) * 2, dzz = cwD(p.x, p.z + 0.5, p.y), j01 = (dzz[0] - a0) * 2, j11 = 1 + (dzz[1] - b0) * 2;
+      const det = j00 * j11 - j01 * j10; if (det < 0.2) continue;
+      fw.set(0, 0, 1).applyQuaternion(o.quaternion); const fx = fw.x, fz = fw.z; if (fx * fx + fz * fz < 0.01) continue;
+      const del = Math.atan2(j00 * fx + j01 * fz, j10 * fx + j11 * fz) - Math.atan2(fx, fz), c = Math.cos(del), sn = Math.sin(del);
+      // A = J^-1 * turn(del), on the ground plane
+      const i00 = j11 / det, i01 = -j01 / det, i10 = -j10 / det, i11 = j00 / det, m00 = i00 * c - i01 * sn, m01 = i00 * sn + i01 * c, m10 = i10 * c - i11 * sn, m11 = i10 * sn + i11 * c;
+      o.updateMatrix(); RA.set(m00, 0, m01, p.x - m00 * p.x - m01 * p.z, 0, 1, 0, 0, m10, 0, m11, p.z - m10 * p.x - m11 * p.z, 0, 0, 0, 1);
+      o.matrix.premultiply(RA); o.matrixAutoUpdate = false; o.matrixWorldNeedsUpdate = true; RIG.push(o);
+    }
     CW.live = true;
     try { r1(sc, ca); } finally {
-      CW.live = false; L.forEach((o, i) => { o.position.x = LP[i * 2]; o.position.z = LP[i * 2 + 1]; }); sun.target.updateMatrixWorld(); headSpot.target.updateMatrixWorld();
+      CW.live = false; for (const o of RIG) { o.matrixAutoUpdate = true; o.updateMatrixWorld(true); } L.forEach((o, i) => { o.position.x = LP[i * 2]; o.position.z = LP[i * 2 + 1]; }); sun.target.updateMatrixWorld(); headSpot.target.updateMatrixWorld();
       if (camOk) { ca.position.copy(p0); ca.quaternion.copy(q0); ca.updateMatrixWorld(); }
     }
   };
@@ -1413,7 +1428,7 @@ function buildWorld() {
   const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000).rotateX(-Math.PI / 2), waterMat); water.position.y = WATER_Y; water.receiveShadow = true; scene.add(water);
 
   // ---- roads
-  const segGeo = new THREE.PlaneGeometry(ROAD, BLOCK, 2, 4).rotateX(-Math.PI / 2);
+  const segGeo = new THREE.PlaneGeometry(ROAD, BLOCK, 2, 5).rotateX(-Math.PI / 2);
   const segs = [], crosses = [];
   for (let i = 0; i < NN; i++) for (let j = 0; j < NB; j++) { segs.push({ x: roadC(i), z: roadC(j) + PITCH / 2, r: 0 }); segs.push({ x: roadC(j) + PITCH / 2, z: roadC(i), r: Math.PI / 2 }); }
   for (let n = 0; n < NN * NN; n++) crosses.push({ x: nodeX(n), z: nodeZ(n) });
@@ -1519,12 +1534,12 @@ function buildWorld() {
   bGeo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(new Float32Array(B.map((b) => b.style)), 1));
   bGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(B.map((b) => b.seed)), 1));
   instanced(bGeo, buildingMat, B.map((b) => ({ ...b, c: b.color })), (it, p, q, s) => { p.set(it.x, it.y, it.z); q.identity(); s.set(it.w, it.h, it.d); });
-  const slabGeo = cwBox(BLOCK, CURB, BLOCK, 4, 1, 4); slabGeo.translate(0, CURB / 2, 0);
+  const slabGeo = cwBox(BLOCK, CURB, BLOCK, 5, 1, 5); slabGeo.translate(0, CURB / 2, 0);
   instanced(slabGeo, tileMat, slabs, (it, p, q, s) => { p.set(it.cx, 0, it.cz); q.identity(); s.set(1, 1, 1); }, { cast: false });
   instanced(slabGeo, grassMat, parks, (it, p, q, s) => { p.set(it.cx, 0, it.cz); q.identity(); s.set(1, 1, 1); }, { cast: false });
   // park paths
   const paths = []; for (const pk of parks) { paths.push({ x: pk.cx, z: pk.cz, sx: BLOCK, sz: 4 }, { x: pk.cx, z: pk.cz, sx: 4, sz: BLOCK }); }
-  instanced(cwBox(1, 0.02, 1, 4, 1, 4), tileMat, paths, (it, p, q, s) => { p.set(it.x, CURB + 0.01, it.z); q.identity(); s.set(it.sx, 1, it.sz); }, { cast: false });
+  instanced(cwBox(1, 0.02, 1, 5, 1, 5), tileMat, paths, (it, p, q, s) => { p.set(it.x, CURB + 0.01, it.z); q.identity(); s.set(it.sx, 1, it.sz); }, { cast: false });
   const unit = new THREE.BoxGeometry(1, 1, 1, 4, 1, 4); const unitB = new THREE.BoxGeometry(1, 1, 1); unitB.translate(0, 0.5, 0);
   instanced(unitB, propMat, roofBoxes, (it, p, q, s) => { p.set(it.x, it.y, it.z); q.identity(); s.set(it.sx, it.sy, it.sz); });
   neonMesh = instanced(unit, neonMat, neon, (it, p, q, s) => { p.set(it.x, it.y, it.z); q.identity(); s.set(it.sx, it.sy, it.sz); }, { cast: false, receive: false });
@@ -7854,7 +7869,7 @@ const randomLook = () => ({ skin: mpick(SKINS), shirt: mpick(SHIRTS), pants: mpi
 const PLAYER_LOOK = { skin: 0xb9805a, shirt: 0xff6b4a, pants: 0x22304a, shoes: 0xf2f0ea, hair: 0x15100c, shades: true, shorts: false, top: 'tee', hairStyle: 'crop', beard: false, cap: 0, bag: 0, build: 1.02 };
 
 function makeHuman(look, withLod) {
-  const st = lookStyle(look), root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
+  const st = lookStyle(look), root = new THREE.Group(), rig = new THREE.Group(); root.add(rig); root.userData.cwRigid = true;
   const meshes = [], longSleeve = st.top === 'long' || st.top === 'jacket' || st.top === 'hoodie';
   const mk = (geo, parent, lodGeo) => { const m = new THREE.Mesh(geo, humanMat); m.castShadow = true; m.userData.lodGeo = lodGeo || geo; parent.add(m); meshes.push(m); return m; };
   const hips = new THREE.Group(); hips.position.y = 0.95; rig.add(hips);
@@ -8186,7 +8201,7 @@ class Vehicle {
   constructor(type, color) {
     this.type = type; this.color = color; this.d = DIMS[type]; this.spec = SPECS[type]; this.isCop = type === 'police';
     const G = carGeo(type);
-    this.root = new THREE.Group(); this.root.rotation.order = 'YXZ';
+    this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.root.userData.cwRigid = true;
     this.body = new THREE.Group(); this.root.add(this.body);
     const add = (geo, mat, shadow) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; this.body.add(m); return m; };
     add(G.paint, paintMat(this.isCop ? 0x0b0d12 : color), true); add(G.glass, glassMat, true); add(G.trim, carTrimMat, true); add(G.chrome, chromeMat, false);
@@ -16648,7 +16663,7 @@ function slimCopy(g, needUV) {
   SLIM.geos++; SLIM.saved += saved; return c;
 }
 // ---- curvy city: a shape is only bent at its corners, so long flat pieces in the city (walls, beams, platforms, fences, lots) are cut into pieces
-// of at most 16 m first. Each long edge is cut at its middle again and again, the same way on both sides, so no gaps open between the pieces
+// of at most 13 m first. Each long edge is cut at its middle again and again, the same way on both sides, so no gaps open between the pieces
 const CWSPLIT = { n: 0, tris: 0 };
 function cwSplitGeo(g, M, maxLen) {
   const src = g.index ? g.toNonIndexed() : g, A = src.attributes, names = Object.keys(A);
@@ -16682,7 +16697,7 @@ function cwTessellate() {
     const g = o.geometry; if (!g.attributes.position || g.attributes.position.count > 300000) { done.set(g, null); return; }
     if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     if (bb.max.x < -CW.R1 || bb.min.x > CW.R1 || bb.max.z < -CW.R1 || bb.min.z > CW.R1 || bb.max.y < 0.05 || bb.min.y > 2600) { done.set(g, null); return; } // the ground, the sea and the sea floor lie under the streets
-    const G = cwSplitGeo(g, o.matrixWorld, 16); done.set(g, G); if (!G) return;
+    const G = cwSplitGeo(g, o.matrixWorld, 13); done.set(g, G); if (!G) return;
     CWSPLIT.n++; CWSPLIT.tris += G.attributes.position.count / 3; o.geometry = G;
   });
 }
