@@ -1420,7 +1420,7 @@ function buildWorld() {
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
   const terrain = new THREE.Mesh(tg, terrainMat); terrain.receiveShadow = true; scene.add(terrain);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000).rotateX(-Math.PI / 2), waterMat); water.position.y = WATER_Y; water.receiveShadow = true; scene.add(water); SEA_MESH = water;
-  { const B = 20000, h = 3500, far = new THREE.Mesh(mergeAll([[0, (h + B) / 2, 2 * B, B - h], [0, -(h + B) / 2, 2 * B, B - h], [(h + B) / 2, 0, B - h, 2 * h], [-(h + B) / 2, 0, B - h, 2 * h]].map(([x, z, w, d]) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0, z))), waterMat); far.position.y = WATER_Y; scene.add(far); } // the open sea all the way out to the horizon
+  { const B = 20000, h = 3500, far = new THREE.Mesh(mergeAll([[0, (h + B) / 2, 2 * B, B - h], [0, -(h + B) / 2, 2 * B, B - h], [(h + B) / 2, 0, B - h, 2 * h], [-(h + B) / 2, 0, B - h, 2 * h]].map(([x, z, w, d]) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0, z))), waterMat); far.position.y = WATER_Y; scene.add(far); SEA_FAR = far; } // the open sea all the way out to the horizon
 
   // ---- roads
   const segGeo = new THREE.PlaneGeometry(ROAD, BLOCK, 2, 10).rotateX(-Math.PI / 2);
@@ -7947,7 +7947,7 @@ function placeFlight(rw, t) { Object.assign(flight, { st: 'wait', t: t ?? 20, x:
 function resetFlight(t) { placeFlight(RUNWAYS.solano, t); }
 function warpFlight(dest) { Object.assign(flight, { x: dest.td - 900, z: dest.z, y: 93.4, yaw: Math.PI / 2, v: 66, st: 'final', rw: dest, trip: null, pitch: -0.03, roll: 0 }); cam.yaw = flight.yaw + Math.PI; }
 // ---- real flights: board at the gate, a little tug pushes the plane back, taxi to the runway, fly the whole way, land and taxi to the gate
-var SEA_MESH;
+var SEA_MESH, SEA_FAR;
 let SEA_BIG = null;
 const HEADPHONES = ['Kids headphones', 'Over-ear headphones', 'Wireless headphones', 'Gaming headset', 'Sport earbuds', 'Orbit earbuds'];
 const hasPhones = () => HEADPHONES.some((n) => stuffCount(n) > 0);
@@ -17057,6 +17057,7 @@ function updateDaylight(dt) {
   seasonLight(day);
   { const cy = camera.position.y; if (cy > 14 && !onMoon()) scene.fog.density *= 1 - 0.55 * clamp((cy - 14) / 34, 0, 1); if (RSCOPE.on) scene.fog.density *= 0.3; }
   U.uSeaFar.value.setRGB(0.05, 0.28, 0.5).multiplyScalar(0.08 + 0.92 * day); U.uSeaK.value = 0.9 * (1 - 0.55 * golden);
+  if (SEA_FAR) { const cp = camera.position; SEA_FAR.visible = !game.inside && !(Math.abs(cp.x - 4200) < 1800 && Math.abs(Math.abs(cp.z) - 4200) < 1800); } // no far sea in rooms, on the Moon or on the space trip (they sit out there)
   envGroundMat.color.setRGB(0.09, 0.08, 0.07).multiplyScalar(day + 0.05);
   envGlowMat.color.setRGB(0.1, 0.05, 0.09).multiplyScalar(night);
   const glow = clamp(night + golden * 0.25, 0, 1); U.uNight.value = glow;
