@@ -1214,7 +1214,7 @@ const taxiTex = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#36373c'; g.fil
 function textTex(text, w, h, color) { return canvasTex(w, h, (g) => { g.clearRect(0, 0, w, h); g.fillStyle = color; const F = (fs) => `800 ${fs}px Impact, 'Arial Black', sans-serif`; let fs = Math.round(h * 0.6); g.font = F(fs); const mw = g.measureText(text).width; if (mw > w * 0.94) { fs = Math.floor(fs * w * 0.94 / mw); g.font = F(fs); } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }); }
 
 // ---------------------------------------------------------------- shared shader uniforms
-const U = { uNight: { value: 0 }, uTime: { value: 0 } };
+const U = { uNight: { value: 0 }, uTime: { value: 0 }, uSeaFar: { value: new THREE.Color(0.05, 0.28, 0.5) }, uSeaK: { value: 0.9 } };
 const H_GLSL = `float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`;
 const G4 = (r) => `vec4(${r.x0.toFixed(1)}, ${r.z0.toFixed(1)}, ${r.x1.toFixed(1)}, ${r.z1.toFixed(1)})`;
 const TERRAIN_GLSL = `float rectD(vec4 r, vec2 p){ return length(max(max(r.xy - p, p - r.zw), 0.0)); }
@@ -1284,12 +1284,12 @@ buildingMat.onBeforeCompile = (sh) => {
 const waterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.035, metalness: 0, transparent: true });
 waterMat.fog = false;
 waterMat.onBeforeCompile = (sh) => {
-  sh.uniforms.uTime = U.uTime;
+  sh.uniforms.uTime = U.uTime; sh.uniforms.uSeaFar = U.uSeaFar; sh.uniforms.uSeaK = U.uSeaK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
-      uniform float uTime; varying vec3 vWPos; ${TERRAIN_GLSL}
+      uniform float uTime; uniform vec3 uSeaFar; uniform float uSeaK; varying vec3 vWPos; ${TERRAIN_GLSL}
       float gCd;
       vec2 wv(vec2 p, vec2 d, float k, float w, float a){ return d * (k * a * cos(dot(d, p) * k + uTime * w)) / (1.0 + gCd * k * 0.035); }
       float n2(vec2 p){ return sin(p.x * 1.7 + sin(p.y * 1.3 + uTime * 0.6)) * sin(p.y * 1.9 + sin(p.x * 1.1 - uTime * 0.5)); }`)
@@ -1310,7 +1310,10 @@ waterMat.onBeforeCompile = (sh) => {
              + wv(p, vec2(0.21, -0.98), 0.73, 2.3, 0.12) + wv(p, vec2(-0.92, -0.39), 1.27, 3.1, 0.06)
              + wv(p, vec2(0.6, -0.8), 2.3, 4.2, 0.03);
       vec3 wn = normalize(vec3(-g.x * fall, 1.0, -g.y * fall));
-      normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`);
+      normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      { vec3 lit = gl_FragColor.rgb; float hk = clamp((cameraPosition.y - 8.0) / 40.0, 0.0, 1.0); // far out (sooner when you are up high), the sea looks deep blue with a soft shine instead of a mirror of the sky
+        float fr = smoothstep(mix(170.0, 60.0, hk), mix(1100.0, 520.0, hk), gCd) * uSeaK * (1.0 - wFoam); gl_FragColor.rgb = mix(lit, uSeaFar + min(lit, vec3(1.5)) * 0.07, fr); }`);
 };
 
 const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.74, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
@@ -1429,6 +1432,7 @@ function buildWorld() {
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
   const terrain = new THREE.Mesh(tg, terrainMat); terrain.receiveShadow = true; scene.add(terrain);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000).rotateX(-Math.PI / 2), waterMat); water.position.y = WATER_Y; water.receiveShadow = true; scene.add(water); SEA_MESH = water;
+  { const B = 20000, h = 3500, far = new THREE.Mesh(mergeAll([[0, (h + B) / 2, 2 * B, B - h], [0, -(h + B) / 2, 2 * B, B - h], [(h + B) / 2, 0, B - h, 2 * h], [-(h + B) / 2, 0, B - h, 2 * h]].map(([x, z, w, d]) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0, z))), waterMat); far.position.y = WATER_Y; scene.add(far); } // the open sea all the way out to the horizon
 
   // ---- roads
   const segGeo = new THREE.PlaneGeometry(ROAD, BLOCK, 2, 10).rotateX(-Math.PI / 2);
@@ -1644,6 +1648,9 @@ function buildWorld() {
 }
 const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.82 });
 const mapPaint = [], extraPalms = [], extraUmb = [], lots = [];
+// your beach house on Coco Cay, at the east end of Reef Road with the ocean behind it
+const ISLE_HOME = { cx: 2922, cz: 2804, park: [2907, 2819.5], yaw: Math.PI / 2, door: null };
+extraPalms.push([2911.5, 2794.5], [2935, 2795], [2935, 2813.5], [2918.5, 2817.5], [2903, 2809.5], [2925, 2818]);
 const aprMat = new THREE.MeshStandardMaterial({ color: 0x8d8a94, roughness: 0.85 }), cypressMat = new THREE.MeshStandardMaterial({ color: 0x1f4a2a, roughness: 0.9 });
 function islandTerrain(I, ground) {
   const icx = (I.x0 + I.x1) / 2, icz = (I.z0 + I.z1) / 2, tg = new THREE.PlaneGeometry(I.x1 - I.x0 + 260, I.z1 - I.z0 + 260, 96, 76); tg.rotateX(-Math.PI / 2); tg.translate(icx, 0, icz);
@@ -3404,6 +3411,7 @@ function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
   add('Home', home.dx + home.nx * 3, home.dz + home.nz * 3, 'home', 'house casa villa my place family bed', { pop: 1 });
+  { const ih = shopsData.find((sp) => sp.type === 'home' && sp.isle); if (ih) add('Your beach house · Coco Cay', ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', 'my house beach house island home island house coco cay home mine ocean', { pop: 6 }); }
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
   add('Solano International Airport', -20, 786, 'airport', 'airport plane flights fly terminal tickets', { pop: 3 });
@@ -3433,6 +3441,8 @@ function buildPlaces() {
   add('Kessler Autowerk · German luxury cars', -184, 89, 'cars', 'kessler autowerk german luxury car cars car store car dealer buy a car');
   add('Velocità · supercars', -216, 151, 'cars', 'velocita supercar supercars super car fast cars sports car italian car store');
   add('Thunder Moto · motorcycles', -184, 151, 'cars', 'thunder moto motorcycle motorcycles motorbike motor bike scooter dirt bike moto bike shop');
+  if (MYTUG.v) add('My tug', MYTUG.v.pos.x, MYTUG.v.pos.z, 'home', 'my tug airport tug pushback tug tow tug tractor little truck');
+  for (const pd of MYTUG.pads) add(pd.home ? `Tug parking · ${pd.sub}` : 'Your tug spot · Solano International', pd.x, pd.z, 'home', 'tug parking airport parking tug spot parking space tug pad garage');
   if (MOTO.obj) add('My motorcycle', MOTO.riding ? player.pos.x : MOTO.x, MOTO.riding ? player.pos.z : MOTO.z, 'home', 'my motorcycle my motorbike moto scooter dirt bike');
   add('Starlight Drive-In', -326, 38, 'place', 'drive-in drive in drivein movie movies movie theater theatre cinema film films outdoor big screen popcorn car', { pop: 5 });
   if (MALL.door) { add('Solano Mall', MALL.x, MALL.z, 'mall', 'mall shopping center shops stores food court restaurants headphones headphone earbuds headset sound hub board games chess checkers game nook backpack backpacks christmas tree christmas holiday shop santa hat phones phone store bikes bike shop toys cinema movies arcade ice cream candy clothes shoes hats books music pets', { pop: 5 }); for (const S of MALL_STORES) add(`${S.title || S.name} · Solano Mall · ${S.f ? 'level 2' : 'level 1'}`, MALL.x, MALL.z, 'mall', S.keys || ''); add('Brisa Café · Solano Mall · level 1', MALL.x, MALL.z, 'mall', 'cafe coffee pastries'); }
@@ -3600,7 +3610,7 @@ function updateShift(dt) {
   if (S.t <= 0) endShift(S.served >= S.goal);
 }
 // ---------------------------------------------------------------- Coastline Motors: 100 cars for sale
-const DEALER = { x: 0, z: 0, group: null, slots: [] }, CAR_TYPE_NAMES = { sedan: 'Sedan', sports: 'Sports car', suv: 'SUV', hatch: 'Hatchback', pickup: 'Pickup' };
+const DEALER = { x: 0, z: 0, group: null, slots: [] }, CAR_TYPE_NAMES = { sedan: 'Sedan', sports: 'Sports car', suv: 'SUV', hatch: 'Hatchback', pickup: 'Pickup', tug: 'Airport tug' };
 const CATALOG = (() => {
   const T = ['sedan', 'hatch', 'suv', 'pickup', 'sports'], base = { sedan: 7200, hatch: 4300, suv: 11800, pickup: 9900, sports: 27000 };
   const BR = ['Marivo', 'Kestra', 'Velosa', 'Brisano', 'Torvan', 'Nimbra', 'Calypo', 'Zephra', 'Orvela', 'Lunaro'], MO = { sedan: ['Coast', 'Strada', 'Avenue', 'Meridian'], sports: ['Rayo', 'Vortex', 'Comet', 'Apex'], suv: ['Ridge', 'Summit', 'Trail', 'Mesa'], hatch: ['Pixel', 'Breeze', 'Zip', 'Pulse'], pickup: ['Dune', 'Ranch', 'Hauler', 'Canyon'] };
@@ -3845,10 +3855,10 @@ function updateGarage(dt) {
   if (inside && !garage.inside && !garage.told) { garage.told = true; toast(player.car ? 'Your garage · leave a car here and it stays parked, even after a restart' : 'Your garage · the side door leads to the house', 3600); }
   garage.inside = inside;
 }
-function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && v.type !== 'schoolbus' && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
+function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && !v.myTug && v.type !== 'schoolbus' && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
 function restoreGarage() {
   const list = store.get('garageCars', null); if (!Array.isArray(list)) return;
-  for (const v of [...vehicles]) if (!v.scripted && v.driver === null && inGarage(v.pos.x, v.pos.z)) v.dispose();
+  for (const v of [...vehicles]) if (!v.scripted && !v.myTug && v.driver === null && inGarage(v.pos.x, v.pos.z)) v.dispose();
   for (const c of list) {
     const cat = c.owned && CATALOG.find((x) => x.id === c.owned);
     if (cat) spawnOwned(cat, c.x, c.z, c.yaw);
@@ -6098,7 +6108,8 @@ function myHome(P, G, M4, place) {
   drawHomePlate(null);
 }
 const mainHome = () => shopsData.find((sp) => sp.type === 'home' && sp.beaumont) || shopsData.find((sp) => sp.type === 'home' && !sp.beaumont);
-function homeCarsEnsure() { if (HILL_HOME.park && !vehicles.some((v) => v.homeCar === 'hill')) { const [x, z] = HILL_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('suv', 0x2a9d8f); v.place(x, z, HILL_HOME.yaw); v.keep = true; v.homeCar = 'hill'; }
+function homeCarsEnsure() { if (ISLE_HOME.door && !vehicles.some((v) => v.homeCar === 'isle')) { const [x, z] = ISLE_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('hatch', 0xff7f6b); v.place(x, z, ISLE_HOME.yaw); v.keep = true; v.homeCar = 'isle'; }
+  if (HILL_HOME.park && !vehicles.some((v) => v.homeCar === 'hill')) { const [x, z] = HILL_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('suv', 0x2a9d8f); v.place(x, z, HILL_HOME.yaw); v.keep = true; v.homeCar = 'hill'; }
   if (!MY_HOME.W) return; for (const [t, col, lx, lz] of [['ecross', 0xf2f2f0, 10.0, 0.5], ['lux7', 0x1b1f27, 12.8, 0.3]]) if (!vehicles.some((v) => v.homeCar === t)) { const [x, z] = MY_HOME.W(lx, lz); for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle(t, col); v.place(x, z, 0); v.keep = true; v.homeCar = t; } }
 function applyHomeNum() {
   const n = String(store.get('homeNum', '') || '').trim().slice(0, 8), H = MY_HOME, mine = SARA_HOMES.find((h) => h.mine); H.num = n || null; drawHomePlate(H.num);
@@ -7000,7 +7011,7 @@ function buildShops() {
   const openMat = SHOP_SIGN.mat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
   for (const sp of shopsData) {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
-    if (sp.beaumont || sp.hill || sp.type === 'lighthouse') continue;
+    if (sp.beaumont || sp.hill || sp.isle || sp.type === 'lighthouse') continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
     if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit' || sp.type === 'bank') {
       const L0 = sp.type === 'bank' ? bankLook(sp) : SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
@@ -7025,7 +7036,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
   for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
@@ -7549,7 +7560,7 @@ function renderTvCam(tt = game.time) {
   renderer.shadowMap.autoUpdate = au; scene.environmentIntensity = ei; hemi.color.copy(hc); hemi.groundColor.copy(hg); hemi.intensity = hi;
 }
 function updateTV(dt) {
-  if (!game.inside || (game.inside.room !== ROOMS.home && game.inside.room !== ROOMS.ranch && game.inside.room !== ROOMS.hill && game.inside.room !== ROOMS.suite)) return;
+  if (!game.inside || (game.inside.room !== ROOMS.home && game.inside.room !== ROOMS.ranch && game.inside.room !== ROOMS.hill && game.inside.room !== ROOMS.isle && game.inside.room !== ROOMS.suite)) return;
   tvState.frame++; const want = tvState.ch === 1 ? tvRT.texture : tvTex; if (tvMat.map !== want) { tvMat.map = want; tvMat.needsUpdate = true; }
   if (tvState.ch === 1) { if (tvState.frame % 2 === 0) renderTvCam(); return; }
   tvState.acc += dt; if (tvState.acc < 0.05) return; tvState.acc = 0; drawTV(game.time);
@@ -7632,11 +7643,41 @@ function pocketRender() {
   el.innerHTML = html;
 }
 const famRoom = () => (ROOMS.ranch && ROOMS.ranch.famNodes ? ROOMS.ranch : ROOMS.home);
-const isHomeRoom = (r) => !!r && (r === ROOMS.home || r === ROOMS.ranch || r === ROOMS.hill);
+const isHomeRoom = (r) => !!r && (r === ROOMS.home || r === ROOMS.ranch || r === ROOMS.hill || r === ROOMS.isle);
+const isleHomeTex = canvasTex(256, 86, (g) => { g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#2a9d8f'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#e76f51'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#2a9d8f'; g.font = '700 15px Arial, sans-serif'; g.fillText('COCO CAY · BEACH HOUSE', 128, 66); });
+function buildIsleHome() { // your beach house on Coco Cay: two floors, a coral roof, big glass doors and a wooden deck looking out at the ocean
+  const H = ISLE_HOME, X = H.cx, Z = H.cz, WH = 0xf7f4ec, AQ = 0x9fe3dc, CO = 0xe76f51, GL = 0x2a4d69, WD = 0xb08355, ST = 0xd9cbb2, P = [], F = [];
+  P.push(boxAt(12, 3.2, 16, X, 1.6, Z, WH), boxAt(12.3, 0.45, 16.3, X, 0.22, Z, ST), boxAt(12.4, 0.25, 16.4, X, 3.3, Z, WH), boxAt(10.5, 2.8, 14, X + 0.75, 4.8, Z, AQ));
+  P.push(colorize(hipGeo(11.8, 15.4, 2.2).translate(X + 0.75, 6.2, Z), CO), boxAt(11.85, 0.25, 15.45, X + 0.75, 6.1, Z, WH));
+  const win = (x, y, z, w, h, side) => { const ax = side === 'x'; P.push(ax ? boxAt(0.06, h + 0.24, w + 0.24, x, y, z, WH) : boxAt(w + 0.24, h + 0.24, 0.06, x, y, z, WH)); P.push(ax ? boxAt(0.06, h, w, x + (x < X ? -0.03 : 0.03), y, z, GL) : boxAt(w, h, 0.06, x, y, z + (z < Z ? -0.03 : 0.03), GL)); };
+  win(X - 6.02, 1.75, Z - 5, 1.8, 1.3, 'x'); win(X - 6.02, 1.75, Z + 5, 1.8, 1.3, 'x'); for (const dz of [-4.5, 0, 4.5]) win(X - 4.52, 4.8, Z + dz, 1.4, 1.2, 'x');
+  win(X + 6.02, 1.35, Z, 9, 2.3, 'x'); win(X + 6.02, 4.9, Z, 9, 1.6, 'x'); for (const dx of [-3, 2.5]) { win(X + dx, 1.75, Z - 8.02, 1.6, 1.3, 'z'); win(X + dx, 1.75, Z + 8.02, 1.6, 1.3, 'z'); win(X + dx + 0.75, 4.8, Z - 7.02, 1.4, 1.2, 'z'); win(X + dx + 0.75, 4.8, Z + 7.02, 1.4, 1.2, 'z'); }
+  // the front door with a little porch, an awning and a lantern
+  P.push(boxAt(0.08, 2.4, 1.4, X - 6.02, 1.2, Z, WH), boxAt(0.08, 2.2, 1.1, X - 6.06, 1.1, Z, 0x2a9d8f), boxAt(0.05, 0.1, 0.1, X - 6.12, 1.05, Z + 0.38, 0xd4af37), boxAt(1.7, 0.12, 2.7, X - 6.8, 2.8, Z, CO), boxAt(0.2, 0.32, 0.2, X - 6.12, 2.1, Z + 1.0, 0xffe8a3));
+  // the back deck on the ocean side with a railing, loungers and a beach umbrella, and a balcony above
+  P.push(boxAt(5, 0.12, 14, X + 8.5, 0.06, Z, WD)); for (let k = 0; k < 7; k++) P.push(boxAt(0.1, 1.0, 0.1, X + 10.95, 0.55, Z - 6.9 + k * 2.3, WH)); P.push(boxAt(0.1, 0.08, 14, X + 10.95, 1.05, Z, WH));
+  for (const dz of [-3.5, -1.5]) P.push(boxAt(0.7, 0.3, 1.9, X + 8.6, 0.3, Z + dz, 0xffffff), boxAt(0.7, 0.4, 0.3, X + 8.6, 0.55, Z + dz - 0.85, 0x2ec4b6));
+  P.push(colorize(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6).translate(X + 9.6, 1.3, Z - 2.5), 0xeeeeee), colorize(new THREE.ConeGeometry(1.6, 0.6, 10).translate(X + 9.6, 2.6, Z - 2.5), 0xff6b6b));
+  P.push(boxAt(2.2, 0.2, 10, X + 7.1, 3.25, Z, WH), boxAt(0.06, 1.0, 10, X + 8.15, 3.85, Z, 0xbfe9ff), boxAt(0.08, 0.08, 10, X + 8.17, 4.37, Z, WH));
+  for (let k = 0; k < 4; k++) P.push(boxAt(0.9, 0.08, 1.4, X + 11.8 + k * 1.2, 0.04, Z + 1.5, WD)); // stepping planks down to the sand
+  const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = m.receiveShadow = true; scene.add(m);
+  // a driveway from the end of Reef Road and a path to the porch, kept clear of snow like the streets
+  F.push(boxAt(14.5, 0.05, 11, X - 14.75, 0.025, H.park[1], 0xc9c3b6), boxAt(2.6, 0.05, 9.5, X - 7.6, 0.03, Z + 4.9, ST), boxAt(2.2, 0.07, 3.0, X - 7.1, 0.035, Z, ST));
+  const fl = new THREE.Mesh(mergeAll(F), plowMat); fl.receiveShadow = true; scene.add(fl);
+  addBox(X - 6, X + 6, Z - 8, Z + 8, 6.6); addBox(X + 10.9, X + 11.0, Z - 7, Z + 7, 1.1);
+  // a YOUR HOUSE sign by the path
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.67), new THREE.MeshBasicMaterial({ map: isleHomeTex, color: new THREE.Color(1.1, 1.1, 1.1) })), px = X - 9.4, pz = Z + 8.6;
+  sg.position.set(px - 0.07, 1.3, pz); sg.rotation.y = -Math.PI / 2; scene.add(sg); const sp = new THREE.Mesh(mergeAll([boxAt(0.1, 1.4, 0.1, px, 0.7, pz, 0x5b4030), boxAt(0.08, 0.77, 2.1, px, 1.3, pz, 0x5b4030)]), vcolMat); sp.castShadow = true; scene.add(sp);
+  addCollider({ box: false, x: px, z: pz, r: 0.2, minX: px - 0.2, maxX: px + 0.2, minZ: pz - 0.2, maxZ: pz + 0.2, h: 1.5, y0: -0.5 });
+  shopsData.push({ dx: X - 6.1, dz: Z, nx: -1, nz: 0, type: 'home', isle: true, y: 0.06 }); H.door = [X - 6.1, Z];
+  const R = ROOMS.isle = { name: 'Your beach house · Coco Cay', cx: 2300, cz: 400, w: 26, d: 16, H: 3.0 }; buildRanch(R);
+  R.counters = R.counters.filter((q) => q.type !== 'togarage' && q.type !== 'luggage'); if (R.suitcases) for (const k in R.suitcases) R.suitcases[k].visible = false; R.suitcases = null;
+  R.hello = 'Your beach house on Coco Cay · living room, kitchen and bedrooms · go out the front door and walk round to the deck at the back to see the ocean';
+}
 function buildHillHome() { // your house in Lickmore Hills: the same rooms as your Beaumont Avenue home, with its own front door (no garage door or suitcases)
   const R = ROOMS.hill = { name: 'Your house · Lickmore Hills', cx: 2700, cz: 400, w: 26, d: 16, H: 3.0 }; buildRanch(R);
   R.counters = R.counters.filter((q) => q.type !== 'togarage' && q.type !== 'luggage'); if (R.suitcases) for (const k in R.suitcases) R.suitcases[k].visible = false; R.suitcases = null;
-  R.hello = 'Your house in Lickmore Hills · living room, kitchen and bedrooms on one floor · walk out the front door to see the view';
+  R.hello = 'Your house in Lickmore Hills · living room, kitchen and bedrooms · go out the front door and climb the stairs at the back up to your roof deck to see the ocean';
 }
 function buildRanch(R) {
   buildRoom(R, plankTex, 0xf3ede0); const { cx, cz, w, d, H } = R, P = R.parts, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, WALL = 0xf3ede0, WOOD = 0x8a5a3c, BRICK = 0x8e5a4a;
@@ -7988,6 +8029,47 @@ function makeTug(col = 0xf2c230) {
 }
 const TUGA = { g: null, mode: 'park', t: 0, dur: 1, a: [0, 0, 0], b: [0, 0, 0], y: 0 };
 const TUG = { g: null, ride: false, hook: null, tow: 5, home: [-5, 870, 0], sp: 0, jobs: 0 };
+// ---- your own tug: one of the airport tugs is yours · it waits on the YOUR TUG spot at the airport · drive it on the roads and park it on the TUG PARKING spot at your garages
+const MYTUG = { v: null, pads: [], built: false, saveT: 0, last: '', hello: false };
+const MYTUG_AIRPORT = [8, 874, Math.PI / 2];
+const tugSignTex = (title, sub) => canvasTex(256, 100, (g) => { g.fillStyle = '#111317'; g.fillRect(0, 0, 256, 100); g.strokeStyle = '#f2c230'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 92); g.fillStyle = '#f2c230'; g.font = "800 36px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, 128, 40); g.fillStyle = '#ffffff'; g.font = '700 17px Arial, sans-serif'; g.fillText(sub, 128, 77); });
+const tugFloorTex = canvasTex(256, 96, (g) => { g.clearRect(0, 0, 256, 96); g.fillStyle = '#f2c230'; g.font = "900 78px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TUG', 128, 52); });
+function tugPadBuild(cx, cz, yaw, title, sub, home) { // an airport-style parking stand: concrete, yellow lines, a stop bar, red and white safety stripes, TUG on the ground and a sign
+  const y = surfaceH(cx, cz, 2) + 0.01, P = [], F = [], L = (w, d, x, z, hex, t = 0.02) => F.push(boxAt(w, 0.02, d, x, t, z, hex));
+  L(4.8, 7.2, 0, 0, 0x9aa0a6, 0); for (const sx of [-1, 1]) L(0.14, 7.2, sx * 2.33, 0, 0xf2c230); L(4.8, 0.14, 0, -3.53, 0xf2c230); L(4.8, 0.14, 0, 3.53, 0xf2c230);
+  L(0.12, 4.4, 0, -0.5, 0xf2c230); L(2.0, 0.16, 0, 2.45, 0xf2c230); for (let k = 0; k < 8; k++) L(0.6, 0.5, -2.1 + k * 0.6, 3.05, k % 2 ? 0xffffff : 0xd62828);
+  const sgx = 2.95, sgz = 2.9; P.push(boxAt(0.12, 1.9, 0.12, sgx, 0.95, sgz, 0x2b2e33), boxAt(2.06, 0.86, 0.08, sgx, 1.75, sgz, 0x2b2e33), boxAt(0.5, 0.5, 0.5, -2.95, 0.25, 3.2, 0xff6b00), boxAt(0.56, 0.08, 0.56, -2.95, 0.04, 3.2, 0x2b2e33));
+  const m = new THREE.Mesh(mergeAll(P).rotateY(yaw).translate(cx, y, cz), vcolMat); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+  const fl = new THREE.Mesh(mergeAll(F).rotateY(yaw).translate(cx, y, cz), plowMat); fl.receiveShadow = true; scene.add(fl); // the paint is kept clear of snow, like the streets
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), W = (u, v) => [cx + rx * u + fx * v, cz + rz * u + fz * v];
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.76), new THREE.MeshBasicMaterial({ map: tugSignTex(title, sub), color: new THREE.Color(1.1, 1.1, 1.1) })), [sx, sz] = W(sgx, sgz - 0.05); sg.position.set(sx, y + 1.75, sz); sg.rotation.y = yaw + Math.PI; scene.add(sg);
+  const ft = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.98).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: tugFloorTex, transparent: true, alphaTest: 0.3, depthWrite: false })), [tx, tz] = W(0, -2.1); ft.position.set(tx, y + 0.035, tz); ft.rotation.y = yaw; scene.add(ft);
+  for (const [u, v, r] of [[sgx, sgz, 0.2], [-2.95, 3.2, 0.3]]) { const [px, pz] = W(u, v); addCollider({ box: false, x: px, z: pz, r, minX: px - r, maxX: px + r, minZ: pz - r, maxZ: pz + r, h: y + (r > 0.25 ? 0.5 : 2.2), y0: y - 0.5 }); }
+  const pd = { x: cx, z: cz, yaw, title, sub, home, W }; MYTUG.pads.push(pd); return pd;
+}
+function tugPadsBuild() {
+  if (MYTUG.built) return; MYTUG.built = true;
+  tugPadBuild(MYTUG_AIRPORT[0], MYTUG_AIRPORT[1], MYTUG_AIRPORT[2], 'YOUR TUG', 'It is yours · drive it home!', false);
+  if (MY_HOME.W) { const [x, z] = MY_HOME.W(17.8, 10.1); tugPadBuild(x, z, Math.PI, 'TUG PARKING', 'Beaumont Avenue', true); }
+  tugPadBuild(-466, 141, 0, 'TUG PARKING', 'Casa Solano · beach villa', true);
+}
+function myTugSpawn(x, z, yaw) {
+  if (MYTUG.v && vehicles.includes(MYTUG.v)) { if (MYTUG.v !== player.car) MYTUG.v.place(x, z, yaw); return MYTUG.v; }
+  for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3.5) q.dispose();
+  const v = new Vehicle('tug', 0xf2c230); v.place(x, z, yaw); v.keep = true; v.myTug = true; MYTUG.v = v; return v;
+}
+function myTugEnsure() {
+  tugPadsBuild(); if (MYTUG.v && vehicles.includes(MYTUG.v)) return MYTUG.v;
+  const s = store.get('myTug', null), at = s && Number.isFinite(s.x) && Number.isFinite(s.z) ? [s.x, s.z, s.yaw || 0] : MYTUG_AIRPORT; return myTugSpawn(at[0], at[1], at[2]);
+}
+const myTugPad = (v) => MYTUG.pads.find((pd) => { const dx = v.pos.x - pd.x, dz = v.pos.z - pd.z, u = dx * Math.cos(pd.yaw) - dz * Math.sin(pd.yaw), w = dx * Math.sin(pd.yaw) + dz * Math.cos(pd.yaw); return Math.abs(u) < 2.6 && Math.abs(w) < 3.9; }) || null;
+function myTugParked(v) { const pd = myTugPad(v); if (pd && pd.home) toast(`🅿️ Your tug is parked at home · ${pd.sub}`, 3200); else if (pd) toast('🅿️ Your tug is back on its spot at the airport', 3000); }
+function myTugTick(dt) {
+  const v = MYTUG.v; if (!v || !vehicles.includes(v)) return;
+  if (player.car === v && !MYTUG.hello) { MYTUG.hello = true; if (!store.get('myTugHi', false)) { store.set('myTugHi', true); showBanner('YOUR OWN TUG', 'This airport tug is yours! Drive it home and park it on the TUG PARKING spot at your garage on Beaumont Avenue or at the beach villa', '#f2c230', 6000); } }
+  if ((MYTUG.saveT -= dt) > 0) return; MYTUG.saveT = 2; if (player.car === v) return;
+  const k = `${v.pos.x.toFixed(1)},${v.pos.z.toFixed(1)},${v.yaw.toFixed(2)}`; if (k !== MYTUG.last) { MYTUG.last = k; store.set('myTug', { x: Math.round(v.pos.x * 100) / 100, z: Math.round(v.pos.z * 100) / 100, yaw: Math.round(v.yaw * 1000) / 1000 }); }
+}
 function tugPose(T, x, y, z, yaw) { T.g.position.set(x, y, z); T.g.rotation.set(0, yaw, 0); }
 function tugaGo(x, z, yaw, dur) { const g = TUGA.g; TUGA.a = [g.position.x, g.position.z, g.rotation.y]; TUGA.b = [x, z, yaw]; TUGA.t = 0; TUGA.dur = dur; TUGA.mode = 'go'; g.bar.visible = false; }
 function tugaTick(dt) {
@@ -8028,7 +8110,7 @@ function paxStart(o) {
   const dest = o.kind === 'loop' ? null : RUNWAYS[o.kind], plan = depPlan(from, st);
   F.pax = { mesh, craft, p, dy: K.gh - 3.4, from, kind: o.kind, dest, land: dest || RUNWAYS.solano, legs: dest ? [] : [[600, -300, -Math.PI / 2, 95, 260, 260], [RUNWAYS.solano.td - 900, RUNWAYS.solano.z, Math.PI / 2, 95, 260, 93.4]], long: lh, st, nose, plan, el: 0, t: 9, msg: 0, hudT: 0, slept: 0, meals: 0, cart: false, total: lh ? 480 : 0, said: {} };
   if (!TUGA.g) { TUGA.g = makeTug(); TUGA.g.visible = true; }
-  const pk = tugaParkPose(st, nose); TUGA.y = from === 'solano' ? 0.04 : 0.06; tugPose(TUGA, pk[0], TUGA.y, pk[1], pk[2]); const hk = tugaHookPose(F, nose); tugaGo(hk[0], hk[1], hk[2], 6.5);
+  const pk = tugaParkPose(st, nose); TUGA.y = pilotGround(st.x, st.z) + 0.04; tugPose(TUGA, pk[0], TUGA.y, pk[1], pk[2]); const hk = tugaHookPose(F, nose); tugaGo(hk[0], hk[1], hk[2], 6.5);
   if (lh) { if (!SEA_BIG && SEA_MESH) { SEA_BIG = new THREE.Mesh(new THREE.PlaneGeometry(44000, 44000).rotateX(-Math.PI / 2), SEA_MESH.material); SEA_BIG.position.y = SEA_MESH.position.y - 0.7; scene.add(SEA_BIG); } if (SEA_BIG) SEA_BIG.visible = true; }
   paxPose(F); flyHudShow(true);
 }
@@ -8051,7 +8133,7 @@ function paxStep(F, dt) {
   if (F.st === 'p_board') {
     X.t -= dt; const msgs = [[8.5, '🧳 Welcome aboard! Find your seat and put your bag in the bin above'], [5, '🔒 The doors are closing · seat belts on, please'], [1.5, '🚜 A little tug truck hooks up to the nose wheel…']];
     for (const [tt, m] of msgs) if (X.t <= tt && !X.said[tt]) { X.said[tt] = 1; toast(m, 3000); }
-    if (X.t <= 0) { F.st = 'p_push'; F.ps = 0; F.v = 0; TUGA.mode = 'hook'; TUGA.g.bar.visible = true; TUGA.g.bar.scale.z = 5.6; toast('⬅ Pushback! The tug pushes the plane backwards out of the gate', 3200); sfxTick(true); }
+    if (X.t <= 0) { F.st = 'p_push'; F.ps = 0; F.v = 0; TUGA.mode = 'hook'; tugBar(TUGA, false, 5.6); toast('⬅ Pushback! The tug pushes the plane backwards out of the gate', 3200); sfxTick(true); }
   } else if (F.st === 'p_push') {
     if (taxiAlong(F, X.plan.push, dt, 3.6, true)) { F.st = 'p_start'; X.t = 4.5; F.v = 0; const pk = tugaParkPose(X.st, X.nose); tugaGo(pk[0], pk[1], pk[2], 7); toast('🔊 The tug unhooks and drives away · the engines are starting…', 3200); }
   } else if (F.st === 'p_start') { X.t -= dt; if (X.t <= 0) { F.st = 'p_taxi'; F.ps = 0; toast('🛞 Taxiing to the runway…', 2600); } }
@@ -8204,14 +8286,16 @@ function tugAct() { if (TUG.ride) { if (TUG.hook) tugUnhook(); else { const p = 
 function tugHint() { if (TUG.ride) return TUG.hook ? (TOUCH ? 'UP pushes the plane back · DOWN pulls it · LEFT and RIGHT swing the tail · UNHOOK when it is on the lane' : 'W pushes back · S pulls · A and D swing the tail · F to unhook') : tugHookable() ? `Tap HOOK UP to hook the tug to the ${tugHookable().name}` : (TOUCH ? 'Drive the tug · face a plane’s nose wheel to hook up' : 'W and S drive · A and D steer · face a plane’s nose to hook up'); return tugNear() ? '🚜 The ramp tug · tap DRIVE TUG to push planes back · $60 a plane' : ''; }
 function tugTick(dt) { const f = focusPos(); if (!TUG.g && Math.hypot(f.x - 100, f.z - 950) < 700) tugInit(); if (TUG.g) { TUG.g.visible = Math.hypot(f.x - TUG.x, f.z - TUG.z) < 900; } aipTick(dt); }
 // your own flight from a gate: the tug pushes you back and you taxi to the runway first
+function tugBar(T, rear, len) { const b = T.g.bar; b.visible = len > 0; b.position.z = rear ? -2.3 : 2.3; b.rotation.y = rear ? Math.PI : 0; b.scale.z = Math.max(0.1, len); }
 function pilotTaxiOut(dt) {
   const F = flight, X = PILOT.tx;
-  if (X.st === 'board') { X.t -= dt; if (X.t <= 0) { X.st = 'push'; F.ps = 0; F.v = 0; TUGA.mode = 'hook'; TUGA.g.bar.visible = true; TUGA.g.bar.scale.z = 5.6; toast('⬅ Pushback! The little tug pushes your plane back out of the gate', 3000); } }
-  else if (X.st === 'push') { if (taxiAlong(F, X.plan.push, dt, 3.6, true)) { X.st = 'start'; X.t = 3; F.v = 0; const pk = tugaParkPose(X.home, X.nose); tugaGo(pk[0], pk[1], pk[2], 7); toast('🔊 The tug unhooks · engines starting · then you taxi to the runway', 3000); } }
-  else if (X.st === 'start') { X.t -= dt; if (X.t <= 0) { X.st = 'taxi'; F.ps = 0; } }
-  else if (X.st === 'taxi') { if (taxiAlong(F, X.plan.taxi, dt, 17, false)) { PILOT.phase = 'ground'; PILOT.tx = null; F.v = 0; F.yaw = Math.PI / 2; toast('🗼 Lined up on the runway · cleared for takeoff! Hold the stick UP', 3600); sfxChime(); } }
-  if (TUGA.mode === 'hook') { const hk = tugaHookPose(F, X.nose); tugPose(TUGA, hk[0], TUGA.y, hk[1], hk[2]); }
-  tugaTick(dt); F.y = X.y;
+  if (X.st === 'board') { X.t -= dt; if (X.t <= 0) { F.ps = 0; F.v = 0; if (X.plan.push) { X.st = 'push'; TUGA.mode = 'hook'; tugBar(TUGA, false, 5.6); toast('⬅ Pushback! The little tug pushes your plane back out of its spot', 3000); } else { X.st = 'tow'; TUGA.mode = 'tow'; tugBar(TUGA, true, 5.6); toast('🚜 The tug hooks on and pulls your plane to the runway…', 3000); } } }
+  else if (X.st === 'push') { if (taxiAlong(F, X.plan.push, dt, 3.6, true)) { X.st = 'turn'; X.t = 2.6; F.v = 0; const hk = tugaHookPose(F, X.nose); tugaGo(hk[0], hk[1], F.yaw, 2.4); toast('🔄 The tug turns around to pull you to the runway…', 2600); } }
+  else if (X.st === 'turn') { X.t -= dt; if (X.t <= 0) { X.st = 'tow'; F.ps = 0; TUGA.mode = 'tow'; tugBar(TUGA, true, 5.6); toast('🚜 The tug pulls your plane along the taxiway to the runway…', 3000); } }
+  else if (X.st === 'tow') { if (taxiAlong(F, X.plan.taxi, dt, 9, false)) { X.st = 'unhook'; X.t = 2.8; F.v = 0; const [hx, hz] = X.plan.hold, sol = X.from === 'solano'; tugaGo(hx + (sol ? -48 : -30), hz + (sol ? -38 : 28), sol ? Math.PI : 0, 3.6); toast('🔓 You are on the runway! The tug unhooks and drives away…', 2600); } }
+  else if (X.st === 'unhook') { X.t -= dt; F.yaw += angDiff(F.yaw, Math.PI / 2) * (1 - Math.exp(-4 * dt)); if (X.t <= 0) { PILOT.phase = 'ground'; PILOT.tx = null; F.v = 0; F.yaw = Math.PI / 2; toast('🗼 Cleared for takeoff! Hold the stick UP to race down the runway', 3600); sfxChime(); } }
+  if (TUGA.mode === 'hook' || TUGA.mode === 'tow') { const hk = tugaHookPose(F, X.nose); tugPose(TUGA, hk[0], pilotGround(hk[0], hk[1]) + 0.04, hk[1], TUGA.mode === 'tow' ? F.yaw : hk[2]); }
+  tugaTick(dt); F.y = pilotGround(F.x, F.z) + X.gh;
 }
 function updateFlight(dt) {
   const F = flight; if (!F.m) return; let bank = 0, pt = 0; planeBackTick();
@@ -8522,6 +8606,7 @@ DIMS.ambulance = { w: 2.2, l: 6.2, h: 1.0, ride: 0.4, ch: 1.5, cl: 5.8, cz: 0, w
 DIMS.ecross = { w: 1.98, l: 4.75, h: 0.72, ride: 0.4, ch: 0.6, cl: 2.7, cz: -0.3, wb: 2.9, r: 0.41 };
 DIMS.schoolbus = { w: 2.5, l: 11.2, h: 1.0, ride: 0.4, ch: 1.6, cl: 10.6, cz: 0, wb: 7.6, r: 0.52 };
 DIMS.lux7 = { w: 2.02, l: 5.15, h: 0.9, ride: 0.48, ch: 0.72, cl: 3.3, cz: -0.3, wb: 3.1, r: 0.46 };
+DIMS.tug = { w: 2.32, l: 4.5, h: 0.7, ride: 0.43, ch: 1.3, cl: 1.8, cz: -1.1, wb: 2.8, r: 0.46 };
 const SPECS = {
   sedan: { acc: 10, top: 44, rev: 11, grip: 9, steer: 0.62, wb: 2.75 },
   taxi: { acc: 10, top: 44, rev: 11, grip: 9, steer: 0.62, wb: 2.75 },
@@ -8537,6 +8622,7 @@ const SPECS = {
   ecross: { acc: 15, top: 58, rev: 12, grip: 10.5, steer: 0.62, wb: 2.9 },
   lux7: { acc: 12.5, top: 56, rev: 11, grip: 9.6, steer: 0.56, wb: 3.1 },
 };
+SPECS.tug = { acc: 6.5, top: 12.5, rev: 5, grip: 10.5, steer: 0.8, wb: 2.8 };
 const PAINTS = [0xc81d25, 0x1b4f9c, 0xf2f2f2, 0x111317, 0x9aa3ab, 0x2a9d8f, 0xff5fa2, 0xffb703, 0x4b2e83, 0x3a5a40, 0xe76f51, 0x6d8fa8];
 const paintCache = new Map();
 function paintMat(hex) {
@@ -8571,6 +8657,7 @@ const CAR_STYLE = {
   bus: { y0: 0.38, arch: 0.08, bump: 0.75, nose: 1.15, hood: [5.5, 1.3], cowl: [5.45, 1.32], deck: [-5.4, 1.32], trunk: [-5.55, 1.32], tail: 1.3, cab: { f: [5.5, 1.3], a: [5.42, 3.05], b: [-5.45, 3.05], q: [-5.55, 1.3] }, ra: 0.3, rb: 0.3, gw: 0.985, tap: 0.03, doors: 0, rim: 0xb5b9bf, bev: 0.12, bus: true },
   schoolbus: { y0: 0.4, arch: 0.08, bump: 0.72, nose: 1.32, hood: [5.1, 1.5], cowl: [3.95, 1.62], deck: [-5.4, 1.62], trunk: [-5.55, 1.62], tail: 1.6, cab: { f: [3.95, 1.62], a: [3.76, 3.0], b: [-5.45, 3.0], q: [-5.55, 1.62] }, ra: 0.3, rb: 0.3, gw: 0.985, tap: 0.03, doors: 0, rim: 0xb5b9bf, bev: 0.12, sbus: true },
 };
+CAR_STYLE.tug = { y0: 0.43, arch: 0.04, bump: 0.42, nose: 1.13, hood: [2.2, 1.13], cowl: [-0.2, 1.13], deck: [-2.0, 1.13], trunk: [-2.2, 1.13], tail: 1.13, cab: { f: [-0.2, 1.2], a: [-0.25, 2.45], b: [-1.95, 2.45], q: [-2.0, 1.2] }, ra: 0.05, rb: 0.05, gw: 0.9, tap: 0, doors: 0, rim: 0x2b2e33, bev: 0.04 };
 const carStyle = (type) => CAR_STYLE[type] || CAR_STYLE.sedan;
 function bodyShape(d, st) {
   const L2 = d.l / 2, wb2 = d.wb / 2, R = d.r + st.arch, y0 = st.y0, sh = new THREE.Shape();
@@ -8624,8 +8711,20 @@ function wheelGeo(r, rimHex = 0xc9ccd1) {
   }
   return (wheelCache[key] = mergeAll(P));
 }
+function tugCarGeo() { // the little airport tug as a real car: a low yellow body, an open cab with a roof on four posts and an orange beacon
+  const B = (w, h, d, x, y, z, hex) => boxAt(w, h, d, x, y, z, hex), D = 0x2b2e33, out = {};
+  out.paint = mergeAll([B(2.3, 0.7, 4.4, 0, 0.78, 0), B(2.1, 0.1, 1.8, 0, 2.5, -1.1), B(1.4, 0.55, 0.3, 0, 1.5, -1.75)]);
+  const T = [B(2.36, 0.22, 4.5, 0, 0.42, 0, D), B(1.9, 0.12, 1.6, 0, 1.18, -1.1, D), B(1.4, 0.12, 0.6, 0, 1.3, -1.45, 0x1d3557), B(1.7, 0.34, 0.14, 0, 0.78, 2.26, D), B(0.36, 0.22, 0.36, 0, 2.66, -1.1, 0xff8c00), B(0.5, 0.42, 0.06, 0, 1.45, -0.32, 0x1a1a1a), B(0.5, 0.2, 0.34, 0, 0.6, -2.36, D)];
+  for (const sx of [-1, 1]) for (const sz of [-0.3, -1.95]) T.push(B(0.1, 1.3, 0.1, sx * 0.98, 1.85, sz, D));
+  for (let k = 0; k < 6; k++) T.push(B(0.26, 0.12, 0.02, -0.9 + k * 0.36, 1.0, 2.335, k % 2 ? 0xf2c230 : 0x16171a)); // black and yellow stripes on the nose
+  out.trim = mergeAll(T); out.chrome = mergeAll([-1, 1].map((sx) => B(0.05, 0.05, 0.32, sx * 1.12, 2.0, -0.25, 0xcfd3d8)));
+  out.glass = B(1.82, 0.5, 0.04, 0, 2.18, -0.26); out.head = mergeAll([-1, 1].map((sx) => B(0.4, 0.2, 0.06, sx * 0.78, 1.0, 2.215))); out.tail = mergeAll([-1, 1].map((sx) => B(0.3, 0.16, 0.06, sx * 0.85, 0.95, -2.215)));
+  out.blinkL = mergeAll([B(0.16, 0.1, 0.05, 1.0, 1.0, 2.22), B(0.16, 0.1, 0.05, 1.0, 0.95, -2.22)]); out.blinkR = mergeAll([B(0.16, 0.1, 0.05, -1.0, 1.0, 2.22), B(0.16, 0.1, 0.05, -1.0, 0.95, -2.22)]);
+  out.plateF = [0.42, 2.275]; out.plateR = [0.42, -2.275]; return out;
+}
 function carGeo(type) {
   if (carGeoCache[type]) return carGeoCache[type];
+  if (type === 'tug') return (carGeoCache.tug = tugCarGeo());
   const d = DIMS[type], st = carStyle(type), L2 = d.l / 2, wb2 = d.wb / 2, R = d.r + st.arch, y0 = st.y0, W2 = d.w / 2, T = (g, x, y, z) => { g.translate(x, y, z); return g; };
   const c = cabCorners(st), roofY = Math.max(st.cab.a[1], st.cab.b[1]), gw = d.w * st.gw, belt = Math.min(st.cab.f[1], st.cab.q[1]);
   const hw = (y) => gw / 2 * (1 - st.tap * clamp((y - st.cab.f[1]) / (roofY - st.cab.f[1]), 0, 1));
@@ -8775,6 +8874,7 @@ function plateItems() {
 const carLodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35, metalness: 0.35 }), lodCache = new Map();
 function carLodGeo(type, color) {
   const key = type + '|' + color; if (lodCache.has(key)) return lodCache.get(key);
+  if (type === 'tug') { const g = mergeAll([boxAt(2.3, 0.7, 4.4, 0, 0.78, 0, color), boxAt(2.36, 0.22, 4.5, 0, 0.42, 0, 0x2b2e33), boxAt(2.1, 0.1, 1.8, 0, 2.5, -1.1, color), boxAt(1.9, 1.2, 0.1, 0, 1.85, -1.1, 0x2b2e33), ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => boxAt(0.3, 0.9, 0.9, sx * 1.08, 0.46, sz * 1.4, 0x161616))]); lodCache.set(key, g); return g; }
   const d = DIMS[type], st = carStyle(type), roofY = Math.max(st.cab.a[1], st.cab.b[1]);
   const g = mergeAll([colorize(sideExtrude(bodyShape(d, st), d.w, 0, 2), color), colorize(sideExtrude(cabinShape(st), d.w * st.gw, 0, 2, [st.cab.f[1], roofY, st.tap]), 0x1a232b),
     ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => { const w = new THREE.CylinderGeometry(d.r, d.r, 0.24, 10); w.rotateZ(Math.PI / 2); w.translate(sx * (d.w / 2 - 0.08), d.r, sz * d.wb / 2); return colorize(w, 0x161616); }),
@@ -9649,6 +9749,7 @@ function ejectDriver(c) {
 }
 function exitCar() {
   if (AUTO.on) autoOff(null);
+  if (player.car && player.car.myTug) myTugParked(player.car);
   const c = player.car, lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   const tries = [[lx * 1.9, lz * 1.9], [-lx * 1.9, -lz * 1.9], [Math.sin(c.yaw) * 3.4, Math.cos(c.yaw) * 3.4], [-Math.sin(c.yaw) * 3.4, -Math.cos(c.yaw) * 3.4]];
   let ok = tries[0];
@@ -9730,10 +9831,10 @@ function enterShop(s) {
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
     if (s.type === 'bank') bankSet(s);
-    const Rm = s.hill ? ROOMS.hill : s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, s.y ?? CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
+    const Rm = s.hill ? ROOMS.hill : s.isle ? ROOMS.isle : s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, s.y ?? CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
-    fam.snap = true; if (s.type === 'home' && !s.beaumont && !s.hill && famRoom() !== ROOMS.home) Rm.hello = 'Your beach villa · two floors · your family lives at your one-floor home on Beaumont Avenue, Saratoga'; if (Rm.nightEmpty) { roomNight(Rm); Rm.hello = (Rm.helloDay || `${Rm.name}`) + (cityAsleep() ? ' · 🌙 it is the middle of the night, so nobody is here · the airport never closes' : ''); } toast((s.type === 'home' && (s.beaumont || famRoom() === ROOMS.home) && famEnter()) || Rm.hello || `${Rm.name} · walk up to the counter to buy`); shopCD = 1.2;
+    fam.snap = true; if (s.type === 'home' && !s.beaumont && !s.hill && !s.isle && famRoom() !== ROOMS.home) Rm.hello = 'Your beach villa · two floors · your family lives at your one-floor home on Beaumont Avenue, Saratoga'; if (Rm.nightEmpty) { roomNight(Rm); Rm.hello = (Rm.helloDay || `${Rm.name}`) + (cityAsleep() ? ' · 🌙 it is the middle of the night, so nobody is here · the airport never closes' : ''); } toast((s.type === 'home' && (s.beaumont || famRoom() === ROOMS.home) && famEnter()) || Rm.hello || `${Rm.name} · walk up to the counter to buy`); shopCD = 1.2;
     if (s.type === 'metro') {
       metroSetStation(s); if (metro.ride && metro.ride.phase === 'depart') { metro.ride = null; Rm.train.visible = false; }
       toast(`${s.name} station · walk up to a ticket machine and type where you want to go`, 4000);
@@ -9745,10 +9846,10 @@ function exitShop() {
   game.borderOK = false;
   if (game.order) restLeave(); if (shift.on) endShift(false); if (CJOB.on) cineJobEnd(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
-  if (s.type === 'home' && !s.hill && fam.trip && game.family.length) { famGoOut(); toast('Family trip! Everyone has a suitcase · head to the airport together'); }
-  else if (s.type === 'home' && !s.hill && fam.come && famHere().length) { const n = famHere(); famGoOut(true); toast(`${famNames(n)} ${n.length > 1 ? 'come' : 'comes'} with you${fam.dest && fam.dest.name !== 'home' ? ` · follow the purple route to ${fam.dest.name}` : ''} · say “Wait here” or “Go home” any time`, 4500); }
+  if (s.type === 'home' && !s.hill && !s.isle && fam.trip && game.family.length) { famGoOut(); toast('Family trip! Everyone has a suitcase · head to the airport together'); }
+  else if (s.type === 'home' && !s.hill && !s.isle && fam.come && famHere().length) { const n = famHere(); famGoOut(true); toast(`${famNames(n)} ${n.length > 1 ? 'come' : 'comes'} with you${fam.dest && fam.dest.name !== 'home' ? ` · follow the purple route to ${fam.dest.name}` : ''} · say “Wait here” or “Go home” any time`, 4500); }
   else if (s.type === 'home' && (s.beaumont ? ROOMS.ranch : ROOMS.home) === famRoom() && !fam.out && SR.st === 'home' && srWindow()) srGoOut(s);
-  if (s.type === 'home' && !s.hill && fam.out && !fam.trip && SR.st === 'home' && srWindow() && srWithMe().length) { SR.st = 'car'; srRouteSchool(s.dx, s.dz); }
+  if (s.type === 'home' && !s.hill && !s.isle && fam.out && !fam.trip && SR.st === 'home' && srWindow() && srWithMe().length) { SR.st = 'car'; srRouteSchool(s.dx, s.dz); }
   fam.come = false; fam.dest = null;
   player.pos.set(s.dx + s.nx * 2.6, s.y ?? CURB, s.dz + s.nz * 2.6); player.vel.set(0, 0, 0); player.yaw = Math.atan2(s.nx, s.nz); cam.yaw = player.yaw + Math.PI; cam.init = false; shopCD = 2;
 }
@@ -9894,7 +9995,7 @@ function bizJetGeo(nw = false) {
   return (bizJetGeoCache = mergeAll(parts));
 }
 function makeJet() { const m = new THREE.Mesh(bizJetGeo(), planeMat); m.castShadow = true; m.receiveShadow = true; m.rotation.order = 'YXZ'; scene.add(m); return m; }
-const jetStand = (k) => { if (k === 'solano' || !RUNWAYS[k]) return [400, 924, 0]; const r = RUNWAYS[k]; return [r.x0 + 170, r.z + 47, Math.PI / 2]; };
+const jetStand = (k) => { if (k === 'solano' || !RUNWAYS[k]) return [400, 924, 0]; const A = apIsland(k); return [A.ax - 50, A.az + 7, 0]; };
 function jetPark(k) { if (!RUNWAYS[k]) k = 'solano'; const [x, z, yaw] = jetStand(k); Object.assign(JET, { at: k, x, z, yaw }); JET.mesh.position.set(x, pilotGround(x, z) + CRAFT.jet.gh, z); JET.mesh.rotation.set(0, yaw, 0, 'YXZ'); JET.mesh.visible = true; store.set('jet', k); }
 function buildAirportExtras() {
   // the Super Jumbo at a remote stand, nose toward the terminal
@@ -9957,21 +10058,42 @@ function startPlane(p) {
   p.px = player.pos.x; p.pz = player.pos.z; p.pyaw = player.yaw;
   game.ride = { back, kind: k, pilot: true, jet: true, fromShop: back }; player.h.root.visible = false; player.vel.set(0, 0, 0);
   Object.assign(PILOT, { on: true, jet: true, free: p, phase: 'ground', from: k, to: null, pax: 0, pay: 0, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
-  pilotLaunch(k, p.craft, p.mesh);
   const gate = !fighter && p.craft !== 'jet' && p.z > 850 && p.z < 960 && Math.abs(p.x) < 700 && !p.away;
-  if (gate) { const home = { x: p.x, z: p.z, yaw: p.yaw }, nose = planeNose(p); p.away = 'pilot'; planeColsOff(p); Object.assign(flight, { x: p.x, z: p.z, y: p.y, yaw: p.yaw, v: 0, ps: 0 }); PILOT.phase = 'taxiOut'; PILOT.tx = { st: 'board', t: 3.5, plan: depPlan('solano', home), home, nose, y: p.y };
-    if (!TUGA.g) TUGA.g = makeTug(); TUGA.y = 0.04; const pk = tugaParkPose(home, nose); tugPose(TUGA, pk[0], TUGA.y, pk[1], pk[2]); const hk = tugaHookPose(flight, nose); tugaGo(hk[0], hk[1], hk[2], 3.2); }
+  pilotLaunch(k, p.craft, p.mesh, gate ? { st: { x: p.x, z: p.z, yaw: p.yaw }, p } : { runway: true });
   if (fighter) { const K = CRAFT.fighter; Object.assign(flight, { x: p.x, z: p.z, y: pilotGround(p.x, p.z) + 80, yaw: p.yaw, v: K.cruise * 0.8, pitch: 0.1, roll: 0 }); PILOT.phase = 'air'; PILOT.vy = 8; fadeFlash('Fighter jet launch! 🚀', 1.0); }
   else if (!gate) fadeFlash('Taxiing to the runway…', 0.9);
   cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
-  showBanner(p.name.toUpperCase(), fighter ? 'Super fast! UP climbs, DOWN dives, LEFT and RIGHT turn · land on any airport runway' : gate ? 'Doors closing · the tug will push you back, then you taxi to the runway · wait for it…' : 'Fly anywhere you like · land on any airport runway · hold the stick UP to take off', '#9ad8f2', 5000);
+  showBanner(p.name.toUpperCase(), fighter ? 'Super fast! UP climbs, DOWN dives, LEFT and RIGHT turn · land on any airport runway' : gate ? 'Doors closing · the little tug pushes you back and pulls you to the runway · wait for it…' : 'Fly anywhere you like · land on any airport runway · hold the stick UP to take off', '#9ad8f2', 5000);
 }
-function pilotLaunch(from, craft, mesh) {
+function pilotLaunch(from, craft, mesh, opt = {}) {
   const K = CRAFT[craft], q = rwRect(from), x = q.x0 + 10, z = RUNWAYS[from].z;
   Object.assign(flight, { st: 'pilot', x, z, y: pilotGround(x, z) + K.gh, yaw: Math.PI / 2, v: 0, pitch: 0, roll: 0, trip: null, warp: 0 });
   PILOT.craft = craft; PILOT.mesh = mesh || (craft === 'airliner' ? null : craft === 'jumbo' ? JUMBO.fly : JET.mesh);
   flight.m.visible = !PILOT.mesh; if (PILOT.mesh) PILOT.mesh.visible = true;
+  if (craft !== 'fighter' && !opt.runway) pilotTowStart(from, craft, opt);
 }
+function meshNose(M) { if (M.userData.nose == null) { const r = M.rotation.clone(), p = M.position.clone(); M.rotation.set(0, 0, 0); M.position.set(0, 0, 0); M.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(M); M.userData.nose = Math.max(4, b.max.z - 0.5); M.rotation.copy(r); M.position.copy(p); M.updateMatrixWorld(true); } return M.userData.nose; }
+function pilotTowStart(from, craft, opt) {
+  const K = CRAFT[craft], M = PILOT.mesh || flight.m; let st = opt.st;
+  if (!st) {
+    if (craft === 'jet') { const [x, z, yaw] = jetStand(from); st = { x, z, yaw }; }
+    else if (from === 'solano') {
+      const hp = craft === 'airliner' ? null : PLANES.find((q) => q.craft === craft && q.mesh !== M);
+      if (hp) { st = { x: hp.x, z: hp.z, yaw: hp.yaw }; if (!hp.away && hp.mesh.visible && Math.hypot(hp.mesh.position.x - hp.x, hp.mesh.position.z - hp.z) < 1) { hp.away = 'hid'; hp.mesh.visible = false; planeColsOff(hp); PILOT.hid = hp; } }
+      else st = { ...SOL_REMOTE };
+    } else st = islandStand(from);
+  }
+  for (let i = PLANE_BACK.length - 1; i >= 0; i--) { const b = PLANE_BACK[i]; if (b.mesh !== M && Math.hypot(b.mesh.position.x - st.x, b.mesh.position.z - st.z) < 14) { planeHome(b); planeColsOn(b); b.away = null; b.backAt = 0; PLANE_BACK.splice(i, 1); } }
+  if (opt.p) { opt.p.away = 'pilot'; planeColsOff(opt.p); }
+  const nose = opt.p ? planeNose(opt.p) : meshNose(M);
+  Object.assign(flight, { x: st.x, z: st.z, y: pilotGround(st.x, st.z) + K.gh, yaw: st.yaw, v: 0, ps: 0, pitch: 0, roll: 0 });
+  const plan = craft === 'jet' && from === 'solano' ? { push: null, taxi: roundPath([[st.x, st.z], [380, 952], [380, SOLR.twy], [SOLR.entry, SOLR.twy], [SOLR.entry, SOLR.rz], [SOLR.hold, SOLR.rz]], 18), hold: [SOLR.hold, SOLR.rz] } : depPlan(from, st);
+  PILOT.phase = 'taxiOut'; PILOT.tx = { st: 'board', t: 3.5, plan, home: st, nose, gh: K.gh, from };
+  if (!TUGA.g) TUGA.g = makeTug(); TUGA.y = pilotGround(st.x, st.z) + 0.04;
+  const pk = tugaParkPose(st, nose); tugPose(TUGA, pk[0], TUGA.y, pk[1], pk[2]);
+  const hk = tugaHookPose(flight, nose); tugaGo(hk[0], hk[1], plan.push ? hk[2] : flight.yaw, 3.2);
+}
+function pilotRestore() { const h = PILOT.hid; if (!h) return; PILOT.hid = null; planeHome(h); planeColsOn(h); h.away = null; }
 function startPilot(from, o) {
   const s = game.inside.shop; closeShopPanel(); game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; game.state = 'play';
   const back = o.to === 'solano' ? shopsData.find((sp) => sp.type === 'terminal') : shopsData.find((sp) => sp.type === 'airstrip' && sp.dest === o.to);
@@ -9980,7 +10102,7 @@ function startPilot(from, o) {
   pilotLaunch(from, o.craft || 'airliner');
   if (game.passport) addStamp(from, 'out');
   cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
-  showBanner(o.craft === 'jumbo' ? 'CAPTAIN OF THE SUPER JUMBO' : 'YOU ARE THE PILOT', `${o.pax} passengers to ${RUNWAYS[o.to].name} · hold the stick UP to race down the runway and take off`, '#9ad8f2', 5000);
+  showBanner(o.craft === 'jumbo' ? 'CAPTAIN OF THE SUPER JUMBO' : 'YOU ARE THE PILOT', `${o.pax} passengers to ${RUNWAYS[o.to].name} · the tug pulls you to the runway, then hold the stick UP to take off`, '#9ad8f2', 5000);
 }
 const nearJet = () => !!JET.mesh && JET.mesh.visible && !player.car && !game.inside && !game.ride && !transit.ride && !game.wheel && !game.heli && player.knock <= 0 && Math.hypot(player.pos.x - JET.x, player.pos.z - JET.z) < 9 && Math.abs(player.pos.y - pilotGround(JET.x, JET.z)) < 3;
 function jetAct() { if (!nearJet()) return false; startJet(); return true; }
@@ -9989,9 +10111,9 @@ function startJet() {
   if (BIKE.ride) bikeOff(true);
   game.ride = { back, kind: k, pilot: true, jet: true, fromShop: back }; player.h.root.visible = false; player.vel.set(0, 0, 0);
   Object.assign(PILOT, { on: true, jet: true, free: null, phase: 'ground', from: k, to: null, pax: 0, pay: 0, vy: 0, t: 0, auto: false, autoK: null, landV: 0, bounced: false, cancelT: 0, hudT: 0, warnT: 0 });
-  pilotLaunch(k, 'jet'); fadeFlash('Taxiing to the runway…', 0.9);
+  pilotLaunch(k, 'jet');
   cam.yaw = flight.yaw + Math.PI; cam.pitch = 0.16; cam.manual = 0; cam.init = false; radioOn(true); $('pilotHud').hidden = false; pilotHud(1);
-  showBanner('YOUR JET', 'Fly anywhere you like · land on any airport runway · hold the stick UP to take off', '#ffc857', 5000);
+  showBanner('YOUR JET', 'The tug pulls you to the runway · then fly anywhere you like and land on any airport runway', '#ffc857', 5000);
 }
 const pilotNearestRw = (x, z) => { let best = 'solano', bd = Infinity; for (const k of Object.keys(RUNWAYS)) { const m = rwMid(k), d = Math.hypot(m[0] - x, m[1] - z); if (d < bd) { bd = d; best = k; } } return best; };
 const pilotDest = () => PILOT.to || pilotNearestRw(flight.x, flight.z);
@@ -10034,11 +10156,11 @@ function pilotHud(dt) {
   const dk = P.auto && P.autoK ? P.autoK : pilotDest(), Q = rwRect(dk), mid = rwMid(dk), far = Math.hypot(mid[0] - F.x, mid[1] - F.z), eA = [Q.x0 - 300, Q.z], eB = [Q.x1 + 300, Q.z];
   const tgt = far > 1100 ? (Math.hypot(eA[0] - F.x, eA[1] - F.z) < Math.hypot(eB[0] - F.x, eB[1] - F.z) ? eA : eB) : mid;
   const rel = angDiff(F.yaw, Math.atan2(tgt[0] - F.x, tgt[1] - F.z)), alt = Math.max(0, F.y - K.gh - pilotGround(F.x, F.z)), nm = RUNWAYS[dk].name;
-  const st = P.auto ? 'AUTO-LAND · sit back and relax' : P.phase === 'taxiOut' ? (P.tx && P.tx.st === 'taxi' ? 'Taxiing to the runway…' : P.tx && P.tx.st === 'push' ? 'Pushback · the tug is pushing you' : 'Wait for the pushback…') : P.phase === 'ground' ? (F.v < 5 ? 'Hold the stick UP to race down the runway' : F.v < K.vrot ? `Speeding up… ${Math.round(F.v * 3.6)} km/h` : 'Keep holding UP to lift off!') : P.phase === 'rollout' ? 'Braking…' : far < 1100 ? (alt > 60 ? 'Runway ahead · come DOWN gently' : 'Fly straight along the runway · touch down softly') : P.jet ? 'Fly anywhere · land on any airport runway' : `Follow the arrow to ${nm}`;
+  const st = P.auto ? 'AUTO-LAND · sit back and relax' : P.phase === 'taxiOut' ? (P.tx && P.tx.st === 'tow' ? 'The tug is pulling you to the runway…' : P.tx && P.tx.st === 'push' ? 'Pushback · the tug is pushing you' : P.tx && P.tx.st === 'unhook' ? 'On the runway · the tug unhooks…' : 'Wait for the tug…') : P.phase === 'ground' ? (F.v < 5 ? 'Hold the stick UP to race down the runway' : F.v < K.vrot ? `Speeding up… ${Math.round(F.v * 3.6)} km/h` : 'Keep holding UP to lift off!') : P.phase === 'rollout' ? 'Braking…' : far < 1100 ? (alt > 60 ? 'Runway ahead · come DOWN gently' : 'Fly straight along the runway · touch down softly') : P.jet ? 'Fly anywhere · land on any airport runway' : `Follow the arrow to ${nm}`;
   $('plhArrow').style.transform = `rotate(${(-rel).toFixed(3)}rad)`; $('plhTo').textContent = P.jet ? `${P.free ? P.free.name : 'Your jet'} · nearest airport: ${nm} · ${(far / 1000).toFixed(1)} km` : `${nm} · ${(far / 1000).toFixed(1)} km`; $('plhAlt').textContent = `ALT ${Math.round(alt)} m · ${Math.round(F.v * 3.6)} km/h${P.jet ? '' : ` · ${P.pax} passengers`}`; $('plhSt').textContent = st;
 }
 const pilotNear = () => { const mid = rwMid(pilotDest()), F = flight; return Math.hypot(F.x - mid[0], F.z - mid[1]) < 1500; };
-function pilotLbl() { const P = PILOT; return !P.on ? 'LAND' : P.auto || P.phase === 'rollout' ? 'LANDING' : P.phase === 'air' && pilotNear() ? 'AUTO-LAND' : 'FLYING'; }
+function pilotLbl() { const P = PILOT; return !P.on ? 'LAND' : P.phase === 'taxiOut' ? 'WAIT' : P.auto || P.phase === 'rollout' ? 'LANDING' : P.phase === 'air' && pilotNear() ? 'AUTO-LAND' : 'FLYING'; }
 function pilotButton() {
   const P = PILOT; if (!P.on || P.auto || P.phase === 'rollout') return;
   if (P.phase === 'air' && pilotNear()) { const dk = pilotDest(); P.auto = true; P.autoK = dk; fadeFlash('Auto-land…', 1.2); setTimeout(() => { if (PILOT.on && PILOT.auto) warpFlight(RUNWAYS[dk]); }, 500); toast(P.jet ? `Auto-land at ${RUNWAYS[dk].name}` : 'Auto-land · the plane lands itself · 20% less pay than landing it yourself', 3200); return; }
@@ -10055,7 +10177,7 @@ function pilotFinish() {
   showBanner(up ? `PROMOTED · ${pilotRank().toUpperCase()}` : 'FLIGHT COMPLETE', `${P.pax} passengers to ${RUNWAYS[P.to].name} · +${money(pay)}${smooth ? ' · smooth landing bonus!' : P.auto ? ' · auto-land' : ''}`, '#7dff9a', 4800);
 }
 function jetFinish(k, back) {
-  const P = PILOT, from = P.from, fr = P.free; if (fr) { planeColsOn(fr); fr.away = null; } P.tx = null; P.on = false; P.mesh = null; P.free = null; $('pilotHud').hidden = true; game.ride = null; flight.trip = null; flight.m.visible = true; resetFlight(20); radioOn(false);
+  const P = PILOT, from = P.from, fr = P.free; if (fr) { planeColsOn(fr); fr.away = null; } P.tx = null; pilotRestore(); P.on = false; P.mesh = null; P.free = null; $('pilotHud').hidden = true; game.ride = null; flight.trip = null; flight.m.visible = true; resetFlight(20); radioOn(false);
   if (fr) planeHome(fr); else jetPark(k);
   let px, pz, pyaw; if (fr && (back || (k === 'solano' && fr.craft !== 'fighter'))) { px = fr.px; pz = fr.pz; pyaw = fr.pyaw; } else { const [x, z, yaw] = jetStand(k); px = x + Math.cos(yaw) * 5; pz = z - Math.sin(yaw) * 5; pyaw = yaw + Math.PI / 2; }
   player.h.root.visible = true; player.pos.set(px, surfaceH(px, pz), pz); player.vel.set(0, 0, 0); player.yaw = pyaw; cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.init = false; shopCD = 2;
@@ -10115,7 +10237,7 @@ function board(gt) {
   toast((intl ? `🛂 Exit stamp from ${COUNTRY[fromC].name} · ` : '') + (dest ? `${lh ? 'Long trip' : 'Flight'} to ${dest.name} · walk on board` : 'Scenic loop over Solano · walk on board') + (fam.out && fam.list.length ? ' · the family flies with you' : ''), 3500);
 }
 function endRide() {
-  paxEnd(); $('pilotHud').hidden = true; PILOT.on = false; if (PILOT.mesh && PILOT.mesh !== JET.mesh) PILOT.mesh.visible = false; PILOT.mesh = null; flight.m.visible = true;
+  paxEnd(); pilotRestore(); PILOT.tx = null; $('pilotHud').hidden = true; PILOT.on = false; if (PILOT.mesh && PILOT.mesh !== JET.mesh) PILOT.mesh.visible = false; PILOT.mesh = null; flight.m.visible = true;
   const s = game.ride.back, kind = game.ride.kind; game.ride = null; flight.trip = null; player.h.root.visible = true; radioOn(false);
   player.pos.set(s.dx + s.nx * 2.6, surfaceH(s.dx + s.nx * 2.6, s.dz + s.nz * 2.6), s.dz + s.nz * 2.6); player.vel.set(0, 0, 0); player.yaw = Math.atan2(s.nx, s.nz);
   cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.init = false; shopCD = 2; const stampIn = kind && kind !== 'loop' && COUNTRY[kind] && game.passport; if (stampIn) addStamp(kind, 'in'); toast((stampIn ? '🛂 Passport stamped · ' : '') + (kind === 'loop' || kind === 'solano' ? 'Welcome back to Solano' : `Welcome to ${RUNWAYS[kind].name}`) + (game.bagChecked ? ' · your suitcase came off the carousel' : ''), 3500); game.bagChecked = false; if ((kind === 'loop' || kind === 'solano') && fam.trip) { setLuggage(null); famEndTrip('Welcome back to Solano · what a trip! The family takes a taxi home with all the suitcases'); } if (kind !== 'loop' && kind !== 'solano') { game.lastDest = kind; if (!game.visited.includes(kind)) { game.visited.push(kind); store.set('visited', game.visited); } }
@@ -10721,8 +10843,8 @@ function bikeMesh(kind) {
   crank.add(new THREE.Mesh(mergeAll([colorize(new THREE.TorusGeometry(0.1, 0.012, 4, 16).rotateY(Math.PI / 2).translate(-0.06, 0, 0), cr), colorize(new THREE.BoxGeometry(0.02, 0.025, 0.17).translate(0.08, 0, 0.085), dk), colorize(new THREE.BoxGeometry(0.02, 0.025, 0.17).translate(-0.08, 0, -0.085), dk), colorize(new THREE.BoxGeometry(0.1, 0.02, 0.06).translate(0.12, 0, 0.17), dk), colorize(new THREE.BoxGeometry(0.1, 0.02, 0.06).translate(-0.12, 0, -0.17), dk)]), vcolMat)); g.add(crank);
   g.rotation.order = 'YXZ'; g.userData = { wr: wheel(-0.55), wf: wheel(0.55), crank }; return g;
 }
-const carKey = (v) => (!v ? null : v.homeCar ? 'h:' + v.homeCar : v.owned ? 'o:' + v.owned : v === starterCar ? 'starter' : v.own === 'taxi' ? 'w:taxi' : null);
-function carName(v) { if (!v) return 'car'; if (v.homeCar === 'ecross') return 'white electric SUV'; if (v.homeCar === 'lux7') return 'black luxury SUV'; if (v.homeCar === 'hill') return 'teal SUV at your hill house'; if (v.owned) { const c = CATALOG.find((x) => x.id === v.owned); return c ? c.name : 'car'; } if (v === starterCar) return 'pink sports car'; if (v.own === 'taxi') return 'taxi'; return 'car'; }
+const carKey = (v) => (!v ? null : v.myTug ? 'tug' : v.homeCar ? 'h:' + v.homeCar : v.owned ? 'o:' + v.owned : v === starterCar ? 'starter' : v.own === 'taxi' ? 'w:taxi' : null);
+function carName(v) { if (!v) return 'car'; if (v.myTug) return 'airport tug'; if (v.homeCar === 'ecross') return 'white electric SUV'; if (v.homeCar === 'lux7') return 'black luxury SUV'; if (v.homeCar === 'hill') return 'teal SUV at your hill house'; if (v.homeCar === 'isle') return 'coral hatchback at your beach house'; if (v.owned) { const c = CATALOG.find((x) => x.id === v.owned); return c ? c.name : 'car'; } if (v === starterCar) return 'pink sports car'; if (v.own === 'taxi') return 'taxi'; return 'car'; }
 function bikeSetKind(k) { const B = BIKE; if (B.obj && B.obj.parent) B.obj.parent.remove(B.obj); B.kind = k; B.obj = bikeMesh(k); scene.add(B.obj); B.ride = false; }
 function bikeGround(x, z, yaw, y) { const B = BIKE; if (!B.obj) return; if (B.obj.parent !== scene) scene.add(B.obj); B.where = 'ground'; B.car = null; B.x = x; B.z = z; B.yaw = yaw; B.y = y ?? surfaceH(x, z, 2); B.obj.scale.setScalar(1); B.obj.position.set(x, B.y, z); B.obj.rotation.set(0, yaw, 0.12, 'YXZ'); B.obj.visible = true; bikeSave(); }
 function bikeToRack(msg) { const r = MALL.rack[0] || [MALL.x, MALL.z, 0]; bikeGround(r[0], r[1], r[2], CURB); if (msg) toast(msg, 3500); }
@@ -10731,7 +10853,7 @@ function bikeOutOfTrunk(v) { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), d
 function bikeOn() { const B = BIKE, p = player; if (!B.obj) return; B.ride = true; B.where = 'ride'; B.sp = 0; p.yaw = B.lastYaw = B.yaw; p.pos.set(B.x, B.y, B.z); p.vel.set(0, 0, 0); cam.yaw = p.yaw + Math.PI; B.obj.rotation.set(0, p.yaw, 0, 'YXZ'); refreshLook(); bikeSave(); toast(isMoto(B.kind) ? `🏍️ On your ${BIKE_KINDS[B.kind].name} · steer with the stick · JUMP hops · GET OFF to park it` : `On your ${BIKE_KINDS[B.kind].name.toLowerCase()} · steer with the stick · JUMP hops · GET OFF to park it`, 3600); }
 function bikeOff(quiet, at) { const B = BIKE, p = player; if (!B.ride) return; B.ride = false; const x = at ? at[0] : p.pos.x, y = at ? at[1] : p.pos.y, z = at ? at[2] : p.pos.z; p.h.root.rotation.z = 0; bikeGround(x, z, p.yaw, y); if (!at) { const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); p.pos.x += rx * 0.6; p.pos.z += rz * 0.6; } refreshLook(); if (!quiet) toast(MOTO.riding ? '🏍️ You park your motorcycle' : 'You hop off and park your bike', 1800); if (MOTO.riding) motoPark(); }
 function nearBike() { const B = BIKE; return !!B.obj && B.where === 'ground' && !game.inside && !player.car && Math.hypot(player.pos.x - B.x, player.pos.z - B.z) < 1.8 && Math.abs(player.pos.y - B.y) < 1.2; }
-function nearTrunk() { if (game.inside || player.car) return null; let best = null, bd = 1.5; for (const v of vehicles) { if (v.driver || !carKey(v)) continue; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = v.pos.x - fx * (v.d.l / 2 + 0.7), rz = v.pos.z - fz * (v.d.l / 2 + 0.7), d = Math.hypot(player.pos.x - rx, player.pos.z - rz); if (d < bd && Math.abs(player.pos.y - v.y) < 1.5) { bd = d; best = v; } } return best; }
+function nearTrunk() { if (game.inside || player.car) return null; let best = null, bd = 1.5; for (const v of vehicles) { if (v.driver || !carKey(v) || v.myTug) continue; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = v.pos.x - fx * (v.d.l / 2 + 0.7), rz = v.pos.z - fz * (v.d.l / 2 + 0.7), d = Math.hypot(player.pos.x - rx, player.pos.z - rz); if (d < bd && Math.abs(player.pos.y - v.y) < 1.5) { bd = d; best = v; } } return best; }
 const bikeBusy = () => game.inside || player.car || BOAT.ride || transit.ride || game.ride || game.wheel || game.heli || voyage.ride || game.pmove || (skyrail.ride && skyrail.ride.phase !== 'wait');
 function bikeAct() { if (bikeBusy() || player.knock > 0) return false; const B = BIKE; if (B.ride) { const v = MOTO.riding ? null : nearTrunk(); if (v) trunkUse(v); else bikeOff(); return true; } if (nearBike()) { bikeOn(); return true; } if (nearMoto()) { motoOn(); return true; } const v = nearTrunk(); if (v) { trunkUse(v); return true; } return false; }
 function bikeLbl() { if (bikeBusy()) return ''; const tv = nearTrunk(); if (BIKE.ride) return tv && !MOTO.riding ? trunkLbl(tv) : 'GET OFF'; if (nearBike() || nearMoto()) return 'RIDE'; if (tv) return trunkLbl(tv); return ''; }
@@ -10752,7 +10874,7 @@ function riderPose(h, crank, K, lean) {
 function bikeTick(dt) {
   const B = BIKE;
   for (const v of TRUNK_LIDS) { const L = v.lid; if (L.closeT && game.time > L.closeT) { L.tgt = 0; L.closeT = 0; } L.piv.rotation.x = damp(L.piv.rotation.x, L.tgt, 5, dt); L.hole.visible = L.piv.rotation.x > 0.12; if (B.where === 'trunk' && B.car === v && B.obj) B.obj.visible = L.piv.rotation.x > 0.5; if (L.bags) { const n = trunkStuffN(v), op = L.piv.rotation.x > 0.5; L.bags.children[0].visible = op && n > 0; L.bags.children[1].visible = op && n > 4; } }
-  if ((B.scan -= dt) <= 0) { B.scan = 0.5; for (let i = TRUNK_LIDS.length - 1; i >= 0; i--) if (!vehicles.includes(TRUNK_LIDS[i])) TRUNK_LIDS.splice(i, 1); if (!game.inside) for (const v of vehicles) if (!v.lid && carKey(v) && v.pos.distanceToSquared(player.pos) < 900) trunkLid(v); if (B.where === 'trunk' && !vehicles.includes(B.car)) bikeToRack('Your bike was taken to the bike rack at Solano Mall'); }
+  if ((B.scan -= dt) <= 0) { B.scan = 0.5; for (let i = TRUNK_LIDS.length - 1; i >= 0; i--) if (!vehicles.includes(TRUNK_LIDS[i])) TRUNK_LIDS.splice(i, 1); if (!game.inside) for (const v of vehicles) if (!v.lid && carKey(v) && !v.myTug && v.pos.distanceToSquared(player.pos) < 900) trunkLid(v); if (B.where === 'trunk' && !vehicles.includes(B.car)) bikeToRack('Your bike was taken to the bike rack at Solano Mall'); }
   if (!B.ride || !B.obj) return;
   const p = player;
   if (bikeBusy() || p.knock > 0) { bikeOff(true, [B.lx, B.ly, B.lz]); return; }
@@ -13406,7 +13528,7 @@ const gwStarTex = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillSt
 const gwKey = (v) => carKey(v) || null;
 const gwMods = (v) => { const k = gwKey(v); return k ? (GW.mods[k] = GW.mods[k] || {}) : (v.gwm = v.gwm || {}); };
 const gwSave = () => { store.set('carMods', GW.mods); GW.ver++; };
-const GW_TYPE = { sports: 'sports car', sedan: 'sedan', suv: 'SUV', hatch: 'hatchback', pickup: 'pickup truck', van: 'van', taxi: 'taxi', police: 'police car' };
+const GW_TYPE = { tug: 'airport tug', sports: 'sports car', sedan: 'sedan', suv: 'SUV', hatch: 'hatchback', pickup: 'pickup truck', van: 'van', taxi: 'taxi', police: 'police car' };
 const gwCarName = (v) => { const n = carName(v); return n === 'car' ? GW_TYPE[v.type] || 'car' : n; };
 const gwName = (v) => gwCarName(v).replace(/^./, (c) => c.toUpperCase());
 // where the garages are · the villa car park and the two-car garage at the Beaumont house
@@ -15669,7 +15791,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -16643,6 +16765,7 @@ function updateCamera(dt) {
     return;
   }
   if (viewCamera(dt)) return;
+  if (scopeCamera(dt)) return;
   if (game.wheel) {
     const g = game.wheel.pos, cp = Math.cos(cam.pitch); cam.manual -= dt;
     camera.position.set(g.x, g.y + 0.25, g.z); camera.lookAt(g.x - Math.sin(cam.yaw) * cp * 10, g.y + 0.25 - Math.sin(cam.pitch) * 10, g.z - Math.cos(cam.yaw) * cp * 10); cam.init = false;
@@ -16704,7 +16827,8 @@ function updateCamera(dt) {
   }
   if (game.ride) {
     const tg = rideMesh().position; cam.manual -= dt;
-    if (cam.manual <= 0) { cam.yaw += angDiff(cam.yaw, flight.yaw + Math.PI) * (1 - Math.exp(-(game.ride.pilot ? 3.2 : 1.2) * dt)); cam.pitch = damp(cam.pitch, game.ride.pilot ? 0.16 : 0.22, 1, dt); }
+    const tw = game.ride.pilot && PILOT.phase === 'taxiOut'; /* while the tug brings you to the runway the camera looks from the front so you can watch it */
+    if (cam.manual <= 0) { cam.yaw += angDiff(cam.yaw, flight.yaw + (tw ? 0.95 : Math.PI)) * (1 - Math.exp(-(tw ? 1.4 : game.ride.pilot ? 3.2 : 1.2) * dt)); cam.pitch = damp(cam.pitch, tw ? 0.3 : game.ride.pilot ? 0.16 : 0.22, 1, dt); }
     const pc = game.ride.pilot ? PILOT.craft : flight.pax ? flight.pax.craft : 'airliner', cp = Math.cos(cam.pitch), dd = game.ride.pilot ? (PILOT.craft === 'jumbo' ? 82 : PILOT.craft === 'wide' ? 58 : PILOT.craft === 'fighter' ? 20 : PILOT.craft === 'jet' ? 26 : 36) : pc === 'jumbo' ? 92 : pc === 'wide' ? 66 : 52;
     camera.position.set(tg.x + Math.sin(cam.yaw) * cp * dd, Math.max(tg.y + Math.sin(cam.pitch) * dd, 4), tg.z + Math.cos(cam.yaw) * cp * dd);
     cam.tgt.copy(tg); camera.lookAt(tg.x, tg.y + 2, tg.z); cam.init = false;
@@ -16843,7 +16967,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -16866,7 +16990,7 @@ function updateHUD(dt) {
     else if (game.nearSeat) hint = game.nearSeat.toilet ? (TOUCH ? 'Tap USE for the toilet' : 'Press F to use the toilet') : TOUCH ? (game.nearSeat.bed ? 'Tap LIE DOWN' : 'Tap SIT') : (game.nearSeat.bed ? 'Press F to lie down' : 'Press F to sit');
     else if (game.nearTail) hint = 'Stop here to join the check-in line';
   }
-  if (game.ride) hint = game.ride.pilot ? (PILOT.phase === 'taxiOut' ? 'Wait · the tug pushes you back and you taxi to the runway' : PILOT.phase === 'ground' ? (TOUCH ? 'Push the stick UP to take off' : 'Hold W to take off') : PILOT.auto || PILOT.phase === 'rollout' ? 'Landing…' : pilotNear() ? (TOUCH ? 'Land on the runway · or tap AUTO-LAND' : 'Land on the runway · or press F to auto-land') : (TOUCH ? 'Stick UP climbs · DOWN dives · LEFT and RIGHT turn' : 'W climbs · S dives · A and D turn')) : flight.pax ? (TOUCH ? 'Tap INSIDE to sit in your seat · drag to look around' : 'Press F to sit in your seat · drag to look around') : TOUCH ? 'Scenic flight · tap LAND to skip ahead' : 'Scenic flight · press F to skip ahead';
+  if (game.ride) hint = game.ride.pilot ? (PILOT.phase === 'taxiOut' ? 'Wait · the little tug brings you to the runway' : PILOT.phase === 'ground' ? (TOUCH ? 'Push the stick UP to take off' : 'Hold W to take off') : PILOT.auto || PILOT.phase === 'rollout' ? 'Landing…' : pilotNear() ? (TOUCH ? 'Land on the runway · or tap AUTO-LAND' : 'Land on the runway · or press F to auto-land') : (TOUCH ? 'Stick UP climbs · DOWN dives · LEFT and RIGHT turn' : 'W climbs · S dives · A and D turn')) : flight.pax ? (TOUCH ? 'Tap INSIDE to sit in your seat · drag to look around' : 'Press F to sit in your seat · drag to look around') : TOUCH ? 'Scenic flight · tap LAND to skip ahead' : 'Scenic flight · press F to skip ahead';
   if (fw) hint = TOUCH ? 'Ferris wheel · $10 · tap RIDE' : 'Press F to ride the Ferris wheel · $10';
   if (ne) hint = TOUCH ? 'Join the military · tap ENLIST' : 'Press F to enlist at Fort Halcón';
   if (nh) hint = TOUCH ? 'Helicopter tour · tap FLY' : 'Press F to fly the helicopter tour';
@@ -16943,6 +17067,8 @@ function updateDaylight(dt) {
   scene.fog.color.copy(fogDay).lerp(fogGold, golden).lerp(fogNight, night);
   scene.fog.density = lerp(0.0011, 0.0016, golden) + night * 0.0003;
   seasonLight(day);
+  { const cy = camera.position.y; if (cy > 14 && !onMoon()) scene.fog.density *= 1 - 0.55 * clamp((cy - 14) / 34, 0, 1); if (RSCOPE.on) scene.fog.density *= 0.3; }
+  U.uSeaFar.value.setRGB(0.05, 0.28, 0.5).multiplyScalar(0.08 + 0.92 * day); U.uSeaK.value = 0.9 * (1 - 0.55 * golden);
   envGroundMat.color.setRGB(0.09, 0.08, 0.07).multiplyScalar(day + 0.05);
   envGlowMat.color.setRGB(0.1, 0.05, 0.09).multiplyScalar(night);
   const glow = clamp(night + golden * 0.25, 0, 1); U.uNight.value = glow;
@@ -17076,7 +17202,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ga
 $('playBtn').addEventListener('click', () => {
   initAudio(); keepAwake(); $('title').hidden = true; $('hud').hidden = false; $('touch').hidden = !TOUCH; game.state = 'play'; cam.init = false; cam.yaw = Math.PI / 2; cam.pitch = 0.2;
   renderStars(); game.seenDistrict = '';
-  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); schoolBusesEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
+  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); myTugEnsure(); schoolBusesEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
   setTimeout(() => toast(back ? 'Welcome back · everything is right where you left it' : 'Your home is the white villa just down the promenade. Pink markers are delivery jobs.', 4800), 600);
   const sm = Math.min(window.devicePixelRatio || 1, 3); mmCanvas.width = mmCanvas.height = Math.round(116 * sm);
 });
@@ -17099,6 +17225,8 @@ function step(dt) {
   const playing = game.state === 'play';
   let [ax, ay] = playing ? axes() : [0, 0];
   if (playing) handleActions();
+  if (RSCOPE.on && playing && (Math.abs(ax) > 0.35 || Math.abs(ay) > 0.35)) scopeOff();
+  if (playing) roofDeckTick();
   if (playing && input.jumpQ) { const tk = talkTarget(); if (tk) { input.jumpQ = false; talkOpen(tk); } }
   const sprint = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight');
   // player
@@ -17137,7 +17265,7 @@ function step(dt) {
   let tc = 0; for (const v of vehicles) if (v.driver === 'ai' && !v.leaving && v.ai.kind !== 'hwy' && v.ai.kind !== 'bridge' && v.ai.kind !== 'path' && v.ai.kind !== 'hill') tc++;
   if (!NIGHT.on && tc < TRAFFIC_N && Math.random() < 0.05) { const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); if (!recycleCar(car)) car.dispose(); }
   collideVehicles();
-  nightTick(dt); pgTick(dt); tugTick(dt); updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
+  nightTick(dt); pgTick(dt); tugTick(dt); myTugTick(dt); updateFlight(dt); updatePort(dt, sunState.night); updateDests(dt); updateMilitary(dt); updateTransit(dt); updateDuty(dt); updateCop(dt); updateFire(dt); updateSpace(dt); updateEvents(dt); updateSaratoga(dt); updateDrv(dt); updateSchoolBus(dt); updateGarage(dt); updateSky(dt); updateLineMap();
   // pedestrians
   for (const p of peds) {
     const d = p.pos.distanceTo(camera.position);
@@ -17267,7 +17395,7 @@ function snapshotWorld() {
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
   else if (BOAT.ride) { const b = BOAT.ride; w.at = { kind: 'boat', id: b.id, x: r2(b.x), z: r2(b.z), yaw: r2(b.yaw) }; }
-  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
+  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), myTug: !!c.myTug, home: c.homeCar || null, type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
   else w.at = { kind: 'foot', x: r2(player.pos.x), y: r2(player.pos.y), z: r2(player.pos.z), yaw: r2(player.yaw) };
   return w;
 }
@@ -17318,9 +17446,11 @@ function restoreWorld() {
   else if (a.kind === 'boat' && BOAT.list.some((q) => q.id === a.id) && Number.isFinite(a.x)) { boatRestore(); const b = BOAT.list.find((q) => q.id === a.id); b.x = a.x; b.z = a.z; b.yaw = a.yaw || 0; boatPlace(b); boatOn(b, true); }
   else if (a.kind === 'car' && Number.isFinite(a.x)) {
     let v = null;
-    if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
+    if (a.myTug) v = myTugSpawn(a.x, a.z, a.yaw || 0);
+    else if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
     else if (a.army && mil.trucks) v = mil.trucks.find((x) => x.driver !== 'player') || null;
     if (!v) { const t = (a.type === 'police' && !a.issued) || !DIMS[a.type] || (a.type === 'bus' && a.own !== 'bus') ? 'sedan' : a.type; v = new Vehicle(t, a.type === 'police' ? 0x111317 : t === 'taxi' ? 0xf4c20d : a.color ?? mpick(PAINTS)); v.keep = true; if (a.issued && t === 'police') v.issued = true; if (a.own && t === a.own) v.own = a.own; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; if (t === 'schoolbus') { v.schoolBus = a.sb ?? 0; const old = SB.list[v.schoolBus]; if (old && old !== v) old.dispose(); for (const q of [...vehicles]) if (q !== v && q.type === 'schoolbus' && q.schoolBus === v.schoolBus) q.dispose(); SB.list[v.schoolBus] = v; } }
+    if (v && !v.homeCar && (a.home === 'hill' || a.home === 'isle')) v.homeCar = a.home;
     v.place(a.x, a.z, a.yaw || 0, a.y || 0); player.pos.set(a.x, a.y || 0, a.z); enterCar(v);
   } else if (Number.isFinite(a.x)) { player.pos.set(a.x, surfaceH(a.x, a.z, (a.y || 0) + 0.5) + 0.05, a.z); player.vel.set(0, 0, 0); player.yaw = a.yaw || 0; player.onGround = false; }
   if (w.waypoint) setWaypoint(w.waypoint.x, w.waypoint.z);
@@ -17493,6 +17623,7 @@ function buildHills(addB) {
   }
   const pine = mergeAll([colorize(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 7).translate(0, 1.6, 0), 0x5b4030), colorize(new THREE.ConeGeometry(2.6, 5.2, 8).translate(0, 4.6, 0), 0x2c4a2a), colorize(new THREE.ConeGeometry(2.0, 4.2, 8).translate(0, 6.6, 0), 0x335a30), colorize(new THREE.ConeGeometry(1.3, 3.2, 8).translate(0, 8.4, 0), 0x3a6234)]);
   const oak = mergeAll([colorize(new THREE.CylinderGeometry(0.3, 0.45, 3.4, 7).translate(0, 1.7, 0), 0x5b4030), colorize(new THREE.IcosahedronGeometry(2.9, 1).scale(1, 0.85, 1).translate(0, 5.1, 0), 0x3d6b2f), colorize(new THREE.IcosahedronGeometry(2.0, 1).translate(1.5, 5.9, 0.7), 0x467a34), colorize(new THREE.IcosahedronGeometry(1.9, 1).translate(-1.3, 5.6, -0.9), 0x37602c)]);
+  if (HILL_HOME.roof) { const Q = HILL_HOME.roof; for (let i = tree.length - 1; i >= 0; i--) { const t = tree[i], dx = t.x - Q.cx, dz = t.z - Q.cz, d = Math.hypot(dx, dz); if (d < 13 || (d < 190 && Math.abs(angDiff(Math.atan2(dx, dz), Q.A)) < 0.8)) tree.splice(i, 1); } }
   for (const [geo, k] of [[pine, 0], [oak, 1]]) { const L = tree.filter((t) => t.k === k); if (L.length) instanced(geo, vcolMat, L, (it, p, q, s) => { p.set(it.x, it.y - 0.2, it.z); q.setFromAxisAngle(Y_UP, (it.x * 7.1 + it.z * 3.3) % 6.28); s.set(it.s, it.s, it.s); }); }
   for (const t of tree) addCollider({ box: false, x: t.x, z: t.z, r: 0.45 * t.s, minX: t.x - 0.5, maxX: t.x + 0.5, minZ: t.z - 0.5, maxZ: t.z + 0.5, h: t.y + 8, y0: t.y - 0.5 });
   // ---- the summit lookout: benches, a coin telescope and a sign at the top of Summit Way
@@ -17500,7 +17631,7 @@ function buildHills(addB) {
   if (SM) {
     const k = SM.n - 1, sx = SM.x[k], sz = SM.z[k], sy = SM.h[k] + 0.09; HILLS.summit = { x: sx, z: sz, y: sy };
     for (let a = 0; a < 6; a++) { const t = a / 6 * Math.PI * 2, bx = sx + Math.cos(t) * 15.2, bz = sz + Math.sin(t) * 15.2, g = mergeAll([boxAt(2.2, 0.1, 0.55, 0, 0.5, 0, 0x8e5f3a), boxAt(2.2, 0.5, 0.08, 0, 0.85, -0.25, 0x8e5f3a), boxAt(0.1, 0.5, 0.5, -1, 0.25, 0, 0x2b2e33), boxAt(0.1, 0.5, 0.5, 1, 0.25, 0, 0x2b2e33)]); g.rotateY(-t - Math.PI / 2); g.translate(bx, sy, bz); S.push(g); }
-    { const tx = sx + 13, tz = sz; S.push(boxAt(0.2, 1.1, 0.2, tx, sy + 0.55, tz, 0x2b2e33), colorize(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 10).rotateZ(Math.PI / 2 - 0.3).translate(tx, sy + 1.25, tz), 0x2f6fb2)); addPost(tx, tz, 0.3, sy + 1.5); }
+    { const tx = sx + 13, tz = sz; SCOPES.push({ x: tx, z: tz, y: sy, A: oceanDirFrom(tx, tz, sy + 1.6), name: 'Lickmore Summit' }); S.push(boxAt(0.2, 1.1, 0.2, tx, sy + 0.55, tz, 0x2b2e33), colorize(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 10).rotateZ(Math.PI / 2 - 0.3).translate(tx, sy + 1.25, tz), 0x2f6fb2)); addPost(tx, tz, 0.3, sy + 1.5); }
     const sm = new THREE.Mesh(mergeAll(S), vcolMat); sm.castShadow = true; scene.add(sm);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), signMat.clone()); sign.material.map = textTex('LICKMORE SUMMIT', 1024, 250, '#ffffff'); sign.material.color.setRGB(1.2, 1.2, 1.2);
     const board = new THREE.Mesh(mergeAll([boxAt(9.6, 2.7, 0.2, 0, 2.6, 0, 0x2d6a4f), boxAt(0.2, 2.4, 0.2, -3.8, 1.2, 0, 0x5b4030), boxAt(0.2, 2.4, 0.2, 3.8, 1.2, 0, 0x5b4030)]), vcolMat);
@@ -17518,9 +17649,10 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     if (L.kind !== 'house') continue;
     const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = L.mine ? 13.4 : 10.5 + L.c * 2.5, Dd = 9.2, two = L.mine || L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
     const wall = L.mine ? 0xfdf3dc : HILL_WALLS[Math.floor(L.c * 97) % HILL_WALLS.length], roof = L.mine ? 0x264653 : HILL_ROOFS[Math.floor(L.c * 53) % HILL_ROOFS.length], door = L.mine ? 0xc92a2a : HILL_DOORS[Math.floor(L.c * 31) % HILL_DOORS.length], trim = 0xf6f2e8, Lp = [];
-    Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall), colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
+    Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall));
+    if (L.mine) roofDeckGeo(Lp, G, L, ox, Wd, Dd, Hh, trim); else Lp.push(colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
     if (two) Lp.push(boxAt(Wd + 0.06, 0.18, Dd + 0.06, ox, 2.9, 0, trim));
-    if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
+    if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; if (!L.mine) Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
     Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
     for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3));
     Lp.push(boxAt(1.0, 2.1, 0.08, dx, 1.05, front + 0.04, door), boxAt(1.3, 2.3, 0.05, dx, 1.15, front + 0.02, trim), boxAt(2.2, 0.3, 1.3, dx, 0.05, front + 0.65, 0xb5b0a6), boxAt(0.4, 0.06, 0.03, dx, 0.85, front + 0.09, 0xd4af37));
@@ -17532,13 +17664,14 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     for (const sx of [-1, 1]) { G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 1.6, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); if (two) G.push(boxAt(0.06, 1.2, 1.8, ox + sx * (Wd / 2 + 0.03), 4.3, -0.6).rotateY(yaw).translate(L.x, L.y, L.z)); }
     for (const g of Lp) { g.rotateY(yaw); g.translate(L.x, L.y, L.z); P.push(g); }
     const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], col = (lx, lz, r0, h) => { const [x, z] = W2(lx, lz); addCollider({ box: false, x, z, r: r0, minX: x - r0, maxX: x + r0, minZ: z - r0, maxZ: z + r0, h: L.y + h, y0: L.y - 0.5 }); };
-    for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8); col(gx, front - 3.6, 3.5, 3.6);
+    if (L.mine) { for (const k of [-1.5, -0.5, 0.5, 1.5]) for (const q of [-1, 1]) col(ox + k * (Wd - 4.9) / 3, q * 2.3, 2.45, Hh + 0.1); } else for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8);
+    col(gx, front - 3.6, 3.5, 3.6);
     { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
     if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: ground(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
     const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
     L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5);
     if (L.mine) { // the front door into your house, and a YOUR HOUSE sign by the path
-      const [ddx, ddz] = W2(dx, front + 0.08); shopsData.push({ dx: ddx, dz: ddz, nx: sn, nz: c, type: 'home', hill: true, y: L.y + 0.06 }); HILL_HOME.x = ddx; HILL_HOME.z = ddz; HILL_HOME.nx = sn; HILL_HOME.nz = c; HILL_HOME.y = L.y; HILL_HOME.park = L.park; HILL_HOME.yaw = yaw;
+      const [ddx, ddz] = W2(dx, front + 0.08); shopsData.push({ dx: ddx, dz: ddz, nx: sn, nz: c, type: 'home', hill: true, y: L.y + 0.06 }); HILL_HOME.x = ddx; HILL_HOME.z = ddz; HILL_HOME.nx = sn; HILL_HOME.nz = c; HILL_HOME.y = L.y; HILL_HOME.park = L.park; HILL_HOME.yaw = yaw; roofDeckWorld(L, W2, ox, Wd, Dd, Hh);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.67), new THREE.MeshBasicMaterial({ map: hillHomeTex, color: new THREE.Color(1.1, 1.1, 1.1) })), [px, pz] = W2(dx - gs * 2.4, front + 3.2);
       sg.position.set(px + sn * 0.07, L.y + 1.3, pz + c * 0.07); sg.rotation.y = yaw; scene.add(sg); P.push(boxAt(0.1, 1.4, 0.1, px, L.y + 0.7, pz, 0x5b4030), boxAt(2.1, 0.77, 0.08, 0, 0, 0, 0x5b4030).rotateY(yaw).translate(px, L.y + 1.3, pz));
       addCollider({ box: false, x: px, z: pz, r: 0.2, minX: px - 0.2, maxX: px + 0.2, minZ: pz - 0.2, maxZ: pz + 0.2, h: L.y + 1.5, y0: L.y - 0.5 });
@@ -17668,7 +17801,80 @@ function aiBend(car, dt) {
   steerTo(car, tx, tz, want, dt);
 }
 const mapPaintHill = [];
-const HILL_HOME = { x: null, z: null };
+const HILL_HOME = { x: null, z: null, roof: null };
+// ---- the ocean view from Lickmore Hills: a roof deck on your house, telescopes that zoom out over the sea
+const SCOPES = [], RSCOPE = { on: null, ov: null, hi: false, hid: false };
+function oceanDirFrom(x, z, eye) { // which way the sea is closest with nothing in the way
+  let best = 0, bs = -1;
+  for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); let wd = 0; for (let d = 10; d <= 1600; d += 10) if (terrainH(x + sx * d, z + sz * d) < -0.5) { wd = d; break; } if (!wd) continue;
+    let ok = true; for (let d = 8; d < wd; d += 8) if (terrainH(x + sx * d, z + sz * d) > eye * (1 - d / wd) - 0.5) { ok = false; break; } if (!ok) continue; const sc = eye / wd; if (sc > bs) { bs = sc; best = a; } }
+  return best;
+}
+function roofDeckGeo(Lp, G, L, ox, Wd, Dd, Hh, trim) { // a flat roof deck on your Lickmore house: wood boards, a cable railing, loungers facing the sea, an umbrella, plants, string lights, a telescope and stairs up the back wall
+  const s = -L.g, c = Math.cos(L.yaw), sn = Math.sin(L.yaw), T = Hh + 0.25, WD = 0xb08355, WH = 0xf6f2e8, CB = 0xaeb6bf, X0 = ox - Wd / 2, X1 = ox + Wd / 2, Z0 = -Dd / 2, Z1 = Dd / 2;
+  const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], gl = (g) => G.push(g.rotateY(L.yaw).translate(L.x, L.y, L.z));
+  const [hx, hz] = W2(ox, 0), A = oceanDirFrom(hx, hz, L.y + T + 1.6), phi = A - L.yaw, fx = Math.sin(phi), fz = Math.cos(phi);
+  Lp.push(boxAt(Wd + 0.3, 0.3, Dd + 0.3, ox, Hh + 0.05, 0, trim), boxAt(Wd - 0.2, 0.05, Dd - 0.2, ox, T - 0.025, 0, WD));
+  for (let x = X0 + 0.45; x < X1 - 0.3; x += 0.55) Lp.push(boxAt(0.035, 0.012, Dd - 0.25, x, T + 0.002, 0, 0x8d6844));
+  // the railing all round, with a gap at the back where the stairs come up
+  const gA = s > 0 ? X1 - 2.6 : X0, gB = s > 0 ? X1 : X0 + 2.6, e = 0.15, seg = [[X0 + e, Z1 - e, X1 - e, Z1 - e], [X0 + e, Z0 + e, X0 + e, Z1 - e], [X1 - e, Z0 + e, X1 - e, Z1 - e]];
+  if (s > 0) seg.push([X0 + e, Z0 + e, gA, Z0 + e]); else seg.push([gB, Z0 + e, X1 - e, Z0 + e]);
+  const lzc = Z0 - 1.0, oz = Z0 - 1.6 + 0.08, endX = s > 0 ? X1 - e : X0 + e; seg.push([gA, oz, gB, oz], [endX, oz, endX, Z0 + e]); // round the landing at the top of the stairs
+  const rail = (x0, z0, x1, z1, y0) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 1.5)), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    for (let k = 0; k <= n; k++) Lp.push(boxAt(0.08, 1.05, 0.08, x0 + (x1 - x0) * k / n, y0 + 0.52, z0 + (z1 - z0) * k / n, WH));
+    Lp.push(ax ? boxAt(len + 0.08, 0.07, 0.09, mx, y0 + 1.06, mz, WH) : boxAt(0.09, 0.07, len + 0.08, mx, y0 + 1.06, mz, WH));
+    for (const hy of [0.3, 0.55, 0.8]) Lp.push(ax ? boxAt(len, 0.02, 0.02, mx, y0 + hy, mz, CB) : boxAt(0.02, 0.02, len, mx, y0 + hy, mz, CB));
+    for (let k = 0; k < n * 2; k++) gl(boxAt(0.09, 0.09, 0.09, x0 + (x1 - x0) * (k + 0.5) / (n * 2), y0 + 1.16, z0 + (z1 - z0) * (k + 0.5) / (n * 2))); };
+  for (const [x0, z0, x1, z1] of seg) rail(x0, z0, x1, z1, T);
+  // the telescope where the railing looks out at the sea, two loungers behind it, a table with a striped umbrella, and plants in the corners
+  const hw = Wd / 2 - 0.9, hd = Dd / 2 - 0.9, tt = Math.min(hw / Math.max(Math.abs(fx), 1e-3), hd / Math.max(Math.abs(fz), 1e-3)), sxL = ox + fx * tt, szL = fz * tt;
+  Lp.push(boxAt(0.12, 1.1, 0.12, sxL, T + 0.55, szL, 0x2b2e33), colorize(new THREE.CylinderGeometry(0.11, 0.16, 0.85, 10).rotateX(Math.PI / 2 - 0.25).rotateY(phi).translate(sxL, T + 1.25, szL), 0x2f6fb2), colorize(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 10).rotateX(Math.PI / 2 - 0.25).rotateY(phi).translate(sxL + fx * 0.42, T + 1.36, szL + fz * 0.42), 0x1d3557));
+  const px = -fz, pz = fx;
+  for (const sd of [-1, 1]) { const lx = sxL - fx * 2.6 + px * sd * 1.0, lz = szL - fz * 2.6 + pz * sd * 1.0, q = [boxAt(0.72, 0.1, 1.9, 0, 0.32, 0, 0xffffff), boxAt(0.64, 0.07, 1.25, 0, 0.405, 0.28, 0x2ec4b6), boxAt(0.72, 0.08, 0.75, 0, 0, 0, 0xffffff).rotateX(-0.95).translate(0, 0.62, -0.72), boxAt(0.64, 0.06, 0.62, 0, 0, 0, 0x2ec4b6).rotateX(-0.95).translate(0, 0.66, -0.66)];
+    for (const [a, b] of [[-0.3, 0.8], [0.3, 0.8], [-0.3, -0.8], [0.3, -0.8]]) q.push(boxAt(0.06, 0.28, 0.06, a, 0.14, b, 0xdddddd)); for (const g of q) Lp.push(g.rotateY(phi).translate(lx, T, lz)); }
+  { const ux = sxL - fx * 4.6, uz = szL - fz * 4.6; Lp.push(colorize(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14).translate(ux, T + 0.72, uz), 0xffffff), boxAt(0.08, 0.7, 0.08, ux, T + 0.36, uz, 0x999999), boxAt(0.05, 2.3, 0.05, ux, T + 1.15, uz, 0xeeeeee));
+    for (let k = 0; k < 8; k++) Lp.push(colorize(new THREE.ConeGeometry(1.45, 0.55, 3, 1, true, k / 8 * Math.PI * 2, Math.PI / 4).translate(ux, T + 2.25, uz), k % 2 ? 0xffffff : 0xe76f51)); }
+  for (const [x, z] of [[X0 + 0.6, Z1 - 0.6], [X1 - 0.6, Z1 - 0.6], [s > 0 ? X0 + 0.6 : X1 - 0.6, Z0 + 0.6]]) Lp.push(boxAt(0.55, 0.5, 0.55, x, T + 0.25, z, 0xc8553d), colorize(new THREE.SphereGeometry(0.42, 8, 6).translate(x, T + 0.78, z), 0x3a7d44));
+  // the stairs up the back wall, with a handrail, posts and a landing at the top
+  const lxb = ox - s * (Wd / 2 + 1.5), lxt = ox + s * (Wd / 2 - 2.6), [bwx, bwz] = W2(lxb, lzc), yb = Math.max(-1.6, terrainH(bwx, bwz) - L.y), N = 17, run = Math.abs(lxt - lxb) / N, rise = (T - yb) / N;
+  for (let i = 0; i < N; i++) Lp.push(boxAt(run + 0.03, 0.07, 1.5, lxb + s * (i + 0.5) * run, yb + (i + 1) * rise - 0.035, lzc, WD));
+  const sl = Math.hypot(lxt - lxb, T - yb), ang = Math.atan2(T - yb, Math.abs(lxt - lxb)) * s, smx = (lxb + lxt) / 2, smy = (yb + T) / 2;
+  for (const dz of [-0.78, 0.78]) Lp.push(boxAt(sl, 0.28, 0.08, 0, 0, 0, 0x7a5534).rotateZ(ang).translate(smx, smy - 0.12, lzc + dz));
+  Lp.push(boxAt(sl, 0.07, 0.09, 0, 0, 0, WH).rotateZ(ang).translate(smx, smy + 1.0, lzc - 0.8));
+  for (let k = 1; k <= 4; k++) { const f = k / 5, x = lxb + (lxt - lxb) * f, y = yb + (T - yb) * f; Lp.push(boxAt(0.07, 1.0, 0.07, x, y + 0.5, lzc - 0.8, WH)); if (y > yb + 0.9) Lp.push(boxAt(0.14, y - yb - 0.2, 0.14, x, yb + (y - yb - 0.2) / 2, lzc - 0.7, 0x7a5534)); }
+  Lp.push(boxAt(2.6, 0.22, 2.2, ox + s * (Wd / 2 - 1.3), T - 0.11, Z0 - 0.5, WD)); for (const x of [gA + 0.1, gB - 0.1]) Lp.push(boxAt(0.16, T - yb - 0.1, 0.16, x, yb + (T - yb - 0.1) / 2, Z0 - 1.5, 0x7a5534));
+  L.rd = { T, A, phi, sxL, szL, lxb, lxt, lzc, yb, seg };
+}
+function roofDeckWorld(L, W2, ox, Wd, Dd, Hh) { // the floors you can walk on (the stairs, the landing and the roof) and the railing you bump into up there
+  const D = L.rd, T = L.y + D.T, s = -L.g;
+  { const [ax, az] = W2(D.lxb, D.lzc), [bx, bz] = W2(D.lxt + s * 0.35, D.lzc); const d = addDeck(ax, az, bx, bz, 1.5, L.y + D.yb, T, false); d.roofStair = d.garage = d.roof = true; }
+  { const [ax, az] = W2(ox + s * (Wd / 2 - 2.6), -Dd / 2 - 0.5), [bx, bz] = W2(ox + s * Wd / 2, -Dd / 2 - 0.5); const d = addDeck(ax, az, bx, bz, 2.2, T, T, false); d.garage = d.roof = true; }
+  { const [ax, az] = W2(ox - Wd / 2 + 0.05, 0), [bx, bz] = W2(ox + Wd / 2 - 0.05, 0); const d = addDeck(ax, az, bx, bz, Dd - 0.1, T, T, false); d.garage = d.roof = true; }
+  for (const [x0, z0, x1, z1] of D.seg) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 0.5)); for (let k = 0; k <= n; k++) { const [x, z] = W2(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n); addCollider({ box: false, x, z, r: 0.22, minX: x - 0.22, maxX: x + 0.22, minZ: z - 0.22, maxZ: z + 0.22, h: T + 1.1, y0: T + 1.3 }); } }
+  const [sx, sz] = W2(D.sxL, D.szL), [cx, cz] = W2(ox, 0); HILL_HOME.roof = { y: T, sx, sz, A: D.A, cx, cz, r: Math.hypot(Wd, Dd) / 2, lot: { x: L.x, z: L.z, y: L.y, yaw: L.yaw, ox, s, rd: D } };
+  SCOPES.push({ x: sx, z: sz, y: T, A: D.A, name: 'your roof deck', mine: true }); addCollider({ box: false, x: sx, z: sz, r: 0.2, minX: sx - 0.2, maxX: sx + 0.2, minZ: sz - 0.2, maxZ: sz + 0.2, h: T + 1.4, y0: T + 1.3 });
+}
+function roofDeckTick() { // the first time you reach the top of the stairs, a hello
+  const Q = HILL_HOME.roof; if (!Q || RSCOPE.hi || player.car || game.inside) return; const p = player.pos;
+  if (Math.abs(p.y - Q.y) < 0.5 && Math.hypot(p.x - Q.cx, p.z - Q.cz) < Q.r) { RSCOPE.hi = true; toast('🌊 Your roof deck · look out at the ocean! The telescope is by the railing', 4200); }
+}
+function scopeNear() { if (RSCOPE.on || game.state !== 'play' || player.car || game.inside) return null; const p = player.pos; for (const S of SCOPES) if (Math.abs(p.y - S.y) < 1.2 && Math.hypot(p.x - S.x, p.z - S.z) < 2.0) return S; return null; }
+function scopeLbl() { return RSCOPE.on ? 'DONE' : scopeNear() ? 'TELESCOPE' : ''; }
+function scopeAct() { if (RSCOPE.on) { scopeOff(); return true; } const S = scopeNear(); if (S) { scopeOn(S); return true; } return false; }
+function scopeOn(S) {
+  RSCOPE.on = S; cam.yaw = S.A + Math.PI; cam.pitch = 0.045; cam.manual = 1;
+  if (!RSCOPE.ov) { const o = RSCOPE.ov = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(8,10,14,0.96) 37.5vmin)'; renderer.domElement.insertAdjacentElement('afterend', o); }
+  RSCOPE.ov.style.display = 'block'; toast('🔭 Drag to look around · you can see far across the ocean! Tap DONE when you are finished', 3800);
+}
+function scopeOff() { if (!RSCOPE.on) return; RSCOPE.on = null; if (RSCOPE.ov) RSCOPE.ov.style.display = 'none'; if (RSCOPE.hid) { player.h.root.visible = true; RSCOPE.hid = false; } cam.init = false; cam.manual = 0; }
+function scopeCamera(dt) {
+  const S = RSCOPE.on; if (!S) return false;
+  if (game.state !== 'play' || player.car || game.inside || Math.hypot(player.pos.x - S.x, player.pos.z - S.z) > 3) { scopeOff(); return false; }
+  cam.pitch = clamp(cam.pitch, -0.35, 0.5); const a = cam.yaw + Math.PI, cp = Math.cos(cam.pitch), ey = S.y + 1.6, ex = S.x + Math.sin(a) * 0.75, ez = S.z + Math.cos(a) * 0.75; // just in front of the lens
+  camera.position.set(ex, ey, ez); camera.lookAt(ex + Math.sin(a) * cp * 100, ey - Math.sin(cam.pitch) * 100, ez + Math.cos(a) * cp * 100); cam.init = false;
+  if (player.h.root.visible) { player.h.root.visible = false; RSCOPE.hid = true; }
+  if (Math.abs(camera.fov - 17) > 0.05) { camera.fov = 17; camera.updateProjectionMatrix(); } return true;
+}
 const hillHomeTex = canvasTex(256, 86, (g) => { g.fillStyle = '#fdf3dc'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#264653'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#c92a2a'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#264653'; g.font = '700 15px Arial, sans-serif'; g.fillText('LICKMORE HILLS', 128, 66); });
 function hillRoadAtOther(r, x, z) { const q = hillRoadAt(x, z); return !!q && q !== r; }
 function hillsMapDraw(g, k, X, Z) { // on the big map: the hill roads as curves, every roof, and a soft shading of the hills
