@@ -619,6 +619,9 @@ const MIL = { x0: -360, x1: 600, z0: -1360, z1: -760 }, CAUSE = { x0: 5, x1: 35,
 const ISLA = { x0: -2650, x1: -1950, z0: -860, z1: -360 };
 const SPACE = { x0: -2200, x1: -1600, z0: 250, z1: 850 }; // the Solano Space Center
 const SARA = { x0: -2200, x1: -1600, z0: -130, z1: 250 }; // Saratoga, a community of low homes on Beaumont Avenue
+const SARA_LINE = 421, SARA_GATES = [[-1680, 421], [-2045, 421]]; // the Saratoga border with the Space Coast, just north of Launch Road, with gates on Saratoga Drive and Willow Bend
+const SARA_ALL = { x0: SARA.x0, x1: SARA.x1, z0: SARA.z0, z1: SARA_LINE }; // Saratoga with its newer streets (Willow Bend, Aspen Loop)
+const nearSaraGate = (x, z, r) => SARA_GATES.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < r);
 const PASTEL_T = [0xf7b8c8, 0xa6e8d8, 0xfde6a0, 0xcdb9f4, 0xffcca8, 0xf4efe4, 0x9ad8f2];
 const DESTS = [
   { id: 'marco', name: 'San Marco', gate: 'B1', price: 360, rect: { x0: 2200, x1: 2900, z0: -300, z1: 250 }, blurb: 'Glass towers around a fountain plaza, right on the water.', town: { style: 0, cols: [0x47657a, 0x7d97a8, 0x8f7c5c, 0x2f5563, 0xa4adb6, 0x5b6684], fl: [6, 32], ground: [0.36, 0.38, 0.36], feature: 'plaza' } },
@@ -1643,7 +1646,7 @@ function buildWorld() {
 
   buildLots();
   buildMarina();
-  buildBridges();
+  buildBridges(); buildSaraBorder();
   buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns();
   mapImg = buildMapImage(B, parks);
   oceanBuild();
@@ -6272,7 +6275,7 @@ function buildSpaceCenter() {
     mapPaint.push({ ...F.rect(-18, 18, -24, -1), c: '#dfe7ee' });
     const [dx, dz] = F.W(0, -0.85); shopsData.push({ dx, dz, nx: 0, nz: -1, type: 'space', name: 'Mission Control · Solano Space Center' });
     const [sx, sz] = F.W(0, 4.2); SC.x = sx; SC.z = sz; }
-  MAP_LABELS.push(['Solano Space Center', -1900, 330, 1]);
+  MAP_LABELS.push(['Solano Space Center', -1900, 560, 1]);
   SC.tasks = [
     { name: 'Check the fuel lines on the launch pad', verb: 'Checking the fuel lines', x: pad.x - 14, z: pad.z - 14 },
     { name: 'Inspect the launch tower', verb: 'Inspecting the tower', x: pad.x + 15, z: pad.z + 9 },
@@ -9238,7 +9241,7 @@ function aiBridge(car, dt) {
 const SGRAPH = { nodes: [], adj: [], scanT: 0 };
 function buildSaraGraph(P, T) {
   const xs = SARA_STREETS.filter((q) => q.ax === 'x'), zs = SARA_STREETS.filter((q) => q.ax === 'z'), idx = new Map(), nodes = [], nodeAt = (x, z) => { const k = `${Math.round(x)},${Math.round(z)}`; if (!idx.has(k)) { idx.set(k, nodes.length); nodes.push({ x, z }); } return idx.get(k); }, lines = [];
-  for (const st of SARA_STREETS) { const cut = [st.a0, st.a1]; for (const o of (st.ax === 'x' ? zs : xs)) if (o.c >= st.a0 - 1 && o.c <= st.a1 + 1 && st.c >= o.a0 - 1 && st.c <= o.a1 + 1) cut.push(o.c); const ids = [...new Set(cut.sort((a, b) => a - b))].map((a) => (st.ax === 'x' ? nodeAt(a, st.c) : nodeAt(st.c, a))); for (let i = 0; i < ids.length - 1; i++) lines.push([ids[i], ids[i + 1]]); }
+  for (const st of SARA_STREETS) { const a1 = st.ax === 'z' ? Math.min(st.a1, SARA_LINE - 30) : st.a1, cut = [st.a0, a1]; for (const o of (st.ax === 'x' ? zs : xs)) if (o.c >= st.a0 - 1 && o.c <= a1 + 1 && st.c >= o.a0 - 1 && st.c <= o.a1 + 1) cut.push(o.c); const ids = [...new Set(cut.sort((a, b) => a - b))].map((a) => (st.ax === 'x' ? nodeAt(a, st.c) : nodeAt(st.c, a))); for (let i = 0; i < ids.length - 1; i++) lines.push([ids[i], ids[i + 1]]); }
   SGRAPH.nodes = nodes; SGRAPH.adj = nodes.map(() => []); for (const [a, b] of lines) { if (!SGRAPH.adj[a].includes(b)) SGRAPH.adj[a].push(b); if (!SGRAPH.adj[b].includes(a)) SGRAPH.adj[b].push(a); }
   nodes.forEach((n, i) => { if (SGRAPH.adj[i].length < 3) return; for (const j of SGRAPH.adj[i]) { const o = nodes[j], l = Math.hypot(n.x - o.x, n.z - o.z); stopSignParts(P, T, n.x, n.z, (n.x - o.x) / l, (n.z - o.z) / l, 10.4, 9.0); } });
 }
@@ -11408,7 +11411,7 @@ function seaPath(a, b) {
 }
 function ferryRoute(A, B) { const mids = A.node === B.node ? [SEA_NODES[A.node]] : seaPath(A.node, B.node); return [A.ap, ...mids, B.ap, [B.bx, B.bz]]; }
 const routeLen = (pts, x, z) => { let s = 0, px = x, pz = z; for (const p of pts) { s += Math.hypot(p[0] - px, p[1] - pz); px = p[0]; pz = p[1]; } return s; };
-function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (rectD(SARA, x, z) < 60) return 'saratoga'; if (inLickmore(x, z)) return 'lickmore'; return 'solano'; }
+function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (z < SARA_LINE && rectD(SARA_ALL, x, z) < 60) return 'saratoga'; if (rectD(SPACE, x, z) < 60) return 'space'; if (inLickmore(x, z)) return 'lickmore'; return 'solano'; }
 // ---- Ocean Line: an underwater train in glass tubes on the sea floor, from the Ferry Terminal to every island ferry dock
 const OCEAN = { TY: -9.2, R: 2.7, FLOOR: -14.5, st: [], segs: [], hubs: [], ride: null, cars: [], schools: [], swim: [], jelly: [], laid: false, built: false, life: null, fishMesh: null, bubbles: null };
 const ocTerrain = (x, z) => (x > -1378 && x < 2018 && z > -1378 && z < 2018 ? terrainH(x, z) : OCEAN.FLOOR);
@@ -15461,7 +15464,7 @@ function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnN
 function districtAt(x, z) {
   if (inLickmore(x, z)) return 'Lickmore Hills';
   const de = destAt(x, z); if (de) return de.name;
-  if (z < 250 && rectD(SARA, x, z) < 30) return saraStreet(x, z);
+  if (z < SARA_LINE && rectD(SARA_ALL, x, z) < 30) return saraStreet(x, z);
   if (rectD(SPACE, x, z) < 30) return 'Solano Space Center';
   if (terrainH(x, z) < 0) return x < -LAND + 20 ? 'Marisol Beach' : 'the Shoreline';
   const zn = zoneAt(x, z); if (zn === 'isla') return 'Isla Verde'; if (zn === 'airport') return 'Solano International'; if (zn === 'port') return 'Port of Solano';
@@ -17662,29 +17665,57 @@ function buildHillBorder(H) {
   const B = BORDERS[BORDERS.length - 1]; B.hill = true; B.gi = gi; H.border = B;
   // the fence line, with a gap for the passport station (its booths and gate arms close the gap)
   const segs = []; for (let k = 0; k < HILL_FENCE.length - 1; k++) { const [x0, z0] = HILL_FENCE[k], [x1, z1] = HILL_FENCE[k + 1]; if (z0 === 552 && z1 === 552) { segs.push([x0, z0, gx - 8.3, 552], [gx + 8.3, 552, x1, z1]); } else segs.push([x0, z0, x1, z1]); }
-  const chain = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#d3dbd6'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); });
-  chain.wrapS = chain.wrapT = THREE.RepeatWrapping;
-  const parts = [], pos = [], uv = [], idx = [], gH = (x, z) => Math.max(-0.8, terrainH(x, z)), POST = 0x2f4f3a; let su = 0, signAt = 60, nSign = 0;
-  const signTex = textTex('LICKMORE HILLS BORDER · NO CROSSING · PASSPORT CONTROL ON LICKMORE DRIVE', 1024, 150, '#ffffff'), signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.3, 1.3) }), signs = [];
+  H.fenceSigns = borderFence(segs, 'LICKMORE HILLS BORDER · NO CROSSING · PASSPORT CONTROL ON LICKMORE DRIVE');
+}
+// a tall chain-link border fence along straight segments [x0, z0, x1, z1]: posts, rails, see-through mesh, a sign every 130 m and a dashed line on the map
+let FENCE_CHAIN = null;
+function borderFence(segs, signText) {
+  if (!FENCE_CHAIN) { FENCE_CHAIN = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#d3dbd6'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); }); FENCE_CHAIN.wrapS = FENCE_CHAIN.wrapT = THREE.RepeatWrapping; }
+  const parts = [], pos = [], uv = [], idx = [], cols = [], gH = (x, z) => Math.max(-0.8, terrainH(x, z)), POST = 0x2f4f3a; let su = 0, signAt = 60, nSign = 0;
+  // under a bridge ramp the fence stays low, so cars still drive over it
+  const topAt = (x, z, g) => { const d = surfaceH(x, z, 40); return d > g + 1.0 && d < g + HF_H + 1.2 ? Math.max(0.9, d - g - 0.3) : HF_H; };
+  const signMat = new THREE.MeshBasicMaterial({ map: textTex(signText, 1024, 150, '#ffffff'), transparent: true, side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.3, 1.3) });
   for (const [x0, z0, x1, z1] of segs) {
-    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, alongX = Math.abs(ux) > 0.5;
-    for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, g = gH(x, z); parts.push(boxAt(0.14, HF_H + 0.3, 0.14, x, g + (HF_H + 0.3) / 2 - 0.3, z, POST)); }
+    const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.5) continue; const n = Math.max(1, Math.round(L / 3)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, alongX = Math.abs(ux) > 0.5;
+    for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, g = gH(x, z), t = topAt(x, z, g); parts.push(boxAt(0.14, t + 0.3, 0.14, x, g + (t + 0.3) / 2 - 0.3, z, POST)); }
     for (let k = 0; k < n; k++) {
-      const xa = x0 + (x1 - x0) * k / n, za = z0 + (z1 - z0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n, zb = z0 + (z1 - z0) * (k + 1) / n, ga = gH(xa, za), gb = gH(xb, zb), pl = L / n, mx = (xa + xb) / 2, mz = (za + zb) / 2, gm = (ga + gb) / 2;
-      parts.push(alongX ? boxAt(pl, 0.07, 0.07, mx, gm + HF_H, mz, POST) : boxAt(0.07, 0.07, pl, mx, gm + HF_H, mz, POST), alongX ? boxAt(pl, 0.05, 0.05, mx, gm + 0.12, mz, POST) : boxAt(0.05, 0.05, pl, mx, gm + 0.12, mz, POST));
-      const v0 = pos.length / 3; pos.push(xa, ga + 0.1, za, xb, gb + 0.1, zb, xb, gb + HF_H, zb, xa, ga + HF_H, za); uv.push(su / 1.2, 0, (su + pl) / 1.2, 0, (su + pl) / 1.2, HF_H / 1.2, su / 1.2, HF_H / 1.2); idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); su += pl;
-      addCollider({ box: true, minX: Math.min(xa, xb) - 0.18, maxX: Math.max(xa, xb) + 0.18, minZ: Math.min(za, zb) - 0.18, maxZ: Math.max(za, zb) + 0.18, h: Math.max(ga, gb) + HF_H + 0.2, noFly: true });
-      if ((signAt -= pl) <= 0 && L > 30 && k > 2 && k < n - 3) { signAt = 130; nSign++;
+      const xa = x0 + (x1 - x0) * k / n, za = z0 + (z1 - z0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n, zb = z0 + (z1 - z0) * (k + 1) / n, ga = gH(xa, za), gb = gH(xb, zb), pl = L / n, mx = (xa + xb) / 2, mz = (za + zb) / 2, gm = (ga + gb) / 2, ta = topAt(xa, za, ga), tb = topAt(xb, zb, gb), tm = Math.min(ta, tb);
+      parts.push(alongX ? boxAt(pl, 0.07, 0.07, mx, gm + tm, mz, POST) : boxAt(0.07, 0.07, pl, mx, gm + tm, mz, POST), alongX ? boxAt(pl, 0.05, 0.05, mx, gm + 0.12, mz, POST) : boxAt(0.05, 0.05, pl, mx, gm + 0.12, mz, POST));
+      const v0 = pos.length / 3; pos.push(xa, ga + 0.1, za, xb, gb + 0.1, zb, xb, gb + tb, zb, xa, ga + ta, za); uv.push(su / 1.2, 0, (su + pl) / 1.2, 0, (su + pl) / 1.2, tb / 1.2, su / 1.2, ta / 1.2); idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); su += pl;
+      cols.push({ box: true, minX: Math.min(xa, xb) - 0.18, maxX: Math.max(xa, xb) + 0.18, minZ: Math.min(za, zb) - 0.18, maxZ: Math.max(za, zb) + 0.18, h: Math.max(ga, gb) + tm + 0.2, noFly: true });
+      if ((signAt -= pl) <= 0 && L > 30 && k > 2 && k < n - 3 && tm >= HF_H) { signAt = 130; nSign++;
         parts.push(alongX ? boxAt(4.2, 0.85, 0.06, mx, gm + 1.55, mz, 0x1d3a6e) : boxAt(0.06, 0.85, 4.2, mx, gm + 1.55, mz, 0x1d3a6e));
-        for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.62), signMat); m.position.set(mx + (alongX ? 0 : sd * 0.045), gm + 1.55, mz + (alongX ? sd * 0.045 : 0)); m.rotation.y = alongX ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2); scene.add(m); signs.push(m); } }
+        for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.62), signMat); m.position.set(mx + (alongX ? 0 : sd * 0.045), gm + 1.55, mz + (alongX ? sd * 0.045 : 0)); m.rotation.y = alongX ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2); scene.add(m); } }
     }
     // a dashed border line on the map
     for (let t = 0; t < L; t += 26) { const e = Math.min(L, t + 16), cx = x0 + ux * (t + e) / 2, cz = z0 + uz * (t + e) / 2; mapPaintHill.push(alongX ? [cx, cz, 0, '#ffd166', e - t, 7] : [cx, cz, 0, '#ffd166', 7, e - t]); }
   }
+  for (const c of cols) addCollider(c);
   const fm = new THREE.Mesh(mergeAll(parts), vcolMat); fm.castShadow = true; scene.add(fm);
   const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setIndex(idx); cg.computeVertexNormals();
-  scene.add(new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ map: chain, color: 0xbfc9c3, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 })));
-  H.fenceSigns = nSign;
+  scene.add(new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ map: FENCE_CHAIN, color: 0xbfc9c3, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 })));
+  return nSign;
+}
+// ---- the Saratoga border: a fence all the way around Saratoga (along the beach and across the land to the Space Coast), with passport control
+// on the Saratoga Bridge (built with the bridges) and two new gates where Saratoga Drive and Willow Bend reach Launch Road
+const SARA_BORDER = { gates: [], fenceSigns: 0 };
+function buildSaraBorder() {
+  const gates = [];
+  // Saratoga Drive: a straight road, south to north
+  gates.push({ x: -1680, z: SARA_LINE, dx: 0, dz: -1, y: 0.05, road: 'Saratoga Drive' });
+  // Willow Bend: find where the curvy road crosses the line
+  const wb = BEND.roads.find((q) => q.name === 'Willow Bend');
+  if (wb) { let gi = -1; for (let i = 1; i < wb.n; i++) if ((wb.z[i - 1] - SARA_LINE) * (wb.z[i] - SARA_LINE) <= 0) { gi = i; break; }
+    if (gi > 0) { const a = Math.max(0, gi - 3), b = Math.min(wb.n - 1, gi + 3), l = Math.hypot(wb.x[a] - wb.x[b], wb.z[a] - wb.z[b]) || 1; wb.stopHi = Math.max(10, gi - 12); const t = clamp((SARA_LINE - wb.z[gi - 1]) / ((wb.z[gi] - wb.z[gi - 1]) || 1), 0, 1); gates.push({ x: wb.x[gi - 1] + (wb.x[gi] - wb.x[gi - 1]) * t, z: SARA_LINE, dx: (wb.x[a] - wb.x[b]) / l, dz: (wb.z[a] - wb.z[b]) / l, y: wb.h[gi] + 0.05, road: 'Willow Bend' }); } }
+  for (const G of gates) {
+    buildBorder({ to: 'saratoga', from: 'space' }, [{ a: [G.x - G.dx * 180, G.z - G.dz * 180], dx: G.dx, dz: G.dz, s0: 0, l: 360 }], () => G.y, 360);
+    const B = BORDERS[BORDERS.length - 1]; B.name = `Saratoga Border · ${G.road}`; B.sara = true; SARA_BORDER.gates.push(B);
+  }
+  // the fence: along the beach a few meters out from the houses, and across the land just north of Launch Road (with gaps for the two gates and the ferry pier)
+  const W = SARA.x0 - 4, E = SARA.x1 + 4, N = SARA.z0 - 4, S = SARA_LINE, fd = FERRY_DOCKS.find((d) => d.id === 'saratoga'), pz = fd ? fd.sz : -80;
+  const segs = [[W, S, W, N], [W, N, E, N], [E, N, E, pz - 4.6], [E, pz + 4.6, E, S]];
+  const xs = gates.map((G) => G.x).sort((p, q) => p - q); let x = W; for (const gx of xs) { segs.push([x, S, gx - 8.3, S]); x = gx + 8.3; } segs.push([x, S, E, S]);
+  SARA_BORDER.fenceSigns = borderFence(segs, 'SARATOGA BORDER · NO CROSSING · SHOW YOUR PASSPORT AT THE GATE');
 }
 // homes and apartment buildings on lots beside a road (used by Lickmore Hills and the new island neighborhoods)
 function buildHomeLots(lots, ground, tree, addB, rnd) {
@@ -17799,7 +17830,7 @@ function buildBends(addB) {
     names.forEach((n, i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 64; g.fillStyle = '#1f6b4a'; g.fillRect(x, y, 512, 64); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(x + 5, y + 5, 502, 54); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, shortSt(n), x + 256, y + 35, 460, 40); });
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; const B = [], P = [], M = new THREE.Matrix4();
     for (const r of BEND.roads) for (const end of [0, r.n - 1]) {
-      const k = end ? end - 6 : 6, k0 = Math.max(0, k - 1), k1 = Math.min(r.n - 1, k + 1), dx = r.x[k1] - r.x[k0], dz = r.z[k1] - r.z[k0], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, side = end ? -1 : 1;
+      let k = end ? end - 6 : 6; if (nearSaraGate(r.x[k], r.z[k], 16)) k = end ? end - 18 : 18; const k0 = Math.max(0, k - 1), k1 = Math.min(r.n - 1, k + 1), dx = r.x[k1] - r.x[k0], dz = r.z[k1] - r.z[k0], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, side = end ? -1 : 1;
       const px = r.x[k] + nx * (hw + 1.3) * side, pz = r.z[k] + nz * (hw + 1.3) * side; if (query(px, pz, 1.5).some((c) => !c.palm)) continue;
       const y0 = r.h[k], th = Math.atan2(-dz, dx), sx = Math.sin(th), sz = Math.cos(th); P.push(boxAt(0.1, 3.0, 0.1, px, y0 + 1.5, pz, 0x5b6168)); addPost(px, pz, 0.12, y0 + 3);
       for (const sd of [1, -1]) { const g2 = new THREE.PlaneGeometry(2.3, 0.29), uv = g2.attributes.uv, u0 = (r.id % 2) / 2, v0 = 1 - (Math.floor(r.id / 2) + 1) / rows; for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) / 2, v0 + uv.getY(q) / rows); g2.applyMatrix4(M.makeRotationY(th + (sd > 0 ? 0 : Math.PI)).setPosition(px + sx * 0.03 * sd, y0 + 2.75, pz + sz * 0.03 * sd)); B.push(g2); }
@@ -17828,7 +17859,7 @@ function bendTrafficTick(dt) {
     if (!r.cars || f.x < r.bx0 - 380 || f.x > r.bx1 + 380 || f.z < r.bz0 - 380 || f.z > r.bz1 + 380) continue;
     for (let k = bendCars().filter((v) => v.ai.r === r).length; k < (NIGHT.on ? 0 : r.cars); k++) {
       const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
-      for (let t = 0; t < 12 && !ok; t++) { const i = 8 + ((Math.random() * (r.n - 16)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z); if (d < 90 || d > 400) continue; ok = bendCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1); }
+      for (let t = 0; t < 12 && !ok; t++) { const i = 8 + ((Math.random() * ((r.stopHi != null ? r.stopHi - 6 : r.n - 8) - 8)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z); if (d < 90 || d > 400) continue; ok = bendCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1); }
       if (!ok) { car.dispose(); break; }
     }
   }
@@ -17836,7 +17867,7 @@ function bendTrafficTick(dt) {
 function aiBend(car, dt) {
   const ai = car.ai, r = ai.r; let best = ai.i, bd = Infinity;
   for (let k = Math.max(0, ai.i - 12); k <= Math.min(r.n - 1, ai.i + 12); k++) { const d = (r.x[k] - car.pos.x) ** 2 + (r.z[k] - car.pos.z) ** 2; if (d < bd) { bd = d; best = k; } } ai.i = best;
-  const end = ai.dir > 0 ? r.n - 1 : 0, left = (end - ai.i) * ai.dir;
+  const end = ai.dir > 0 ? (r.stopHi != null ? r.stopHi : r.n - 1) : 0, left = (end - ai.i) * ai.dir;
   if (left < 6) { const fp = focusPos(); if (Math.hypot(car.pos.x - fp.x, car.pos.z - fp.z) > 90) { car.dispose(); return; } ai.dir = -ai.dir; return; }
   const ahead = clamp(ai.i + ai.dir * 5, 0, r.n - 1), a2 = clamp(ahead - 1, 0, r.n - 1), b2 = clamp(ahead + 1, 0, r.n - 1), dx = (r.x[b2] - r.x[a2]) * ai.dir, dz = (r.z[b2] - r.z[a2]) * ai.dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l;
   const tx = r.x[ahead] - fz * 2.5, tz = r.z[ahead] + fx * 2.5;
