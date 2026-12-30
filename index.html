@@ -684,6 +684,7 @@ const COUNTRY = {
   isla: { name: 'Isla Verde', long: 'Isla Verde', ink: '#1e8a7e', flag: ['#2a9d8f', '#ffffff', '#2d8f4e'] },
   bay: { name: 'Bayside', long: 'Bayside Isles', ink: '#c2255c', flag: ['#f78fb3', '#9ad8f2', '#fde6a0'] },
   saratoga: { name: 'Saratoga', long: 'Saratoga', ink: '#2d6a4f', flag: ['#2d6a4f', '#f4efe0', '#8b5a2b'] },
+  lickmore: { name: 'Lickmore Hills', long: 'Lickmore Hills', ink: '#4f772d', flag: ['#4f772d', '#f4efe0', '#c08a3e'] },
   brisa: { name: 'Isla Brisa', long: 'Republic of Isla Brisa', ink: '#2f6fb2', flag: ['#2f6fb2', '#ffffff', '#6fa8dc'] },
   coco: { name: 'Coco Cay', long: 'Coco Cay Islands', ink: '#e76f51', flag: ['#2a9d8f', '#ffe29a', '#e76f51'] },
   pino: { name: 'Pino Alto', long: 'Principality of Pino Alto', ink: '#3a5a40', flag: ['#3a5a40', '#d8cbb0', '#7a6a58'] },
@@ -705,6 +706,7 @@ const HILL_ROADS = [
   { name: 'Summit Way', from: 0, spiral: [-960, 1330, 172, 24, Math.PI * 0.86, 1.6] },
 ];
 const inHillsRect = (x, z) => x > HILLS.x0 && x < HILLS.x1 && z > HILLS.z0 && z < HILLS.z1;
+const inLickmore = (x, z) => inHillsRect(x, z) && !(z < 552 && x > -556) && !(x > -362 && z < 1266); // inside the border fence
 function hillH(x, z) {
   const H = HILLS; if (!H.h) return 0; const fx = (x - H.x0) / H.R, fz = (z - H.z0) / H.R, i = Math.floor(fx), j = Math.floor(fz);
   if (i < 0 || j < 0 || i >= H.nx - 1 || j >= H.nz - 1) return 0;
@@ -864,7 +866,7 @@ const BORDERS = [];
 const BORDER_COL = { isla: '#2a9d8f', marco: '#c8372d', coral: '#e8673a', luz: '#c98a12', bay: '#3a86ff', space: '#7b2cbf', saratoga: '#2d6a4f', brisa: '#2f6fb2', coco: '#e76f51', pino: '#3a5a40' };
 function buildBorder(br, segs, hAt, total) {
   const v = total - 180, sg = segs.find((q) => v >= q.s0 - 0.01 && v <= q.s0 + q.l + 0.01) || segs[segs.length - 1], gx = sg.a[0] + sg.dx * (v - sg.s0), gz = sg.a[1] + sg.dz * (v - sg.s0), gy = hAt(v);
-  const dd = DESTS.find((q) => q.id === br.to), place = dd ? dd.name : br.to === 'saratoga' ? 'Saratoga' : 'Space Coast', col = (COUNTRY[br.to] && COUNTRY[br.to].ink) || BORDER_COL[br.to] || '#1d3a6e';
+  const dd = DESTS.find((q) => q.id === br.to), place = dd ? dd.name : (COUNTRY[br.to] && COUNTRY[br.to].name) || 'Space Coast', col = (COUNTRY[br.to] && COUNTRY[br.to].ink) || BORDER_COL[br.to] || '#1d3a6e';
   const F = lotFrame({ cx: gx, cz: gz }, sg.dx, sg.dz), P = [], NAVY = 0x1d3a6e, WH = 0xf2f2ee;
   // a canopy over the road on four pillars
   P.push(boxAt(17.6, 0.45, 8.4, 0, gy + 6.2, 0, WH), boxAt(17.8, 1.3, 0.3, 0, gy + 5.5, -4.1, NAVY), boxAt(17.8, 1.3, 0.3, 0, gy + 5.5, 4.1, NAVY));
@@ -1674,7 +1676,7 @@ const STREET_REG = [];
 for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
 function hudPlace(x, z) {
-  if (inHillsRect(x, z)) { const hr = hillRoadAt(x, z); return hr ? `${hr.name} · Lickmore Hills` : 'Lickmore Hills'; }
+  if (inHillsRect(x, z)) { const hr = hillRoadAt(x, z), inn = inLickmore(x, z); if (hr) return `${hr.name} · ${inn ? 'Lickmore Hills' : 'Solano'}`; if (inn) return 'Lickmore Hills'; }
   { const br = bendHit(x, z, 0.5); if (br) return `${br.name} · ${br.area || districtAt(x, z)}`; }
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
   if (m.length === 1) return `${m[0].name} · ${districtAt(x, z)}`; if (m.length > 1 && game.seenDistrict) return game.seenDistrict; return districtAt(x, z);
@@ -9400,6 +9402,10 @@ function fsdGraph() {
   for (const r of BEND.roads) for (const k of [0, r.n - 1]) { const px = r.x[k], pz = r.z[k]; let best = null, bd = 12;
     for (const st of ST) { const along = st.ax === 'x' ? px : pz, off = st.ax === 'x' ? pz : px; if (along < st.a0 - 2 || along > st.a1 + 2) continue; const d = Math.abs(off - st.c); if (d < bd) { bd = d; best = st; } }
     if (best) { const along = best.ax === 'x' ? px : pz; taps.get(best).push(along); bendLinks.push([px, pz, best.ax === 'x' ? along : best.c, best.ax === 'x' ? best.c : along]); } }
+  // the bottom of Lickmore Drive joins the city street too
+  if (HILLS.roads.length) { const r = HILLS.roads[0], px = r.x[0], pz = r.z[0]; let best = null, bd = 14;
+    for (const st of ST) { const along = st.ax === 'x' ? px : pz, off = st.ax === 'x' ? pz : px; if (along < st.a0 - 2 || along > st.a1 + 2) continue; const d = Math.abs(off - st.c); if (d < bd) { bd = d; best = st; } }
+    if (best) { const along = best.ax === 'x' ? px : pz; taps.get(best).push(along); bendLinks.push([px, pz, best.ax === 'x' ? along : best.c, best.ax === 'x' ? best.c : along]); } }
   for (const st of ST) {
     let cut = [...st.cuts, ...taps.get(st)].filter((a) => a >= st.a0 - 9.5 && a <= st.a1 + 9.5);
     let a0 = st.a0, a1 = st.a1; if (cut.length) { const lo = Math.min(...cut), hi = Math.max(...cut); if (lo - a0 < 10) a0 = lo; if (a1 - hi < 10) a1 = hi; }
@@ -9408,6 +9414,10 @@ function fsdGraph() {
   }
   for (const br of BRIDGES) { const ids = br.pts.map(([x, z]) => node(x, z)); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 3.6, true); }
   for (const r of BEND.roads) { const ids = []; for (let i = 0; i < r.n - 1; i += 5) ids.push(node(r.x[i], r.z[i])); ids.push(node(r.x[r.n - 1], r.z[r.n - 1])); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.2, false); }
+  // the Lickmore Hills roads, up and over the hills (a corner wherever a side road joins)
+  { const e0 = E.length; for (const r of HILLS.roads) { const keep = new Set([0, r.n - 1]); for (let i = 0; i < r.n; i += 5) keep.add(i); for (const q of HILLS.roads) { if (q.from === r.id && q.pIdx >= 0) keep.add(q.pIdx); if (q.to === r.id && q.qIdx >= 0) keep.add(q.qIdx); }
+      const ids = [...keep].sort((p, q) => p - q).map((i) => node(r.x[i], r.z[i])); for (let i = 0; i < ids.length - 1; i++) edge(ids[i], ids[i + 1], 2.4, false); }
+    for (let k = e0; k < E.length; k++) E[k].hill = true; }
   for (const [ax, az, bx, bz] of bendLinks) edge(node(ax, az), node(bx, bz), 2.2, false);
   // a bridge that stops a few meters short of its road still joins it
   for (const br of BRIDGES) for (const [px, pz] of [br.pts[0], br.pts[br.pts.length - 1]]) { const b = node(px, pz); let best = -1, bd = 9;
@@ -9424,7 +9434,7 @@ function fsdHere(c) {
   const G = fsdGraph(), fx = Math.sin(c.yaw) * (c.vf < -0.5 ? -1 : 1), fz = Math.cos(c.yaw) * (c.vf < -0.5 ? -1 : 1); let best = null;
   for (const e of G.E) {
     const A = G.N[e.a], B = G.N[e.b], dx = (B.x - A.x) / e.len, dz = (B.z - A.z) / e.len, t = (c.pos.x - A.x) * dx + (c.pos.z - A.z) * dz; if (t < -6 || t > e.len + 6) continue;
-    const lat = Math.abs((c.pos.x - A.x) * -dz + (c.pos.z - A.z) * dx); if (lat > (e.bridge ? 9.5 : 9)) continue; if (!e.bridge && (c.y || 0) > 4) continue;
+    const lat = Math.abs((c.pos.x - A.x) * -dz + (c.pos.z - A.z) * dx); if (lat > (e.bridge ? 9.5 : 9)) continue; if (!e.bridge && !e.hill && (c.y || 0) > 4) continue;
     const h = fx * dx + fz * dz; if (Math.abs(h) < 0.55) continue; const sc = lat - Math.abs(h) * 2; if (!best || sc < best.sc) best = { sc, a: h > 0 ? e.a : e.b, b: h > 0 ? e.b : e.a };
   }
   return best;
@@ -9934,7 +9944,7 @@ function obstacleTop(x, z, r) {
   if (Math.abs(x) > 2040 || Math.abs(z) > 2040) return 0; let top = 0;
   for (let ix = Math.floor((x - r) / CELL); ix <= Math.floor((x + r) / CELL); ix++) for (let iz = Math.floor((z - r) / CELL); iz <= Math.floor((z + r) / CELL); iz++) {
     const a = colGrid.get(ckey(ix, iz)); if (!a) continue;
-    for (const c of a) { if (c.h <= top) continue; if (c.box ? x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r : Math.hypot(x - c.x, z - c.z) < c.r + r) top = c.h; }
+    for (const c of a) { if (c.h <= top || c.noFly) continue; if (c.box ? x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r : Math.hypot(x - c.x, z - c.z) < c.r + r) top = c.h; }
   }
   return top;
 }
@@ -10213,7 +10223,7 @@ function stampSvg(s, i) {
 function passportHtml() {
   const P = game.passport, nm = (P.name || '').trim(), visited = new Set(game.stamps.filter((q) => q.io === 'in').map((q) => q.c)), flag = (c) => { const f = COUNTRY[c].flag; return `<i style="background:linear-gradient(180deg,${f[0]} 0 33.3%,${f[1]} 33.3% 66.6%,${f[2]} 66.6%)"></i>`; };
   const mrz1 = ('P<SOL' + (nm || 'TRAVELER').toUpperCase().replace(/[^A-Z]+/g, '<') + '<'.repeat(30)).slice(0, 30), mrz2 = (P.no + '<SOL<' + P.issued.replace(/-/g, '') + '<'.repeat(30)).slice(0, 30);
-  const [iy, im, idd] = P.issued.split('-'), issued = `${+idd} ${(CAL_MONTHS[+im - 1] || '').slice(0, 3)} ${iy}`, list = [...DESTS.map((d) => d.id), 'saratoga', 'space'], seen = list.filter((c) => visited.has(c)).length;
+  const [iy, im, idd] = P.issued.split('-'), issued = `${+idd} ${(CAL_MONTHS[+im - 1] || '').slice(0, 3)} ${iy}`, list = [...DESTS.map((d) => d.id), 'saratoga', 'lickmore', 'space'], seen = list.filter((c) => visited.has(c)).length;
   return `<div class="pp-page"><div class="pp-top"><span>REPUBLIC OF SOLANO</span><span>${P.em ? 'EMERGENCY ' : ''}PASSPORT</span></div><div class="pp-id"><div class="pp-ph"><svg viewBox="0 0 40 50"><rect width="40" height="50" fill="#dde6ee"/><circle cx="20" cy="19" r="8.5" fill="#9fb0c0"/><path d="M5 50c1-10 7-15 15-15s14 5 15 15z" fill="#9fb0c0"/></svg></div>`
     + `<div class="pp-f"><small>Name</small><input id="ppName" maxlength="24" placeholder="Type your name" value="${esc(nm)}" autocomplete="off" enterkeyhint="done"><small>Passport no.</small>${esc(P.no)}<small>Nationality</small>Solano<small>Issued</small>${issued}</div></div><div class="pp-mrz">${esc(mrz1)}<br>${esc(mrz2)}</div></div>`
     + `<div class="ph-sec">Countries visited · ${seen} of ${list.length}</div><div class="pp-flags">${list.map((c) => `<span class="pp-flag${visited.has(c) ? '' : ' no'}">${flag(c)}${esc(COUNTRY[c].name)}</span>`).join('')}</div>`
@@ -11398,7 +11408,7 @@ function seaPath(a, b) {
 }
 function ferryRoute(A, B) { const mids = A.node === B.node ? [SEA_NODES[A.node]] : seaPath(A.node, B.node); return [A.ap, ...mids, B.ap, [B.bx, B.bz]]; }
 const routeLen = (pts, x, z) => { let s = 0, px = x, pz = z; for (const p of pts) { s += Math.hypot(p[0] - px, p[1] - pz); px = p[0]; pz = p[1]; } return s; };
-function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (rectD(SARA, x, z) < 60) return 'saratoga'; return 'solano'; }
+function countryAt(x, z) { const d = destAt(x, z); if (d) return d.id; if (rectD(SARA, x, z) < 60) return 'saratoga'; if (inLickmore(x, z)) return 'lickmore'; return 'solano'; }
 // ---- Ocean Line: an underwater train in glass tubes on the sea floor, from the Ferry Terminal to every island ferry dock
 const OCEAN = { TY: -9.2, R: 2.7, FLOOR: -14.5, st: [], segs: [], hubs: [], ride: null, cars: [], schools: [], swim: [], jelly: [], laid: false, built: false, life: null, fishMesh: null, bubbles: null };
 const ocTerrain = (x, z) => (x > -1378 && x < 2018 && z > -1378 && z < 2018 ? terrainH(x, z) : OCEAN.FLOOR);
@@ -15449,7 +15459,7 @@ let bankLast = null, txnNote = '';
 function logTxn(n, note) { if (!n) return; (game.txns = game.txns || []).unshift({ n, note: note || (n > 0 ? 'Money in' : 'Payment'), t: fmtTime(game.tod) }); if (game.txns.length > 16) game.txns.pop(); }
 function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnNote); const c0 = game.cash; game.cash = Math.max(0, game.cash + n); if ((game.bills || 0) > game.cash) billsSave(); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
 function districtAt(x, z) {
-  if (inHillsRect(x, z)) return 'Lickmore Hills';
+  if (inLickmore(x, z)) return 'Lickmore Hills';
   const de = destAt(x, z); if (de) return de.name;
   if (z < 250 && rectD(SARA, x, z) < 30) return saraStreet(x, z);
   if (rectD(SPACE, x, z) < 30) return 'Solano Space Center';
@@ -17641,6 +17651,40 @@ function buildHills(addB) {
   // ---- a welcome sign where Lickmore Drive leaves the city
   { const r = H.roads[0], i = 40, x = r.x[i] + 9, z = r.z[i], y = hillH(x, z), board = new THREE.Mesh(mergeAll([boxAt(8.6, 2.6, 0.25, 0, 2.3, 0, 0x2d6a4f), boxAt(0.25, 1.4, 0.25, -3.4, 0.7, 0, 0x5b4030), boxAt(0.25, 1.4, 0.25, 3.4, 0.7, 0, 0x5b4030)]), vcolMat);
     board.position.set(x, y, z); board.rotation.y = -Math.PI / 2; scene.add(board); const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.2), signMat.clone()); sign.material.map = textTex('WELCOME TO LICKMORE HILLS', 1024, 260, '#ffffff'); sign.material.color.setRGB(1.2, 1.2, 1.2); sign.position.set(x - 0.14, y + 2.3, z); sign.rotation.y = -Math.PI / 2; scene.add(sign); signs.push(sign); addPost(x, z, 0.8, y + 3.6); }
+  buildHillBorder(H);
+}
+// ---- the Lickmore Hills border: passport control on Lickmore Drive where it leaves the city, and a border fence where the hills touch the city and the airport
+const HILL_FENCE = [[-556, 482], [-556, 552], [-362, 552], [-362, 1266], [-336, 1266]], HF_H = 2.6;
+function buildHillBorder(H) {
+  const r = H.roads[0]; let gi = 34; for (let i = 1; i < r.n - 1; i++) if (r.z[i] <= 552 && r.z[i + 1] > 552) { gi = i; break; }
+  const a = Math.max(0, gi - 3), b = Math.min(r.n - 1, gi + 3), l = Math.hypot(r.x[b] - r.x[a], r.z[b] - r.z[a]) || 1, dx = (r.x[b] - r.x[a]) / l, dz = (r.z[b] - r.z[a]) / l, gx = r.x[gi], gz = r.z[gi], gy = r.h[gi];
+  buildBorder({ to: 'lickmore', from: 'solano' }, [{ a: [gx - dx * 180, gz - dz * 180], dx, dz, s0: 0, l: 360 }], () => gy, 360);
+  const B = BORDERS[BORDERS.length - 1]; B.hill = true; B.gi = gi; H.border = B;
+  // the fence line, with a gap for the passport station (its booths and gate arms close the gap)
+  const segs = []; for (let k = 0; k < HILL_FENCE.length - 1; k++) { const [x0, z0] = HILL_FENCE[k], [x1, z1] = HILL_FENCE[k + 1]; if (z0 === 552 && z1 === 552) { segs.push([x0, z0, gx - 8.3, 552], [gx + 8.3, 552, x1, z1]); } else segs.push([x0, z0, x1, z1]); }
+  const chain = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.strokeStyle = '#d3dbd6'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); });
+  chain.wrapS = chain.wrapT = THREE.RepeatWrapping;
+  const parts = [], pos = [], uv = [], idx = [], gH = (x, z) => Math.max(-0.8, terrainH(x, z)), POST = 0x2f4f3a; let su = 0, signAt = 60, nSign = 0;
+  const signTex = textTex('LICKMORE HILLS BORDER · NO CROSSING · PASSPORT CONTROL ON LICKMORE DRIVE', 1024, 150, '#ffffff'), signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.3, 1.3) }), signs = [];
+  for (const [x0, z0, x1, z1] of segs) {
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, alongX = Math.abs(ux) > 0.5;
+    for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, g = gH(x, z); parts.push(boxAt(0.14, HF_H + 0.3, 0.14, x, g + (HF_H + 0.3) / 2 - 0.3, z, POST)); }
+    for (let k = 0; k < n; k++) {
+      const xa = x0 + (x1 - x0) * k / n, za = z0 + (z1 - z0) * k / n, xb = x0 + (x1 - x0) * (k + 1) / n, zb = z0 + (z1 - z0) * (k + 1) / n, ga = gH(xa, za), gb = gH(xb, zb), pl = L / n, mx = (xa + xb) / 2, mz = (za + zb) / 2, gm = (ga + gb) / 2;
+      parts.push(alongX ? boxAt(pl, 0.07, 0.07, mx, gm + HF_H, mz, POST) : boxAt(0.07, 0.07, pl, mx, gm + HF_H, mz, POST), alongX ? boxAt(pl, 0.05, 0.05, mx, gm + 0.12, mz, POST) : boxAt(0.05, 0.05, pl, mx, gm + 0.12, mz, POST));
+      const v0 = pos.length / 3; pos.push(xa, ga + 0.1, za, xb, gb + 0.1, zb, xb, gb + HF_H, zb, xa, ga + HF_H, za); uv.push(su / 1.2, 0, (su + pl) / 1.2, 0, (su + pl) / 1.2, HF_H / 1.2, su / 1.2, HF_H / 1.2); idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); su += pl;
+      addCollider({ box: true, minX: Math.min(xa, xb) - 0.18, maxX: Math.max(xa, xb) + 0.18, minZ: Math.min(za, zb) - 0.18, maxZ: Math.max(za, zb) + 0.18, h: Math.max(ga, gb) + HF_H + 0.2, noFly: true });
+      if ((signAt -= pl) <= 0 && L > 30 && k > 2 && k < n - 3) { signAt = 130; nSign++;
+        parts.push(alongX ? boxAt(4.2, 0.85, 0.06, mx, gm + 1.55, mz, 0x1d3a6e) : boxAt(0.06, 0.85, 4.2, mx, gm + 1.55, mz, 0x1d3a6e));
+        for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.62), signMat); m.position.set(mx + (alongX ? 0 : sd * 0.045), gm + 1.55, mz + (alongX ? sd * 0.045 : 0)); m.rotation.y = alongX ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2); scene.add(m); signs.push(m); } }
+    }
+    // a dashed border line on the map
+    for (let t = 0; t < L; t += 26) { const e = Math.min(L, t + 16), cx = x0 + ux * (t + e) / 2, cz = z0 + uz * (t + e) / 2; mapPaintHill.push(alongX ? [cx, cz, 0, '#ffd166', e - t, 7] : [cx, cz, 0, '#ffd166', 7, e - t]); }
+  }
+  const fm = new THREE.Mesh(mergeAll(parts), vcolMat); fm.castShadow = true; scene.add(fm);
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setIndex(idx); cg.computeVertexNormals();
+  scene.add(new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ map: chain, color: 0xbfc9c3, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 })));
+  H.fenceSigns = nSign;
 }
 // homes and apartment buildings on lots beside a road (used by Lickmore Hills and the new island neighborhoods)
 function buildHomeLots(lots, ground, tree, addB, rnd) {
@@ -17900,7 +17944,7 @@ function hillTrafficTick(dt) {
     const type = mpick(TRAFFIC_TYPES), car = new Vehicle(type, type === 'taxi' ? 0xf4c20d : mpick(PAINTS)); let ok = false;
     for (let tries = 0; tries < 14 && !ok; tries++) {
       const r = HILLS.roads[Math.random() < 0.45 ? 0 : (Math.random() * HILLS.roads.length) | 0], i = 6 + ((Math.random() * (r.n - 12)) | 0), d = Math.hypot(r.x[i] - f.x, r.z[i] - f.z);
-      if (d < 110 || d > 400) continue; ok = hillCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1);
+      if (d < 110 || d > 400 || (r.id === 0 && HILLS.border && i < HILLS.border.gi + 14)) continue; ok = hillCarPlace(car, r, i, Math.random() < 0.5 ? 1 : -1);
     }
     if (!ok) car.dispose();
   }
@@ -17912,18 +17956,21 @@ function aiHill(car, dt) {
   const end = ai.dir > 0 ? r.n - 1 : 0, left = (end - ai.i) * ai.dir;
   if (left < 5) {
     const H = HILLS, main = H.roads[0];
-    if (r.id !== 0 && ai.dir < 0) { ai.r = main; ai.i = r.pIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; return; }
-    if (r.id !== 0 && r.to !== undefined) { ai.r = main; ai.i = r.qIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; return; }
+    if (r.id !== 0 && ai.dir < 0) { ai.r = main; ai.i = r.pIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; ai.bc = false; return; }
+    if (r.id !== 0 && r.to !== undefined) { ai.r = main; ai.i = r.qIdx; ai.dir = Math.random() < 0.5 ? 1 : -1; ai.bc = false; return; }
     const fp = focusPos(); if (Math.hypot(car.pos.x - fp.x, car.pos.z - fp.z) > 90) { car.dispose(); return; }
-    ai.dir = -ai.dir; return;
+    ai.dir = -ai.dir; ai.bc = false; return;
   }
-  if (r.id === 0 && Math.random() < 0.02) for (const q of HILLS.roads) if (q.from === 0 && Math.abs(q.pIdx - ai.i) < 3 && !ai.turned) { ai.turned = 1; if (Math.random() < 0.4) { ai.r = q; ai.i = 0; ai.dir = 1; return; } }
+  if (r.id === 0 && Math.random() < 0.02) for (const q of HILLS.roads) if (q.from === 0 && Math.abs(q.pIdx - ai.i) < 3 && !ai.turned) { ai.turned = 1; if (Math.random() < 0.4) { ai.r = q; ai.i = 0; ai.dir = 1; ai.bc = false; return; } }
   if (ai.turned && r.id === 0 && !HILLS.roads.some((q) => q.from === 0 && Math.abs(q.pIdx - ai.i) < 6)) ai.turned = 0;
   const ahead = clamp(ai.i + ai.dir * 6, 0, r.n - 1), a2 = clamp(ahead - 1, 0, r.n - 1), b2 = clamp(ahead + 1, 0, r.n - 1), dx = (r.x[b2] - r.x[a2]) * ai.dir, dz = (r.z[b2] - r.z[a2]) * ai.dir, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l;
   const tx = r.x[ahead] - fz * 2.5, tz = r.z[ahead] + fx * 2.5;
   // slow for the bends: compare the heading now with the heading 30 m ahead
   const far = clamp(ai.i + ai.dir * 15, 1, r.n - 2), ex = (r.x[far + 1] - r.x[far - 1]) * ai.dir, ez = (r.z[far + 1] - r.z[far - 1]) * ai.dir, bend = Math.abs(angDiff(Math.atan2(fx, fz), Math.atan2(ex, ez)));
-  const want = Math.min(slCap(car, dt), ai.cruise * (1 - clamp(bend * 0.9, 0, 0.55)), Math.max(0, freeAhead(car, 26) * 0.9));
+  let gate = Infinity; const HB = HILLS.border; // the Lickmore Hills border: stop at the line, wait for the officer, then the arm lifts
+  if (HB && r.id === 0 && !ai.bc) { const sAl = (car.pos.x - HB.x) * HB.dx + (car.pos.z - HB.z) * HB.dz, toLine = ai.dir > 0 ? -4.4 - sAl : sAl - 4.4;
+    if (toLine < -2) ai.bc = true; else if (toLine < 70) { gate = Math.max(0, toLine * 0.7); if (toLine < 1.4 && Math.abs(car.vf) < 0.8) { ai.bwT = (ai.bwT || 0) + dt; if (ai.bwT > 2.4) { ai.bc = true; ai.bwT = 0; if (ai.dir > 0) HB.aiL = 3.4; else HB.aiR = 3.4; } } } }
+  const want = Math.min(slCap(car, dt), ai.cruise * (1 - clamp(bend * 0.9, 0, 0.55)), Math.max(0, freeAhead(car, 26) * 0.9), gate);
   steerTo(car, tx, tz, want, dt);
 }
 
