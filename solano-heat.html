@@ -831,11 +831,18 @@ function peakIn(x, z) {
   const bump = (6 * Math.sin(x * 0.021 + 0.7) * Math.cos(z * 0.017 - 0.3) + 3 * Math.sin(x * 0.047 - z * 0.039)) * smooth(0, 0.25, t) * (z > PEAK.zt - 12 && z < PEAK.zs + 4 ? 0 : 1);
   return PEAK.base + ((PEAK.top - PEAK.base) * t + bump) * lat;
 }
+// four snow jumps on Bluebird: a ramp that rises 1.5 m and drops off at an orange lip
+const KICKS = [[-1062.4, 2548, -0.196, -0.981], [-1072.8, 2496, -0.196, -0.981], [-1064.7, 2421, 0.262, -0.965], [-1049.5, 2365, 0.262, -0.965]].map(([x, z, dx, dz]) => ({ x, z, dx, dz }));
+function peakKick(x, z) {
+  if (PEAK.noKick) return 0; let h = 0;
+  for (const K of KICKS) { const rx = x - K.x, rz = z - K.z; if (rx * rx + rz * rz > 81) continue; const u = rx * K.dx + rz * K.dz, v = Math.abs(rx * K.dz - rz * K.dx); if (u < -7.5 || u > 0.45 || v > 5) continue; const a = u <= 0 ? Math.pow((u + 7.5) / 7.5, 1.4) : 1 - u / 0.45; h = Math.max(h, 1.5 * a * (1 - smooth(3.6, 5, v))); }
+  return h;
+}
 function peakH(x, z, sea) { // a rounded island with a wavy coast
   const Rc = 150, ix0 = PEAK.x0 + Rc, ix1 = PEAK.x1 - Rc, iz0 = PEAK.z0 + Rc, iz1 = PEAK.z1 - Rc, ox = Math.max(ix0 - x, 0, x - ix1), oz = Math.max(iz0 - z, 0, z - iz1);
   let e = ox > 0 || oz > 0 ? Rc - Math.hypot(ox, oz) : Rc + Math.min(x - ix0, ix1 - x, z - iz0, iz1 - z);
   e += 16 * Math.sin(x * 0.013 + z * 0.007) + 9 * Math.sin(z * 0.031 - x * 0.017);
-  return e < -85 ? sea : lerp(sea, peakIn(x, z), smooth(-80, 30, e));
+  return e < -85 ? sea : lerp(sea, peakIn(x, z), smooth(-80, 30, e)) + peakKick(x, z);
 }
 function terrainH(x, z) { return inPeakRect(x, z) ? peakH(x, z, terrainH0(x, z)) : terrainH0(x, z); }
 function terrainH0(x, z) {
@@ -3509,7 +3516,8 @@ function buildPlaces() {
   { const ih = shopsData.find((sp) => sp.type === 'home' && sp.isle); if (ih) add('Your beach house · Coco Cay', ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', 'my house beach house island home island house coco cay home mine ocean', { pop: 6 }); }
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
-  add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard winter', { pop: 3 });
+  add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
+  { const s = liftSpot(false); add('Frost Peak Chairlift', s.x, s.z, 'place', 'chairlift chair lift ski lift lift chair frost peak gondola', { pop: 2 }); }
   for (const rk of RINKS) add(rk.name, rk.x + rk.w / 2 + 5, rk.z, 'place', 'ice skating rink skate skates ice' + (rk.city ? ' downtown plaza central' : ' mountain frost peak'), { pop: 8 });
   add('Solano International Airport', -20, 786, 'airport', 'airport plane flights fly terminal tickets', { pop: 3 });
   add('Headphone Hut · Sky Plaza at the airport', -20, 786, 'airport', 'headphones headphone earbuds headset sound shop store hut seat screen travel pillow eye mask', { pop: 12 });
@@ -8967,18 +8975,18 @@ function plateDraw(g, i) {
   const grd = g.createLinearGradient(x, y, x, y + 64); grd.addColorStop(0, 'rgba(255,190,90,.28)'); grd.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(x, y, 256, 64);
   g.strokeStyle = sp ? '#9b1c1c' : '#1f3a6b'; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, 250, 58);
   g.fillStyle = '#e8590c'; g.beginPath(); g.arc(x + 20, y + 14, 6, 0, Math.PI * 2); g.fill();
-  g.fillStyle = sp ? '#9b1c1c' : '#c92a2a'; g.font = "800 13px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i === 0 ? '★ SOLANO ★' : 'SOLANO', x + 128, y + 14);
-  g.fillStyle = sp ? '#7a1010' : '#1d3557'; let fs = 38; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; while (g.measureText(txt).width > 226 && fs > 16) { fs -= 2; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; }
-  g.fillText(txt, x + 128, y + 40); g.restore();
+  g.fillStyle = sp ? '#9b1c1c' : '#c92a2a'; g.font = "800 12px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i === 0 ? '★ SOLANO ★' : 'SOLANO', x + 128, y + 12);
+  g.fillStyle = sp ? '#6a0c0c' : '#0b1f44'; g.strokeStyle = g.fillStyle; g.lineWidth = 2.2; g.lineJoin = 'round'; let fs = 46; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; while (g.measureText(txt).width > 238 && fs > 16) { fs -= 2; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; }
+  g.fillText(txt, x + 128, y + 40.5); g.strokeText(txt, x + 128, y + 40.5); g.restore();
 }
 PLATE.tex = canvasTex(1024, 512, (g) => { for (let i = 0; i < 32; i++) plateDraw(g, i); });
-PLATE.tex.wrapS = PLATE.tex.wrapT = THREE.ClampToEdgeWrapping;
-PLATE.mat = new THREE.MeshStandardMaterial({ map: PLATE.tex, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveMap: PLATE.tex, emissiveIntensity: 0.12 });
+PLATE.tex.wrapS = PLATE.tex.wrapT = THREE.ClampToEdgeWrapping; PLATE.tex.anisotropy = 4;
+PLATE.mat = new THREE.MeshStandardMaterial({ map: PLATE.tex, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveMap: PLATE.tex, emissiveIntensity: 0.28 });
 function plateCell(v) { if (carKey(v)) return 0; /* your own cars: home cars, the pink sports car, cars you bought, your taxi */ const t = v.type; if (t === 'police') return 28; if (t === 'taxi') return 29; if (t === 'bus' || t === 'schoolbus') return 30; if (t === 'fire' || t === 'ambulance') return 31; return 1 + (v.plateN % 26); }
 function plateGeo(type, cell, frontOnly, lidY) {
   const k = type + ':' + cell + (frontOnly ? ':f' : '') + (lidY !== undefined ? ':l' + lidY.toFixed(3) : ''); if (PLATE.geo[k]) return PLATE.geo[k];
   const G = carGeo(type), u0 = (cell % 4) / 4 + 0.002, u1 = u0 + 0.246, v1 = 1 - Math.floor(cell / 4) / 8 - 0.002, v0 = v1 - 0.121, pos = [], uv = [], nrm = [], idx = [];
-  const quad = (y, z, s) => { const w = 0.218, h = 0.052, b = pos.length / 3; pos.push(-w * s, y - h, z, w * s, y - h, z, w * s, y + h, z, -w * s, y + h, z); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let q = 0; q < 4; q++) nrm.push(0, 0, s); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const quad = (y, z, s) => { const w = 0.3, h = 0.072, /* about 24 by 6 inches: big enough to read */ b = pos.length / 3; pos.push(-w * s, y - h, z, w * s, y - h, z, w * s, y + h, z, -w * s, y + h, z); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let q = 0; q < 4; q++) nrm.push(0, 0, s); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   if (lidY !== undefined) quad(lidY, -0.057, -1); else { quad(G.plateF[0], G.plateF[1], 1); if (!frontOnly) quad(G.plateR[0], G.plateR[1], -1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
   return (PLATE.geo[k] = g);
@@ -11055,7 +11063,7 @@ function trunkLid(v) {
   const hole = new THREE.Mesh(boxAt(w * 0.94, hh * 0.92, 0.02, 0, y0 + hh / 2, zr - 0.006, 0x0d0e10), vcolMat); hole.visible = false; v.body.add(hole);
   const bags = new THREE.Group(); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(shopBagGeo(), vcolMat); m.position.set(i ? w * 0.24 : -w * 0.24, y0 + 0.01, zr - 0.13); m.rotation.y = i ? 0.25 : -0.2; m.scale.setScalar(Math.min(1, (hh + 0.05) / 0.5)); m.visible = false; bags.add(m); } v.body.add(bags);
   v.lid = { piv, hole, bags, tgt: 0, y0, y1, zr, w }; TRUNK_LIDS.push(v);
-  { const ly = Math.round(clamp(carGeo(v.type).plateR[0] - y1, -hh + 0.07, -0.07) * 1000) / 1000, pl = new THREE.Mesh(plateGeo(v.type, plateCell(v), false, ly), PLATE.mat); pl.userData.y = ly; piv.add(pl); v.lid.plate = pl; plateFix(v); }
+  { const ly = Math.round(clamp(carGeo(v.type).plateR[0] - y1, -hh + 0.085, -0.085) * 1000) / 1000, pl = new THREE.Mesh(plateGeo(v.type, plateCell(v), false, ly), PLATE.mat); pl.userData.y = ly; piv.add(pl); v.lid.plate = pl; plateFix(v); }
   return v.lid;
 }
 function trunkUse(v) {
@@ -15535,7 +15543,7 @@ function updatePlayerFoot(dt, ax, ay, sprint) {
     }
     const surf = surfing(); maxS *= boardMul(); if (!surf && terrainH(p.pos.x, p.pos.z) < WATER_Y - 0.25) maxS *= 0.45;
     const sm = snowMode(p); SKI.mode = sm; if (sm === 'skate') maxS *= 1.5; else if (sm === 'ice') maxS *= 0.55; const k = p.onGround ? (skating() || surf ? 2.6 : sm === 'skate' ? 1.5 : sm === 'ice' ? 1.0 : 10) : 2;
-    if (sm === 'ski') skiMove(p, dt, dx, dz, mag, sprint); else { p.vel.x = damp(p.vel.x, dx * maxS, k, dt); p.vel.z = damp(p.vel.z, dz * maxS, k, dt); }
+    if (onSnow(sm)) skiMove(p, dt, dx, dz, mag, sprint, sm === 'board'); else { p.vel.x = damp(p.vel.x, dx * maxS, k, dt); p.vel.z = damp(p.vel.z, dz * maxS, k, dt); }
     if (BIKE.ride) bikeSteer(p, dt, dx, dz, mag, sprint);
     if (input.jumpQ && p.onGround) { p.vel.y = BIKE.ride ? bikeHop() : 6.2; p.onGround = false; }
     p.vel.y -= 20 * dt;
@@ -15547,11 +15555,11 @@ function updatePlayerFoot(dt, ax, ay, sprint) {
     if ((g < -1.35 && !(surf && TOY.board)) || (p.onGround && g - p.pos.y > (surf ? 0.75 : 0.6))) { p.pos.x = ox; p.pos.z = oz; }
     if (BIKE.ride && dt > 0) BIKE.sp = Math.min(BIKE.sp, Math.hypot(p.pos.x - ox, p.pos.z - oz) / dt + 0.8);
     const g2 = surfing() ? WATER_Y + 0.08 + Math.sin(game.time * 2 + p.pos.x * 0.3) * 0.05 : surfaceH(p.pos.x, p.pos.z, p.pos.y);
-    if (p.pos.y <= g2 + 0.02) { if (p.vel.y < (SKI.mode === 'ski' ? -18 : -12)) { p.knock = 1.4; hurt((-p.vel.y - 11) * 7); } p.pos.y = g2; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else if (p.pos.y > g2 + 0.3) p.onGround = false;
+    if (p.pos.y <= g2 + 0.02) { if (p.vel.y < (onSnow(SKI.mode) ? -24 : -12)) { p.knock = 1.4; hurt((-p.vel.y - 11) * 7); } p.pos.y = g2; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else if (p.pos.y > g2 + 0.3) p.onGround = false;
   }
   const sp = Math.hypot(p.vel.x, p.vel.z);
   h.root.position.set(p.pos.x, p.pos.y + p.lie * 0.14, p.pos.z); h.root.rotation.set(-p.lie * Math.PI / 2, p.yaw, 0, 'YXZ');
-  poseHuman(h, dt, p.knock > 0 || skating() || surfing() || SKI.mode === 'ski' || SKI.mode === 'skate' ? 0 : sp, !p.onGround && p.knock <= 0 && SKI.mode !== 'ski', game.time); snowPose(h, p.knock > 0 || SKI.mode === 'ice' ? null : SKI.mode, sp, game.time); holdBag(h); hugPose(h, dt);
+  poseHuman(h, dt, p.knock > 0 || skating() || surfing() || onSnow(SKI.mode) || SKI.mode === 'skate' ? 0 : sp, !p.onGround && p.knock <= 0 && !onSnow(SKI.mode), game.time); snowPose(h, p.knock > 0 || SKI.mode === 'ice' ? null : SKI.mode, sp, game.time); snowTrick(h, p, dt); holdBag(h); hugPose(h, dt);
 }
 function pushOutOfCar(v, pt, r) {
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = -fz, rz = fx, ox = pt.x - v.pos.x, oz = pt.z - v.pos.z;
@@ -17233,8 +17241,8 @@ function updateCamera(dt) {
     const sp = tc ? TOY.sp : Math.hypot(player.vel.x, player.vel.z), sh = !tc && !tl && TOY.show && TOY.show.t > 0 && sp < 1.2 && cam.manual <= 0 && !game.inside ? TOY.show : null;
     if (TOY.show && (sp >= 1.2 || cam.manual > 0)) TOY.show = null;
     if (sh) { sh.t -= dt; cam.yaw += angDiff(cam.yaw, player.yaw + sh.yo) * (1 - Math.exp(-2.4 * dt)); cam.pitch = damp(cam.pitch, sh.pitch, 2.4, dt); }
-    else if (cam.manual <= 0 && sp > 1.2) cam.yaw += angDiff(cam.yaw, (tc ? TOY.yaw : player.yaw) + Math.PI) * (1 - Math.exp(-(tc ? 2.4 : SKI.mode === 'ski' ? 2.2 : 0.9) * dt));
-    cam.dist = damp(cam.dist, sh ? sh.dist : tl ? tl.dist : tc === 'drone' ? 5.5 : tc ? 2.8 : SKI.mode === 'ski' ? 6.2 + sp * 0.08 : 4.6, sh ? 2.4 : 4, dt);
+    else if (cam.manual <= 0 && sp > 1.2) cam.yaw += angDiff(cam.yaw, (tc ? TOY.yaw : player.yaw) + Math.PI) * (1 - Math.exp(-(tc ? 2.4 : onSnow(SKI.mode) ? 2.2 : 0.9) * dt));
+    cam.dist = damp(cam.dist, sh ? sh.dist : tl ? tl.dist : tc === 'drone' ? 5.5 : tc ? 2.8 : onSnow(SKI.mode) ? 6.2 + sp * 0.08 : 4.6, sh ? 2.4 : 4, dt);
   }
   const cp = Math.cos(cam.pitch);
   tmpV2.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
@@ -18313,8 +18321,12 @@ const runAt = (x, z) => RUNS.find((r) => polyD(x, z, r.pts) < r.w / 2) || null;
 // the resort's flat base: the lodge, the parking lot and the rink
 const LODGE = { x: -1180, z: 2098, w: 32, d: 20 }, PARKLOT = { x0: -1085, x1: -1005, z0: 2052, z1: 2112 };
 const RINKS = [{ name: 'Frost Peak Ice Rink', x: -1240, z: 2098, w: 34, d: 18, y: PEAK.base, peak: true }];
-const SKI = { ski: !!store.get('ski', 0), skiFam: !!store.get('skiFam', 0), skate: !!store.get('skate', 0), skateFam: !!store.get('skateFam', 0), rent: null, rentFam: null, mode: null, told: {}, npcs: [], sp: 0 };
+const SKI = { board: !!store.get('board', 0), boardFam: !!store.get('boardFam', 0), gear: store.get('snowGear', 'ski'), tricks: store.get('tricks', 0) | 0, air: 0, spin: 0, ski: !!store.get('ski', 0), skiFam: !!store.get('skiFam', 0), skate: !!store.get('skate', 0), skateFam: !!store.get('skateFam', 0), rent: null, rentFam: null, mode: null, told: {}, npcs: [], sp: 0 };
 const snowDay = () => game.date || calKey(new Date());
+function onSnow(m) { return m === 'ski' || m === 'board'; }
+function snowRide() { return SKI.gear === 'board' ? (SKI.board ? 'board' : SKI.ski ? 'ski' : null) : (SKI.ski ? 'ski' : SKI.board ? 'board' : null); } // what you ride down: skis or your snowboard
+function famRide(me) { return me === 'board' ? (SKI.boardFam ? 'board' : SKI.skiFam ? 'ski' : null) : (SKI.skiFam ? 'ski' : SKI.boardFam ? 'board' : null); }
+const liftGear = (r) => r === 'ski' ? 'skilift' : r === 'board' ? 'boardlift' : null;
 const snowSkates = () => SKI.skate || SKI.rent === snowDay(), snowFamSkates = () => SKI.skateFam || SKI.rentFam === snowDay();
 function rinkAt(x, z, y) { for (const r of RINKS) if (Math.abs(x - r.x) < r.w / 2 - 0.25 && Math.abs(z - r.z) < r.d / 2 - 0.25 && Math.abs(y - r.y) < 1.2) return r; return null; }
 function peakNoSki(x, z) {
@@ -18322,25 +18334,26 @@ function peakNoSki(x, z) {
 }
 function snowModeAt(x, z, y) {
   if (rinkAt(x, z, y)) return snowSkates() ? 'skate' : 'ice';
-  if (!SKI.ski || !inPeakRect(x, z)) return null;
+  const rd = snowRide(); if (!rd || !inPeakRect(x, z)) return null;
   const g = terrainH(x, z); if (g < 2.5 || y - g > 1.6 || y < g - 1) return null; // on the snow, not on the bridge or the beach
-  return peakNoSki(x, z) ? null : 'ski';
+  return peakNoSki(x, z) ? null : rd;
 }
 function snowMode(p) {
   if (player.car || game.inside || BIKE.ride || TOY.board || PG.me || !player.alive) return null;
-  if (!p.onGround && SKI.mode === 'ski' && inPeakRect(p.pos.x, p.pos.z)) return 'ski'; // flying off a bump: keep your skis on
+  if (!p.onGround && onSnow(SKI.mode) && inPeakRect(p.pos.x, p.pos.z)) return SKI.mode; // flying off a bump or a jump: keep your skis or board on
   return snowModeAt(p.pos.x, p.pos.z, p.pos.y);
 }
 // skiing: gravity pulls you down the slope, the stick carves your turns, pull back to snow-plow, hold sprint to tuck
-function skiMove(p, dt, dx, dz, mag, sprint) {
+function skiMove(p, dt, dx, dz, mag, sprint, board) {
+  if (p.onGround) SKI.kickT = peakKick(p.pos.x, p.pos.z) > 0.7 ? 0.3 : Math.max(0, (SKI.kickT || 0) - dt);
   if (!p.onGround) return;
   const x = p.pos.x, z = p.pos.z, gx = (terrainH(x + 0.8, z) - terrainH(x - 0.8, z)) / 1.6, gz = (terrainH(x, z + 0.8) - terrainH(x, z - 0.8)) / 1.6, G = 9.8 / (1 + gx * gx + gz * gz);
   let vx = p.vel.x - gx * G * dt, vz = p.vel.z - gz * G * dt, sp = Math.hypot(vx, vz); SKI.plow = Math.max(0, (SKI.plow || 0) - dt);
   if (mag > 0.06) {
     const dot = sp > 0.5 ? (vx * dx + vz * dz) / sp : 1;
     if (sp > 1.2 && dot < -0.45) { const k = Math.exp(-2.4 * dt); vx *= k; vz *= k; SKI.plow = 0.4; } // pull back: snow plow
-    else if (sp > 0.8) { const cur = Math.atan2(vx, vz), da = angDiff(cur, Math.atan2(dx, dz)) * (1 - Math.exp(-(2.2 + mag * 1.6) * dt)), na = cur + da; sp *= Math.exp(-0.35 * Math.abs(da)); vx = Math.sin(na) * sp; vz = Math.cos(na) * sp; }
-    if (sp < 5.5) { vx += dx * mag * 3.2 * dt; vz += dz * mag * 3.2 * dt; } // poling along on the flat
+    else if (sp > 0.8) { const cur = Math.atan2(vx, vz), da = angDiff(cur, Math.atan2(dx, dz)) * (1 - Math.exp(-((board ? 2.8 : 2.2) + mag * 1.6) * dt)), na = cur + da; sp *= Math.exp(-0.35 * Math.abs(da)); vx = Math.sin(na) * sp; vz = Math.cos(na) * sp; }
+    if (sp < (board ? 3.6 : 5.5)) { const a = board ? 2.2 : 3.2; vx += dx * mag * a * dt; vz += dz * mag * a * dt; } // poling along on the flat (on a board you push with one foot)
   } else if (sp < 1.6) { const k = Math.exp(-2.5 * dt); vx *= k; vz *= k; } // stop on the flat
   sp = Math.hypot(vx, vz);
   const drag = Math.exp(-((sprint ? 0.06 : 0.1) + (sprint ? 0.0035 : 0.006) * sp) * dt); vx *= drag; vz *= drag;
@@ -18348,13 +18361,28 @@ function skiMove(p, dt, dx, dz, mag, sprint) {
   p.vel.x = vx; p.vel.z = vz; p.vel.y = Math.min(p.vel.y, vx * gx + vz * gz); SKI.sp = sp;
   if (sp > 0.6) p.yaw += angDiff(p.yaw, Math.atan2(vx, vz)) * (1 - Math.exp(-10 * dt));
 }
+// tricks: off a jump (or tap JUMP) a snowboarder spins round in the air · land it and the game cheers
+function snowTrick(h, p, dt) {
+  const bd = SKI.mode === 'board';
+  if (onSnow(SKI.mode) && !p.onGround) { if (SKI.air === 0 && SKI.kickT > 0) { SKI.kickT = 0; p.vel.y = Math.max(p.vel.y, 5 + Math.min(4, Math.hypot(p.vel.x, p.vel.z) * 0.2)); } SKI.air += dt; if (bd && SKI.air > 0.1) SKI.spin += 9 * dt; }
+  else if (SKI.air > 0) {
+    if (SKI.spin > 0.01) { const full = Math.max(0, Math.ceil(SKI.spin / (2 * Math.PI) - 0.15)) * 2 * Math.PI; if (SKI.spin < full) { SKI.spin = Math.min(full, SKI.spin + 16 * dt); h.rig.rotation.y = SKI.spin; return; } }
+    const turns = Math.round(SKI.spin / (2 * Math.PI)), air = SKI.air; SKI.air = 0; SKI.spin = 0;
+    if (onSnow(SKI.mode) && (turns >= 1 || air > 0.9)) { SKI.tricks++; store.set('tricks', SKI.tricks); toast(turns >= 1 ? `🏂 ${turns * 360}! ${turns > 1 ? 'Amazing spin!' : 'Nice spin!'} · trick ${SKI.tricks}` : `${bd ? '🏂' : '⛷'} Big air! · trick ${SKI.tricks}`, 2000); initAudio(); sfxChime(); }
+  }
+  h.rig.rotation.y = SKI.spin;
+}
 // skis, poles and skate blades, made once per person and shown only when they are used
-const SNOWGEAR = { skiGeo: new THREE.BoxGeometry(0.1, 0.035, 1.6), tipGeo: new THREE.BoxGeometry(0.1, 0.03, 0.18), poleGeo: new THREE.CylinderGeometry(0.014, 0.014, 1.1, 5).translate(0, -0.5, 0), bladeGeo: new THREE.BoxGeometry(0.03, 0.08, 0.34),
+const SNOWGEAR = { boardGeo: mergeAll([new THREE.BoxGeometry(0.3, 0.03, 1.2), new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14, 1, false, -Math.PI / 2, Math.PI).translate(0, 0, 0.6), new THREE.CylinderGeometry(0.15, 0.15, 0.03, 14, 1, false, Math.PI / 2, Math.PI).translate(0, 0, -0.6)].map((g) => { g.deleteAttribute('uv'); return g; })), bindGeo: mergeAll([-0.26, 0.26].map((z) => new THREE.BoxGeometry(0.2, 0.07, 0.14).translate(0, 0.045, z))),
+  boardMats: [0x2a9d8f, 0xff7aa8, 0xffc857, 0x1f6fd6, 0xe63946, 0x9b5de5].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })), bindMat: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6 }),
+  skiGeo: new THREE.BoxGeometry(0.1, 0.035, 1.6), tipGeo: new THREE.BoxGeometry(0.1, 0.03, 0.18), poleGeo: new THREE.CylinderGeometry(0.014, 0.014, 1.1, 5).translate(0, -0.5, 0), bladeGeo: new THREE.BoxGeometry(0.03, 0.08, 0.34),
   skiMats: [0xe63946, 0x1f6fd6, 0xffc857, 0x2a9d8f, 0x9b5de5].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })), poleMat: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.4, metalness: 0.5 }), bladeMat: new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.2, metalness: 0.9 }) };
 let snowGearN = 0;
 function snowGear(h) {
   if (h.snowG) return h.snowG;
-  const G = { skis: [], poles: [], blades: [] }, sm = SNOWGEAR.skiMats[snowGearN++ % SNOWGEAR.skiMats.length];
+  const G = { skis: [], poles: [], blades: [] }, sm = SNOWGEAR.skiMats[snowGearN % SNOWGEAR.skiMats.length], bm = SNOWGEAR.boardMats[snowGearN++ % SNOWGEAR.boardMats.length];
+  { const b = new THREE.Mesh(SNOWGEAR.boardGeo, bm); b.add(new THREE.Mesh(SNOWGEAR.bindGeo, SNOWGEAR.bindMat)); b.position.y = 0.035; b.castShadow = true; b.visible = false; h.rig.add(b); G.board = b; }
+  { const b = new THREE.Mesh(SNOWGEAR.boardGeo, bm); b.add(new THREE.Mesh(SNOWGEAR.bindGeo, SNOWGEAR.bindMat)); b.position.set(-0.1, -0.5, 0.05); b.visible = false; h.kneeL.add(b); G.boardLift = b; }
   for (const k of [h.kneeL, h.kneeR]) {
     const s = new THREE.Mesh(SNOWGEAR.skiGeo, sm); s.position.set(0, -0.48, 0.12); const tip = new THREE.Mesh(SNOWGEAR.tipGeo, sm); tip.position.set(0, 0.04, 0.84); tip.rotation.x = -0.45; s.add(tip); s.visible = false; s.castShadow = true; k.add(s); G.skis.push(s);
     const b = new THREE.Mesh(SNOWGEAR.bladeGeo, SNOWGEAR.bladeMat); b.position.set(0, -0.5, 0.03); b.visible = false; k.add(b); G.blades.push(b);
@@ -18364,8 +18392,17 @@ function snowGear(h) {
 }
 function snowPose(h, mode, sp, t) {
   if (!mode && !h.snowG) return;
-  const G = snowGear(h), ski = mode === 'ski' || mode === 'skilift', sk = mode === 'skate';
-  for (const s of G.skis) s.visible = ski; for (const p of G.poles) p.visible = ski; for (const b of G.blades) b.visible = sk;
+  const G = snowGear(h), ski = mode === 'ski' || mode === 'skilift', sk = mode === 'skate', bd = mode === 'board';
+  for (const s of G.skis) s.visible = ski; for (const p of G.poles) p.visible = ski; for (const b of G.blades) b.visible = sk; G.board.visible = bd; G.boardLift.visible = mode === 'boardlift';
+  if (!bd && h.hips.rotation.y) h.hips.rotation.y = 0;
+  if (mode === 'boardlift') { G.boardLift.rotation.x = -(h.legL.rotation.x + h.kneeL.rotation.x); return; }
+  if (bd) { // stand sideways on the board, knees bent, arms out for balance
+    const fast = clamp((sp - 3) / 12, 0, 1), stop = h === player.h && SKI.plow > 0 ? 1 : 0;
+    h.hips.rotation.y = -Math.PI / 2; h.hips.position.y = 0.9 - 0.06 * fast; h.spine.rotation.x = 0.14 + 0.12 * fast + 0.1 * stop;
+    h.legL.rotation.x = h.legR.rotation.x = -0.34 - 0.12 * fast; h.kneeL.rotation.x = h.kneeR.rotation.x = 0.62 + 0.2 * fast; h.legL.rotation.z = 0.2; h.legR.rotation.z = -0.2;
+    h.armL.rotation.x = h.armR.rotation.x = -0.15; h.armL.rotation.z = 1.0 - 0.3 * fast; h.armR.rotation.z = -1.0 + 0.3 * fast; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.4;
+    G.board.rotation.y = stop ? 0.5 : 0; return;
+  }
   if (mode === 'skilift') { for (let i = 0; i < 2; i++) G.skis[i].rotation.x = -((i ? h.legR : h.legL).rotation.x + (i ? h.kneeR : h.kneeL).rotation.x); for (const g of G.poles) g.rotation.x = 0.9; return; }
   if (ski) {
     const tuck = clamp((sp - 4) / 14, 0, 1);
@@ -18392,7 +18429,7 @@ function liftPt(s, out) { // a point on the up line (s = 0 at the bottom)
   const a = P[i - 1], b = P[i], t = (s - a.s) / Math.max(1e-6, b.s - a.s); out.set(PEAK.LX, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); return out;
 }
 function buildPeak() {
-  const rnd = mulberry32(7721);
+  const rnd = mulberry32(7721); PEAK.noKick = true;
   // the ground: white snow, grey rock on the steepest bits, a sandy edge at the sea
   const W = 1040, D = 1060, g = new THREE.PlaneGeometry(W, D, 156, 160); g.rotateX(-Math.PI / 2); g.translate((PEAK.x0 + PEAK.x1) / 2, 0, (PEAK.z0 + PEAK.z1) / 2);
   const p = g.attributes.position, col = new Float32Array(p.count * 3);
@@ -18473,7 +18510,8 @@ function buildPeak() {
     T.forEach((t, i) => { q.setFromAxisAngle(Y_UP, t.yaw); v.set(t.x, t.y - 0.2, t.z); sc.set(t.s, t.s, t.s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.castShadow = true; im.receiveShadow = true; scene.add(im); }
   const pm = new THREE.Mesh(mergeAll(P), vcolMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm);
   // ---- people skiing down the runs, and skaters on the rink
-  for (let k = 0; k < 6; k++) { const h = makeHuman(randomLook(), true); scene.add(h.root); SKI.npcs.push({ h, kind: 'ski', run: RUNS[k % 3], u: k / 6, sp: 0.018 + 0.008 * (k % 3), w: (k % 2 ? -0.2 : 0.2) }); }
+  for (let k = 0; k < 6; k++) { const h = makeHuman(randomLook(), true); scene.add(h.root); SKI.npcs.push({ h, kind: 'ski', board: k % 2 === 1, run: RUNS[k % 3], u: k / 6, sp: 0.018 + 0.008 * (k % 3), w: (k % 2 ? -0.2 : 0.2) }); }
+  PEAK.noKick = false; buildKicks();
 }
 // a rink: white ice inside low boards with a gap to walk in, a skate booth by the gap, string lights and skaters going round
 function buildRink(R, P) {
@@ -18533,7 +18571,7 @@ const liftChairU = (k) => (LIFT.s + k * LIFT.gap) % (2 * LIFT.Lp);
 const liftSpot = (top) => { const y = terrainH(PEAK.LX + (top ? -2.4 : 2.4), top ? PEAK.zt + 12 : PEAK.zb + 2); return top ? { x: PEAK.LX - 2.4, z: PEAK.zt + 12 + 2.2, y } : { x: PEAK.LX + 2.4, z: PEAK.zb + 2 - 2.6, y }; };
 function liftNear() {
   if (LIFT.ride || player.car || game.inside || !player.alive || PG.me || player.sit || !inPeakRect(player.pos.x, player.pos.z)) return null;
-  for (const top of [false, true]) { const s = liftSpot(top); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 2.6 && Math.abs(player.pos.y - s.y) < 2) return top ? 'down' : 'up'; }
+  for (const top of [false, true]) { const s = liftSpot(top); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 5.5 && Math.abs(player.pos.y - s.y) < 3) return top ? 'down' : 'up'; }
   return null;
 }
 function liftBoard(dir) {
@@ -18552,28 +18590,28 @@ function liftRide(dt) {
   const done = up ? u >= LIFT.Lp - 0.6 || u < 0.2 : u < 0.6 || u < LIFT.Lp - 0.1 && R.t > 3;
   if (done) { liftOff(); return; }
   if (up) { liftPt(u, v); v.x += 2.4; } else { liftPt(2 * LIFT.Lp - u, v); v.x -= 2.4; }
-  const h = player.h, sd = up ? 1 : -1; h.root.visible = true; h.root.position.set(v.x + 0.3 * sd, v.y - 2.85, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); snowPose(h, SKI.ski ? 'skilift' : null, 0, game.time);
+  const h = player.h, sd = up ? 1 : -1; h.root.visible = true; h.root.position.set(v.x + 0.3 * sd, v.y - 2.85, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); h.rig.rotation.y = 0; snowPose(h, liftGear(snowRide()), 0, game.time);
   player.pos.set(v.x + 0.3 * sd, v.y - 2.85, v.z); player.vel.set(0, 0, 0); player.yaw = up ? 0 : Math.PI; player.onGround = false;
 }
 function liftOff() {
   const R = LIFT.ride; LIFT.ride = null; fam.snap = true; const top = R.dir === 'up';
   const x = top ? PEAK.LX + 7 : PEAK.LX - 7, z = top ? PEAK.zt + 8 : PEAK.zb - 4, y = terrainH(x, z);
   player.pos.set(x, y + 0.05, z); player.vel.set(0, 0, 0); player.onGround = true; player.yaw = Math.PI; cam.yaw = 0; cam.init = false; snowPose(player.h, null, 0, 0);
-  if (top) toast(SKI.ski ? `⛷ The top of Frost Peak! Ski down · ${RUNS.map((r) => `${r.sym} ${r.name} (${r.lv.toLowerCase()})`).join(' · ')} · pull back on the stick to slow down` : '🏔 The top of Frost Peak! Buy skis at the ski shop in the lodge to ski down · or tap LIFT ↓ to ride back down', 5200);
+  if (top) toast(snowRide() ? `${snowRide() === 'board' ? '🏂 The top of Frost Peak! Ride down' : '⛷ The top of Frost Peak! Ski down'} · ${RUNS.map((r) => `${r.sym} ${r.name} (${r.lv.toLowerCase()})`).join(' · ')} · pull back on the stick to slow down${snowRide() === 'board' ? ' · Bluebird has four jumps' : ''}` : '🏔 The top of Frost Peak! Buy skis or a snowboard at the ski shop in the lodge · or tap LIFT ↓ to ride back down', 5200);
   else toast('Back at the lodge · lunch, the ski shop and the ice rink are right here', 3200);
 }
 function liftFam() { // everyone sits next to you on the chair
   const R = LIFT.ride, u = liftChairU(R.k), up = R.dir === 'up', v = new THREE.Vector3(), sd = up ? 1 : -1, seats = [-0.3, 0.88, -0.88, 0.88]; if (up) { liftPt(u, v); v.x += 2.4; } else { liftPt(2 * LIFT.Lp - u, v); v.x -= 2.4; }
-  let n = 0; for (const m of fam.list) { if (m.bag) m.bag.visible = false; if (m.away) { if (!m.srShow) m.h.root.visible = false; continue; } const h = m.h, o = seats[n++ % 4]; h.root.visible = true; h.root.position.set(v.x + o * sd, v.y - 2.4 - 0.45 * m.sc, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); snowPose(h, SKI.skiFam ? 'skilift' : null, 0, 0); m.fx = undefined; }
+  let n = 0; for (const m of fam.list) { if (m.bag) m.bag.visible = false; if (m.away) { if (!m.srShow) m.h.root.visible = false; continue; } const h = m.h, o = seats[n++ % 4]; h.root.visible = true; h.root.position.set(v.x + o * sd, v.y - 2.4 - 0.45 * m.sc, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); snowPose(h, liftGear(famRide(snowRide() || 'ski')), 0, 0); m.fx = undefined; }
 }
 // ---- the family on skis and skates: they wear theirs when you are skiing or skating too, and the kids skate laps while you rest
 function famSnow(m, h, sp, i) {
-  const mode = SKI.mode === 'ski' && SKI.skiFam && inPeakRect(m.fx, m.fz) && snowModeAt(m.fx, m.fz, m.fy) !== null ? 'ski' : (SKI.mode === 'skate' || SKI.mode === 'ice') && snowFamSkates() && rinkAt(m.fx, m.fz, m.fy) ? 'skate' : null;
-  if (mode === 'ski' && SKI.mode === 'ski') { // ski side by side with you (not behind, where they would block the view)
+  const fr = onSnow(SKI.mode) ? famRide(SKI.mode) : null, mode = fr && inPeakRect(m.fx, m.fz) && snowModeAt(m.fx, m.fz, m.fy) !== null ? fr : (SKI.mode === 'skate' || SKI.mode === 'ice') && snowFamSkates() && rinkAt(m.fx, m.fz, m.fy) ? 'skate' : null;
+  if (onSnow(mode) && onSnow(SKI.mode)) { // ski side by side with you (not behind, where they would block the view)
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), sd = [2.6, -2.6, 4.9, -4.9][i % 4], bk = 0.8 + 0.7 * (i >> 1), x = player.pos.x + fz * sd - fx * bk, z = player.pos.z - fx * sd - fz * bk;
     m.fx = x; m.fz = z; m.fy = terrainH(x, z); m.yaw = player.yaw; h.root.position.set(x, m.fy, z); h.root.rotation.set(0, player.yaw, 0, 'YXZ');
   }
-  snowPose(h, mode, mode === 'ski' ? Math.max(sp, SKI.sp) : sp, game.time + i * 0.7);
+  snowPose(h, mode, onSnow(mode) ? Math.max(sp, SKI.sp) : sp, game.time + i * 0.7);
 }
 function rinkLap(m, i, dt) {
   const R = SKI.mode === 'skate' || SKI.mode === 'ice' ? rinkAt(player.pos.x, player.pos.z, player.pos.y) : null;
@@ -18598,10 +18636,36 @@ function peakHint() {
   if (player.car || game.inside) return '';
   const l = liftNear(); if (l) return l === 'up' ? `🚡 Tap LIFT to ride to the top${LIFT.season || LIFT.day === snowDay() ? ' · your day pass is good all day' : ' · a day pass is $10 for the whole family'}` : '🚡 Tap LIFT ↓ to ride the chairlift back down';
   if (rinkBoothNear()) return snowSkates() ? '⛸ Tap SKATES for skates for your family and hot cocoa' : '⛸ Tap SKATES to rent ice skates · $5';
-  if (SKI.mode === 'ski') return `⛷ Skiing${runAt(player.pos.x, player.pos.z) ? ' · ' + runAt(player.pos.x, player.pos.z).name : ''} · ${Math.round(SKI.sp * 2.237)} mph · steer with the stick · pull back to slow down`;
+  if (!(onSnow(SKI.mode) && SKI.sp > 4)) for (const top of [false, true]) { const s = liftSpot(top); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 32 && Math.abs(player.pos.y - s.y) < 6) return top ? '🚡 The chairlift down: walk onto the glowing blue circle and tap LIFT ↓' : '🚡 The chairlift: walk onto the glowing blue circle by the lift and tap LIFT'; }
+  if (onSnow(SKI.mode)) return `${SKI.mode === 'board' ? '🏂 Snowboarding' : '⛷ Skiing'}${runAt(player.pos.x, player.pos.z) ? ' · ' + runAt(player.pos.x, player.pos.z).name : ''} · ${Math.round(SKI.sp * 2.237)} mph · steer with the stick · pull back to slow down${SKI.mode === 'board' ? ' · JUMP to spin' : ''}`;
   if (SKI.mode === 'skate') return '⛸ Skating! Glide around the rink';
   if (SKI.mode === 'ice') return 'Slippery! Rent skates at the booth by the gap in the boards';
   return '';
+}
+// glowing circles where you get on the chairlift, with a sign over each
+function liftMarks() {
+  LIFT.marks = true; if (!LIFT.path.length) return;
+  for (const top of [false, true]) {
+    const s = liftSpot(top), ring = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.1, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x1c8cff, map: beamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    ring.position.set(s.x, s.y + 0.55, s.z); scene.add(ring);
+    const pad = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.2, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1677e8, transparent: true, opacity: 0.85, depthWrite: false })), dot = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5fb3ff, transparent: true, opacity: 0.45, depthWrite: false }));
+    pad.position.set(s.x, s.y + 0.07, s.z); dot.position.set(s.x, s.y + 0.06, s.z); scene.add(pad, dot);
+    const tex = canvasTex(512, 128, (g) => { g.fillStyle = '#1251a8'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.strokeRect(6, 6, 500, 116); g.fillStyle = '#ffffff'; g.font = "800 58px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(top ? 'RIDE DOWN HERE' : 'GET ON HERE', 256, 66); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); const ex = s.x + (top ? -2.5 : 2.5); sg.position.set(ex, s.y + 2.9, s.z); sg.rotation.y = top ? 0 : Math.PI; scene.add(sg);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 6), new THREE.MeshStandardMaterial({ color: 0x555b66 })); post.position.set(ex, terrainH(ex, s.z) + 1.25, s.z + (top ? -0.08 : 0.08)); scene.add(post);
+  }
+}
+function buildKicks() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), lip = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 }), P = [], L = [];
+  for (const K of KICKS) {
+    const g = new THREE.PlaneGeometry(10.4, 8.8, 13, 16).rotateX(-Math.PI / 2), pos = g.attributes.position, col = new Float32Array(pos.count * 3), px = K.dz, pz = -K.dx;
+    for (let i = 0; i < pos.count; i++) { const v = pos.getX(i), u = pos.getZ(i) - 3.6, x = K.x + K.dx * u + px * v, z = K.z + K.dz * u + pz * v, k = peakKick(x, z); pos.setXYZ(i, x, terrainH(x, z) + 0.06, z); const b = clamp(k / 0.4, 0, 1); col[i * 3] = 0.8 - 0.26 * b; col[i * 3 + 1] = 0.85 - 0.18 * b; col[i * 3 + 2] = 0.9 - 0.04 * b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); P.push(g);
+    const yaw = Math.atan2(K.dx, K.dz), ly = terrainH(K.x, K.z); L.push(new THREE.BoxGeometry(7.4, 0.08, 0.3).rotateY(yaw).translate(K.x, ly + 0.04, K.z));
+    for (const sd of [-1, 1]) for (const back of [0.3, 6]) { const x = K.x - K.dx * back + px * 5.6 * sd, z = K.z - K.dz * back + pz * 5.6 * sd, y = terrainH(x, z); L.push(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6).translate(x, y + 1.2, z), new THREE.BoxGeometry(0.04, 0.5, 0.75).rotateY(yaw).translate(x + K.dx * 0.38, y + 2.1, z + K.dz * 0.38)); }
+  }
+  const m = new THREE.Mesh(mergeAll(P), mat); m.receiveShadow = true; scene.add(m);
+  const lm = new THREE.Mesh(mergeAll(L.map((g) => { g.deleteAttribute('uv'); return g; })), lip); lm.castShadow = true; scene.add(lm);
 }
 // ---- the shop panels: the lodge café, the ski shop and the rink booth
 function lodgeFoodItems() {
@@ -18619,8 +18683,11 @@ function lodgeFoodItems() {
 function skiShopItems() {
   const today = snowDay(), pass = LIFT.season || LIFT.day === today;
   return [
-    { name: SKI.ski ? 'Your skis ✓' : 'Skis and poles', desc: SKI.ski ? 'You own skis · they go on by themselves on the snow' : 'Yours to keep · they go on by themselves on the snow', price: 150, sw: 0xe63946, disabled: SKI.ski, label: SKI.ski ? 'OWNED' : undefined, buy: () => { SKI.ski = true; store.set('ski', 1); return '⛷ New skis! Ride the chairlift to the top and ski down'; } },
+    { name: SKI.ski ? 'Your skis ✓' : 'Skis and poles', desc: SKI.ski ? 'You own skis · they go on by themselves on the snow' : 'Yours to keep · they go on by themselves on the snow', price: 150, sw: 0xe63946, disabled: SKI.ski, label: SKI.ski ? 'OWNED' : undefined, buy: () => { SKI.ski = true; SKI.gear = 'ski'; store.set('ski', 1); store.set('snowGear', 'ski'); return '⛷ New skis! Ride the chairlift to the top and ski down'; } },
     { name: SKI.skiFam ? 'Family skis ✓' : 'Skis for the family', desc: SKI.skiFam ? 'Your family has skis · they ski with you' : 'Skis and poles for everyone · they ski down with you', price: 250, sw: 0x1f6fd6, disabled: SKI.skiFam, label: SKI.skiFam ? 'OWNED' : undefined, buy: () => { SKI.skiFam = true; store.set('skiFam', 1); return '⛷ Skis for the whole family! Bring them along and ski together'; } },
+    { name: SKI.board ? 'Your snowboard ✓' : 'Snowboard', desc: SKI.board ? 'You own a snowboard · stand sideways and carve · JUMP to spin' : 'Yours to keep · ride down sideways, spin off the jumps', price: 140, sw: 0x2a9d8f, disabled: SKI.board, label: SKI.board ? 'OWNED' : undefined, buy: () => { SKI.board = true; SKI.gear = 'board'; store.set('board', 1); store.set('snowGear', 'board'); return '🏂 New snowboard! Ride the chairlift up and carve down · tap JUMP to spin'; } },
+    { name: SKI.boardFam ? 'Family snowboards ✓' : 'Snowboards for the family', desc: SKI.boardFam ? 'Your family has snowboards · they ride with you' : 'A board for everyone · they ride down with you', price: 230, sw: 0xff7aa8, disabled: SKI.boardFam, label: SKI.boardFam ? 'OWNED' : undefined, buy: () => { SKI.boardFam = true; store.set('boardFam', 1); return '🏂 Snowboards for the whole family!'; } },
+    ...(SKI.ski && SKI.board ? [{ name: SKI.gear === 'board' ? 'Riding: snowboard 🏂' : 'Riding: skis ⛷', desc: SKI.gear === 'board' ? 'Tap to switch to your skis' : 'Tap to switch to your snowboard', price: 0, sw: 0x9ad8f2, label: 'SWITCH', buy: () => { SKI.gear = SKI.gear === 'board' ? 'ski' : 'board'; store.set('snowGear', SKI.gear); return SKI.gear === 'board' ? '🏂 You take your snowboard' : '⛷ You take your skis'; } }] : []),
     { name: SKI.skate ? 'Your ice skates ✓' : 'Ice skates', desc: SKI.skate ? 'You own skates · they go on at any rink' : 'Yours to keep · for the rinks here and in Plaza Central', price: 60, sw: 0xdfe6ee, disabled: SKI.skate, label: SKI.skate ? 'OWNED' : undefined, buy: () => { SKI.skate = true; store.set('skate', 1); return '⛸ New ice skates! The rink is right outside'; } },
     { name: SKI.skateFam ? 'Family skates ✓' : 'Ice skates for the family', desc: SKI.skateFam ? 'Your family has skates' : 'Skates for everyone · the kids skate laps round the rink', price: 100, sw: 0x9ad8f2, disabled: SKI.skateFam, label: SKI.skateFam ? 'OWNED' : undefined, buy: () => { SKI.skateFam = true; store.set('skateFam', 1); return '⛸ Skates for the whole family!'; } },
     { name: pass ? 'Lift pass · today ✓' : 'Lift pass · today', desc: 'The chairlift for your whole family, all day', price: 10, sw: 0xffc857, disabled: pass, label: pass ? 'YOU HAVE IT' : undefined, buy: () => { LIFT.day = today; store.set('liftDay', today); return '🎟 Day pass! Ride the chairlift as much as you like today'; } },
@@ -18641,10 +18708,11 @@ function peakTick(dt) {
   if (!LIFT.mesh) return;
   const p = player.pos, nearPeak = Math.hypot(camera.position.x - PEAK.cx, camera.position.z - 2420) < 1500;
   if (nearPeak || LIFT.ride) { LIFT.s = (LIFT.s + LIFT.sp * dt) % (2 * LIFT.Lp); if ((LIFT.cull = (LIFT.cull + 1) % 2) === 0 || LIFT.ride) liftChairs(); }
-  if (player.car || game.inside || !player.alive || PG.me) { SKI.mode = null; if (!LIFT.ride && player.h.snowG) snowPose(player.h, null, 0, 0); }
+  if (player.car || game.inside || !player.alive || PG.me) { SKI.mode = null; SKI.air = SKI.spin = 0; player.h.rig.rotation.y = 0; if (!LIFT.ride && player.h.snowG) snowPose(player.h, null, 0, 0); }
+  if (!LIFT.marks) liftMarks();
   SKI.still = SKI.mode && Math.hypot(player.vel.x, player.vel.z) < 0.5 ? (SKI.still || 0) + dt : 0;
-  if (SKI.mode !== SKI.lastMode) { const m = SKI.mode; SKI.lastMode = m; if (m && !SKI.told[m]) { SKI.told[m] = true; toast(m === 'ski' ? '⛷ Skis on! Push the stick to steer · pull back to snow-plow and slow down · hold run to tuck and go faster' : m === 'skate' ? '⛸ Skates on! Glide around the ice' + (fam.out && snowFamSkates() ? ' · stand still and the kids skate laps' : '') : 'Whoa, slippery! Rent skates at the booth', 4200); } }
-  if (!SKI.told.noski && !SKI.ski && !player.car && inPeakRect(p.x, p.z) && p.z > PEAK.zb + 20 && terrainH(p.x, p.z) > 14) { SKI.told.noski = true; toast('Buy skis at the ski shop in Frost Peak Lodge to ski down the mountain', 3600); }
+  if (SKI.mode !== SKI.lastMode) { const m = SKI.mode; SKI.lastMode = m; if (m && !SKI.told[m]) { SKI.told[m] = true; toast(m === 'ski' ? '⛷ Skis on! Push the stick to steer · pull back to snow-plow and slow down · hold run to tuck and go faster' : m === 'board' ? '🏂 Snowboard on! Push the stick to steer · pull back to stop · tap JUMP to spin in the air · Bluebird has four jumps' : m === 'skate' ? '⛸ Skates on! Glide around the ice' + (fam.out && snowFamSkates() ? ' · stand still and the kids skate laps' : '') : 'Whoa, slippery! Rent skates at the booth', 4200); } }
+  if (!SKI.told.noski && !snowRide() && !player.car && inPeakRect(p.x, p.z) && p.z > PEAK.zb + 20 && terrainH(p.x, p.z) > 14) { SKI.told.noski = true; toast('Buy skis or a snowboard at the ski shop in Frost Peak Lodge to ride down the mountain', 3600); }
   const asleep = cityAsleep();
   for (const n of SKI.npcs) {
     const h = n.h, far = Math.hypot(camera.position.x - h.root.position.x, camera.position.z - h.root.position.z) > (n.kind === 'ski' ? 600 : 200);
@@ -18655,7 +18723,7 @@ function peakTick(dt) {
     let d = n.u * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = P[i], b = P[i + 1], t = d / seg[i], wig = Math.sin(n.u * 40 + n.w * 10) * n.run.w * 0.25 + n.w * n.run.w;
     const dx = (b[0] - a[0]) / seg[i], dz = (b[1] - a[1]) / seg[i], x = a[0] + (b[0] - a[0]) * t - dz * wig, z = a[1] + (b[1] - a[1]) * t + dx * wig;
     const ox = h.root.position.x, oz = h.root.position.z; h.root.position.set(x, terrainH(x, z), z); if (Math.hypot(x - ox, z - oz) > 0.01 && Math.hypot(x - ox, z - oz) < 20) h.root.rotation.set(0, Math.atan2(x - ox, z - oz), 0, 'YXZ');
-    if (h.root.visible) { poseHuman(h, dt, 0, false, game.time); snowPose(h, 'ski', 12, game.time); }
+    if (h.root.visible) { poseHuman(h, dt, 0, false, game.time); snowPose(h, n.board ? 'board' : 'ski', 12, game.time); }
   }
 }
 
