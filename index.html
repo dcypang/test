@@ -960,18 +960,41 @@ function rampH(r, x, z) { const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz *
 const decks = [];
 function addDeck(ax, az, bx, bz, w, h0, h1, wall = true) { const len = Math.hypot(bx - ax, bz - az), d = { ax, az, bx, bz, dx: (bx - ax) / len, dz: (bz - az) / len, len, w, h0, h1, wall, bx0: Math.min(ax, bx) - w, bx1: Math.max(ax, bx) + w, bz0: Math.min(az, bz) - w, bz1: Math.max(az, bz) + w }; decks.push(d); return d; }
 function deckProbe(d, x, z) { if (x < d.bx0 || x > d.bx1 || z < d.bz0 || z > d.bz1) return null; const ox = x - d.ax, oz = z - d.az, t = ox * d.dx + oz * d.dz; if (t < 0 || t > d.len) return null; if (Math.abs(-ox * d.dz + oz * d.dx) > d.w / 2) return null; return d.h0 + (d.h1 - d.h0) * t / d.len; }
-function deckH(x, z, y) { let best = -99; for (const d of decks) { const h = deckProbe(d, x, z); if (h !== null && h <= y + 1.3 && h > best) best = h; } return best; }
-function deckFind(x, z, y, skip) { for (const d of decks) { if (d === skip) continue; const h = deckProbe(d, x, z); if (h !== null && Math.abs(h - y) < 1.0) return d; } return null; }
-const RING_R = 530, RING_H = 14, RING_W = 22;
+// the decks near a point (a grid, so a lookup stays quick with hundreds of ramp pieces)
+const DECKG = { n: -1, m: new Map() }, DECK_CELL = 64, NO_DECKS = [];
+function deckCell(x, z) {
+  if (DECKG.n !== decks.length) { DECKG.m.clear(); for (const d of decks) for (let ix = Math.floor(d.bx0 / DECK_CELL); ix <= Math.floor(d.bx1 / DECK_CELL); ix++) for (let iz = Math.floor(d.bz0 / DECK_CELL); iz <= Math.floor(d.bz1 / DECK_CELL); iz++) { const k = ix * 4096 + iz; let a = DECKG.m.get(k); if (!a) DECKG.m.set(k, a = []); a.push(d); } DECKG.n = decks.length; }
+  return DECKG.m.get(Math.floor(x / DECK_CELL) * 4096 + Math.floor(z / DECK_CELL)) || NO_DECKS;
+}
+function deckH(x, z, y) { let best = -99; for (const d of deckCell(x, z)) { const h = deckProbe(d, x, z); if (h !== null && h <= y + 1.3 && h > best) best = h; } return best; }
+function deckFind(x, z, y, skip) { for (const d of deckCell(x, z)) { if (d === skip) continue; const h = deckProbe(d, x, z); if (h !== null && Math.abs(h - y) < 1.0) return d; } return null; }
+const RING_R = 542, RING_H = 14, RING_W = 46, RING_E = RING_W / 2;
+// six lanes each way: lane centres in metres from the middle barrier, the fast lane first · the corners: cut-off barrier, filled-in inside, lane curve radius, painted corner size
+const RING_LANES = [3.2, 6.6, 10.0, 13.4, 16.8, 20.2], RING_CH = 24, RING_FIL = 34, RING_ARC = 36, RING_LC = 70;
+const ringCurve = (x, z) => Math.abs(x) > RING_R - 75 && Math.abs(z) > RING_R - 75; // in one of the four corners of the loop
+const ringHalf = (x, z) => (Math.max(Math.abs(x), Math.abs(z)) < RING_R && 2 * RING_R - Math.abs(x) - Math.abs(z) > RING_CH ? 0 : 1); // 0: the clockwise (inner) half, 1: the outer half
 const RING_LOOPS = (() => { const R = RING_R, c = [[-R, -R], [R, -R], [R, R], [-R, R]]; return [c, [c[0], c[3], c[2], c[1]]]; })();
 const HWY_RAMPS = [];
 function loopSeg(loop, i) { const a = loop[i % 4], b = loop[(i + 1) % 4], len = Math.hypot(b[0] - a[0], b[1] - a[1]); return { ax: a[0], az: a[1], dx: (b[0] - a[0]) / len, dz: (b[1] - a[1]) / len, len }; }
+// a point of the lane o metres right of the middle line, s metres round the loop · each corner is a curve
+function loopLanePt(loop, s, o) {
+  const L = 2 * RING_R, P = 4 * L; s = ((s % P) + P) % P;
+  const i = Math.min(3, Math.floor(s / L)), t = s - i * L, cw = loop === RING_LOOPS[0], q = RING_ARC + (cw ? o : -o);
+  let ci = -1, u = 0;
+  if (t < q) { ci = i; u = t + q; } else if (t > L - q) { ci = (i + 1) % 4; u = t - L + q; }
+  if (ci >= 0) {
+    const s0 = loopSeg(loop, (ci + 3) % 4), s1 = loopSeg(loop, ci), V = loop[ci], r = RING_ARC, k = cw ? 1 : -1;
+    const nx = -s0.dz - s1.dz, nz = s0.dx + s1.dx, Px = V[0] + nx * o, Pz = V[1] + nz * o, Cx = Px + k * nx * r, Cz = Pz + k * nz * r;
+    const ax = Px - s0.dx * r - Cx, az = Pz - s0.dz * r - Cz, bx = Px + s1.dx * r - Cx, bz = Pz + s1.dz * r - Cz, th = u / (2 * q) * Math.PI / 2;
+    return [Cx + ax * Math.cos(th) + bx * Math.sin(th), Cz + az * Math.cos(th) + bz * Math.sin(th)];
+  }
+  const sg = loopSeg(loop, i); return [sg.ax + sg.dx * t - sg.dz * o, sg.az + sg.dz * t + sg.dx * o];
+}
 function ringTarget(loop, x, z, lane, ahead) {
   let best = 0, bd = 1e9, bt = 0;
   for (let i = 0; i < 4; i++) { const sg = loopSeg(loop, i), t = clamp((x - sg.ax) * sg.dx + (z - sg.az) * sg.dz, 0, sg.len), d = Math.hypot(x - sg.ax - sg.dx * t, z - sg.az - sg.dz * t); if (d < bd) { bd = d; best = i; bt = t; } }
-  let sg = loopSeg(loop, best), look = bt + ahead; const sParam = best * sg.len + bt;
-  if (look > sg.len) { look -= sg.len; sg = loopSeg(loop, best + 1); }
-  return [sg.ax + sg.dx * look - sg.dz * lane, sg.az + sg.dz * look + sg.dx * lane, sParam];
+  const sParam = best * 2 * RING_R + bt, [tx, tz] = loopLanePt(loop, sParam + ahead, lane);
+  return [tx, tz, sParam];
 }
 function surfaceH(x, z, y = 0) {
   let h = terrainH(x, z);
@@ -1185,6 +1208,40 @@ const roadTex = canvasTex(256, 1024, (g, w, h) => {
   g.fillRect(6, 0, 3, h); g.fillRect(247, 0, 3, h);
   g.fillRect(134, 4, 112, 7); g.fillRect(10, h - 11, 112, 7);
 });
+// the freeway's paint across all 12 lanes (45 m wide, 12 m long): yellow by the middle barrier, dashed white between the lanes, solid white at the edges
+const FW_TW = RING_W - 0.9;
+const fwTex = canvasTex(1024, 256, (g, w, h) => {
+  asphaltBase(g, w, h); const X = (l) => (l + FW_TW / 2) / FW_TW * w, lw = (m) => Math.max(2, m / FW_TW * w);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(X(-0.6), 0, X(0.6) - X(-0.6), h);
+  for (const sd of [-1, 1]) {
+    g.fillStyle = 'rgba(0,0,0,.1)'; for (const o of [3.2, 6.6, 10, 13.4, 16.8, 20.2]) for (const t of [-0.9, 0.9]) g.fillRect(X(sd * (o + t)) - lw(0.5) / 2, 0, lw(0.5), h); // worn tyre tracks
+    g.fillStyle = '#e3b23c'; g.fillRect(X(sd * 1.5) - lw(0.16) / 2, 0, lw(0.16), h);
+    g.fillStyle = '#ebe7dc'; g.fillRect(X(sd * 21.9) - lw(0.18) / 2, 0, lw(0.18), h);
+    for (const o of [4.9, 8.3, 11.7, 15.1, 18.5]) g.fillRect(X(sd * o) - lw(0.16) / 2, 0, lw(0.16), h / 4);
+  }
+});
+// one corner of the loop (drawn for the north-east one; the other three are the same, turned): road where there is deck, and the lane lines curving round
+function fwCornerTex() {
+  const R = RING_R, e = RING_E, Lc = RING_LC, Sq = Lc + e, N = 1024, x0 = R - Lc, z0 = -R - e, k = N / Sq;
+  return canvasTex(N, N, (g) => {
+    const X = (x) => (x - x0) * k, Z = (z) => (z - z0) * k;
+    g.clearRect(0, 0, N, N); g.save(); g.beginPath();
+    g.rect(X(R - Lc), Z(-R - e), (Lc + e) * k, 2 * e * k); g.rect(X(R - e), Z(-R - e), 2 * e * k, (Lc + e) * k);
+    g.moveTo(X(R - e - RING_FIL), Z(-R + e)); g.lineTo(X(R - e), Z(-R + e)); g.lineTo(X(R - e), Z(-R + e + RING_FIL)); g.closePath(); g.clip();
+    asphaltBase(g, N, N);
+    g.lineCap = 'butt'; g.lineJoin = 'round';
+    const path = (loop, s0, s1, o) => { g.beginPath(); for (let s = s0; s <= s1; s += 1) { const [x, z] = loopLanePt(loop, s, o); if (s === s0) g.moveTo(X(x), Z(z)); else g.lineTo(X(x), Z(z)); } };
+    for (const [loop, sc] of [[RING_LOOPS[0], 2 * R], [RING_LOOPS[1], 6 * R]]) {
+      g.strokeStyle = '#ebe7dc'; g.lineWidth = 0.18 * k; g.setLineDash([]); path(loop, sc - Lc - 2, sc + Lc + 2, 21.9); g.stroke();
+      g.lineWidth = 0.16 * k; g.setLineDash([3 * k, 9 * k]); for (const o of [4.9, 8.3, 11.7, 15.1, 18.5]) { g.lineDashOffset = 0; path(loop, sc - Lc - 2, sc + Lc + 2, o); g.stroke(); }
+    }
+    // the yellow lines follow the cut-off corner of the middle barrier
+    g.setLineDash([]); g.strokeStyle = '#e3b23c'; g.lineWidth = 0.16 * k; const c = RING_CH, q = 1.5 * (Math.SQRT2 - 1);
+    g.beginPath(); g.moveTo(X(R - Lc - 2), Z(-R + 1.5)); g.lineTo(X(R - c - q), Z(-R + 1.5)); g.lineTo(X(R - 1.5), Z(-R + c + q)); g.lineTo(X(R - 1.5), Z(-R + Lc + 2)); g.stroke();
+    g.beginPath(); g.moveTo(X(R - Lc - 2), Z(-R - 1.5)); g.lineTo(X(R - c + q), Z(-R - 1.5)); g.lineTo(X(R + 1.5), Z(-R + c - q)); g.lineTo(X(R + 1.5), Z(-R + Lc + 2)); g.stroke();
+    g.restore();
+  });
+}
 const crossTex = canvasTex(256, 256, (g, w, h) => {
   asphaltBase(g, w, h);
   g.fillStyle = 'rgba(235,231,220,.92)';
@@ -1647,7 +1704,7 @@ function buildWorld() {
   buildLots();
   buildMarina();
   buildBridges(); buildSaraBorder();
-  buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns();
+  buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns(); buildIsleHwySigns();
   mapImg = buildMapImage(B, parks);
   oceanBuild();
 }
@@ -1679,6 +1736,12 @@ const STREET_REG = [];
 for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
 function hudPlace(x, z) {
+  { const c = player.car, d = c && c.deck; if (d && Math.hypot(c.pos.x - x, c.pos.z - z) < 2) {
+    if (d.bridge) { const br = BRIDGES.find((b) => b.name === d.bridge); if (br) return `Island Hwy ${isleNo(br)} · ${br.name}`; }
+    if (d.isle) return `Island Hwy ${isleNo(d.isle)} · to ${isleName(d.isle)}`;
+    if (d.ring || d.ic === 'aux') return 'Solano Freeway';
+    if (d.ic === 'Lx' || d.ic === 'Le') return 'Freeway loop ramp';
+  } }
   if (inHillsRect(x, z)) { const hr = hillRoadAt(x, z), inn = inLickmore(x, z); if (hr) return `${hr.name} · ${inn ? 'Lickmore Hills' : 'Solano'}`; if (inn) return 'Lickmore Hills'; }
   { const br = bendHit(x, z, 0.5); if (br) return `${br.name} · ${br.area || districtAt(x, z)}`; }
   const m = []; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { m.push(st); if (m.length > 1) break; } }
@@ -1690,7 +1753,7 @@ const SPEED = { lim: 0, kind: '', t: 0, over: false, shown: -1, cls: '', cd: 0, 
 function speedLimitAt(x, z, y = 0) {
   if (game.inside) return null;
   const d = deckFind(x, z, y);
-  if (d) { if (d.garage) return { mph: 10, kind: 'parking' }; if (d.bridge) return { mph: 60, kind: 'bridge' }; if (d.w === RING_W) return { mph: 80, kind: 'freeway' }; if ((d.h0 > 1 || d.h1 > 1) && !(d.ic && deckProbe(d, x, z) < 1)) return { mph: 55, kind: 'ramp' }; }
+  if (d) { if (d.garage) return { mph: 10, kind: 'parking' }; if (d.bridge) return { mph: 60, kind: 'bridge' }; if (d.ring) return ringCurve(x, z) ? { mph: 40, kind: 'curve' } : { mph: 80, kind: 'freeway' }; if ((d.h0 > 1 || d.h1 > 1) && !(d.ic && deckProbe(d, x, z) < 1)) return { mph: 55, kind: 'ramp' }; }
   if (schoolZoneOn()) for (const s of SCHOOLS) if (Math.hypot(s.x - x, s.z - z) < 75) return { mph: 20, kind: 'school' };
   let hit = null, n = 0; for (const st of STREET_REG) { const ac = st.ax === 'x' ? z : x, al = st.ax === 'x' ? x : z; if (Math.abs(ac - st.c) < 8.5 && al > st.a0 - 2 && al < st.a1 + 2) { hit = st; if (++n > 1) break; } }
   if (n > 1) return { mph: 0, kind: 'corner' };
@@ -1730,7 +1793,9 @@ function buildSpeedSigns() {
   // the freeway: 65 on every side of the loop, both ways
   const R = RING_R, cn = [[-R, -R], [R, -R], [R, R], [-R, R]];
   for (let i = 0; i < 4; i++) { const [ax, az] = cn[i], [bx, bz] = cn[(i + 1) % 4], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
-    for (const t of [0.3, 0.7]) { sign(ax + dx * L * t, az + dz * L * t, RING_H, dx, dz, SL_TILE[80], 10.2); sign(ax + dx * L * (1 - t + 0.04), az + dz * L * (1 - t + 0.04), RING_H, -dx, -dz, SL_TILE[80], 10.2); } }
+    for (const t of [0.3, 0.7]) { sign(ax + dx * L * t, az + dz * L * t, RING_H, dx, dz, SL_TILE[80], RING_E - 0.6); sign(ax + dx * L * (1 - t + 0.04), az + dz * L * (1 - t + 0.04), RING_H, -dx, -dz, SL_TILE[80], RING_E - 0.6); }
+    // 40 before each corner, both ways
+    sign(ax + dx * 150, az + dz * 150, RING_H, -dx, -dz, SL_TILE[40], RING_E - 0.6); sign(bx - dx * 150, bz - dz * 150, RING_H, dx, dz, SL_TILE[40], RING_E - 0.6); }
   // freeway ramps: 55 going up and coming down
   for (const r of HWY_RAMPS) { for (const [s0, dir] of [[45, 1], [150, -1]]) { const x = r.bx + r.ux * s0, z = r.bz + r.uz * s0; sign(x, z, Math.max(0, deckH(x, z, 99)), r.ux * dir, r.uz * dir, SL_TILE[55], 7.3); } }
   // bridges: 45 just after the climb at each end
@@ -1749,7 +1814,7 @@ function buildSpeedSigns() {
     const cx = best.ax === 'x' ? al + 24 : best.c, cz = best.ax === 'x' ? best.c : al + 24, dx = best.ax === 'x' ? 1 : 0, dz = best.ax === 'x' ? 0 : 1, flip = (-dz * sd > 0 || dx * sd > 0) ? 1 : -1; camAt(cx, cz, undefined, dx * flip, dz * flip, side + 0.4); }
   // speed cameras on the big streets, the freeway and the Saratoga Bridge
   camAt(-280, 0, undefined, 1, 0, 10); camAt(-480, 120, undefined, 0, 1, 10); camAt(320, -200, undefined, 0, -1, 10); camAt(-120, 320, undefined, -1, 0, 10); camAt(0, -280, undefined, 0, 1, 10);
-  camAt(200, -R, RING_H, 1, 0, 10.4, 13); camAt(R, -250, RING_H, 0, 1, 10.4, 13);
+  camAt(200, -R, RING_H, 1, 0, RING_E - 0.4, RING_E + 1); camAt(R, -250, RING_H, 0, 1, RING_E - 0.4, RING_E + 1);
   { const x = -1050, z = 20; camAt(x, z, Math.max(0, deckH(x, z, 99)), -1, 0, 7.6, 9); }
   if (P.length) { const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; scene.add(m); }
   if (S.length) scene.add(new THREE.Mesh(mergeAll(S), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, color: new THREE.Color(1.05, 1.05, 1.05) })));
@@ -8379,36 +8444,62 @@ function updatePort(dt, night) {
 }
 const pierMat = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.88 });
 function buildHighways() {
-  const R = RING_R, e = RING_W / 2;
-  addDeck(-R - e, -R, R + e, -R, RING_W, RING_H, RING_H); addDeck(R, -R - e, R, R + e, RING_W, RING_H, RING_H);
-  addDeck(R + e, R, -R - e, R, RING_W, RING_H, RING_H); addDeck(-R, R + e, -R, -R - e, RING_W, RING_H, RING_H);
-  const spur = (ax, az, mx, mz, bx, bz) => { addDeck(ax, az, mx, mz, 16, RING_H, RING_H); addDeck(mx, mz, bx, bz, 16, RING_H, 0); const l = Math.hypot(bx - mx, bz - mz); HWY_RAMPS.push({ bx, bz, ux: (mx - bx) / l, uz: (mz - bz) / l, tx: ax, tz: az }); };
-  spur(R, 120, R + 70, 120, R + 250, 120);
-  spur(100, R, 100, R + 110, 100, R + 290);
+  const R = RING_R, e = RING_E;
+  const ringD = [addDeck(-R - e, -R, R + e, -R, RING_W, RING_H, RING_H), addDeck(R, -R - e, R, R + e, RING_W, RING_H, RING_H), addDeck(R + e, R, -R - e, R, RING_W, RING_H, RING_H), addDeck(-R, R + e, -R, -R - e, RING_W, RING_H, RING_H)];
+  for (const d of ringD) { d.ring = 1; const inner = icSideSign(d, 0, 0); icGap(d, inner, 0, 2 * e + RING_FIL); icGap(d, inner, d.len - 2 * e - RING_FIL, d.len); }
+  // the inside of each corner is filled in, so the right-hand lanes have room to curve round
+  for (const [sx, sz] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) {
+    const Kx = sx * (R - e), Kz = sz * (R - e), a = RING_FIL, W = a / Math.SQRT2 + 4, o = W / 2 / Math.SQRT2;
+    const f = addDeck(Kx - sx * a + sx * o, Kz + sz * o, Kx + sx * o, Kz - sz * a + sz * o, W, RING_H, RING_H); f.ring = 2; f.noRoad = true; icGap(f, icSideSign(f, Kx + sx * 20, Kz + sz * 20), 0, f.len);
+  }
+  // the middle barrier: a square with its corners cut off, so the lanes can curve
+  { const cn = [[-R, -R], [R, -R], [R, R], [-R, R]], mp = [], G = [], mbH = 1.05;
+    for (let i = 0; i < 4; i++) { const [ax, az] = cn[i], [bx, bz] = cn[(i + 1) % 4], dx = Math.sign(bx - ax), dz = Math.sign(bz - az); mp.push([ax + dx * RING_CH, az + dz * RING_CH], [bx - dx * RING_CH, bz - dz * RING_CH]); }
+    for (let i = 0; i < 8; i++) { const [ax, az] = mp[i], [bx, bz] = mp[(i + 1) % 8], L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      for (const [w, h, y] of [[0.72, 0.55, 0.275], [0.36, 0.5, 0.8]]) { const g = new THREE.BoxGeometry(w, h, L + (i % 2 ? 0.6 : 0)); g.rotateY(yaw); g.translate(cx, RING_H + y, cz); G.push(g); }
+      if (i % 2 === 0) addBoxY(Math.min(ax, bx) - 0.36, Math.max(ax, bx) + 0.36, Math.min(az, bz) - 0.36, Math.max(az, bz) + 0.36, RING_H - 0.4, RING_H + mbH);
+      else for (let t = 0.5; t < L; t += 0.9) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; addBoxY(x - 0.45, x + 0.45, z - 0.45, z + 0.45, RING_H - 0.4, RING_H + mbH); } }
+    const mb = new THREE.Mesh(mergeAll(G), concreteMat); mb.castShadow = mb.receiveShadow = true; scene.add(mb);
+    // the corners' paint: one picture, turned for each corner
+    const tex = fwCornerTex(), Sq = RING_LC + e, mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const geo = new THREE.PlaneGeometry(Sq, Sq).rotateX(-Math.PI / 2).translate(R - RING_LC + Sq / 2, RING_H + 0.02, -R - e + Sq / 2);
+    for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(geo, mat); m.rotation.y = -k * Math.PI / 2; m.receiveShadow = true; scene.add(m); }
+  }
+  const spur = (ax, az, mx, mz, bx, bz) => { const top = addDeck(ax, az, mx, mz, 16, RING_H, RING_H); top.spur = true; addDeck(mx, mz, bx, bz, 16, RING_H, 0); const l = Math.hypot(bx - mx, bz - mz); HWY_RAMPS.push({ bx, bz, ux: (mx - bx) / l, uz: (mz - bz) / l, tx: ax, tz: az });
+    for (const d of ringD) if (deckProbe(d, ax - (mx - ax) / Math.hypot(mx - ax, mz - az) * 3, az - (mz - az) / Math.hypot(mx - ax, mz - az) * 3) !== null) { const t = (ax - d.ax) * d.dx + (az - d.az) * d.dz; icGap(d, icSideSign(d, mx, mz), t - 9, t + 9); } }; // an opening in the freeway's outer wall
+  spur(R + e - 2, 120, 600, 120, 780, 120);
+  spur(100, R + e - 2, 100, 640, 100, 820);
   addDeck(PORT.x1 - 2, 150, PORT.x1 + 130, 150, 12, 0.05, 0.05);
   addDeck(PORT.x1 - 2, 230, PORT.x1 + 100, 230, 10, 0.05, 0.05);
   buildInterchanges();
   const pillars = [], hp = [], hh = [];
+  const below = (d, x, z, h, r) => { for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) for (const o of deckCell(x + ox, z + oz)) { if (o === d || o.garage) continue; const q = deckProbe(o, x + ox, z + oz); if (q !== null && q < h - 1.5) return true; } return false; };
   for (const d of decks) {
     if (d.garage) continue;
     const dh = d.h1 - d.h0, sl = Math.hypot(d.len, dh), pier = d.h0 < 1 && d.h1 < 1, th = pier ? 0.6 : 1.3;
     const g = new THREE.Group(); g.rotation.order = 'YXZ';
     g.position.set((d.ax + d.bx) / 2, (d.h0 + d.h1) / 2, (d.az + d.bz) / 2); g.rotation.y = Math.atan2(d.dx, d.dz); g.rotation.x = -Math.atan2(dh, d.len);
     const slab = new THREE.Mesh(new THREE.BoxGeometry(d.w, th, sl), pier ? pierMat : concreteMat); slab.position.y = -th / 2; slab.castShadow = slab.receiveShadow = true; g.add(slab);
-    if (!pier) {
-      const tex = roadTex.clone(); tex.repeat.set(1, sl / BLOCK); tex.needsUpdate = true;
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(16, d.w - 0.9), sl).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    if (!pier && !d.noRoad) {
+      const ring = d.ring === 1, L = ring ? sl - 2 * (RING_E + RING_LC) : sl, tex = (ring ? fwTex : d.rTex || roadTex).clone(); tex.repeat.set(1, L / (ring ? 12 : d.rTex ? 12 : BLOCK)); tex.needsUpdate = true;
+      const top = d.ic === 'A' || d.aux || d.spur; // merge lanes overlap the freeway's edge: they are drawn on top
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(ring ? FW_TW : Math.min(16, d.w - 0.9), L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: top ? -2 : -1, polygonOffsetUnits: top ? -8 : -4 }));
       road.position.y = 0.02; road.receiveShadow = true; g.add(road);
     }
     const bh = pier ? 0.5 : 1.0, bm = new THREE.Mesh(d.gaps ? deckWallGeo(d, sl, bh) : mergeAll([boxAt(0.45, bh, sl, -d.w / 2 + 0.22, bh / 2, 0), boxAt(0.45, bh, sl, d.w / 2 - 0.22, bh / 2, 0)]), pier ? pierMat : concreteMat);
     bm.castShadow = bm.receiveShadow = true; g.add(bm); scene.add(g);
-    for (let t = pier ? 6 : 20; t < d.len - 4; t += pier ? 12 : 40) {
-      const h = d.h0 + dh * t / d.len; if (h < 3 && !pier) continue;
+    const pts = d.pil ? d.pil : d.ring === 1 ? (() => { const a = []; for (let t = RING_E + 20; t < d.len - RING_E - 10; t += 40) a.push(t); return a; })() : (() => { const a = []; for (let t = pier ? 6 : 20; t < d.len - 4; t += pier ? 12 : 40) a.push(t); return a; })();
+    for (const t of pts) {
+      const h = d.h0 + dh * t / d.len; if (h < (d.pil ? 1.2 : 3) && !pier) continue;
       const x = d.ax + d.dx * t, z = d.az + d.dz * t, base = Math.min(0, terrainH(x, z)) - 2;
       if (pier) for (const sd of [-1, 1]) pillars.push({ x: x - d.dz * sd * (d.w / 2 - 0.5), z: z + d.dx * sd * (d.w / 2 - 0.5), y: base, h: h - th - base, w: 0.5 });
-      else { pillars.push({ x, z, y: base, h: h - th - base, w: 2.6 }); addPost(x, z, 1.5, h - 2.5); }
+      else for (const lo of d.ring === 1 ? [-11.5, 11.5] : [0]) { const px = x - d.dz * lo, pz = z + d.dx * lo, pw = d.pil ? 1.6 : 2.6; if (below(d, px, pz, h, pw / 2 + 0.6)) continue; pillars.push({ x: px, z: pz, y: base, h: h - th - base, w: pw }); addPost(px, pz, pw / 2 + 0.2, h - 2.5); }
     }
-    if (!pier) for (let t = 30, k = 0; t < d.len - 10; t += 60, k++) {
+    if (d.ring === 1) for (let t = RING_E + RING_LC + 20; t < d.len - RING_E - RING_LC - 10; t += 60) { // lamps along the middle barrier, lighting both ways
+      const x = d.ax + d.dx * t, z = d.az + d.dz * t, yaw = Math.atan2(d.dx, d.dz); hp.push({ x, z, y: d.h0 + 1.05, yaw });
+      for (const sd of [-1, 1]) hh.push({ x: x + d.dz * sd * 1.6, z: z - d.dx * sd * 1.6, y: d.h0 + 7.45, yaw });
+    }
+    if (!pier && !d.ring && !d.pil) for (let t = 30, k = 0; t < d.len - 10; t += 60, k++) {
       const h = d.h0 + dh * t / d.len, sd = k % 2 ? 1 : -1, lat = d.w / 2 - 0.3;
       if (d.gaps && d.gaps.some((q) => q.side === -sd && t > q.t0 - 3 && t < q.t1 + 3)) continue; // no lamp post in the way of a ramp
       const x = d.ax + d.dx * t - d.dz * sd * lat, z = d.az + d.dz * t + d.dx * sd * lat;
@@ -9181,7 +9272,7 @@ function aiRamp(car, dt) {
     else if (R.on) want = Math.min(want, 7);
   }
   steerTo(car, tx, tz, want, dt);
-  if (s > R.La - 12) car.ai = { kind: 'hwy', dir: Math.random() < 0.5 ? 0 : 1, lane: 7, cruise: rr(22, 28), rampOut: true };
+  if (s > R.La - 12) car.ai = { kind: 'hwy', dir: 1, li: RING_LANES.length - 1, lane: RING_LANES[RING_LANES.length - 1], cruise: rr(22, 28), rampOut: true }; // the ramps join the outer half, so they go anticlockwise
 }
 // your car at a meter: a hint, and a friendly reminder if you go on red
 function rampPlayer() {
@@ -9571,22 +9662,36 @@ function recycleCar(car) {
   }
   return false;
 }
-const HWY_N = 9;
+const HWY_N = 16;
 function placeHwy(car, near) {
   for (let k = 0; k < 40; k++) {
-    const dir = Math.random() < 0.5 ? 0 : 1, sg = loopSeg(RING_LOOPS[dir], (Math.random() * 4) | 0), t = 20 + Math.random() * (sg.len - 50), lane = Math.random() < 0.5 ? 3 : 7;
+    const dir = Math.random() < 0.5 ? 0 : 1, sg = loopSeg(RING_LOOPS[dir], (Math.random() * 4) | 0), t = 95 + Math.random() * (sg.len - 190), li = (Math.random() * 6) | 0, lane = RING_LANES[li];
     const x = sg.ax + sg.dx * t - sg.dz * lane, z = sg.az + sg.dz * t + sg.dx * lane;
     if (near) { const f = focusPos(), d = Math.hypot(x - f.x, z - f.z); if (d < 130 || d > 430) continue; }
     if (vehicles.some((o) => o !== car && Math.abs(o.y - RING_H) < 3 && Math.hypot(o.pos.x - x, o.pos.z - z) < 14)) continue;
-    car.place(x, z, Math.atan2(sg.dx, sg.dz), RING_H); car.ai = { kind: 'hwy', dir, lane, cruise: 24 + Math.random() * 9 }; car.driver = 'ai';
+    car.place(x, z, Math.atan2(sg.dx, sg.dz), RING_H); car.ai = { kind: 'hwy', dir, lane, li, cruise: 29 - li * 1.3 + Math.random() * 4 }; car.driver = 'ai';
     car.vx = sg.dx * 18; car.vz = sg.dz * 18; return true;
   }
   return false;
 }
+// is the lane o clear beside this freeway car (a little ahead and behind)?
+function hwyLaneFree(car, ai, o) {
+  const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw), rx = -fz, rz = fx, want = o - ai.lo;
+  for (const v of vehicles) { if (v === car || Math.abs(v.y - car.y) > 3) continue; const ox = v.pos.x - car.pos.x, oz = v.pos.z - car.pos.z; if (ox * ox + oz * oz > 900) continue; const al = ox * fx + oz * fz, la = ox * rx + oz * rz; if (al > -13 && al < 26 && Math.abs(la - want) < 2.6) return false; }
+  return true;
+}
 function aiHwy(car, dt) {
-  const ai = car.ai, [tx, tz] = ringTarget(RING_LOOPS[ai.dir], car.pos.x, car.pos.z, ai.lane, 24);
+  const ai = car.ai; if (ai.li === undefined) { ai.li = RING_LANES.length - 1; ai.lane = RING_LANES[ai.li]; }
+  ai.lo = ai.lo === undefined ? ai.lane : damp(ai.lo, ai.lane, 1.1, dt); // a lane change slides over smoothly
+  const [tx, tz] = ringTarget(RING_LOOPS[ai.dir], car.pos.x, car.pos.z, ai.lo, 24), curve = ringCurve(car.pos.x, car.pos.z);
   const free = freeAhead(car, 42), turn = Math.abs(angDiff(car.yaw, Math.atan2(tx - car.pos.x, tz - car.pos.z)));
-  steerTo(car, tx, tz, Math.min(ai.cruise * (1 - Math.min(0.7, turn * 1.3)), Math.max(0, free * 0.8)), dt);
+  let want = Math.min(ai.cruise * (1 - Math.min(0.7, turn * 1.3)), Math.max(0, free * 0.8)); if (curve) want = Math.min(want, 15);
+  steerTo(car, tx, tz, want, dt);
+  if ((ai.lcT = (ai.lcT || 0) - dt) <= 0 && !curve && Math.abs(ai.lo - ai.lane) < 0.3) { // stuck behind someone slower: move over when there is room · now and then drift back right
+    ai.lcT = 2 + Math.random() * 2.5;
+    if (free < 32) { for (const nl of Math.random() < 0.6 ? [ai.li - 1, ai.li + 1] : [ai.li + 1, ai.li - 1]) if (nl >= 0 && nl < RING_LANES.length && hwyLaneFree(car, ai, RING_LANES[nl])) { ai.li = nl; ai.lane = RING_LANES[nl]; break; } }
+    else if (ai.li < RING_LANES.length - 1 && Math.random() < 0.15 && hwyLaneFree(car, ai, RING_LANES[ai.li + 1])) { ai.li++; ai.lane = RING_LANES[ai.li]; }
+  }
   if (car.y < RING_H - 3) recycleCar(car);
 }
 const TRAFFIC_N = 28, TRAFFIC_TYPES = ['sedan', 'sedan', 'sedan', 'suv', 'suv', 'taxi', 'sports', 'hatch', 'hatch', 'pickup'];
@@ -14483,11 +14588,35 @@ function cpName(v) {
 // a ramp: a merge lane beside the freeway (A), a slope (B), a small landing (pad), then a short slope down to the edge road (C)
 const IC = [], IC_PAD = 2.6;
 const IC_SIDES = [
-  { id: 'N', pos: (a, l) => [a, -l], tau: 1 },  // cw = clockwise on the map; on the north side clockwise cars drive toward +x
-  { id: 'E', pos: (a, l) => [l, a], tau: 1 },
-  { id: 'S', pos: (a, l) => [a, l], tau: -1 },
-  { id: 'W', pos: (a, l) => [-l, a], tau: -1 },
+  { id: 'N', pos: (a, l) => [a, -l], inv: (x, z) => [x, -z], tau: 1 },  // cw = clockwise on the map; on the north side clockwise cars drive toward +x
+  { id: 'E', pos: (a, l) => [l, a], inv: (x, z) => [z, x], tau: 1 },
+  { id: 'S', pos: (a, l) => [a, l], inv: (x, z) => [x, z], tau: -1 },
+  { id: 'W', pos: (a, l) => [-l, a], inv: (x, z) => [z, -x], tau: -1 },
 ];
+// one-lane ramps: asphalt with a white line along each edge
+const rampTex = canvasTex(256, 256, (g, w, h) => { asphaltBase(g, w, h); g.fillStyle = '#ebe7dc'; g.fillRect(10, 0, 5, h); g.fillRect(w - 15, 0, 5, h); });
+// the loop ramps on the outside of the freeway: an extra lane along the edge, a loop down to the road under the freeway, and a loop back up
+const LOOP = { LA: 568.5, rho: 34, w: 9, n: 18 };
+// the links from the freeway to the island bridges (the Island Highway): a lane off the edge, a long curve, and a lane alongside the bridge
+const LINK = { LA: 568.5, rho: 70, len: 60, off: 11, n: 9 };
+const ISLE_LINKS = [];
+// deck pieces along a curve (a list of points), the height going from h0 to h1 · each piece is a little longer so there are no gaps on the outside of the curve
+function arcDecks(pts, w, h0, h1, tag, ext = 0.5) {
+  const out = [], N = pts.length - 1;
+  for (let i = 0; i < N; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+    const ha = h0 + (h1 - h0) * i / N, hb = h0 + (h1 - h0) * (i + 1) / N, sl = (hb - ha) / L;
+    const d = mkDeck(ax - dx * ext, az - dz * ext, bx + dx * ext, bz + dz * ext, w, ha - sl * ext, hb + sl * ext); d.ic = tag; d.rTex = rampTex; d.pil = i % 2 ? [d.len / 2] : []; out.push(d); }
+  return out;
+}
+// a curve of radius r turning right from the line (P1, d1) onto the line (P2, d2): its centre and where it touches each line
+function arcRight(P1, d1, P2, d2, r) {
+  const r1 = [-d1[1], d1[0]], r2 = [-d2[1], d2[0]], A = [P1[0] + r1[0] * r, P1[1] + r1[1] * r], B = [P2[0] + r2[0] * r, P2[1] + r2[1] * r];
+  const den = d1[0] * d2[1] - d1[1] * d2[0]; if (Math.abs(den) < 1e-6) return null;
+  const t = ((B[0] - A[0]) * d2[1] - (B[1] - A[1]) * d2[0]) / den, C = [A[0] + d1[0] * t, A[1] + d1[1] * t];
+  return { C, T1: [C[0] - r1[0] * r, C[1] - r1[1] * r], T2: [C[0] - r2[0] * r, C[1] - r2[1] * r], r };
+}
+function arcPts(a, n) { const u = [(a.T1[0] - a.C[0]) / a.r, (a.T1[1] - a.C[1]) / a.r], v = [(a.T2[0] - a.C[0]) / a.r, (a.T2[1] - a.C[1]) / a.r], om = Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1)), out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, s0 = Math.sin((1 - t) * om) / Math.sin(om), s1 = Math.sin(t * om) / Math.sin(om); out.push([a.C[0] + a.r * (u[0] * s0 + v[0] * s1), a.C[1] + a.r * (u[1] * s0 + v[1] * s1)]); } return out; }
 function mkDeck(ax, az, bx, bz, w, h0, h1) { const len = Math.hypot(bx - ax, bz - az); return { ax, az, bx, bz, dx: (bx - ax) / len, dz: (bz - az) / len, len, w, h0, h1, wall: true, bx0: Math.min(ax, bx) - w, bx1: Math.max(ax, bx) + w, bz0: Math.min(az, bz) - w, bz1: Math.max(az, bz) + w }; }
 function icPlan(S, s) {
   const P = S.pos, out = [], mk = (a0, l0, a1, l1, w, h0, h1, tag, sg) => { const [ax, az] = P(a0, l0), [bx, bz] = P(a1, l1), d = mkDeck(ax, az, bx, bz, w, h0, h1); d.ic = tag; d.sg = sg; out.push(d); return d; };
@@ -14497,11 +14626,12 @@ function icPlan(S, s) {
   return out;
 }
 // is there room? nothing may poke up through a ramp, and no bridge may cross close to it
-function icFree(plan) {
+function icFree(plan, skip, why) {
   for (const d of plan) for (let t = 0; t <= d.len; t += 2.5) for (let l = -d.w / 2 + 0.6; l <= d.w / 2 - 0.6; l += 2.2) {
     const x = d.ax + d.dx * t - d.dz * l, z = d.az + d.dz * t + d.dx * l, h = d.h0 + (d.h1 - d.h0) * t / d.len;
-    for (const c of query(x, z, 0.8)) { if (c.palm) continue; const over = c.box ? x > c.minX - 0.8 && x < c.maxX + 0.8 && z > c.minZ - 0.8 && z < c.maxZ + 0.8 : Math.hypot(c.x - x, c.z - z) < c.r + 0.8; if (over && c.h > h - 0.3 && (c.y0 === undefined || c.y0 < h + 2.5)) return false; }
-    for (const o of decks) { if (o.w === RING_W) continue; const h2 = deckProbe(o, x, z); if (h2 !== null && Math.abs(h2 - h) < 5.5) return false; }
+    for (const c of query(x, z, 0.8)) { if (c.palm) continue; const over = c.box ? x > c.minX - 0.8 && x < c.maxX + 0.8 && z > c.minZ - 0.8 && z < c.maxZ + 0.8 : Math.hypot(c.x - x, c.z - z) < c.r + 0.8; if (over && c.h > h - 0.3 && (c.y0 === undefined || c.y0 < h + 2.5)) { if (why) why.r = `thing h${c.h.toFixed(1)} at ${x.toFixed(0)},${z.toFixed(0)}`; return false; } }
+    if (skip && d.ic !== 'C' && terrainH(x, z) > h - 1.6) { if (why) why.r = `ground at ${x.toFixed(0)},${z.toFixed(0)}`; return false; }
+    for (const o of deckCell(x, z)) { if (o.ring || (skip && skip(o))) continue; const h2 = deckProbe(o, x, z); if (h2 !== null && Math.abs(h2 - h) < 5.5) { if (why) why.r = `deck ${o.bridge || o.ic || '?'} at ${x.toFixed(0)},${z.toFixed(0)}`; return false; } }
     for (const r of ramps) if (rampH(r, x, z) > -99 && r.base + r.h > h - 6) return false;
     if (d.ic === 'C' && t > d.len - 3 && terrainH(x, z) < -0.25) return false;
   }
@@ -14541,14 +14671,84 @@ function buildInterchanges() {
       // the exit is named after the nearest street that meets the edge road there
       const i = clamp(Math.round((s + HALF) / PITCH), 0, NB), street = alongX ? CITY_ST_NS[i] : CITY_ST_EW[i];
       const dirA = (sg) => { const [ax, az] = S.pos(s + sg * 150, RING_R - 6); return { x: ax, z: az }; };
-      // clockwise cars leave at the merge lane they reach first
+      // clockwise cars leave at the merge lane they reach first: that ramp only goes down, the other one only goes up
       const cwSg = S.tau > 0 ? -1 : 1;
-      IC.push({ S, s, street, cx, cz, rx, rz, plan, div: { cw: dirA(cwSg), ccw: dirA(-cwSg) }, p: ringParam(rx, rz) });
+      for (const d of plan) if (d.ic === 'A' || d.ic === 'B') d.way = d.sg === cwSg ? 'exit' : 'enter';
+      IC.push({ S, s, street, cx, cz, rx, rz, plan, rd, cwSg, div: { cw: dirA(cwSg), ccw: dirA(-cwSg) }, p: ringParam(rx, rz) });
     }
   }
+  buildIsleLinks();
+  buildLoops();
   // the two older ramps (to the port and to the airport) count as exits too
   for (const r of HWY_RAMPS) IC.push({ spur: true, street: r.bx > 600 ? 'Port of Solano' : 'Solano International', cx: r.bx, cz: r.bz, rx: r.tx, rz: r.tz, div: { cw: { x: r.tx, z: r.tz }, ccw: { x: r.tx, z: r.tz } }, p: ringParam(r.tx, r.tz) });
   IC.sort((a, b) => a.p - b.p); IC.forEach((e, k) => { e.n = k + 1; });
+}
+// ---- the Island Highway: from the freeway's outer (anticlockwise) lanes onto a bridge, and from the bridge back onto the freeway
+function sideOfPt(x, z) { for (const S of IC_SIDES) { const [a, l] = S.inv(x, z); if (Math.abs(l - 482) < 30 && Math.abs(a) < 500) return S; } return null; }
+function ringDeckOf(S) { return decks.find((d) => d.ring === 1 && deckProbe(d, ...S.pos(0, RING_R)) !== null); }
+function gapAlong(host, side, p0, p1, pad = 1) { const t = (p) => (p[0] - host.ax) * host.dx + (p[1] - host.az) * host.dz, a = t(p0), b = t(p1); icGap(host, side, Math.min(a, b) - pad, Math.max(a, b) + pad); }
+function linkPlan(br) {
+  const S = sideOfPt(...br.pts[0]); if (!S) return null;
+  const [x0, z0] = br.pts[0], [x1, z1] = br.pts[1], L = Math.hypot(x1 - x0, z1 - z0), u = [(x1 - x0) / L, (z1 - z0) / L], ru = [-u[1], u[0]], k = -S.tau;
+  const A0 = S.pos(0, LINK.LA), A1 = S.pos(1, LINK.LA), c = [(A1[0] - A0[0]) * k, (A1[1] - A0[1]) * k], off = LINK.off, len = LINK.len;
+  const add = (p, d, m) => [p[0] + d[0] * m, p[1] + d[1] * m], brT = (p) => (p[0] - x0) * u[0] + (p[1] - z0) * u[1];
+  const hB = (p) => { const t = brT(p); return Math.max(0.15, deckH(x0 + u[0] * t, z0 + u[1] * t, 99)); };
+  const plans = [];
+  for (const dirn of ['out', 'in']) {
+    const out = dirn === 'out', a = out ? arcRight(A0, c, add([x0, z0], ru, off), u, LINK.rho) : arcRight(add([x0, z0], ru, -off), [-u[0], -u[1]], A0, c, LINK.rho); if (!a) continue;
+    const ringEnd = out ? a.T1 : a.T2, brEnd = out ? a.T2 : a.T1, tb = brT(brEnd); if (tb < 151 || tb + len > L - 10) continue;
+    if ([ringEnd, add(ringEnd, c, out ? -len : len)].some((p) => Math.abs(S.inv(...p)[0]) > RING_R - 32)) continue; // no merging in a corner
+    const hb = hB(brEnd), decks0 = [];
+    // the lane along the freeway's edge (going off, or coming on), the curve, the lane along the bridge
+    const rl = out ? mkDeck(...ringEnd, ...add(ringEnd, c, -len), 13, RING_H, RING_H) : mkDeck(...ringEnd, ...add(ringEnd, c, len), 13, RING_H, RING_H);
+    const bl = out ? mkDeck(...brEnd, ...add(brEnd, u, len), 10, hb, hB(add(brEnd, u, len))) : mkDeck(...brEnd, ...add(brEnd, u, len), 10, hb, hB(add(brEnd, u, len)));
+    rl.ic = bl.ic = 'link'; rl.aux = bl.aux = true; rl.rTex = bl.rTex = rampTex; rl.link = bl.link = dirn;
+    const arc = arcDecks(arcPts(a, LINK.n), 9, out ? RING_H : hb, out ? hb : RING_H, 'link'); for (const d of arc) d.link = dirn;
+    decks0.push(rl, ...arc, bl);
+    plans.push({ dirn, S, a, rl, bl, arc, decks: decks0, ringEnd, brEnd, k, c, u, ru, len });
+  }
+  return plans;
+}
+function buildIsleLinks() {
+  for (const br of BRIDGES) {
+    const plans = linkPlan(br); if (!plans) continue;
+    for (const p of plans) {
+      const why = {}; if (!icFree(p.decks, (o) => o.bridge === br.name, why)) { ISLE_LINKS.push({ br, dirn: p.dirn, fail: why.r }); continue; }
+      const rd = ringDeckOf(p.S); decks.push(...p.decks); for (const d of p.decks) d.isle = br;
+      const ringSide = (d) => icSideSign(d, ...p.S.pos(p.S.inv(d.ax, d.az)[0], RING_R)), brSide = (d) => { const t = (d.ax - br.pts[0][0]) * p.u[0] + (d.az - br.pts[0][1]) * p.u[1]; return icSideSign(d, br.pts[0][0] + p.u[0] * t, br.pts[0][1] + p.u[1] * t); };
+      icGap(p.rl, ringSide(p.rl), 0, p.rl.len); icGap(p.bl, brSide(p.bl), 0, p.bl.len);
+      if (p.dirn === 'out') { p.rl.cap = ringSide(p.rl); p.bl.cap = brSide(p.bl); } else { p.bl.cap = brSide(p.bl); p.rl.cap = ringSide(p.rl); }
+      if (rd) gapAlong(rd, icSideSign(rd, ...p.S.pos(0, RING_R + 60)), [p.rl.ax, p.rl.az], [p.rl.bx, p.rl.bz]);
+      for (const bd of decks) if (bd.bridge === br.name) { const mx = (p.bl.ax + p.bl.bx) / 2, mz = (p.bl.az + p.bl.bz) / 2, t = (mx - bd.ax) * bd.dx + (mz - bd.az) * bd.dz; if (t > -5 && t < bd.len + 5) gapAlong(bd, icSideSign(bd, mx, mz), [p.bl.ax, p.bl.az], [p.bl.bx, p.bl.bz]); }
+      ISLE_LINKS.push({ br, dirn: p.dirn, S: p.S, plan: p, to: br.to, name: br.name, p: ringParam(...p.ringEnd) });
+    }
+  }
+}
+// ---- loop ramps on the outer side, for the anticlockwise lanes: off after the crossing road, round and down to it · up from it, round, and on before the crossing
+function icLoopPlan(S, s) {
+  const P = S.pos, k = -S.tau, { LA, rho, w } = LOOP;
+  const X = mkDeck(...P(s, 516), ...P(s, LA + rho + 0.5), 12, IC_PAD, IC_PAD); X.ic = 'X'; X.pil = [14, 34, 54, 74];
+  const aux = mkDeck(...P(s - k * (3 + rho), LA), ...P(s + k * (3 + rho), LA), 13, RING_H, RING_H); aux.ic = 'aux'; aux.aux = true; aux.rTex = rampTex;
+  const ex = [], en = [];
+  for (let i = 0; i <= LOOP.n; i++) { const th = i / LOOP.n * 1.5 * Math.PI;
+    ex.push(P(s + k * (3 + rho) + rho * k * Math.sin(th), LA + rho - rho * Math.cos(th)));
+    en.push(P(s - k * (3 + rho) + rho * k * Math.cos(th), LA + rho + rho * Math.sin(th))); }
+  const exD = arcDecks(ex, w, RING_H, IC_PAD, 'Lx'), enD = arcDecks(en, w, IC_PAD, RING_H, 'Le');
+  return { X, aux, exD, enD, ex, en, all: [X, aux, ...exD, ...enD] };
+}
+function buildLoops() {
+  for (const e of IC) {
+    if (e.spur) continue; const S = e.S, P = S.pos, L = icLoopPlan(S, e.s), why = {}, pad = e.plan.find((d) => d.ic === 'pad');
+    if (!icFree(L.all, (o) => o === pad, why)) { e.loopFail = why.r; continue; }
+    decks.push(...L.all); e.loops = L; for (const d of L.all) e.plan.push(d);
+    const k = -S.tau, rd = e.rd, { LA, rho } = LOOP;
+    icGap(L.aux, icSideSign(L.aux, ...P(e.s, RING_R)), 0, L.aux.len);
+    if (rd) gapAlong(rd, icSideSign(rd, ...P(e.s, RING_R + 60)), [L.aux.ax, L.aux.az], [L.aux.bx, L.aux.bz]);
+    icGap(pad, icSideSign(pad, ...P(e.s, RING_R)), (() => { const [x, z] = P(e.s - 6.5, 511); return (x - pad.ax) * pad.dx + (z - pad.az) * pad.dz; })(), (() => { const [x, z] = P(e.s + 6.5, 511); return (x - pad.ax) * pad.dx + (z - pad.az) * pad.dz; })());
+    if (pad.gaps) { const g = pad.gaps[pad.gaps.length - 1]; if (g.t0 > g.t1) [g.t0, g.t1] = [g.t1, g.t0]; }
+    for (const sd of [k, -k]) icGap(L.X, icSideSign(L.X, ...P(e.s + sd * 20, LA + rho)), LA + rho - 4 - 516, L.X.len);
+    for (const d of [...L.exD.slice(-2), ...L.enD.slice(0, 2)]) icGap(d, icSideSign(d, ...P(e.s, LA + rho)), 0, d.len);
+  }
 }
 // where a point is around the loop, measured clockwise from the north-west corner (0 .. 8R)
 function ringParam(x, z) {
@@ -14556,32 +14756,124 @@ function ringParam(x, z) {
   const opts = [[Math.abs(z + R), c(x) + R], [Math.abs(x - R), 2 * R + c(z) + R], [Math.abs(z - R), 4 * R + R - c(x)], [Math.abs(x + R), 6 * R + R - c(z)]];
   opts.sort((a, b) => a[0] - b[0]); return opts[0][1];
 }
-const onRing = (v) => !!(v && v.deck && v.deck.w === RING_W);
+const onRing = (v) => !!(v && v.deck && (v.deck.ring || v.deck.ic === 'aux'));
 // green exit signs beside the freeway, before each exit, for both ways · and a FREEWAY sign at the bottom of each ramp
-function buildExitSigns() {
-  const P = [], R = RING_R;
+// ---- freeway signs: an overhead sign a quarter mile before every exit (with the miles), an EXIT ONLY sign over the exit lane, EXIT ONLY painted on it,
+// and a NEXT EXITS board on every side that counts down the miles · the Island Highways to the bridges have their own signs, with a border warning
+const ISLE_HWY = { saratoga: 1, space: 2, isla: 3, coral: 4, marco: 5, luz: 6, bay: 7, brisa: 8, coco: 9, pino: 10 };
+const isleNo = (br) => ISLE_HWY[br.to] || (BRIDGES.indexOf(br) + 1);
+const isleName = (br) => { const d = DESTS.find((q) => q.id === br.to); return d ? d.name : br.to === 'saratoga' ? 'Saratoga' : br.to === 'space' ? 'Space Coast' : br.name.replace(/ Bridge$/, ''); };
+function shield(g, x, y, r, n) { // the round blue Island Highway sign
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#1f5fb4'; g.beginPath(); g.arc(x, y, r * 0.86, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(r * 0.36)}px system-ui, sans-serif`; g.fillText('ISLAND', x, y - r * 0.42); g.font = `900 ${Math.round(r * 0.95)}px system-ui, sans-serif`; g.fillText(String(n), x, y + r * 0.2);
+}
+function freewayExits(dir) { // the exits you can take going clockwise (1, the inner lanes) or anticlockwise (-1, the outer lanes), each with where its exit lane starts
+  const out = [];
   for (const e of IC) {
-    if (e.spur) continue;
-    const S = e.S, mat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 256, (g) => {
-      g.fillStyle = '#0b6b3a'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.strokeRect(10, 10, 492, 236);
-      g.fillStyle = '#fff'; g.fillRect(330, 18, 160, 56); g.fillStyle = '#0b6b3a'; g.font = '900 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`EXIT ${e.n}`, 410, 48);
-      g.fillStyle = '#fff'; g.font = '800 58px system-ui, sans-serif'; g.fillText(e.street, 256, 132, 470); g.font = '700 34px system-ui, sans-serif'; g.fillText('Solano · City streets', 256, 200, 470);
-    }) });
-    for (const dir of [1, -1]) { // dir 1: cars driving toward +along · their exit starts 150 m before the ramp and the sign stands 130 m before that
-      const a = clamp(e.s - dir * 280, -505, 505), [x, z] = S.pos(a, R - RING_W / 2 + 0.2), [fx, fz] = S.pos(a + dir, R), tx = fx - x, tz = fz - z;
-      const fwd = (() => { const [x2, z2] = S.pos(a + dir, R - RING_W / 2 + 0.2); return [x2 - x, z2 - z]; })();
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), mat); m.position.set(x, RING_H + 5.2, z); m.rotation.y = Math.atan2(-fwd[0], -fwd[1]); scene.add(m);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.4, 0.14), new THREE.MeshStandardMaterial({ color: 0x5b6168, roughness: 0.6 })); back.position.copy(m.position); back.rotation.y = m.rotation.y; back.translateZ(-0.09); scene.add(back);
-      P.push(colorize(new THREE.CylinderGeometry(0.16, 0.18, 5.6, 10).translate(x, RING_H + 2.6, z), 0x8d949b)); void tx; void tz;
+    if (!icCan(e, dir)) continue;
+    if (e.spur) { out.push({ e, n: e.n, name: e.street, p: ringParam(e.rx, e.rz) + 70, o: 20.2, only: false }); continue; }
+    const S = e.S, m = dir * S.tau, a = dir > 0 ? e.s - m * 150 : e.s - m * (3 + LOOP.rho);
+    out.push({ e, n: e.n, name: e.street, p: ringParam(...S.pos(a, RING_R)), o: dir > 0 ? RING_R - 515 : LOOP.LA - RING_R, only: true });
+  }
+  if (dir < 0) for (const L of ISLE_LINKS) if (!L.fail && L.dirn === 'out') out.push({ isle: L.br, n: isleNo(L.br), name: isleName(L.br), p: ringParam(L.plan.rl.bx, L.plan.rl.bz), o: LINK.LA - RING_R, only: true });
+  for (const x of out) x.p = ((x.p % RING_LEN) + RING_LEN) % RING_LEN;
+  return out;
+}
+const ahead = (from, to, dir) => (dir > 0 ? ((to - from) % RING_LEN + RING_LEN) % RING_LEN : ((from - to) % RING_LEN + RING_LEN) % RING_LEN);
+const miTxt = (m) => { const mi = m / MI; return mi < 0.15 ? '⅛ MILE' : mi < 0.31 ? '¼ MILE' : mi < 0.43 ? '⅜ MILE' : mi < 0.62 ? '½ MILE' : mi < 0.87 ? '¾ MILE' : `${mi.toFixed(1)} MI`; };
+function buildExitSigns() {
+  const G = [], meshes = [], H = RING_H, L = RING_LEN, C = 2 * RING_R;
+  const nearCorner = (p) => { const u = ((p % C) + C) % C; return u < 95 || u > C - 95; };
+  // where a sign stands: the middle line at loop distance p, which way the cars go, and the direction across their half
+  const frame = (p, dir) => { const [x, z] = ringLanePt(p, 0), [x2, z2] = ringLanePt(p + dir, 0), l = Math.hypot(x2 - x, z2 - z) || 1, hx = (x2 - x) / l, hz = (z2 - z) / l; return { x, z, hx, hz, rx: -hz, rz: hx }; };
+  const signMat = (w, h, draw, k = 0.75) => new THREE.MeshBasicMaterial({ map: canvasTex(Math.round(w * k), Math.round(h * k), (g) => { g.scale(k, k); draw(g, w, h); }), color: new THREE.Color(1.05, 1.05, 1.05) });
+  const panel = (list, F, o, y, w, h) => { const th = Math.atan2(-F.hx, -F.hz), px = F.x + F.rx * o, pz = F.z + F.rz * o; list.push(new THREE.PlaneGeometry(w, h).rotateY(th).translate(px, y, pz)); G.push(boxAt(w + 0.2, h + 0.2, 0.12, 0, 0, 0, 0x59616a).rotateY(th).translate(px + F.hx * 0.09, y, pz + F.hz * 0.09)); };
+  const gantry = (F, reach) => { // a post on the middle barrier with an arm over the lanes
+    G.push(colorize(new THREE.CylinderGeometry(0.24, 0.3, 10, 10).translate(F.x, H + 5, F.z), 0x8d949b));
+    const arm = new THREE.BoxGeometry(0.4, 0.4, reach); arm.translate(0, 0, reach / 2); arm.rotateY(Math.atan2(F.rx, F.rz)); arm.translate(F.x, H + 9.75, F.z); G.push(colorize(arm, 0x8d949b));
+  };
+  // shared plates: how far, EXIT ONLY, and the turn-off arrow
+  const plate = (txt, bg, fg) => signMat(256, 72, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 40px system-ui, sans-serif'; g.fillText(txt, w / 2, h / 2 + 2, w - 20); });
+  const PL = {}, plateGeo = {}; const usePlate = (txt, bg = '#0b6b3a', fg = '#ffffff') => { const k = txt + bg; if (!PL[k]) { PL[k] = plate(txt, bg, fg); plateGeo[k] = []; } return plateGeo[k]; };
+  const onlyGeo = usePlate('EXIT ONLY ↓', '#ffd21f', '#111111'), turnGeo = usePlate('EXIT ↗', '#0b6b3a');
+  for (const dir of [1, -1]) {
+    const EX = freewayExits(dir);
+    for (const x of EX) {
+      const mat = signMat(512, 224, (g, w, h) => {
+        g.fillStyle = x.isle ? '#0d4f9e' : '#0b6b3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeRect(8, 8, w - 16, h - 16);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (x.isle) { shield(g, 82, 112, 62, x.n); g.fillStyle = '#fff'; g.font = '900 30px system-ui, sans-serif'; g.fillText('ISLAND HWY ' + x.n, 318, 48, 330); g.font = '900 52px system-ui, sans-serif'; g.fillText(x.name.toUpperCase(), 318, 108, 340); g.fillStyle = '#ffd21f'; g.font = '800 27px system-ui, sans-serif'; g.fillText('BORDER · HAVE YOUR PASSPORT', 318, 172, 340); }
+        else { g.fillStyle = '#fff'; g.fillRect(w - 196, 18, 176, 54); g.fillStyle = '#0b6b3a'; g.font = '900 38px system-ui, sans-serif'; g.fillText(`EXIT ${x.n}`, w - 108, 47); g.fillStyle = '#fff'; g.font = '900 56px system-ui, sans-serif'; g.fillText(x.name, w / 2, 122, w - 40); g.font = '700 28px system-ui, sans-serif'; g.fillText(x.e && x.e.spur ? 'Freeway ends · turn off' : 'City streets', w / 2, 180, w - 40); }
+      });
+      const geo = [];
+      // the sign where the exit lane starts, over the exit lane
+      { const F = frame(x.p, dir); gantry(F, x.o + 4.8); panel(geo, F, x.o, H + 7.6, 9.0, 3.9); panel(x.only ? onlyGeo : turnGeo, F, x.o, H + 5.0, 4.4, 1.2); }
+      // a quarter mile before, over the right-hand lanes, with the miles
+      let back = 402; while (back > 160 && nearCorner(x.p - dir * back)) back -= 20;
+      if (back > 160 && !EX.some((y) => y !== x && Math.abs(ahead(x.p - dir * back, y.p, dir)) < 30)) {
+        const F = frame(x.p - dir * back, dir), k = miTxt(back); gantry(F, 21.5); panel(geo, F, 15.2, H + 7.6, 9.0, 3.9); panel(usePlate(k), F, 15.2, H + 5.0, 4.0, 1.1);
+      }
+      const m = new THREE.Mesh(mergeAll(geo), mat); scene.add(m); meshes.push(m);
+    }
+    // NEXT EXITS boards, one on each side, a little after each corner
+    for (let side = 0; side < 4; side++) {
+      const p0 = dir > 0 ? side * C + 150 : ((side * C - 150) % L + L) % L, list = EX.map((x) => ({ x, d: ahead(p0, x.p, dir) })).filter((q) => q.d > 60).sort((a, b) => a.d - b.d).slice(0, 3);
+      if (!list.length) continue;
+      const mat = signMat(512, 288, (g, w, h) => {
+        g.fillStyle = '#0b6b3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 7; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.textBaseline = 'middle';
+        g.textAlign = 'center'; g.font = '900 40px system-ui, sans-serif'; g.fillText('NEXT EXITS', w / 2, 46);
+        list.forEach((q, i) => { const y = 112 + i * 64; g.textAlign = 'left'; g.font = '800 34px system-ui, sans-serif'; g.fillText(q.x.isle ? `Island Hwy ${q.x.n} · ${q.x.name}` : `${q.x.n}  ${q.x.name}`, 30, y, 350); g.textAlign = 'right'; g.fillText(`${(q.d / MI).toFixed(1)} MI`, w - 30, y); });
+      });
+      const geo = [], F = frame(p0, dir); gantry(F, 21.5); panel(geo, F, 8.6, H + 7.3, 8.8, 4.9);
+      const m = new THREE.Mesh(mergeAll(geo), mat); scene.add(m); meshes.push(m);
     }
   }
-  const fw = new THREE.MeshBasicMaterial({ map: canvasTex(256, 192, (g) => { g.fillStyle = '#0b6b3a'; g.fillRect(0, 0, 256, 192); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(8, 8, 240, 176); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 42px system-ui, sans-serif'; g.fillText('FREEWAY', 128, 62); g.font = '900 64px system-ui, sans-serif'; g.fillText('↑', 128, 130); }) });
+  for (const k in PL) if (plateGeo[k].length) scene.add(new THREE.Mesh(mergeAll(plateGeo[k]), PL[k]));
+  // EXIT ONLY painted on the exit lanes
+  const paint = new THREE.MeshBasicMaterial({ map: canvasTex(256, 384, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f4f2ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 120px system-ui, sans-serif'; g.fillText('ONLY', w / 2, 90); g.fillText('EXIT', w / 2, 270); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12 });
+  const PG = [], mark = (x, z, hx, hz, y) => PG.push(new THREE.PlaneGeometry(2.6, 3.9).rotateX(-Math.PI / 2).rotateY(Math.atan2(-hx, -hz)).translate(x, y + 0.06, z));
+  for (const d of decks) {
+    const isA = d.ic === 'A' && d.way === 'exit', isAux = d.ic === 'aux', isLink = d.ic === 'link' && d.aux && d.link === 'out' && Math.abs(d.h0 - H) < 0.1;
+    if (!isA && !isAux && !isLink) continue;
+    for (const f of isAux ? [0.62, 0.86] : [0.3, 0.7]) { const t = d.len * f, x = d.ax + d.dx * t, z = d.az + d.dz * t, F = frame(ringParam(x, z), isA ? 1 : -1); mark(x, z, F.hx, F.hz, H); }
+  }
+  if (PG.length) { const pm = new THREE.Mesh(mergeAll(PG), paint); pm.renderOrder = 2; scene.add(pm); }
+  // the small FREEWAY signs by the way up, and DO NOT ENTER at the bottom of the exit ramps
+  const fw = new THREE.MeshBasicMaterial({ map: canvasTex(256, 192, (g) => { g.fillStyle = '#0b6b3a'; g.fillRect(0, 0, 256, 192); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(8, 8, 240, 176); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 40px system-ui, sans-serif'; g.fillText('FREEWAY', 128, 70); g.font = '900 64px system-ui, sans-serif'; g.fillText('↑', 128, 136); }) });
+  const dne = new THREE.MeshBasicMaterial({ map: canvasTex(192, 192, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 192, 192); g.fillStyle = '#d0021b'; g.beginPath(); g.arc(96, 96, 86, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(26, 80, 140, 32); g.font = '900 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DO NOT', 96, 50); g.fillText('ENTER', 96, 146); }) });
+  const FW = [], DN = [];
   for (const e of IC) {
     if (e.spur) continue; const S = e.S, [x, z] = S.pos(e.s + 8.4, 491), [x2, z2] = S.pos(e.s + 8.4, 520);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.28), fw); m.position.set(x, 2.6, z); m.rotation.y = Math.atan2(-(x2 - x), -(z2 - z)); scene.add(m);
-    P.push(colorize(new THREE.CylinderGeometry(0.07, 0.07, 3.3, 8).translate(x, 1.65, z), 0x8d949b));
+    FW.push(new THREE.PlaneGeometry(1.7, 1.28).rotateY(Math.atan2(-(x2 - x), -(z2 - z))).translate(x, 2.6, z));
+    G.push(colorize(new THREE.CylinderGeometry(0.07, 0.07, 3.3, 8).translate(x, 1.65, z), 0x8d949b));
+    const ex = e.plan.find((d) => d.ic === 'B' && d.way === 'exit'); // at the bottom of the way down, facing anyone trying to drive up it
+    if (ex) { const [ax, az] = [ex.ax, ex.az], [a0, l0] = S.inv(ax, az), side = Math.sign(a0 - e.s), [px, pz] = S.pos(e.s + side * 9, 504.5), [qx, qz] = S.pos(e.s - side * 4, 504.5);
+      DN.push(new THREE.PlaneGeometry(1.3, 1.3).rotateY(Math.atan2(qx - px, qz - pz)).translate(px, IC_PAD + 2.1, pz)); G.push(colorize(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 8).translate(px, IC_PAD + 1.15, pz), 0x8d949b)); void l0; }
   }
-  if (P.length) { const pm = new THREE.Mesh(mergeAll(P), vcolMat); pm.castShadow = true; scene.add(pm); }
+  scene.add(new THREE.Mesh(mergeAll(FW), fw)); if (DN.length) scene.add(new THREE.Mesh(mergeAll(DN), dne));
+  if (G.length) { const pm = new THREE.Mesh(mergeAll(G), vcolMat); pm.castShadow = true; scene.add(pm); }
+}
+// every bridge is an Island Highway: a round blue sign at each end (Island Hwy 1 Saratoga, Island Hwy 5 San Marco, ...)
+function buildIsleHwySigns() {
+  const G = [];
+  for (const br of BRIDGES) {
+    const n = isleNo(br), name = isleName(br), segs = []; let total = 0;
+    for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], l = Math.hypot(bx - ax, bz - az); segs.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, s0: total, l }); total += l; }
+    const at = (t) => { const sg = segs.find((q) => t >= q.s0 && t <= q.s0 + q.l) || segs[segs.length - 1]; return { x: sg.ax + sg.dx * (t - sg.s0), z: sg.az + sg.dz * (t - sg.s0), dx: sg.dx, dz: sg.dz }; };
+    const mat = new THREE.MeshBasicMaterial({ map: canvasTex(384, 192, (g) => { g.scale(0.75, 0.75); const h = 256;
+      for (const [x0, to] of [[0, name], [256, br.from ? isleName({ to: br.from, name: '' }) : 'Solano']]) { g.fillStyle = '#0d4f9e'; g.fillRect(x0, 0, 256, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(x0 + 6, 6, 244, h - 12); shield(g, x0 + 128, 96, 64, n);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 25px system-ui, sans-serif'; g.fillText('ISLAND HWY ' + n, x0 + 128, 186, 230); g.font = '800 26px system-ui, sans-serif'; g.fillText('→ ' + to.toUpperCase(), x0 + 128, 222, 230); }
+    }), color: new THREE.Color(1.05, 1.05, 1.05) });
+    const geo = [];
+    for (const [t, dir, half] of [[62, 1, 0], [total - 100, -1, 1]]) {
+      const q = at(t), hx = q.dx * dir, hz = q.dz * dir, rx = -hz, rz = hx, x = q.x + rx * 9.6, z = q.z + rz * 9.6, y0 = Math.max(0, deckH(q.x, q.z, 99));
+      const pg = new THREE.PlaneGeometry(3.2, 3.2), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + half * 0.5);
+      geo.push(pg.rotateY(Math.atan2(-hx, -hz)).translate(x, y0 + 4.4, z));
+      G.push(colorize(new THREE.CylinderGeometry(0.09, 0.09, y0 + 3.0, 8).translate(x + hx * 0.12, (y0 + 3.0) / 2, z + hz * 0.12), 0x8d949b));
+    }
+    scene.add(new THREE.Mesh(mergeAll(geo), mat));
+  }
+  if (G.length) scene.add(new THREE.Mesh(mergeAll(G), vcolMat));
 }
 // side walls of a deck, with openings where a ramp joins
 function deckWallGeo(d, sl, bh) {
@@ -14605,11 +14897,12 @@ function ringPt(p, o) {
   p = ((p % RING_LEN) + RING_LEN) % RING_LEN; const R = RING_R, side = Math.floor(p / (2 * R)) % 4, u = clamp(p - side * 2 * R - R, -R + o, R - o);
   return side === 0 ? [u, -R + o] : side === 1 ? [R - o, u] : side === 2 ? [-u, R - o] : [-R + o, -u];
 }
+// a point in a lane: o > 0 is that far into the clockwise (inner) half, o < 0 into the anticlockwise (outer) half · corners are round like the lanes
+function ringLanePt(p, o) { return o >= 0 ? loopLanePt(RING_LOOPS[0], p, o) : loopLanePt(RING_LOOPS[1], RING_LEN - p, -o); }
 function ringArc(p1, p2, dir, o) {
-  const L = RING_LEN, C = 2 * RING_R, d = dir > 0 ? ((p2 - p1) % L + L) % L : ((p1 - p2) % L + L) % L, pts = [ringPt(p1, o)];
-  if (dir > 0) for (let c = (Math.floor(p1 / C) + 1) * C; c < p1 + d; c += C) pts.push(ringPt(c, o));
-  else for (let c = Math.floor((p1 - 0.01) / C) * C; c > p1 - d; c -= C) pts.push(ringPt(c, o));
-  pts.push(ringPt(p2, o)); return { pts, len: d };
+  const L = RING_LEN, d = dir > 0 ? ((p2 - p1) % L + L) % L : ((p1 - p2) % L + L) % L, pts = [];
+  for (let u = 0; u < d; u += 24) pts.push(ringLanePt(p1 + dir * u, o));
+  pts.push(ringLanePt(p2, o)); return { pts, len: d };
 }
 const nodeP = (n) => ({ x: nodeX(n), z: nodeZ(n) });
 function cityCost(a, b) { const n1 = nodeP(nearestNode(a.x, a.z)), n2 = nodeP(nearestNode(b.x, b.z)); return Math.hypot(a.x - n1.x, a.z - n1.z) + Math.abs(n1.x - n2.x) + Math.abs(n1.z - n2.z) + Math.hypot(n2.x - b.x, n2.z - b.z); }
@@ -14642,22 +14935,38 @@ function rampState(car) {
   let up, m;
   if (d.ic === 'pad' && NAV.rs && NAV.rs.e === e && game.time - NAV.rsT < 4) { NAV.rsT = game.time; return NAV.rs; }
   const keep = (r) => { NAV.rs = r; NAV.rsT = game.time; return r; };
+  if (d.ic === 'aux' || d.ic === 'link') return null;
+  if (d.ic === 'Lx') return keep({ e, up: false, dir: -1 });
+  if (d.ic === 'Le') return keep({ e, up: true, dir: -1 });
+  if (d.ic === 'X') return keep({ e, up: hOut > 0, dir: -1 });
   if (d.ic === 'C') return keep(hOut <= 0 ? { e, up: false, dir: 0 } : { e, up: true, dir: 0 }); // going up: either way round is fine
   else if (d.ic === 'pad') { if (-hOut > Math.abs(hAl)) return { e, up: false, dir: 0 }; if (Math.abs(hAl) < 0.5) return { e, up: true, dir: 0 }; up = true; m = Math.sign(hAl); }
-  else { const away = hAl * d.sg > 0; up = away; m = away ? d.sg : -d.sg; return keep({ e, up, dir: m * S.tau }); }
+  else { if (d.way) return keep({ e, up: d.way === 'enter', dir: 1 }); const away = hAl * d.sg > 0; up = away; m = away ? d.sg : -d.sg; return keep({ e, up, dir: m * S.tau }); }
   return { e, up, dir: m * S.tau };
 }
+const icCan = (e, dir) => (e.spur ? dir < 0 : dir > 0 || !!e.loops);
+const RL5 = RING_LANES[RING_LANES.length - 1];
 function icExitV(e, dir) { // from your lane on the freeway, down the ramp, to the edge road
+  if (!icCan(e, dir)) return null;
   if (e.spur) return [{ x: e.rx, z: e.rz, k: 'exit', e }, { x: e.cx, z: e.cz, k: 'g' }];
-  const S = e.S, m = dir * S.tau, s = e.s, P = (a, l, k = 'r') => { const [x, z] = S.pos(a, l); return { x, z, k }; }, lane = RING_R + (dir > 0 ? -6 : 6);
-  const x = P(s - m * 165, lane, 'exit'); x.e = e;
-  return [x, P(s - m * 132, 515), P(s - m * 105, 513), P(s - m * 12, 513), P(s, 508), P(s, 482, 'g')];
+  const S = e.S, m = dir * S.tau, s = e.s, P = (a, l, k = 'r') => { const [x, z] = S.pos(a, l); return { x, z, k }; };
+  if (dir < 0) { // off at the edge lane after the crossing road, round the loop and down, then under the freeway
+    const { LA, rho } = LOOP, x = P(s - m * (3 + rho + 60), RING_R + RL5, 'exit'); x.e = e;
+    return [x, P(s - m * (3 + rho), RING_R + RL5), P(s - m * 4, LA), P(s + m * (3 + rho), LA), ...e.loops.ex.slice(1).map(([px, pz]) => ({ x: px, z: pz, k: 'r' })), P(s + m * 3, 540), P(s + m * 2, 512), P(s, 496), P(s, 482, 'g')];
+  }
+  const x = P(s - m * 175, RING_R - RL5, 'exit'); x.e = e;
+  return [x, P(s - m * 152, RING_R - RL5), P(s - m * 120, 515), P(s - m * 105, 513), P(s - m * 12, 513), P(s, 508), P(s, 482, 'g')];
 }
 function icEnterV(e, dir) { // from the edge road, up the ramp, into your lane on the freeway
+  if (!icCan(e, dir)) return null;
   if (e.spur) return [{ x: e.cx, z: e.cz, k: 'enter', e }, { x: e.rx, z: e.rz, k: 'merge' }];
-  const S = e.S, m = dir * S.tau, s = e.s, P = (a, l, k = 'r') => { const [x, z] = S.pos(a, l); return { x, z, k }; }, lane = RING_R + (dir > 0 ? -6 : 6);
+  const S = e.S, m = dir * S.tau, s = e.s, P = (a, l, k = 'r') => { const [x, z] = S.pos(a, l); return { x, z, k }; };
   const n = P(s, 482, 'enter'); n.e = e;
-  return [n, P(s, 508), P(s + m * 12, 513), P(s + m * 105, 513), P(s + m * 116, 515, 'merge'), P(s + m * 146, lane), P(s + m * 176, lane)];
+  if (dir < 0) { // under the freeway, round the loop and up, then along the edge lane and in
+    const { LA, rho } = LOOP;
+    return [n, P(s, 496), P(s - m * 2, 512), P(s - m * 3, 540), ...e.loops.en.map(([px, pz]) => ({ x: px, z: pz, k: 'r' })), P(s - m * (rho - 20), LA, 'merge'), P(s + m * 20, RING_R + RL5), P(s + m * 70, RING_R + RL5)];
+  }
+  return [n, P(s, 508), P(s + m * 12, 513), P(s + m * 105, 513), P(s + m * 116, 515, 'merge'), P(s + m * 146, RING_R - RL5), P(s + m * 176, RING_R - RL5)];
 }
 const navCar = () => (!game.ride && player.car && player.car.root ? player.car : null);
 function navBuild(f, tg, path) {
@@ -14668,7 +14977,7 @@ function navBuild(f, tg, path) {
   const tryExits = (p0, dir, base, pre) => {
     for (const e of IC) {
       if (pre && pre.e === e) continue;
-      const X = icExitV(e, dir), pe = ringParam(X[0].x, X[0].z); let arc = dir > 0 ? ((pe - p0) % RING_LEN + RING_LEN) % RING_LEN : ((p0 - pe) % RING_LEN + RING_LEN) % RING_LEN, zone = false;
+      const X = icExitV(e, dir); if (!X) continue; const pe = ringParam(X[0].x, X[0].z); let arc = dir > 0 ? ((pe - p0) % RING_LEN + RING_LEN) % RING_LEN : ((p0 - pe) % RING_LEN + RING_LEN) % RING_LEN, zone = false;
       if (onR && !pre && arc > RING_LEN - (e.spur ? 4 : 58)) { arc = 0; zone = true; } // you are already beside the exit lane
       if (!onR && arc < 220) continue;
       const c = base + (arc + 130) * FW_K + cityCost({ x: e.cx, z: e.cz }, tg); if (!best || c < best.c) best = { c, e, dir, p0, pe, X, pre, zone };
@@ -14676,19 +14985,19 @@ function navBuild(f, tg, path) {
   };
   const rs = rampState(car);
   if (rs && !rs.up) { // going down an exit ramp: follow it to the edge road, then the streets
-    const e = rs.e, X = rs.dir ? chainFrom(f, icExitV(e, rs.dir)) : [{ x: e.cx, z: e.cz, k: 'g' }], land = X[X.length - 1] || { x: e.cx, z: e.cz };
+    const e = rs.e, X0 = rs.dir ? icExitV(e, rs.dir) : null, X = X0 ? chainFrom(f, X0) : [{ x: e.cx, z: e.cz, k: 'g' }], land = X[X.length - 1] || { x: e.cx, z: e.cz };
     return { V: V0.concat(X, gridV(land, tg), [{ x: tg.x, z: tg.z, k: 'end' }]), fw: true, exit: e, enter: null };
   }
-  if (rs && rs.up) for (const dir of rs.dir ? [rs.dir] : [1, -1]) { const N = chainFrom(f, icEnterV(rs.e, dir)), last = N[N.length - 1] || f; tryExits(ringParam(last.x, last.z), dir, 0, { e: rs.e, N, on: true }); }
+  if (rs && rs.up) for (const dir of rs.dir ? [rs.dir] : [1, -1]) { const N0 = icEnterV(rs.e, dir); if (!N0) continue; const N = chainFrom(f, N0), last = N[N.length - 1] || f; tryExits(ringParam(last.x, last.z), dir, 0, { e: rs.e, N, on: true }); }
   else if (onR) {
     const p0 = ringParam(car.pos.x, car.pos.z), [ax, az] = ringPt(p0, 0), [bx, bz] = ringPt(p0 + 2, 0), sp = car.vf < -0.5 ? -1 : 1;
     tryExits(p0, ((bx - ax) * Math.sin(car.yaw) + (bz - az) * Math.cos(car.yaw)) * sp >= 0 ? 1 : -1, 0, null);
   } else {
     const c0 = cityCost(f, tg); if (c0 < 600) return direct;
-    for (const en of IC) for (const dir of [1, -1]) { const N = icEnterV(en, dir), last = N[N.length - 1], base = cityCost(f, { x: en.cx, z: en.cz }) + 130 * FW_K; if (base > c0 * 0.55) continue; const pre = { e: en, N }; tryExits(ringParam(last.x, last.z), dir, base, pre); }
+    for (const en of IC) for (const dir of [1, -1]) { const N = icEnterV(en, dir); if (!N) continue; const last = N[N.length - 1], base = cityCost(f, { x: en.cx, z: en.cz }) + 130 * FW_K; if (base > c0 * 0.55) continue; const pre = { e: en, N }; tryExits(ringParam(last.x, last.z), dir, base, pre); }
     if (!best || best.c > c0 * 0.8 || c0 - best.c < 150) return direct;
   }
-  const V = V0.slice(), o = best.dir > 0 ? 6 : -6;
+  const V = V0.slice(), o = best.dir > 0 ? 11.7 : -11.7;
   if (best.pre) { const en = best.pre.e; if (!best.pre.on) V.push(...gridAhead(f, { x: en.cx, z: en.cz }, car)); V.push(...best.pre.N); }
   if (best.zone) { const X = chainFrom(f, best.X).map((q) => Object.assign({}, q)); if (X.length) { X[0].k = 'exit'; X[0].e = best.e; } V.push(...X); }
   else { for (const [x, z] of ringArc(best.p0, best.pe, best.dir, o).pts) V.push({ x, z, k: 'r' }); V.push(...best.X); }
@@ -14883,7 +15192,9 @@ function cpRoadFill(v, mode, L) {
     const cx = d.ax + d.dx * tm, cz = d.az + d.dz * tm, ch = (h0 + h1) / 2;
     putL(R.roads, cx, ch + 0.03, cz, yaw, pitch, d.w, 1, Ln);
     for (const sd of [-1, 1]) { putL(R.walls, cx - d.dz * sd * (d.w / 2 - 0.2), ch, cz + d.dx * sd * (d.w / 2 - 0.2), yaw, pitch, 0.35, 0.8, Ln); if (L.snowy) putL(R.banks, cx - d.dz * sd * (d.w / 2 - 0.9), ch + 0.02, cz + d.dx * sd * (d.w / 2 - 0.9), yaw, pitch, 1.0, 0.2, Ln); }
-    if (d.w === RING_W) for (const o of [-5.5, 0, 5.5]) for (let k = Math.ceil(t0 / 7) * 7; k < t1; k += 7) { const hh = d.h0 + (d.h1 - d.h0) * k / d.len; put(o ? R.lines : R.yel, d.ax + d.dx * k - d.dz * o, hh + 0.05, d.az + d.dz * k + d.dx * o, yaw, 0, 0.18, 1, o ? 3 : 7); }
+    if (d.ring === 1) { const a0 = Math.max(t0, RING_E + RING_LC), a1 = Math.min(t1, d.len - RING_E - RING_LC);
+      if (a1 > a0) { const m = (a0 + a1) / 2, L2 = a1 - a0; putL(R.walls, d.ax + d.dx * m, d.h0, d.az + d.dz * m, yaw, 0, 0.6, 1.0, L2); for (const o of [-1.5, 1.5]) putL(R.yel, d.ax + d.dx * m - d.dz * o, d.h0 + 0.05, d.az + d.dz * m + d.dx * o, yaw, 0, 0.16, 1, L2); }
+      for (const o of [-18.5, -15.1, -11.7, -8.3, -4.9, 4.9, 8.3, 11.7, 15.1, 18.5]) for (let k = Math.ceil(a0 / 12) * 12; k < a1; k += 12) put(R.lines, d.ax + d.dx * k - d.dz * o, d.h0 + 0.05, d.az + d.dz * k + d.dx * o, yaw, 0, 0.18, 1, 3); }
     if (L.snowy) for (let k = Math.ceil(t0 / 6) * 6; k < t1; k += 6) for (const o of [-d.w / 2 + 2.2, 0, d.w / 2 - 2.2]) { const h = cpHash(k + o, d.ax); if (h > 0.4) continue; const hh = d.h0 + (d.h1 - d.h0) * k / d.len; put(R.snow, d.ax + d.dx * k - d.dz * o, hh + 0.06, d.az + d.dz * k + d.dx * o, yaw, 0, 0.8 + h * 2, 1, 1.5 + cpHash(k, o) * 3.5); }
   }
   // the buildings near you, in their own colors · tall towers are shortened so the sky still shows
@@ -15237,7 +15548,7 @@ function copAI(car, dt) {
   car.ai.rampPhase = 0;
   if (fy > 5 && car.y > 5 && Math.hypot(fp.x - car.pos.x, fp.z - car.pos.z) > 45) { // both on the freeway: follow the loop the short way round
     const P = 8 * RING_R, sC = ringTarget(RING_LOOPS[0], car.pos.x, car.pos.z, 0, 0)[2], sP = ringTarget(RING_LOOPS[0], fp.x, fp.z, 0, 0)[2];
-    const dir = (((sP - sC) % P) + P) % P < P / 2 ? 0 : 1, [tx, tz] = ringTarget(RING_LOOPS[dir], car.pos.x, car.pos.z, 5, 26);
+    const dir = ringHalf(car.pos.x, car.pos.z), [tx, tz] = ringTarget(RING_LOOPS[dir], car.pos.x, car.pos.z, RING_LANES[2], 26); void sP; void sC; void P;
     drive(tx, tz, car.spec.top * 0.92); return;
   }
   const ai = car.ai, f = focusPos(), tv = player.car ? [player.car.vx, player.car.vz] : [player.vel.x, player.vel.z];
