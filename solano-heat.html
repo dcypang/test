@@ -319,6 +319,21 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #fade.on{opacity:1}
 #fadeText{font-family:var(--font-display);font-size:clamp(22px,4vw,34px);color:var(--marigold);text-align:center;padding:0 24px}
 .shoplist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.pcard.pcmode{width:min(820px,100%);background:#15161a;border:6px solid #2b2e33;border-radius:14px;padding:10px 12px;gap:6px}
+.pcard.pcmode h2{font-size:20px;color:#9ad8f2}.pcard.pcmode .shoplist{max-height:62vh}.pcard.pcmode .cta{padding:6px 12px}
+.pcwin{display:flex;flex-direction:column;gap:8px;background:linear-gradient(135deg,#1b2a55,#14365f 60%,#0e4c55);border-radius:10px;padding:8px;color:#fff}
+.pcbar{display:flex;gap:6px;flex-wrap:wrap}.pcb{font:700 13px var(--font-hud);letter-spacing:.04em;padding:7px 10px;border-radius:9px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
+.pcb.on{background:#ffc857;color:#2a1a3a;border-color:#ffc857}.pcb.go{background:#2be0cf;color:#06303a;border-color:#2be0cf}.pcb.big{font-size:16px;padding:12px 14px;flex:1;min-width:120px}
+.pcbody{display:flex;flex-direction:column;gap:7px}.pch{font:600 14px var(--font-hud);color:#dff6ff}.pcbig{font:700 22px var(--font-hud);text-align:center;padding:4px}
+.pcapps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pcapp{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff}
+.pcapp i{font-style:normal;font-size:30px}.pcapp b{font:700 15px var(--font-hud)}.pcapp small{font-size:11px;opacity:.8;text-align:center}
+.pcrow{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff}.pcrow i{font-style:normal;font-size:24px}
+.pcrow span{flex:1;display:flex;flex-direction:column}.pcrow b{font:700 14px var(--font-hud)}.pcrow small{font-size:12px;opacity:.85}.pcrow em{font:700 13px var(--font-hud);font-style:normal;background:#ffc857;color:#2a1a3a;border-radius:8px;padding:5px 9px}
+.pcrow.done{opacity:.6}.pcrow:disabled em{background:#5a6270;color:#ddd}.pcbtns{display:flex;gap:8px;flex-wrap:wrap}.pcmail{background:#fff;color:#1d2733;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline}
+.pcmail small{color:#6b7280;font-size:11px}.pcmail b,.pcmail p{margin:0;font-size:16px}.pcmsg{font:700 14px var(--font-hud);padding:4px 8px;border-radius:8px}.pcmsg.ok{background:rgba(43,224,207,.25)}.pcmsg.no{background:rgba(255,63,142,.25)}
+.pcgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.pccell{aspect-ratio:1.6;border-radius:8px;border:0;background:rgba(0,0,0,.35);font-size:22px;color:#fff;touch-action:manipulation}.pccell.bug{background:#2d6a4f}
+.pcstat{display:flex;gap:8px}.pcstat div{flex:1;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.pcstat small{font-size:12px;opacity:.8}.pcstat b{font:700 22px var(--font-hud)}
+.pcnote{font-size:12px;opacity:.75}
 .plate-row input{display:block;width:100%;margin-top:4px;padding:8px 10px;border-radius:10px;border:2px solid #1d3557;background:#f6f6f2;color:#1d3557;font:800 18px 'Arial Black',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-sizing:border-box}.plate-row button.price{border:0;border-radius:10px;padding:10px 12px;background:#2d6a4f;color:#fff;font-weight:800;cursor:pointer}
 .item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:rgba(14,10,23,.35);text-align:left;font-family:var(--font-body)}
 .item[disabled]{opacity:.45}
@@ -801,7 +816,29 @@ function hillsPrepare() {
 hillsPrepare();
 function hillRoadAt(x, z) { const H = HILLS; if (!H.rid || !inHillsRect(x, z)) return null; const i = Math.round((x - H.x0) / H.R), j = Math.round((z - H.z0) / H.R), id = H.rid[j * H.nx + i]; return id >= 0 ? H.roads[id] : null; }
 function beachSlope(x) { return lerp(0.04, 0.012, clamp((-x - (LAND - 140)) / 150, 0, 1)); }
-function terrainH(x, z) {
+// ---------------------------------------------------------------- Frost Peak: a snowy mountain island south of Lickmore Hills
+// a bridge from the end of Oak Hollow Road, three ski runs, a chairlift, a lodge with lunch and a ski shop, and two ice rinks
+// (one at the resort, one in Plaza Central downtown) · you and your family can ski and skate together
+const PEAK = { x0: -1440, x1: -760, z0: 2000, z1: 2870, cx: -1100, base: 12, zb: 2170, zt: 2716, zs: 2748, top: 196, LX: -1100, RX: -1050 };
+const inPeakRect = (x, z) => x > PEAK.x0 - 90 && x < PEAK.x1 + 90 && z > PEAK.z0 - 90 && z < PEAK.z1 + 90;
+function peakIn(x, z) {
+  let t;
+  if (z <= PEAK.zb) t = 0;
+  else if (z <= PEAK.zt) t = Math.pow((z - PEAK.zb) / (PEAK.zt - PEAK.zb), 1.3);
+  else if (z <= PEAK.zs) t = 1; // a flat summit for the top of the chairlift
+  else t = 1 - 0.85 * smooth(PEAK.zs, PEAK.z1 - 10, z);
+  const lat = 1 - 0.72 * smooth(150, 330, Math.abs(x - PEAK.cx));
+  const bump = (6 * Math.sin(x * 0.021 + 0.7) * Math.cos(z * 0.017 - 0.3) + 3 * Math.sin(x * 0.047 - z * 0.039)) * smooth(0, 0.25, t) * (z > PEAK.zt - 12 && z < PEAK.zs + 4 ? 0 : 1);
+  return PEAK.base + ((PEAK.top - PEAK.base) * t + bump) * lat;
+}
+function peakH(x, z, sea) { // a rounded island with a wavy coast
+  const Rc = 150, ix0 = PEAK.x0 + Rc, ix1 = PEAK.x1 - Rc, iz0 = PEAK.z0 + Rc, iz1 = PEAK.z1 - Rc, ox = Math.max(ix0 - x, 0, x - ix1), oz = Math.max(iz0 - z, 0, z - iz1);
+  let e = ox > 0 || oz > 0 ? Rc - Math.hypot(ox, oz) : Rc + Math.min(x - ix0, ix1 - x, z - iz0, iz1 - z);
+  e += 16 * Math.sin(x * 0.013 + z * 0.007) + 9 * Math.sin(z * 0.031 - x * 0.017);
+  return e < -85 ? sea : lerp(sea, peakIn(x, z), smooth(-80, 30, e));
+}
+function terrainH(x, z) { return inPeakRect(x, z) ? peakH(x, z, terrainH0(x, z)) : terrainH0(x, z); }
+function terrainH0(x, z) {
   if (inHillsRect(x, z)) return hillH(x, z);
   const dc = Math.hypot(Math.max(Math.abs(x) - LAND, 0), Math.max(Math.abs(z) - LAND, 0));
   if (dc === 0) return 0;
@@ -940,7 +977,7 @@ function passportShow(opts = {}) {
   if (opts.newStamps) PASS.t = setTimeout(() => { stampAll(opts.newStamps); passportRender(opts.newStamps.length, opts.msg); sfxChime(); PASS.t = setTimeout(() => { if (!PASS.hold && (game.passport.name || '').trim()) passportClose(); else $('bkMsg').textContent = 'Stamped! Type your name on your passport, then tap DONE'; }, 2600); }, 800);
 }
 function passportClose() { const el = $('ppBook'); if (el.hidden) return; clearTimeout(PASS.t); PASS.t = null; PASS.hold = false; const inp = $('bkName'); if (inp) inp.blur(); if (PASS.pending) stampAll(PASS.pending); el.hidden = true; game.state = PASS.prev === 'wallet' ? 'wallet' : 'play'; const d = PASS.done; PASS.done = null; if (d) d(); }
-const zoneAt = (x, z) => (rectD(MIL, x, z) === 0 ? 'mil' : inHillsRect(x, z) ? 'hills' : ISLANDS.some((r) => rectD(r, x, z) === 0) ? 'isla' : rectD(AIRPORT, x, z) === 0 && z > LAND ? 'airport' : rectD(PORT, x, z) === 0 && x > LAND ? 'port' : 'city');
+const zoneAt = (x, z) => (inPeakRect(x, z) ? 'peak' : rectD(MIL, x, z) === 0 ? 'mil' : inHillsRect(x, z) ? 'hills' : ISLANDS.some((r) => rectD(r, x, z) === 0) ? 'isla' : rectD(AIRPORT, x, z) === 0 && z > LAND ? 'airport' : rectD(PORT, x, z) === 0 && x > LAND ? 'port' : 'city');
 function axisBlock(v) { const t = v + HALF; if (t <= 0 || t >= NB * PITCH) return -1; const i = Math.floor(t / PITCH), l = t - i * PITCH; return (l < ROAD / 2 || l > PITCH - ROAD / 2) ? -1 : i; }
 const ramps = [];
 function rampH(r, x, z) { const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c; if (Math.abs(lx) > r.w / 2 || lz < 0 || lz > r.len) return -99; return r.base + r.h * lz / r.len; }
@@ -1471,7 +1508,7 @@ function buildWorld() {
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i), h = terrainH(x, z); let r, g, b;
-    { const hd = rectD(HILLS, x, z); if (inHillsRect(x, z) || (hd > 0 && hd < 118 && h < 0)) { tp.setY(i, Math.min(h, 0) - 2.5); tc[i * 3] = 0.42; tc[i * 3 + 1] = 0.4; tc[i * 3 + 2] = 0.32; continue; } }
+    { const hd = rectD(HILLS, x, z); if (inHillsRect(x, z) || inPeakRect(x, z) || (hd > 0 && hd < 118 && h < 0)) { tp.setY(i, Math.min(h, 0) - 2.5); tc[i * 3] = 0.42; tc[i * 3 + 1] = 0.4; tc[i * 3 + 2] = 0.32; continue; } }
     if (h === 0) { tp.setY(i, -0.02); const zn = zoneAt(x, z); if (zn === 'airport') { r = 0.3; g = 0.4; b = 0.2; } else if (zn === 'port') { r = 0.34; g = 0.34; b = 0.36; } else if (zn === 'mil') { r = 0.4; g = 0.41; b = 0.32; } else { r = 0.5; g = 0.47; b = 0.43; } }
     else {
       tp.setY(i, h); const wet = smooth(-0.3, -0.72, h), under = smooth(-0.75, -3, h);
@@ -1560,7 +1597,7 @@ function buildWorld() {
     if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'mall') buildMallLot(blk, SP[1], SP[2]); else if (SP[0] === 'school') buildSchoolLot(blk, SP[1], SP[2]); else if (SP[0] === 'drivein') diBuild(); else if (SP[0] === 'motormile') mmBuild(); else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
   }
   extraZones(addB, roofBoxes, blink);
-  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB); buildBends(addB);
+  buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB); buildBends(addB); buildPeak(); buildCityRink();
   hotelTower('Isla Verde Grand', -2340, -600, 1, 0, addB, { color: 0x7fb8d6, price: 240, stars: 5 }); islandGarage(-2352, -645, 1, 0, 'Isla Verde Grand');
   buildSkyTrain(); skyStopSigns(); buildStreetSigns();
   addMetroStations(parks);
@@ -1692,7 +1729,7 @@ function buildWorld() {
   buildLots();
   buildMarina();
   buildBridges(); buildSaraBorder();
-  buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns(); buildIsleHwySigns();
+  buildHighways(); drawPalms(); buildRampMeters(); buildSpeedSigns(); buildExitSigns(); buildIsleHwySigns(); snowRoadsSoon();
   mapImg = buildMapImage(B, parks);
   oceanBuild();
 }
@@ -3472,6 +3509,8 @@ function buildPlaces() {
   { const ih = shopsData.find((sp) => sp.type === 'home' && sp.isle); if (ih) add('Your beach house · Coco Cay', ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', 'my house beach house island home island house coco cay home mine ocean', { pop: 6 }); }
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
+  add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard winter', { pop: 3 });
+  for (const rk of RINKS) add(rk.name, rk.x + rk.w / 2 + 5, rk.z, 'place', 'ice skating rink skate skates ice' + (rk.city ? ' downtown plaza central' : ' mountain frost peak'), { pop: 8 });
   add('Solano International Airport', -20, 786, 'airport', 'airport plane flights fly terminal tickets', { pop: 3 });
   add('Headphone Hut · Sky Plaza at the airport', -20, 786, 'airport', 'headphones headphone earbuds headset sound shop store hut seat screen travel pillow eye mask', { pop: 12 });
   add('Ramp tug · push planes back · $60 a plane', -8, 868, 'airport', 'tug truck pushback push planes ramp tow tractor job work airport', { pop: 14 });
@@ -3949,6 +3988,7 @@ const shopsData = [], IY = -400;
 const SHOP_LOOK = { bank: { name: 'BANK', hex: 0x0f8b80 }, orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: 'CORNER MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
 const SHOP_COL = { bank: '#ffd43b', lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
 const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: 'Corner Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
+ROOMS.lodge = { name: 'Frost Peak Lodge', cx: 3100, cz: 400, w: 30, d: 20, H: 6.2, hello: 'Frost Peak Lodge · lunch at the café on the left · skis, skates and lift passes at the ski shop on the right · warm up by the fire' };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
 const roomLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.15, 2.0) });
 const fridgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.3, 1.5) });
@@ -7069,7 +7109,7 @@ function buildShops() {
   const openMat = SHOP_SIGN.mat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
   for (const sp of shopsData) {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
-    if (sp.beaumont || sp.hill || sp.isle || sp.type === 'lighthouse') continue;
+    if (sp.beaumont || sp.hill || sp.isle || sp.peak || sp.type === 'lighthouse') continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
     if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit' || sp.type === 'bank') {
       const L0 = sp.type === 'bank' ? bankLook(sp) : SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
@@ -7094,7 +7134,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
   for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
@@ -7794,6 +7834,8 @@ function buildRanch(R) {
   R.suitcases = {}; SUITCASES.forEach((sc, i) => { const m = new THREE.Mesh(suitcaseGeo(sc.hex, sc.s), vcolMat); m.position.set(cx - 6.2 + i * 0.6, IY, cz - 7.62); m.rotation.y = Math.PI; m.castShadow = true; R.group.add(m); R.suitcases[sc.id] = m; });
   ob(-6.5, -4.6, -8, -7.3); R.counters.push({ x: cx - 5.6, z: cz - 6.5, y: 0, r: 0.8, back: [0, 0.9], type: 'luggage', title: 'Your suitcases' });
   P.push(B(4.2, 0.02, 3, -8.2, 0.012, -4.6, 0xe9c46a)); win(-11.2, 1.75, -7.97, 0, 1.3); plant(-4.5, -2.2);
+  P.push(B(1.6, 0.05, 0.6, -6.2, 0.75, -1.98, WOOD), B(0.06, 0.73, 0.55, -6.95, 0.365, -1.98, WOOD), B(0.06, 0.73, 0.55, -5.45, 0.365, -1.98, WOOD), B(0.5, 0.06, 0.5, -6.2, 0.48, -2.75, 0x2b2e33), B(0.5, 0.5, 0.06, -6.2, 0.75, -3.0, 0x2b2e33), B(0.06, 0.46, 0.06, -6.2, 0.23, -2.75, 0x9aa0a8)); ob(-7.0, -5.4, -2.28, -1.68);
+  pcDeskProps(R, cx - 6.2, IY + 0.775, cz - 1.86, Math.PI); R.counters.push({ x: cx - 6.2, z: cz - 2.55, y: 0, r: 0.6, back: [0, -0.85], type: 'computer', title: 'Your computer' });
   // kids' room: three small beds against the back wall, toys
   R.kidBeds = []; [2.3, 4.5, 6.7].forEach((bx, i) => { P.push(B(1.1, 0.32, 2.0, bx, 0.16, -7.0, 0xf4f1ea), B(1.12, 0.1, 1.4, bx, 0.37, -6.6, [0xff7aa8, 0x2be0cf, 0xffc857][i]), B(0.8, 0.12, 0.4, bx, 0.4, -7.75, 0xffffff)); ob(bx - 0.56, bx + 0.56, -8, -5.95); R.kidBeds.push({ x: cx + bx, z: cz - 6.75, y: 0, yaw: 0, top: 0.5, node: 10, ax: cx + bx, az: cz - 5.2 }); });
   for (const [bx, bz, c] of [[2.6, -3.0, 0xd62828], [2.9, -2.8, 0x1f6fb2], [2.75, -2.9, 0xffc857]]) P.push(B(0.22, 0.22, 0.22, bx, 0.11 + (c === 0xffc857 ? 0.22 : 0), bz, c));
@@ -7902,7 +7944,8 @@ function buildHome(R) {
   P.push(boxAt(3, 2.4, 0.7, cx - 6, IY + FH + 1.2, Z0 + 0.35, 0xd9cbb5), boxAt(0.04, 2.2, 0.04, cx - 6, IY + FH + 1.2, Z0 + 0.71, 0x8a7a66)); ob(cx - 7.5, cx - 4.5, Z0, Z0 + 0.75, FH, FH + 2.6);
   R.counters.push({ x: cx - 6, z: Z0 + 1.4, y: FH, type: 'closet', title: 'Your closet' });
   P.push(boxAt(2, 0.9, 0.5, cx - 6, IY + FH + 0.45, Z1 - 0.25, WOOD), boxAt(1.2, 1.0, 0.04, cx - 6, IY + FH + 1.7, Z1 - 0.04, 0xcfe0ea)); ob(cx - 7, cx - 5, Z1 - 0.55, Z1, FH, FH + 1.5);
-  P.push(boxAt(0.7, 0.75, 1.6, X0 + 0.35, IY + FH + 0.375, cz + 5.6, WOOD), boxAt(0.4, 0.03, 0.55, X0 + 0.4, IY + FH + 0.77, cz + 5.6, 0x2b2b30)); ob(X0, X0 + 0.75, cz + 4.8, cz + 6.4, FH, FH + 1.2);
+  P.push(boxAt(0.7, 0.75, 1.6, X0 + 0.35, IY + FH + 0.375, cz + 5.6, WOOD)); ob(X0, X0 + 0.75, cz + 4.8, cz + 6.4, FH, FH + 1.2);
+  pcDeskProps(R, X0 + 0.32, IY + FH + 0.75, cz + 5.6, Math.PI / 2); R.counters.push({ x: X0 + 1.25, z: cz + 5.6, y: FH, r: 0.6, back: [0.85, 0], type: 'computer', title: 'Your computer' });
   armchair(cx - 2.4, Z1 - 1.4, FH, Math.PI, 0x9b5de5);
   P.push(boxAt(4, 0.02, 3, cx - 6.5, IY + FH + 0.02, cz + 4.6, 0xe9c46a));
   win(X0 + 0.03, FH + 1.7, cz - 4, Math.PI / 2, 2.2); plant(cx - 1.9, Z0 + 0.6, FH);
@@ -8449,7 +8492,7 @@ function buildHighways() {
       else for (let t = 0.5; t < L; t += 0.9) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; addBoxY(x - 0.45, x + 0.45, z - 0.45, z + 0.45, RING_H - 0.4, RING_H + mbH); } }
     const mb = new THREE.Mesh(mergeAll(G), concreteMat); mb.castShadow = mb.receiveShadow = true; scene.add(mb);
     // the corners' paint: one picture, turned for each corner
-    const tex = fwCornerTex(), Sq = RING_LC + e, mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const tex = fwCornerTex(), Sq = RING_LC + e, mat = new THREE.MeshStandardMaterial({ userData: { fwCorner: true }, map: tex, roughness: 0.7, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
     const geo = new THREE.PlaneGeometry(Sq, Sq).rotateX(-Math.PI / 2).translate(R - RING_LC + Sq / 2, RING_H + 0.02, -R - e + Sq / 2);
     for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(geo, mat); m.rotation.y = -k * Math.PI / 2; m.receiveShadow = true; scene.add(m); }
   }
@@ -8459,6 +8502,7 @@ function buildHighways() {
   spur(100, R + e - 2, 100, 640, 100, 820);
   addDeck(PORT.x1 - 2, 150, PORT.x1 + 130, 150, 12, 0.05, 0.05);
   addDeck(PORT.x1 - 2, 230, PORT.x1 + 100, 230, 10, 0.05, 0.05);
+  peakRoad();
   buildInterchanges();
   const pillars = [], hp = [], hh = [];
   const below = (d, x, z, h, r) => { for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) for (const o of deckCell(x + ox, z + oz)) { if (o === d || o.garage) continue; const q = deckProbe(o, x + ox, z + oz); if (q !== null && q < h - 1.5) return true; } return false; };
@@ -8472,7 +8516,7 @@ function buildHighways() {
       const ring = d.ring === 1, L = ring ? sl - 2 * (RING_E + RING_LC) : sl, tex = (ring ? fwTex : d.rTex || roadTex).clone(); tex.repeat.set(1, L / (ring ? 12 : d.rTex ? 12 : BLOCK)); tex.needsUpdate = true;
       const top = d.ic === 'A' || d.aux || d.spur; // merge lanes overlap the freeway's edge: they are drawn on top
       const road = new THREE.Mesh(new THREE.PlaneGeometry(ring ? FW_TW : Math.min(16, d.w - 0.9), L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: top ? -2 : -1, polygonOffsetUnits: top ? -8 : -4 }));
-      road.position.y = 0.02; road.receiveShadow = true; g.add(road);
+      road.position.y = 0.02; road.receiveShadow = true; if (d.garage) road.material.userData.noSnow = true; g.add(road);
     }
     const bh = pier ? 0.5 : 1.0, bm = new THREE.Mesh(d.gaps ? deckWallGeo(d, sl, bh) : mergeAll([boxAt(0.45, bh, sl, -d.w / 2 + 0.22, bh / 2, 0), boxAt(0.45, bh, sl, d.w / 2 - 0.22, bh / 2, 0)]), pier ? pierMat : concreteMat);
     bm.castShadow = bm.receiveShadow = true; g.add(bm); scene.add(g);
@@ -10761,6 +10805,7 @@ function followUpdate(dt) {
     fam.list.forEach((m, i) => { if (m.away) { if (!m.srShow) m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
     return;
   }
+  if (LIFT.ride) { liftFam(); return; }
   if (cineFamSeat()) return;
   if (player.car || BOAT.ride || game.ride || game.heli || transit.ride || OCEAN.ride || (metro.ride && metro.ride.hide) || !player.alive) { for (const m of fam.list) { if (m.pg) pgKidFree(m); if (m.srShow) continue; m.h.root.visible = false; m.act = null; m.run = false; if (m.seat) famFree(m); } fam.hold = false; fam.snap = true; return; }
   if (fam.snap) { trailReset(); fam.snap = false; }
@@ -10791,6 +10836,7 @@ function followUpdate(dt) {
     }
     if (m.act) { m.act = null; m.run = true; }
     if (m.kid && pgKidTick(m, dt)) { near(); return; }
+    if (rinkLap(m, i, dt)) { near(); return; }
     if (fam.hold && m.fx !== undefined) { // waiting right where you told them to
       m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-3 * dt)); h.root.position.set(m.fx, m.fy, m.fz); h.root.rotation.set(0, m.yaw, 0, 'YXZ'); poseHuman(h, dt, 0, false, game.time); near(); return;
     }
@@ -10805,7 +10851,7 @@ function followUpdate(dt) {
     else { const g = surfaceH(m.fx, m.fz, tp.y + 0.5); m.fy = Math.abs(g - tp.y) < 1.2 ? g : tp.y; }
     const sp = Math.hypot(m.fx - ox, m.fz - oz) / Math.max(dt, 1e-3);
     if (sp > 0.3) m.yaw += angDiff(m.yaw, Math.atan2(m.fx - ox, m.fz - oz)) * (1 - Math.exp(-10 * dt)); else m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-3 * dt));
-    h.root.position.set(m.fx, m.fy, m.fz); h.root.rotation.set(0, m.yaw, 0, 'YXZ'); poseHuman(h, dt, sp < 0.25 ? 0 : sp, false, game.time);
+    h.root.position.set(m.fx, m.fy, m.fz); h.root.rotation.set(0, m.yaw, 0, 'YXZ'); poseHuman(h, dt, sp < 0.25 ? 0 : sp, false, game.time); famSnow(m, h, sp, i);
     if (m.bag && m.bag.visible) { h.armR.rotation.x = 0.1; h.armR.rotation.z = -0.2; h.elbowR.rotation.x = -0.08; }
     if (m.hugT > 0) { h.armL.rotation.x = h.armR.rotation.x = -1.25; h.armL.rotation.z = 0.35; h.armR.rotation.z = -0.35; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.5; m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-10 * dt)); }
     if (Math.abs(m.fy - player.pos.y) < 1) { const d = Math.hypot(m.fx - player.pos.x, m.fz - player.pos.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } }
@@ -10829,7 +10875,7 @@ const MALL_GOODS = {
   toys: [['Remote-control car', 45, 'Zooms around the living room', 0xd62828], ['Dolphin plush', 18, 'Soft and squishy', 0x8ecae6], ['Kite', 22, 'Fly it at Marisol Beach', 0xffb703], ['Building blocks set', 35, '500 pieces', 0x2a9d8f], ['Yo-yo', 6, 'Walk the dog', 0x9b5de5], ['Water blaster', 15, 'Summer fun', 0x3a86ff], ['Toy rocket', 28, 'Just like the real one at the Space Center', 0xf4f4f4]],
   sports: [['Soccer ball', 25, 'Size 5', 0xf4f4f4], ['Basketball', 28, 'Orange and grippy', 0xff7b00], ['Skateboard', 60, 'Ready to roll', 0x2b2e33], ['Tennis racket', 55, 'With three balls', 0xc8e64c], ['Surfboard', 240, 'Catch a wave', 0x2ec4b6], ['Swim goggles', 12, 'No more stingy eyes', 0x1f6fb2], ['Sports drink', 3, 'Restores 30 health', 0x7dff9a]],
   books: [['Solano travel guide', 12, 'Every beach and island', 0x2a9d8f], ['Mystery novel', 15, 'Who took the golden coconut?', 0x6b4226], ['Space comic', 8, 'Astronauts and moon buggies', 0x3a86ff], ['Big cookbook', 25, 'Recipes from the islands', 0xe76f51], ['Bedtime stories', 10, 'Read one to the kids', 0xffc857], ['Dinosaur fact book', 14, 'Roar!', 0x6a994e]],
-  gadgets: [['Wireless headphones', 120, 'Noise cancelling', 0x2b2e33], ['Game console', 399, 'Comes with two controllers', 0xf4f4f4], ['Smartwatch', 199, 'Counts your steps', 0x111111], ['Camera drone', 450, 'Films from the sky', 0x9aa0a8], ['Tablet', 329, 'A big screen for movies', 0x7b2cbf], ['Phone charger', 19, 'Fast charging', 0xf4f4f4]],
+  gadgets: [['Wireless headphones', 120, 'Noise cancelling', 0x2b2e33], ['Game console', 399, 'Comes with two controllers', 0xf4f4f4], ['Smartwatch', 199, 'Counts your steps', 0x111111], ['Camera drone', 450, 'Films from the sky', 0x9aa0a8], ['Tablet', 329, 'A big screen for movies', 0x7b2cbf], ['Laptop', 499, 'A computer you can take anywhere · work, Lost & Found, bank', 0x9aa0a8], ['Phone charger', 19, 'Fast charging', 0xf4f4f4]],
   tunes: [['Acoustic guitar', 180, 'Six strings', 0xb5835a], ['Ukulele', 60, 'Island sounds', 0xd9a066], ['Keyboard', 260, '61 keys', 0x111111], ['Drum sticks', 12, 'Practice pad included', 0xd9a066], ['Vinyl record', 25, 'Solano 88.4 greatest hits', 0x1d1d1f], ['Bongo drums', 45, 'Tap tap tap', 0x8a5a3c]],
   pets: [['Goldfish in a bowl', 15, 'His name is Bubbles', 0xff9f1c], ['Puppy chew toy', 8, 'Squeaks', 0xff7aa8], ['Cat scratching post', 30, 'Saves your sofa', 0xd9cbb5], ['Bird seed', 5, 'For the parrots on the island', 0xe9c46a], ['Pet bed', 45, 'Extra fluffy', 0x8ecae6]],
 };
@@ -11126,6 +11172,7 @@ function useInfo(n) {
     case 'Wireless headphones': case 'Orbit earbuds': case 'Vinyl record': case 'Kids headphones': case 'Over-ear headphones': case 'Gaming headset': case 'Sport earbuds': return TOY.listen === n ? ['STOP', 'Music is playing', () => listenStop()] : ['LISTEN', n === 'Vinyl record' ? 'Spin the record on your little record player' : 'Music while you walk', () => listenStart(n)];
     case 'Game console': return ['PLAY', 'Five games on a big screen', () => devScreen('games', n)];
     case 'Tablet': return ['OPEN', 'Movies, games and music on a big screen', () => devScreen('movies', n)];
+    case 'Laptop': return ['OPEN', 'Work, Lost & Found and online banking', () => pcOpen(true)];
     case 'Phone charger': case 'Wireless charger': return [TOY.charge > 0 ? 'CHARGING' : 'CHARGE', `Your phone has ${Math.round(TOY.batt)}% battery`, () => phoneCharge(n), TOY.charge > 0];
     case 'Phone case': case 'Sparkly phone case': { const k = n === 'Phone case' ? 'clear' : 'sparkly', on = game.phoneCase === k; return [on ? 'TAKE OFF' : 'PUT ON', on ? 'Your phone is wearing it' : 'Put it on your phone', () => { game.phoneCase = on ? null : k; store.set('phoneCase', game.phoneCase); applyPhoneModel(); return on ? 'Case off' : `📱 ${n} on · open your phone to see it`; }]; }
     case 'Screen protector': return [game.phoneProt ? 'ON' : 'PUT ON', game.phoneProt ? 'Your screen is protected' : 'Keeps your screen safe', () => { game.phoneProt = true; store.set('phoneProt', true); applyPhoneModel(); return '📱 Smooth! No bubbles · your screen is safe'; }, !!game.phoneProt];
@@ -12543,6 +12590,7 @@ const SEASON_FRAG = (o) => `
   if (uSnow > 0.002) {
     sc = mix(sc, vec3(sLum * 0.75 + 0.012, sLum * 0.82 + 0.014, sLum * 0.9 + 0.02), uSnow * max(sLeaf, sGrass) * 0.5);
     float sSn = clamp(uSnow * sUp * ${sgf(o.snow ?? 1)} * sOut * (0.84 + 0.16 * sh21(floor(sWP.xz * 0.8))), 0.0, 1.0);
+    ${o.tracks ? `sSn *= 1.0 - 0.62 * clamp(${o.tracks}, 0.0, 1.0);` : ''}
     ${o.patch ? `{ vec2 pq = sWP.xz * 0.45; vec2 pi = floor(pq), pf = fract(pq); pf = pf * pf * (3.0 - 2.0 * pf); float pn = mix(mix(sh21(pi), sh21(pi + vec2(1.0, 0.0)), pf.x), mix(sh21(pi + vec2(0.0, 1.0)), sh21(pi + vec2(1.0, 1.0)), pf.x), pf.y); sSn *= smoothstep(${sgf(o.patch)}, ${sgf(o.patch + 0.18)}, pn); }` : ''}
     sc = mix(sc, vec3(0.7, 0.74, 0.8) * (0.95 + 0.05 * sh21(floor(sWP.xz * 3.0))), sSn);
     roughnessFactor = mix(roughnessFactor, 0.82, sSn);
@@ -12571,6 +12619,22 @@ seasonize(cypressMat, { id: 'cy', mode: 3, snow: 0.9 });
 seasonize(buildingMat, { id: 'bu', mode: 3, snow: 1 });
 seasonize(pierMat, { id: 'pi', mode: 3, snow: 1 });
 seasonize(tileMat, { id: 'ti', mode: 3, snow: 0.9, patch: 0.34 });
+// ---- snow on the roads, the freeway, the ramps and the bridges in winter, with two clear tire tracks in every lane
+const ROAD_SNOW = {
+  rd: 'smoothstep(4.5, 2.0, abs(min(abs(abs(vMapUv.x * 256.0 - 128.0) - 35.0), abs(abs(vMapUv.x * 256.0 - 128.0) - 93.0)) - 13.5))', // city and town streets: 4 lanes
+  fw: `smoothstep(0.24, 0.1, abs(abs(fract((abs(vMapUv.x - 0.5) * ${sgf(RING_W - 0.9)} - 1.5) / 3.4) - 0.5) * 3.4 - 0.85)) * step(abs(vMapUv.x - 0.5) * ${sgf(RING_W - 0.9)}, 21.9)`, // 12 freeway lanes
+  rp: 'smoothstep(0.03, 0.012, abs(abs(vMapUv.x - 0.5) - 0.09))', // one-lane ramps
+  hr: 'smoothstep(0.05, 0.02, abs(abs(vMapUv.x - 0.5) - 0.234))', // the hill roads
+};
+const snowRoadsSoon = () => setTimeout(snowRoads, 0); // after the rest of the world is built
+function snowRoads() {
+  const kinds = [[roadTex, 'rd'], [fwTex, 'fw'], [rampTex, 'rp'], [hillRoadTex, 'hr'], [crossTex, 'cx']];
+  scene.traverse((m) => {
+    if (!m.isMesh || !m.material || Array.isArray(m.material)) return; const mat = m.material, mp = mat.map; if (!mp || mat.userData.snowRoad || mat.userData.noSnow || !mat.isMeshStandardMaterial) return;
+    const k = mat.userData.fwCorner ? 'fc' : (kinds.find(([t]) => t.source === mp.source) || [])[1]; if (!k) return;
+    mat.userData.snowRoad = true; seasonize(mat, { id: 'road' + k, mode: 3, snow: 0.88, patch: 0.2, tracks: ROAD_SNOW[k] });
+  });
+}
 // ---- the sky: grey and soft in winter, warm in fall, fresh in spring, bright in summer
 const SN_FOG = { winter: new THREE.Color(0.8, 0.83, 0.88), fall: new THREE.Color(0.86, 0.74, 0.6), spring: new THREE.Color(0.72, 0.84, 0.9) }, SN_HEMI = new THREE.Color(0.7, 0.76, 0.9);
 function seasonLight(day) {
@@ -12666,6 +12730,7 @@ function seasonTick(dt) {
     seasonPaintUI();
   }
   for (const k of SEASONS) SEASON.w[k] = damp(SEASON.w[k], k === s ? 1 : 0, 1.1, dt);
+  if (SEASON.w.winter > 0.001 && !SEASON.roadSnow) { SEASON.roadSnow = true; snowRoads(); }
   U.uSnow.value = SEASON.w.winter; U.uFall.value = SEASON.w.fall; U.uSpring.value = SEASON.w.spring; U.uSeasonOn.value = spaceLit() ? 0 : 1;
   seasonPtsTick(dt);
 }
@@ -15337,7 +15402,7 @@ function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; 
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
   { name: 'Stay on this floor', desc: 'Close the doors', price: 0, label: 'STAY', buy: () => { closeShopPanel(); return null; } }]; }
 const SHOP_ITEMS = {
-  catch: catchItems, bank: () => bankItems(), xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
+  catch: catchItems, lodgefood: () => lodgeFoodItems(), skishop: () => skiShopItems(), rink: () => rinkItems(), bank: () => bankItems(), xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
   sbag: () => shopBagItems(), inflight: () => inflightItems(), gw: () => gwItems(), drivein: () => diItems(), disnack: () => diSnackItems(), djob: () => djItems(), mm: () => mmItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
   cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), ocean: () => oceanItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
@@ -15424,7 +15489,7 @@ function setOutfit(o) {
 function renderShop() {
   if (!game.inside && !(game.counter && game.counter.outdoor)) return;
   const ct = game.counter, type = ct.type, list = $('shopItems'); $('shopName').textContent = ct.title; $('shopCash').textContent = `Cash $${game.cash.toLocaleString('en-US')} · Health ${Math.round(player.health)}`;
-  list.innerHTML = '';
+  list.innerHTML = ''; list.closest('.pcard').classList.toggle('pcmode', type === 'computer'); if (type === 'computer') { pcRender(list); return; }
   let items = typeof SHOP_ITEMS[type] === 'function' ? SHOP_ITEMS[type]() : SHOP_ITEMS[type];
   if (game.inside && SHIFT_TYPES.includes(type) && game.inside.shop.type === type) items = [shiftItem(), ...items];
   for (const it of items) {
@@ -15444,9 +15509,9 @@ function renderShop() {
   }
 }
 function openShopPanel(ct) {
-  if (ct.type === 'metro') { openSearch('metro'); return; } if (ct.type === 'bank') { BK.ui = 'main'; BK.card = null; } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
+  if (ct.type === 'metro') { openSearch('metro'); return; } if (ct.type === 'bank') { BK.ui = 'main'; BK.card = null; } if (ct.type === 'computer') { PC.app = 'home'; PC.job = null; lfDaily(); } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeShopPanel() {
-  $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
+  $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'computer') { pcStop(); $('shopItems').closest('.pcard').classList.remove('pcmode'); if (game.counter.laptop) return; } if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
   if (ct.back) { player.pos.x = ct.x + ct.back[0]; player.pos.z = ct.z + ct.back[1]; } else { player.pos.x = ct.x + dx / l * 1.7; player.pos.z = ct.z + dz / l * 1.7; } player.vel.set(0, 0, 0); shopCD = 0.6; if (ct.desk && ct.desk.busy === 'player') ct.desk.busy = null;
 }
 $('shopClose').addEventListener('click', closeShopPanel);
@@ -15469,8 +15534,8 @@ function updatePlayerFoot(dt, ax, ay, sprint) {
       maxS = sprint ? 6.6 : input.usingKeys ? 4.2 : (mag > 0.92 ? 6.6 : 1.2 + 3.0 * mag);
     }
     const surf = surfing(); maxS *= boardMul(); if (!surf && terrainH(p.pos.x, p.pos.z) < WATER_Y - 0.25) maxS *= 0.45;
-    const k = p.onGround ? (skating() || surf ? 2.6 : 10) : 2;
-    p.vel.x = damp(p.vel.x, dx * maxS, k, dt); p.vel.z = damp(p.vel.z, dz * maxS, k, dt);
+    const sm = snowMode(p); SKI.mode = sm; if (sm === 'skate') maxS *= 1.5; else if (sm === 'ice') maxS *= 0.55; const k = p.onGround ? (skating() || surf ? 2.6 : sm === 'skate' ? 1.5 : sm === 'ice' ? 1.0 : 10) : 2;
+    if (sm === 'ski') skiMove(p, dt, dx, dz, mag, sprint); else { p.vel.x = damp(p.vel.x, dx * maxS, k, dt); p.vel.z = damp(p.vel.z, dz * maxS, k, dt); }
     if (BIKE.ride) bikeSteer(p, dt, dx, dz, mag, sprint);
     if (input.jumpQ && p.onGround) { p.vel.y = BIKE.ride ? bikeHop() : 6.2; p.onGround = false; }
     p.vel.y -= 20 * dt;
@@ -15482,11 +15547,11 @@ function updatePlayerFoot(dt, ax, ay, sprint) {
     if ((g < -1.35 && !(surf && TOY.board)) || (p.onGround && g - p.pos.y > (surf ? 0.75 : 0.6))) { p.pos.x = ox; p.pos.z = oz; }
     if (BIKE.ride && dt > 0) BIKE.sp = Math.min(BIKE.sp, Math.hypot(p.pos.x - ox, p.pos.z - oz) / dt + 0.8);
     const g2 = surfing() ? WATER_Y + 0.08 + Math.sin(game.time * 2 + p.pos.x * 0.3) * 0.05 : surfaceH(p.pos.x, p.pos.z, p.pos.y);
-    if (p.pos.y <= g2 + 0.02) { if (p.vel.y < -12) { p.knock = 1.4; hurt((-p.vel.y - 11) * 7); } p.pos.y = g2; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else if (p.pos.y > g2 + 0.3) p.onGround = false;
+    if (p.pos.y <= g2 + 0.02) { if (p.vel.y < (SKI.mode === 'ski' ? -18 : -12)) { p.knock = 1.4; hurt((-p.vel.y - 11) * 7); } p.pos.y = g2; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else if (p.pos.y > g2 + 0.3) p.onGround = false;
   }
   const sp = Math.hypot(p.vel.x, p.vel.z);
   h.root.position.set(p.pos.x, p.pos.y + p.lie * 0.14, p.pos.z); h.root.rotation.set(-p.lie * Math.PI / 2, p.yaw, 0, 'YXZ');
-  poseHuman(h, dt, p.knock > 0 || skating() || surfing() ? 0 : sp, !p.onGround && p.knock <= 0, game.time); holdBag(h); hugPose(h, dt);
+  poseHuman(h, dt, p.knock > 0 || skating() || surfing() || SKI.mode === 'ski' || SKI.mode === 'skate' ? 0 : sp, !p.onGround && p.knock <= 0 && SKI.mode !== 'ski', game.time); snowPose(h, p.knock > 0 || SKI.mode === 'ice' ? null : SKI.mode, sp, game.time); holdBag(h); hugPose(h, dt);
 }
 function pushOutOfCar(v, pt, r) {
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = -fz, rz = fx, ox = pt.x - v.pos.x, oz = pt.z - v.pos.z;
@@ -15699,7 +15764,7 @@ function setWaypoint(x, z) {
 }
 const bm = { cx: 0, cz: 300, zoom: 0.4, ptrs: new Map(), moved: 0, pinch: 0 };
 const bmCanvas = $('bmCanvas'), bmx = bmCanvas.getContext('2d');
-const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Lickmore Hills', -930, 1180, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1], ['Isla Brisa', -1350, -2450, 1], ['Coco Cay', 2750, 2450, 1], ['Pino Alto', 750, 2450, 1], ['Bayside Road', 700, 862, 0]];
+const MAP_LABELS = [['Downtown Solano', 120, 40, 1], ['Lickmore Hills', -930, 1180, 1], ['Frost Peak', -1100, 2440, 1], ['Ocean Row', -440, -60, 0], ['Marisol Beach', -548, 140, 0], ['Coral Gardens', 0, -390, 0], ['Palm Heights', 40, 395, 0], ['Little Rio', -200, 200, 0], ['Harbor East', 400, -120, 0], ['Midtown', -160, -160, 0], ['Port of Solano', 690, -210, 1], ['Solano International', 250, 990, 1], ['Solano Freeway', 0, -546, 0], ['Fort Halcón · Restricted', 120, -1060, 1], ['Coastline Motors', -360, 120, 0], ['Isla Verde', -2300, -600, 1], ['San Marco', 2550, -20, 1], ['Port Coral', -250, -2450, 1], ['Santa Luz', 1650, -2050, 1], ['Bayside', 1850, 2450, 1], ['Isla Brisa', -1350, -2450, 1], ['Coco Cay', 2750, 2450, 1], ['Pino Alto', 750, 2450, 1], ['Bayside Road', 700, 862, 0]];
 function openMap() { if (game.state !== 'play') return; game.state = 'map'; $('bigmap').hidden = false; const f = focusPos(), fw = cwPt(f.x, f.z); bm.cx = fw[0]; bm.cz = fw[1]; bm.zoom = Math.min(innerWidth, innerHeight) / 650; if (document.pointerLockElement) document.exitPointerLock(); drawBigmap(); }
 function closeMap() { if (game.state !== 'map') return; $('bigmap').hidden = true; game.state = 'play'; bm.ptrs.clear(); }
 function zoomBy(k) { bm.zoom = clamp(bm.zoom * k, 0.18, 4); }
@@ -15762,6 +15827,7 @@ function logTxn(n, note) { if (!n) return; (game.txns = game.txns || []).unshift
 function addCash(n, note) { if (n < 0 && game.cards) n = cardPay(n, note || txnNote); const c0 = game.cash; game.cash = Math.max(0, game.cash + n); if ((game.bills || 0) > game.cash) billsSave(); store.set('cash', game.cash); logTxn(game.cash - c0, note || txnNote); txnNote = ''; bankLast = game.cash; }
 function districtAt(x, z) {
   if (inLickmore(x, z)) return 'Lickmore Hills';
+  if (inPeakRect(x, z) && terrainH(x, z) > -1) return 'Frost Peak';
   const de = destAt(x, z); if (de) return de.name;
   if (z < SARA_LINE && rectD(SARA_ALL, x, z) < 30) return saraStreet(x, z);
   if (rectD(SPACE, x, z) < 30) return 'Solano Space Center';
@@ -16103,7 +16169,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -17167,8 +17233,8 @@ function updateCamera(dt) {
     const sp = tc ? TOY.sp : Math.hypot(player.vel.x, player.vel.z), sh = !tc && !tl && TOY.show && TOY.show.t > 0 && sp < 1.2 && cam.manual <= 0 && !game.inside ? TOY.show : null;
     if (TOY.show && (sp >= 1.2 || cam.manual > 0)) TOY.show = null;
     if (sh) { sh.t -= dt; cam.yaw += angDiff(cam.yaw, player.yaw + sh.yo) * (1 - Math.exp(-2.4 * dt)); cam.pitch = damp(cam.pitch, sh.pitch, 2.4, dt); }
-    else if (cam.manual <= 0 && sp > 1.2) cam.yaw += angDiff(cam.yaw, (tc ? TOY.yaw : player.yaw) + Math.PI) * (1 - Math.exp(-(tc ? 2.4 : 0.9) * dt));
-    cam.dist = damp(cam.dist, sh ? sh.dist : tl ? tl.dist : tc === 'drone' ? 5.5 : tc ? 2.8 : 4.6, sh ? 2.4 : 4, dt);
+    else if (cam.manual <= 0 && sp > 1.2) cam.yaw += angDiff(cam.yaw, (tc ? TOY.yaw : player.yaw) + Math.PI) * (1 - Math.exp(-(tc ? 2.4 : SKI.mode === 'ski' ? 2.2 : 0.9) * dt));
+    cam.dist = damp(cam.dist, sh ? sh.dist : tl ? tl.dist : tc === 'drone' ? 5.5 : tc ? 2.8 : SKI.mode === 'ski' ? 6.2 + sp * 0.08 : 4.6, sh ? 2.4 : 4, dt);
   }
   const cp = Math.cos(cam.pitch);
   tmpV2.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
@@ -17210,7 +17276,7 @@ function buildMapImage(B, parks) {
   const S = MAP.px, SH = Math.round(MAP.px * MAP.h / MAP.w), c = document.createElement('canvas'); c.width = S; c.height = SH; const g = c.getContext('2d'), img = g.createImageData(S, SH);
   for (let py = 0; py < SH; py++) for (let px = 0; px < S; px++) {
     const x = MAP.x0 + (px + 0.5) * MAP.w / S, z = MAP.z0 + (py + 0.5) * MAP.w / S, h = terrainH(x, z), i = (py * S + px) * 4;
-    let r, gg, b; if (h < WATER_Y) { const k = smooth(0, 6, WATER_Y - h); r = lerp(40, 18, k); gg = lerp(150, 70, k); b = lerp(160, 110, k); } else if (h < 0) { r = 214; gg = 196; b = 150; } else { const zn = zoneAt(x, z); if (zn === 'mil') { r = 86; gg = 94; b = 64; } else if (zn === 'airport' || zn === 'isla') { r = 62; gg = 88; b = 52; } else if (zn === 'hills') { const v = clamp(h / 58, 0, 1), band = h > 4 && h % 10 < 0.8 ? 0.84 : 1; r = lerp(64, 120, v) * band; gg = lerp(96, 126, v) * band; b = lerp(54, 76, v) * band; } else if (zn === 'port') { r = 74; gg = 72; b = 82; } else { r = 56; gg = 52; b = 66; } }
+    let r, gg, b; if (h < WATER_Y) { const k = smooth(0, 6, WATER_Y - h); r = lerp(40, 18, k); gg = lerp(150, 70, k); b = lerp(160, 110, k); } else if (h < 0) { r = 214; gg = 196; b = 150; } else if (inPeakRect(x, z)) { const rk = runAt(x, z); r = rk ? 206 : 238; gg = rk ? 222 : 242; b = 250; } else { const zn = zoneAt(x, z); if (zn === 'mil') { r = 86; gg = 94; b = 64; } else if (zn === 'airport' || zn === 'isla') { r = 62; gg = 88; b = 52; } else if (zn === 'hills') { const v = clamp(h / 58, 0, 1), band = h > 4 && h % 10 < 0.8 ? 0.84 : 1; r = lerp(64, 120, v) * band; gg = lerp(96, 126, v) * band; b = lerp(54, 76, v) * band; } else if (zn === 'port') { r = 74; gg = 72; b = 82; } else { r = 56; gg = 52; b = 66; } }
     img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -17279,7 +17345,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -17346,6 +17412,7 @@ function updateHUD(dt) {
   { const lh = game.state === 'play' ? smHint() : ''; if (lh) hint = lh; }
   { const mh = game.state === 'play' && !game.inside && !player.car ? mmHint() : ''; if (mh) hint = mh; }
   { const gh2 = game.state === 'play' && !game.inside && !player.car ? pgHint() : ''; if (gh2) hint = gh2; }
+  { const kh = game.state === 'play' ? peakHint() : ''; if (kh) hint = kh; }
   { const th = game.state === 'play' && !game.inside && !player.car && !game.ride ? tugHint() : ''; if (th) hint = th; }
   { const ph = game.state === 'play' && !game.inside && !player.car ? (planeHint() || (nearFighterNoPass() ? '✈ Fighter jets are for the army · join up for free at the Fort Halcón gate, then come back and tap FLY' : '')) : ''; if (ph) hint = ph; }
   if (hint !== lastHint) { lastHint = hint; ui.hint.textContent = hint; ui.hint.hidden = !hint; }
@@ -17393,7 +17460,7 @@ function updateDaylight(dt) {
   starMat.opacity = night * 0.9; stars.position.copy(camera.position); sky.position.copy(camera.position);
   moon.visible = moonDir.y > -0.05; moon.position.copy(camera.position).addScaledVector(moonDir, 2500); moon.lookAt(camera.position); moon.material.opacity = smooth(-0.05, 0.1, moonDir.y) * lerp(0.35, 1, night);
   smokeMat.uniforms.uLight.value = lerp(0.18, 1, Math.max(day, golden * 0.8));
-  if (bloomPass) { bloomPass.threshold = lerp(1.5, 1.15, night); bloomPass.strength = lerp(0.32, 0.5, Math.max(night, golden * 0.6)); bloomPass.radius = 0.45; }
+  if (bloomPass) { bloomPass.threshold = lerp(1.5, 1.15, night) + (SEASON.w && SEASON.w.winter || 0) * (1 - night) * 2.2; /* sunny snow is very bright: keep it from glowing over everything */ bloomPass.strength = lerp(0.32, 0.5, Math.max(night, golden * 0.6)); bloomPass.radius = 0.45; }
   nightDomeMat.uniforms.uNight.value = night; nightDome.position.copy(camera.position);
   // player headlight
   const c = player.car;
@@ -17553,8 +17620,8 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
-  } else if (OCEAN.ride) updateOcean(dt, ay); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
+  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); lfTick(dt); peakTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -17919,7 +17986,7 @@ function buildHills(addB) {
     for (let i = 3; i < r.n - 3; i += 3) {
       const dx = r.x[i + 1] - r.x[i - 1], dz = r.z[i + 1] - r.z[i - 1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * sd, nz = dx / l * sd, px = r.x[i] + nx * (hw + 0.7), pz = r.z[i] + nz * (hw + 0.7);
       const drop = r.h[i] - hillH(r.x[i] + nx * 11, r.z[i] + nz * 11), near = H.lots.some((L) => L.road === r.id && L.side === sd && Math.abs(L.i - i) < 9);
-      if (drop < 2.2 || near || (r.from !== undefined && i < 10) || hillRoadAtOther(r, px, pz)) { prev = null; continue; }
+      if (drop < 2.2 || near || (r.from !== undefined && i < 10) || hillRoadAtOther(r, px, pz) || (r.name === 'Oak Hollow Road' && i > r.n - 16)) { prev = null; continue; }
       const y = r.h[i] + 0.06; RL.push(boxAt(0.14, 0.8, 0.14, px, y + 0.4, pz, 0x9aa1a8));
       if (prev) RL.push(seg(prev[0], prev[1] + 0.62, prev[2], px, y + 0.62, pz));
       prev = [px, y, pz];
@@ -17931,7 +17998,7 @@ function buildHills(addB) {
   // ---- trees all over the hills (pines and round oaks), never on a road or a yard
   for (let k = 0; k < 2600 && tree.length < 1500; k++) {
     const x = H.x0 + 30 + rnd() * (H.x1 - H.x0 - 60), z = H.z0 + 30 + rnd() * (H.z1 - H.z0 - 60), i = Math.round((x - H.x0) / R), j = Math.round((z - H.z0) / R);
-    if (H.rd[j * H.nx + i] < 11 || Math.hypot(x + 480, z - 500) < 120 || H.lots.some((L) => Math.hypot(L.x - x, L.z - z) < L.rad + 3)) continue;
+    if (H.rd[j * H.nx + i] < 11 || peakRoadNear(x, z, 12) || Math.hypot(x + 480, z - 500) < 120 || H.lots.some((L) => Math.hypot(L.x - x, L.z - z) < L.rad + 3)) continue;
     const h = hillH(x, z); if (h < 0.5 && rnd() < 0.7) continue; tree.push({ x, z, y: h, s: 0.75 + rnd() * 0.7, k: h > 30 ? (rnd() < 0.7 ? 0 : 1) : rnd() < 0.4 ? 0 : 1 });
   }
   const pine = mergeAll([colorize(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 7).translate(0, 1.6, 0), 0x5b4030), colorize(new THREE.ConeGeometry(2.6, 5.2, 8).translate(0, 4.6, 0), 0x2c4a2a), colorize(new THREE.ConeGeometry(2.0, 4.2, 8).translate(0, 6.6, 0), 0x335a30), colorize(new THREE.ConeGeometry(1.3, 3.2, 8).translate(0, 8.4, 0), 0x3a6234)]);
@@ -18235,7 +18302,580 @@ function roofDeckTick() { // the first time you reach the top of the stairs, a h
 }
 function scopeNear() { if (RSCOPE.on || game.state !== 'play' || player.car || game.inside) return null; const p = player.pos; for (const S of SCOPES) if (Math.abs(p.y - S.y) < 1.2 && Math.hypot(p.x - S.x, p.z - S.z) < 2.0) return S; return null; }
 function scopeLbl() { return RSCOPE.on ? 'DONE' : scopeNear() ? 'TELESCOPE' : ''; }
+const RUNS = [
+  { name: 'Snowflake Trail', lv: 'EASY', sym: '●', c: 0x22b24c, css: '#22b24c', w: 46, pts: [[-1128, 2712], [-1215, 2610], [-1268, 2480], [-1240, 2345], [-1172, 2240], [-1150, 2172]] },
+  { name: 'Bluebird', lv: 'MEDIUM', sym: '■', c: 0x1f6fd6, css: '#1f6fd6', w: 42, pts: [[-1092, 2712], [-1052, 2600], [-1078, 2470], [-1040, 2330], [-1062, 2172]] },
+  { name: 'Thunder Bowl', lv: 'EXPERT', sym: '◆', c: 0x15171c, css: '#15171c', w: 38, pts: [[-1062, 2712], [-985, 2620], [-950, 2480], [-975, 2330], [-1030, 2172]] }
+];
+const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+const polyD = (x, z, P) => { let d = 1e9; for (let i = 1; i < P.length; i++) d = Math.min(d, segD(x, z, P[i - 1], P[i])); return d; };
+const runAt = (x, z) => RUNS.find((r) => polyD(x, z, r.pts) < r.w / 2) || null;
+// the resort's flat base: the lodge, the parking lot and the rink
+const LODGE = { x: -1180, z: 2098, w: 32, d: 20 }, PARKLOT = { x0: -1085, x1: -1005, z0: 2052, z1: 2112 };
+const RINKS = [{ name: 'Frost Peak Ice Rink', x: -1240, z: 2098, w: 34, d: 18, y: PEAK.base, peak: true }];
+const SKI = { ski: !!store.get('ski', 0), skiFam: !!store.get('skiFam', 0), skate: !!store.get('skate', 0), skateFam: !!store.get('skateFam', 0), rent: null, rentFam: null, mode: null, told: {}, npcs: [], sp: 0 };
+const snowDay = () => game.date || calKey(new Date());
+const snowSkates = () => SKI.skate || SKI.rent === snowDay(), snowFamSkates = () => SKI.skateFam || SKI.rentFam === snowDay();
+function rinkAt(x, z, y) { for (const r of RINKS) if (Math.abs(x - r.x) < r.w / 2 - 0.25 && Math.abs(z - r.z) < r.d / 2 - 0.25 && Math.abs(y - r.y) < 1.2) return r; return null; }
+function peakNoSki(x, z) {
+  return (Math.abs(x - LODGE.x) < LODGE.w / 2 + 5 && Math.abs(z - LODGE.z) < LODGE.d / 2 + 5) || (x > PARKLOT.x0 - 3 && x < PARKLOT.x1 + 3 && z > PARKLOT.z0 - 8 && z < PARKLOT.z1 + 3);
+}
+function snowModeAt(x, z, y) {
+  if (rinkAt(x, z, y)) return snowSkates() ? 'skate' : 'ice';
+  if (!SKI.ski || !inPeakRect(x, z)) return null;
+  const g = terrainH(x, z); if (g < 2.5 || y - g > 1.6 || y < g - 1) return null; // on the snow, not on the bridge or the beach
+  return peakNoSki(x, z) ? null : 'ski';
+}
+function snowMode(p) {
+  if (player.car || game.inside || BIKE.ride || TOY.board || PG.me || !player.alive) return null;
+  if (!p.onGround && SKI.mode === 'ski' && inPeakRect(p.pos.x, p.pos.z)) return 'ski'; // flying off a bump: keep your skis on
+  return snowModeAt(p.pos.x, p.pos.z, p.pos.y);
+}
+// skiing: gravity pulls you down the slope, the stick carves your turns, pull back to snow-plow, hold sprint to tuck
+function skiMove(p, dt, dx, dz, mag, sprint) {
+  if (!p.onGround) return;
+  const x = p.pos.x, z = p.pos.z, gx = (terrainH(x + 0.8, z) - terrainH(x - 0.8, z)) / 1.6, gz = (terrainH(x, z + 0.8) - terrainH(x, z - 0.8)) / 1.6, G = 9.8 / (1 + gx * gx + gz * gz);
+  let vx = p.vel.x - gx * G * dt, vz = p.vel.z - gz * G * dt, sp = Math.hypot(vx, vz); SKI.plow = Math.max(0, (SKI.plow || 0) - dt);
+  if (mag > 0.06) {
+    const dot = sp > 0.5 ? (vx * dx + vz * dz) / sp : 1;
+    if (sp > 1.2 && dot < -0.45) { const k = Math.exp(-2.4 * dt); vx *= k; vz *= k; SKI.plow = 0.4; } // pull back: snow plow
+    else if (sp > 0.8) { const cur = Math.atan2(vx, vz), da = angDiff(cur, Math.atan2(dx, dz)) * (1 - Math.exp(-(2.2 + mag * 1.6) * dt)), na = cur + da; sp *= Math.exp(-0.35 * Math.abs(da)); vx = Math.sin(na) * sp; vz = Math.cos(na) * sp; }
+    if (sp < 5.5) { vx += dx * mag * 3.2 * dt; vz += dz * mag * 3.2 * dt; } // poling along on the flat
+  } else if (sp < 1.6) { const k = Math.exp(-2.5 * dt); vx *= k; vz *= k; } // stop on the flat
+  sp = Math.hypot(vx, vz);
+  const drag = Math.exp(-((sprint ? 0.06 : 0.1) + (sprint ? 0.0035 : 0.006) * sp) * dt); vx *= drag; vz *= drag;
+  sp = Math.hypot(vx, vz); if (sp > 25) { vx *= 25 / sp; vz *= 25 / sp; sp = 25; }
+  p.vel.x = vx; p.vel.z = vz; p.vel.y = Math.min(p.vel.y, vx * gx + vz * gz); SKI.sp = sp;
+  if (sp > 0.6) p.yaw += angDiff(p.yaw, Math.atan2(vx, vz)) * (1 - Math.exp(-10 * dt));
+}
+// skis, poles and skate blades, made once per person and shown only when they are used
+const SNOWGEAR = { skiGeo: new THREE.BoxGeometry(0.1, 0.035, 1.6), tipGeo: new THREE.BoxGeometry(0.1, 0.03, 0.18), poleGeo: new THREE.CylinderGeometry(0.014, 0.014, 1.1, 5).translate(0, -0.5, 0), bladeGeo: new THREE.BoxGeometry(0.03, 0.08, 0.34),
+  skiMats: [0xe63946, 0x1f6fd6, 0xffc857, 0x2a9d8f, 0x9b5de5].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })), poleMat: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.4, metalness: 0.5 }), bladeMat: new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.2, metalness: 0.9 }) };
+let snowGearN = 0;
+function snowGear(h) {
+  if (h.snowG) return h.snowG;
+  const G = { skis: [], poles: [], blades: [] }, sm = SNOWGEAR.skiMats[snowGearN++ % SNOWGEAR.skiMats.length];
+  for (const k of [h.kneeL, h.kneeR]) {
+    const s = new THREE.Mesh(SNOWGEAR.skiGeo, sm); s.position.set(0, -0.48, 0.12); const tip = new THREE.Mesh(SNOWGEAR.tipGeo, sm); tip.position.set(0, 0.04, 0.84); tip.rotation.x = -0.45; s.add(tip); s.visible = false; s.castShadow = true; k.add(s); G.skis.push(s);
+    const b = new THREE.Mesh(SNOWGEAR.bladeGeo, SNOWGEAR.bladeMat); b.position.set(0, -0.5, 0.03); b.visible = false; k.add(b); G.blades.push(b);
+  }
+  for (const e of [h.elbowL, h.elbowR]) { const g = new THREE.Group(); g.position.set(0, -0.27, 0.02); const p = new THREE.Mesh(SNOWGEAR.poleGeo, SNOWGEAR.poleMat); g.add(p); g.visible = false; e.add(g); G.poles.push(g); }
+  return (h.snowG = G);
+}
+function snowPose(h, mode, sp, t) {
+  if (!mode && !h.snowG) return;
+  const G = snowGear(h), ski = mode === 'ski' || mode === 'skilift', sk = mode === 'skate';
+  for (const s of G.skis) s.visible = ski; for (const p of G.poles) p.visible = ski; for (const b of G.blades) b.visible = sk;
+  if (mode === 'skilift') { for (let i = 0; i < 2; i++) G.skis[i].rotation.x = -((i ? h.legR : h.legL).rotation.x + (i ? h.kneeR : h.kneeL).rotation.x); for (const g of G.poles) g.rotation.x = 0.9; return; }
+  if (ski) {
+    const tuck = clamp((sp - 4) / 14, 0, 1);
+    h.hips.position.y = 0.88 - 0.07 * tuck; h.spine.rotation.x = 0.22 + 0.25 * tuck;
+    h.legL.rotation.x = h.legR.rotation.x = -0.45 - 0.25 * tuck; h.kneeL.rotation.x = h.kneeR.rotation.x = 0.75 + 0.35 * tuck; h.legL.rotation.z = 0.05; h.legR.rotation.z = -0.05;
+    h.armL.rotation.x = h.armR.rotation.x = -0.55 + 0.3 * tuck; h.armL.rotation.z = 0.3; h.armR.rotation.z = -0.3; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.65 - 0.4 * tuck;
+    if (sp < 3 && sp > 0.4) { const a = Math.sin(t * 5); h.armL.rotation.x -= 0.35 * Math.max(0, a); h.armR.rotation.x -= 0.35 * Math.max(0, -a); } // poling along
+    for (let i = 0; i < 2; i++) G.skis[i].rotation.x = -((i ? h.legR : h.legL).rotation.x + (i ? h.kneeR : h.kneeL).rotation.x);
+    for (let i = 0; i < 2; i++) { const A = i ? h.armR : h.armL, E = i ? h.elbowR : h.elbowL; G.poles[i].rotation.x = 0.4 - (A.rotation.x + E.rotation.x) - h.spine.rotation.x; G.poles[i].rotation.z = (i ? 0.25 : -0.25); }
+  } else if (sk) {
+    const mv = clamp(sp / 3.5, 0, 1), a = Math.sin(t * 4.2);
+    h.hips.position.y = 0.9; h.spine.rotation.x = 0.28 * mv + 0.04;
+    h.legL.rotation.x = -0.18 - 0.3 * mv * Math.max(0, -a); h.legR.rotation.x = -0.18 - 0.3 * mv * Math.max(0, a);
+    h.legL.rotation.z = 0.04 + 0.32 * mv * Math.max(0, a); h.legR.rotation.z = -0.04 - 0.32 * mv * Math.max(0, -a);
+    h.kneeL.rotation.x = h.kneeR.rotation.x = 0.36;
+    h.armL.rotation.x = 0.5 * a * mv; h.armR.rotation.x = -0.5 * a * mv; h.armL.rotation.z = 0.22; h.armR.rotation.z = -0.22; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.3;
+    for (let i = 0; i < 2; i++) G.blades[i].rotation.x = -((i ? h.legR : h.legL).rotation.x + (i ? h.kneeR : h.kneeL).rotation.x);
+  }
+}
+// ---- the island: snowy ground, pine trees, the runs, the chairlift, the lodge and the rink
+const LIFT = { s: 0, sp: 9, gap: 20, path: [], Lp: 0, N: 0, mesh: null, ride: null, day: store.get('liftDay', null), season: !!store.get('liftSeason', 0), cull: 0 };
+function liftPt(s, out) { // a point on the up line (s = 0 at the bottom)
+  const P = LIFT.path; s = clamp(s, 0, LIFT.Lp); let i = 1; while (i < P.length - 1 && P[i].s < s) i++;
+  const a = P[i - 1], b = P[i], t = (s - a.s) / Math.max(1e-6, b.s - a.s); out.set(PEAK.LX, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); return out;
+}
+function buildPeak() {
+  const rnd = mulberry32(7721);
+  // the ground: white snow, grey rock on the steepest bits, a sandy edge at the sea
+  const W = 1040, D = 1060, g = new THREE.PlaneGeometry(W, D, 156, 160); g.rotateX(-Math.PI / 2); g.translate((PEAK.x0 + PEAK.x1) / 2, 0, (PEAK.z0 + PEAK.z1) / 2);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), h = terrainH(x, z); p.setY(i, h);
+    const sl = Math.hypot(terrainH(x + 2, z) - terrainH(x - 2, z), terrainH(x, z + 2) - terrainH(x, z - 2)) / 4; let r, gg, b;
+    if (h < -0.5) { r = 0.42; gg = 0.4; b = 0.32; } else if (h < 2.2) { r = 0.84; gg = 0.76; b = 0.6; }
+    else { const rock = smooth(0.62, 0.95, sl), sh = 0.95 + 0.04 * Math.sin(x * 0.31) * Math.cos(z * 0.27); r = lerp(0.8 * sh, 0.45, rock); gg = lerp(0.84 * sh, 0.44, rock); b = lerp(0.9 * sh, 0.47, rock); }
+    col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })); ground.receiveShadow = true; scene.add(ground);
+  const Y = PEAK.base, P = [], add = (geo) => P.push(geo);
+  // the parking lot and the plaza in front of the lodge
+  { const lot = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#3b3d44'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8eef4'; for (let k = 0; k <= 8; k++) { c.fillRect(k * 32 - 1, 0, 3, 88); c.fillRect(k * 32 - 1, 168, 3, 88); } c.fillRect(0, 126, w, 4); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(PARKLOT.x1 - PARKLOT.x0, PARKLOT.z1 - PARKLOT.z0).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: lot, roughness: 0.85 })); m.position.set((PARKLOT.x0 + PARKLOT.x1) / 2, Y + 0.04, (PARKLOT.z0 + PARKLOT.z1) / 2); m.receiveShadow = true; scene.add(m);
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(PARKLOT.x0 - (LODGE.x + LODGE.w / 2), 10).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9b8f80, roughness: 0.9 })); path.position.set((PARKLOT.x0 + LODGE.x + LODGE.w / 2) / 2, Y + 0.03, LODGE.z); path.receiveShadow = true; scene.add(path); }
+  // ---- the lodge: a big wooden chalet with a snowy roof, warm windows and a sign
+  { const L = LODGE, x0 = L.x - L.w / 2, x1 = L.x + L.w / 2, z0 = L.z - L.d / 2, z1 = L.z + L.d / 2, H = 7.5, wood = 0x7a5236, trim = 0xf1e6d2;
+    add(boxAt(L.w, 0.6, L.d, L.x, Y + 0.3, L.z, 0x8d8276)); add(boxAt(L.w, H, L.d, L.x, Y + H / 2, L.z, wood));
+    for (let k = 0; k <= 8; k++) add(boxAt(0.3, H, 0.3, x0 + k * L.w / 8, Y + H / 2, z1 + 0.05, 0x5b3a22));
+    for (const zz of [z0 - 0.05, z1 + 0.05]) add(boxAt(L.w + 0.4, 0.3, 0.3, L.x, Y + H, zz, 0x5b3a22));
+    const rise = 6.5, half = L.d / 2 + 1.6, sl = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+    for (const sd of [-1, 1]) { const r = new THREE.BoxGeometry(L.w + 3, 0.5, sl); r.rotateX(sd * ang); r.translate(L.x, Y + H + rise / 2 + 0.1, L.z + sd * half / 2); add(colorize(r, 0xdde4ec)); const u = new THREE.BoxGeometry(L.w + 3.1, 0.2, sl); u.rotateX(sd * ang); u.translate(L.x, Y + H + rise / 2 - 0.25, L.z + sd * half / 2); add(colorize(u, 0x4a3020)); }
+    for (const xx of [x0 - 0.1, x1 + 0.1]) { const tri = new THREE.BufferGeometry(), v = [xx, Y + H, L.z - half + 1.6, xx, Y + H, L.z + half - 1.6, xx, Y + H + rise - 0.3, L.z]; tri.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2)); tri.setIndex([0, 1, 2, 0, 2, 1]); const tn = tri.toNonIndexed(); tn.computeVertexNormals(); add(colorize(tn, 0x6b4529)); }
+    add(boxAt(2.4, 5, 2.4, x0 + 6, Y + H + rise - 1, L.z - 3, 0x8d8276), boxAt(2.8, 0.4, 2.8, x0 + 6, Y + H + rise + 1.6, L.z - 3, 0xdde4ec));
+    add(boxAt(0.3, 3.0, 2.6, x1 + 0.12, Y + 1.5, L.z, 0x3b2414), boxAt(3.2, 0.3, 4.4, x1 + 1.4, Y + 3.4, L.z, 0x5b3a22), boxAt(3.6, 0.15, 4.8, x1 + 1.5, Y + 3.62, L.z, 0xdde4ec));
+    for (const zz of [L.z - 2.1, L.z + 2.1]) add(boxAt(0.25, 3.4, 0.25, x1 + 2.8, Y + 1.7, zz, 0x5b3a22));
+    const win = []; for (let k = 0; k < 6; k++) for (const zz of [z0 - 0.08, z1 + 0.08]) win.push(boxAt(2.4, 1.8, 0.06, x0 + 3 + k * 5.2, Y + 2.6, zz)); for (const zz of [L.z - 6, L.z + 6]) win.push(boxAt(0.06, 1.8, 3.2, x1 + 0.1, Y + 2.6, zz));
+    const wm = new THREE.Mesh(mergeAll(win), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.6) })); scene.add(wm);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ map: textTex('FROST PEAK LODGE', 1024, 170, '#ffffff'), transparent: true, color: new THREE.Color(1.4, 1.4, 1.4) })); sign.position.set(x1 + 0.2, Y + 5.6, L.z); sign.rotation.y = Math.PI / 2; scene.add(sign);
+    const sub = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.7), new THREE.MeshBasicMaterial({ map: textTex('LUNCH · SKI SHOP · LIFT PASSES', 1024, 100, '#ffd48a'), transparent: true })); sub.position.set(x1 + 0.2, Y + 4.6, L.z); sub.rotation.y = Math.PI / 2; scene.add(sub);
+    addBoxY(x0, x1, z0, z1, Y - 1, Y + H + rise); addPost(x1 + 2.8, L.z - 2.1, 0.2, Y + 4); addPost(x1 + 2.8, L.z + 2.1, 0.2, Y + 4);
+    shopsData.push({ dx: x1 + 0.2, dz: L.z, nx: 1, nz: 0, type: 'lodge', name: 'Frost Peak Lodge', peak: true, y: Y + 0.05 });
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })); ring.position.set(x1 + 1.5, Y + 0.35, L.z); scene.add(ring); }
+  // ---- the welcome arch where the bridge reaches the island
+  { const ax = PEAK.RX, az = 2048, w = 13; add(boxAt(0.6, 6.5, 0.6, ax - w / 2, Y + 3.25, az, 0x5b3a22), boxAt(0.6, 6.5, 0.6, ax + w / 2, Y + 3.25, az, 0x5b3a22), boxAt(w + 1.4, 1.6, 0.4, ax, Y + 6.6, az, 0x5b3a22), boxAt(w + 1.8, 0.3, 0.9, ax, Y + 7.5, az, 0xdde4ec));
+    for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.3), new THREE.MeshBasicMaterial({ map: textTex('⛷ FROST PEAK SKI RESORT', 1024, 104, '#ffffff'), transparent: true })); s.position.set(ax, Y + 6.6, az + sd * 0.22); if (sd < 0) s.rotation.y = Math.PI; scene.add(s); }
+    addPost(ax - w / 2, az, 0.4, Y + 7); addPost(ax + w / 2, az, 0.4, Y + 7); }
+  // ---- the ice rink at the base, with boards, a skate booth and lights
+  buildRink(RINKS[0], P);
+  // ---- the chairlift: towers up the mountain, a station at the bottom and one at the top
+  { const zB = PEAK.zb + 2, zT = PEAK.zt + 12, gB = terrainH(PEAK.LX, zB), gT = terrainH(PEAK.LX, zT), pts = [{ z: zB, y: gB + 3 }];
+    for (let z = zB + 40; z < zT - 30; z += 58) pts.push({ z, y: terrainH(PEAK.LX + 2.4, z) + 9.5, tower: true });
+    pts.push({ z: zT, y: gT + 3 }); let s = 0; pts.forEach((q, i) => { if (i) s += Math.hypot(q.z - pts[i - 1].z, q.y - pts[i - 1].y); q.s = s; }); LIFT.path = pts; LIFT.Lp = s; LIFT.N = Math.floor(2 * s / LIFT.gap); LIFT.gap = 2 * s / LIFT.N;
+    const T = [];
+    for (const q of pts) if (q.tower) { const gy = Math.min(terrainH(PEAK.LX, q.z), terrainH(PEAK.LX + 2.4, q.z), terrainH(PEAK.LX - 2.4, q.z)) - 0.5; T.push(colorize(new THREE.CylinderGeometry(0.32, 0.45, q.y + 0.6 - gy, 8).translate(PEAK.LX, (q.y + 0.6 + gy) / 2, q.z), 0x6b7380), boxAt(6.4, 0.35, 0.4, PEAK.LX, q.y + 0.6, q.z, 0x59616c), boxAt(0.5, 0.4, 1.4, PEAK.LX + 2.4, q.y + 0.2, q.z, 0x2b2f36), boxAt(0.5, 0.4, 1.4, PEAK.LX - 2.4, q.y + 0.2, q.z, 0x2b2f36)); addCollider({ box: false, x: PEAK.LX, z: q.z, r: 0.55, minX: PEAK.LX - 0.55, maxX: PEAK.LX + 0.55, minZ: q.z - 0.55, maxZ: q.z + 0.55, h: q.y, y0: gy - 1 }); }
+    for (const [zz, gy, top] of [[zB, gB, false], [zT, gT, true]]) { // the stations: a roof over the big wheel
+      for (const [ox, oz] of [[-3.6, -4], [3.6, -4], [-3.6, 4], [3.6, 4]]) { T.push(boxAt(0.4, 6.2, 0.4, PEAK.LX + ox, gy + 3.1, zz + oz, 0x5b3a22)); addCollider({ box: false, x: PEAK.LX + ox, z: zz + oz, r: 0.3, minX: PEAK.LX + ox - 0.3, maxX: PEAK.LX + ox + 0.3, minZ: zz + oz - 0.3, maxZ: zz + oz + 0.3, h: gy + 6, y0: gy - 1 }); }
+      T.push(boxAt(9.2, 0.4, 10.2, PEAK.LX, gy + 6.3, zz, 0x5b3a22), boxAt(9.6, 0.25, 10.6, PEAK.LX, gy + 6.6, zz, 0xdde4ec), colorize(new THREE.CylinderGeometry(2.5, 2.5, 0.35, 28).translate(PEAK.LX, gy + 3.2, zz + (top ? 1.5 : -1.5)), 0x8a929c), boxAt(0.7, 3.2, 0.7, PEAK.LX, gy + 1.6, zz + (top ? 1.5 : -1.5), 0x59616c));
+      T.push(boxAt(2.2, 0.05, 3.4, PEAK.LX + 2.4, gy + 0.05, zz + (top ? -1.5 : -3.2), 0xffc857), boxAt(2.2, 0.05, 3.4, PEAK.LX - 2.4, gy + 0.05, zz + (top ? 3.2 : 1.5), 0x9ad8f2));
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), new THREE.MeshBasicMaterial({ map: textTex(top ? 'SUMMIT · 640 FT' : 'CHAIRLIFT · $10 DAY PASS', 1024, 160, '#ffffff'), transparent: true, side: THREE.DoubleSide })); sg.position.set(PEAK.LX, gy + 5.5, zz + (top ? 5.25 : -5.25)); scene.add(sg);
+    }
+    const tm = new THREE.Mesh(mergeAll(T), vcolMat); tm.castShadow = true; scene.add(tm);
+    const cab = []; for (const sd of [-1, 1]) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b.z - a.z, b.y - a.y), cg = new THREE.CylinderGeometry(0.04, 0.04, l, 4); cg.rotateX(Math.PI / 2); cg.rotateX(-Math.atan2(b.y - a.y, b.z - a.z)); cg.translate(PEAK.LX + sd * 2.4, (a.y + b.y) / 2, (a.z + b.z) / 2); cab.push(cg); }
+    scene.add(new THREE.Mesh(mergeAll(cab), new THREE.MeshBasicMaterial({ color: 0x1d2026 })));
+    const chair = mergeAll([boxAt(0.08, 2.4, 0.08, 0, -1.2, 0, 0x59616c), boxAt(0.3, 0.25, 0.4, 0, 0, 0, 0x2b2f36), boxAt(2.2, 0.08, 0.08, 0, -1.95, -0.2, 0x59616c), boxAt(2.1, 0.12, 0.6, 0, -2.44, 0.12, 0xc8372d), boxAt(2.1, 0.6, 0.08, 0, -2.1, -0.2, 0xc8372d), boxAt(0.06, 0.06, 0.8, -1.05, -2.1, 0.2, 0x59616c), boxAt(0.06, 0.06, 0.8, 1.05, -2.1, 0.2, 0x59616c), boxAt(2.1, 0.05, 0.05, 0, -1.75, 0.6, 0xffc857), boxAt(2.1, 0.05, 0.3, 0, -2.9, 0.55, 0x59616c)]);
+    LIFT.mesh = new THREE.InstancedMesh(chair, vcolMat, LIFT.N); LIFT.mesh.castShadow = true; LIFT.mesh.frustumCulled = false; scene.add(LIFT.mesh); liftChairs(); }
+  // ---- the runs: coloured poles along both edges and a trail map at the top and the bottom
+  { const poles = []; for (const r of RUNS) for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+      for (let s = 0; s < l; s += 34) for (const sd of [-1, 1]) { const x = a[0] + (b[0] - a[0]) * s / l + nx * sd * r.w / 2, z = a[1] + (b[1] - a[1]) * s / l + nz * sd * r.w / 2, y = terrainH(x, z); poles.push(boxAt(0.09, 1.8, 0.09, x, y + 0.9, z, r.c), boxAt(0.5, 0.5, 0.06, x, y + 1.65, z, r.c)); } }
+    scene.add(new THREE.Mesh(mergeAll(poles), vcolMat));
+    const mapTex = canvasTex(512, 384, (c, w, h) => { c.fillStyle = '#fbfdff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d2733'; c.font = '800 40px system-ui, sans-serif'; c.fillText('FROST PEAK · TRAILS', 24, 56); RUNS.forEach((r, i) => { c.fillStyle = r.css; c.font = '800 46px system-ui, sans-serif'; c.fillText(r.sym, 30, 140 + i * 84); c.fillStyle = '#1d2733'; c.font = '800 34px system-ui, sans-serif'; c.fillText(r.name, 90, 128 + i * 84); c.font = '600 24px system-ui, sans-serif'; c.fillStyle = '#5b6675'; c.fillText(r.lv === 'EASY' ? 'Easy · nice and slow' : r.lv === 'MEDIUM' ? 'Medium · a bit faster' : 'Expert · steep and fast!', 90, 158 + i * 84); }); });
+    for (const [x, z, yaw] of [[PEAK.LX - 12, PEAK.zt + 4, 0], [PEAK.LX - 14, PEAK.zb - 6, Math.PI]]) { const y = terrainH(x, z); const b = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ map: mapTex, side: THREE.DoubleSide })); b.position.set(x, y + 2.6, z); b.rotation.y = yaw; scene.add(b); scene.add(new THREE.Mesh(mergeAll([boxAt(0.2, 2.2, 0.2, x - 1.7, y + 1.1, z, 0x5b3a22), boxAt(0.2, 2.2, 0.2, x + 1.7, y + 1.1, z, 0x5b3a22)]), vcolMat)); }
+  }
+  // ---- snowy pine trees, never on a run, the lift line, the base or the road
+  { const T = [], rd = peakRoadPts();
+    for (let k = 0; k < 4200 && T.length < 900; k++) {
+      const x = PEAK.x0 + 20 + rnd() * (PEAK.x1 - PEAK.x0 - 40), z = PEAK.z0 + 40 + rnd() * (PEAK.z1 - PEAK.z0 - 60), y = terrainH(x, z);
+      if (y < 4 || RUNS.some((r) => polyD(x, z, r.pts) < r.w / 2 + 3) || Math.abs(x - PEAK.LX) < 16 || (z < PEAK.zb + 16 && Math.abs(x - PEAK.cx) < 260) || (z > PEAK.zt - 14 && z < PEAK.zs + 8 && Math.abs(x - PEAK.LX) < 45)) continue;
+      if (rd.some((q) => Math.hypot(q[0] - x, q[1] - z) < 12)) continue;
+      const sl = Math.hypot(terrainH(x + 2, z) - terrainH(x - 2, z), terrainH(x, z + 2) - terrainH(x, z - 2)) / 4; if (sl > 0.8) continue;
+      const s = 0.7 + rnd() * 0.7; T.push({ x, y, z, s, yaw: rnd() * 6.28 });
+      addCollider({ box: false, x, z, r: 0.45 * s, minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5, h: y + 6, y0: y - 1 });
+    }
+    const pine = mergeAll([colorize(new THREE.CylinderGeometry(0.22, 0.34, 2.2, 6).translate(0, 1.1, 0), 0x5b4030), colorize(new THREE.ConeGeometry(2.3, 3.6, 8).translate(0, 3.2, 0), 0x22402a), colorize(new THREE.ConeGeometry(2.0, 1.2, 8).translate(0, 4.4, 0), 0xf1f6fb), colorize(new THREE.ConeGeometry(1.8, 3.2, 8).translate(0, 5.0, 0), 0x284a30), colorize(new THREE.ConeGeometry(1.5, 1.1, 8).translate(0, 6.0, 0), 0xf1f6fb), colorize(new THREE.ConeGeometry(1.1, 2.4, 8).translate(0, 6.9, 0), 0x2c5234), colorize(new THREE.ConeGeometry(0.8, 1.2, 8).translate(0, 7.8, 0), 0xf6f9fc)]);
+    const im = new THREE.InstancedMesh(pine, vcolMat, T.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    T.forEach((t, i) => { q.setFromAxisAngle(Y_UP, t.yaw); v.set(t.x, t.y - 0.2, t.z); sc.set(t.s, t.s, t.s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); }); im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  const pm = new THREE.Mesh(mergeAll(P), vcolMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm);
+  // ---- people skiing down the runs, and skaters on the rink
+  for (let k = 0; k < 6; k++) { const h = makeHuman(randomLook(), true); scene.add(h.root); SKI.npcs.push({ h, kind: 'ski', run: RUNS[k % 3], u: k / 6, sp: 0.018 + 0.008 * (k % 3), w: (k % 2 ? -0.2 : 0.2) }); }
+}
+// a rink: white ice inside low boards with a gap to walk in, a skate booth by the gap, string lights and skaters going round
+function buildRink(R, P) {
+  const y = R.y, x0 = R.x - R.w / 2, x1 = R.x + R.w / 2, z0 = R.z - R.d / 2, z1 = R.z + R.d / 2, gap = 2.6, own = !P; if (own) P = [];
+  const ice = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdff1fb, roughness: 0.08, metalness: 0.15 })); ice.position.set(R.x, y + 0.025, R.z); ice.receiveShadow = true; scene.add(ice);
+  const lines = new THREE.Mesh(mergeAll([boxAt(0.3, 0.01, R.d - 0.6, R.x, y + 0.035, R.z, 0xe0475b), boxAt(0.18, 0.01, R.d - 0.6, R.x - R.w / 4, y + 0.035, R.z, 0x3a6fd6), boxAt(0.18, 0.01, R.d - 0.6, R.x + R.w / 4, y + 0.035, R.z, 0x3a6fd6)]), vcolMat); scene.add(lines);
+  const B = 0xf4f6f8, T = 0x3a6fd6, wall = (ax, az, bx, bz) => { const w = Math.max(Math.abs(bx - ax), 0.2), d = Math.max(Math.abs(bz - az), 0.2), cx = (ax + bx) / 2, cz = (az + bz) / 2; P.push(boxAt(w, 1.05, d, cx, y + 0.52, cz, B), boxAt(w + 0.04, 0.1, d + 0.04, cx, y + 1.08, cz, T)); addBoxY(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, y - 0.5, y + 1.1); };
+  wall(x0, z0, x1, z0); wall(x0, z1, x1, z1); wall(x0, z0, x0, z1); wall(x1, z0, x1, R.z - gap / 2); wall(x1, R.z + gap / 2, x1, z1);
+  // the booth just outside the gap
+  const bx = x1 + 4.2, bz = R.z - 5; P.push(boxAt(3.4, 2.6, 2.6, bx, y + 1.3, bz, 0x3a6fd6), boxAt(3.8, 0.3, 3.0, bx, y + 2.75, bz, 0xdde4ec), boxAt(3.6, 0.12, 0.6, bx, y + 1.1, bz + 1.5, 0xf1e6d2)); addBoxY(bx - 1.7, bx + 1.7, bz - 1.3, bz + 1.3, y - 0.5, y + 2.8);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.7), new THREE.MeshBasicMaterial({ map: textTex('⛸ SKATES $5', 512, 104, '#ffffff'), transparent: true })); sg.position.set(bx, y + 2.15, bz + 1.32); scene.add(sg);
+  R.booth = { x: bx, z: bz + 2.1 };
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(8, 1), new THREE.MeshBasicMaterial({ map: textTex(R.name.toUpperCase(), 1024, 128, '#ffffff'), transparent: true, side: THREE.DoubleSide })); nm.position.set(R.x, y + 4.6, z0 - 0.4); scene.add(nm);
+  P.push(boxAt(0.2, 4.2, 0.2, R.x - 4.2, y + 2.1, z0 - 0.4, 0x2b2f36), boxAt(0.2, 4.2, 0.2, R.x + 4.2, y + 2.1, z0 - 0.4, 0x2b2f36));
+  // string lights round the rink on four poles
+  const bulbs = [], cols = [0xffd166, 0xff6b6b, 0x9ad8f2, 0x7dff8a, 0xffffff];
+  for (const [cx, cz] of [[x0 - 0.6, z0 - 0.6], [x1 + 0.6, z0 - 0.6], [x1 + 0.6, z1 + 0.6], [x0 - 0.6, z1 + 0.6]]) { P.push(boxAt(0.16, 4.4, 0.16, cx, y + 2.2, cz, 0x2b2f36)); addPost(cx, cz, 0.12, y + 4.4); }
+  const corner = [[x0 - 0.6, z0 - 0.6], [x1 + 0.6, z0 - 0.6], [x1 + 0.6, z1 + 0.6], [x0 - 0.6, z1 + 0.6]];
+  for (let i = 0; i < 4; i++) { const a = corner[i], b = corner[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0.8; s < l; s += 1.4) { const t = s / l, sag = Math.sin(Math.PI * t) * 0.8; bulbs.push(colorize(new THREE.SphereGeometry(0.11, 6, 4).translate(a[0] + (b[0] - a[0]) * t, y + 4.3 - sag, a[1] + (b[1] - a[1]) * t), cols[bulbs.length % 5])); } }
+  scene.add(new THREE.Mesh(mergeAll(bulbs), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.7, 1.7, 1.7) })));
+  if (own) { const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+  for (let k = 0; k < 4; k++) { const h = makeHuman(randomLook(), true); scene.add(h.root); SKI.npcs.push({ h, kind: 'skate', rink: R, u: k / 4 + Math.random() * 0.1, sp: 0.055 + Math.random() * 0.03, rr: 0.62 + 0.2 * (k % 2) }); }
+}
+// the city rink sits in Plaza Central, downtown
+function buildCityRink() {
+  const b = blocks.find((q) => q.kind === 'plaza'); if (!b) return;
+  const R = { name: 'Plaza Central Ice Rink', x: b.cx, z: b.cz - 14.5, w: 24, d: 12, y: CURB, city: true }; RINKS.push(R); buildRink(R, null);
+}
+// the road to the island: a bridge that carries on from the dead end of Oak Hollow Road, curves round and runs south
+let PEAK_RD = null;
+function peakRoadPts() {
+  if (PEAK_RD) return PEAK_RD; PEAK_RD = [];
+  const r = HILLS.roads.find((q) => q.name === 'Oak Hollow Road'); if (!r) return PEAK_RD;
+  const k = r.n - 1, tx = r.x[k] - r.x[k - 6], tz = r.z[k] - r.z[k - 6], l = Math.hypot(tx, tz) || 1; let x = r.x[k] - tx / l * 3, z = r.z[k] - tz / l * 3, a = Math.atan2(tx / l, tz / l);
+  const P = PEAK_RD; P.push([x, z, r.h[k]]); const R = 40, ds = 5;
+  for (let i = 0; i < 3; i++) { x += Math.sin(a) * ds; z += Math.cos(a) * ds; P.push([x, z]); }
+  while (a > 0.01) { a = Math.max(0, a - ds / R); x += Math.sin(a) * ds; z += Math.cos(a) * ds; P.push([x, z]); }
+  const xs = x, zs = z, zE = 2050, n = Math.ceil((zE - zs) / 20);
+  for (let i = 1; i <= n; i++) { const t = i / n, e = t * t * (3 - 2 * t); P.push([xs + (PEAK.RX - xs) * e, zs + (zE - zs) * t]); }
+  let L = 0; P[0].push(0); for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P[i][3] = L; }
+  const h0 = r.h[k], h1 = PEAK.base + 0.2, flat = 30; // level for a little way, then a gentle slope down to the resort
+  for (const q of P) q[2] = q[3] < flat ? h0 : lerp(h0, h1, (q[3] - flat) / (L - flat));
+  return P;
+}
+function peakRoad() {
+  const P = peakRoadPts();
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ex = (b[0] - a[0]) / l * 0.6, ez = (b[1] - a[1]) / l * 0.6; const d = addDeck(a[0] - ex, a[1] - ez, b[0] + ex, b[1] + ez, 10, a[2], b[2]); d.peak = true; }
+}
+const peakRoadNear = (x, z, r) => peakRoadPts().some((q) => Math.hypot(q[0] - x, q[1] - z) < r);
+// ---- the chairlift: chairs go round all the time · sit down at the bottom (or the top) with your family
+function liftChairs() {
+  const M = LIFT.mesh; if (!M) return; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), qd = new THREE.Quaternion().setFromAxisAngle(Y_UP, Math.PI);
+  for (let k = 0; k < LIFT.N; k++) { const u = (LIFT.s + k * LIFT.gap) % (2 * LIFT.Lp); if (u < LIFT.Lp) { liftPt(u, v); v.x += 2.4; q.identity(); } else { liftPt(2 * LIFT.Lp - u, v); v.x -= 2.4; q.copy(qd); } m4.compose(v, q, one); M.setMatrixAt(k, m4); }
+  M.instanceMatrix.needsUpdate = true;
+}
+const liftChairU = (k) => (LIFT.s + k * LIFT.gap) % (2 * LIFT.Lp);
+const liftSpot = (top) => { const y = terrainH(PEAK.LX + (top ? -2.4 : 2.4), top ? PEAK.zt + 12 : PEAK.zb + 2); return top ? { x: PEAK.LX - 2.4, z: PEAK.zt + 12 + 2.2, y } : { x: PEAK.LX + 2.4, z: PEAK.zb + 2 - 2.6, y }; };
+function liftNear() {
+  if (LIFT.ride || player.car || game.inside || !player.alive || PG.me || player.sit || !inPeakRect(player.pos.x, player.pos.z)) return null;
+  for (const top of [false, true]) { const s = liftSpot(top); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 2.6 && Math.abs(player.pos.y - s.y) < 2) return top ? 'down' : 'up'; }
+  return null;
+}
+function liftBoard(dir) {
+  const today = snowDay();
+  if (dir === 'up' && cityAsleep()) { toast('The chairlift is closed for the night · it opens again in the morning', 3400); return; }
+  if (!LIFT.season && LIFT.day !== today) { if (game.cash < 10) { toast('A day pass for the chairlift is $10 for your whole family', 3200); return; } addCash(-10, 'Frost Peak lift pass'); LIFT.day = today; store.set('liftDay', today); toast('🎟 Day pass! The chairlift is free for the rest of today · for your whole family', 3200); }
+  // the next chair to come round: everyone sits on it
+  const at = dir === 'up' ? 0.5 : LIFT.Lp + 0.5; let best = 0, bd = 1e9; for (let k = 0; k < LIFT.N; k++) { const d = Math.abs(((liftChairU(k) - at) % (2 * LIFT.Lp) + 3 * LIFT.Lp) % (2 * LIFT.Lp) - LIFT.Lp); if (d < bd) { bd = d; best = k; } }
+  LIFT.s = ((at - best * LIFT.gap) % (2 * LIFT.Lp) + 2 * LIFT.Lp) % (2 * LIFT.Lp); liftChairs();
+  LIFT.ride = { k: best, dir, t: 0 }; player.vel.set(0, 0, 0); fam.snap = true; initAudio(); sfxChime();
+  fadeFlash(dir === 'up' ? 'You sit down on the chairlift…' : 'You ride the chairlift down…', 0.4);
+  toast(dir === 'up' ? '🚡 Up to the top of Frost Peak! Look at the view · drag to look around' : '🚡 Riding down to the lodge', 3200);
+}
+function liftRide(dt) {
+  const R = LIFT.ride, u = liftChairU(R.k), up = R.dir === 'up', v = new THREE.Vector3(); R.t += dt;
+  const done = up ? u >= LIFT.Lp - 0.6 || u < 0.2 : u < 0.6 || u < LIFT.Lp - 0.1 && R.t > 3;
+  if (done) { liftOff(); return; }
+  if (up) { liftPt(u, v); v.x += 2.4; } else { liftPt(2 * LIFT.Lp - u, v); v.x -= 2.4; }
+  const h = player.h, sd = up ? 1 : -1; h.root.visible = true; h.root.position.set(v.x + 0.3 * sd, v.y - 2.85, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); snowPose(h, SKI.ski ? 'skilift' : null, 0, game.time);
+  player.pos.set(v.x + 0.3 * sd, v.y - 2.85, v.z); player.vel.set(0, 0, 0); player.yaw = up ? 0 : Math.PI; player.onGround = false;
+}
+function liftOff() {
+  const R = LIFT.ride; LIFT.ride = null; fam.snap = true; const top = R.dir === 'up';
+  const x = top ? PEAK.LX + 7 : PEAK.LX - 7, z = top ? PEAK.zt + 8 : PEAK.zb - 4, y = terrainH(x, z);
+  player.pos.set(x, y + 0.05, z); player.vel.set(0, 0, 0); player.onGround = true; player.yaw = Math.PI; cam.yaw = 0; cam.init = false; snowPose(player.h, null, 0, 0);
+  if (top) toast(SKI.ski ? `⛷ The top of Frost Peak! Ski down · ${RUNS.map((r) => `${r.sym} ${r.name} (${r.lv.toLowerCase()})`).join(' · ')} · pull back on the stick to slow down` : '🏔 The top of Frost Peak! Buy skis at the ski shop in the lodge to ski down · or tap LIFT ↓ to ride back down', 5200);
+  else toast('Back at the lodge · lunch, the ski shop and the ice rink are right here', 3200);
+}
+function liftFam() { // everyone sits next to you on the chair
+  const R = LIFT.ride, u = liftChairU(R.k), up = R.dir === 'up', v = new THREE.Vector3(), sd = up ? 1 : -1, seats = [-0.3, 0.88, -0.88, 0.88]; if (up) { liftPt(u, v); v.x += 2.4; } else { liftPt(2 * LIFT.Lp - u, v); v.x -= 2.4; }
+  let n = 0; for (const m of fam.list) { if (m.bag) m.bag.visible = false; if (m.away) { if (!m.srShow) m.h.root.visible = false; continue; } const h = m.h, o = seats[n++ % 4]; h.root.visible = true; h.root.position.set(v.x + o * sd, v.y - 2.4 - 0.45 * m.sc, v.z + 0.06 * sd); h.root.rotation.set(0, up ? 0 : Math.PI, 0, 'YXZ'); poseSit(h, 0.47, false); snowPose(h, SKI.skiFam ? 'skilift' : null, 0, 0); m.fx = undefined; }
+}
+// ---- the family on skis and skates: they wear theirs when you are skiing or skating too, and the kids skate laps while you rest
+function famSnow(m, h, sp, i) {
+  const mode = SKI.mode === 'ski' && SKI.skiFam && inPeakRect(m.fx, m.fz) && snowModeAt(m.fx, m.fz, m.fy) !== null ? 'ski' : (SKI.mode === 'skate' || SKI.mode === 'ice') && snowFamSkates() && rinkAt(m.fx, m.fz, m.fy) ? 'skate' : null;
+  if (mode === 'ski' && SKI.mode === 'ski') { // ski side by side with you (not behind, where they would block the view)
+    const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), sd = [2.6, -2.6, 4.9, -4.9][i % 4], bk = 0.8 + 0.7 * (i >> 1), x = player.pos.x + fz * sd - fx * bk, z = player.pos.z - fx * sd - fz * bk;
+    m.fx = x; m.fz = z; m.fy = terrainH(x, z); m.yaw = player.yaw; h.root.position.set(x, m.fy, z); h.root.rotation.set(0, player.yaw, 0, 'YXZ');
+  }
+  snowPose(h, mode, mode === 'ski' ? Math.max(sp, SKI.sp) : sp, game.time + i * 0.7);
+}
+function rinkLap(m, i, dt) {
+  const R = SKI.mode === 'skate' || SKI.mode === 'ice' ? rinkAt(player.pos.x, player.pos.z, player.pos.y) : null;
+  if (!R || !m.kid || !snowFamSkates() || SKI.still < 1.5) { m.lap = null; return false; }
+  if (!m.lap) m.lap = { a: Math.atan2((m.fz ?? player.pos.z) - R.z, (m.fx ?? player.pos.x) - R.x) };
+  const L = m.lap, rx = R.w / 2 - 2.2 - i * 0.9, rz = R.d / 2 - 2.0 - i * 0.6; L.a += dt * 3.2 / Math.max(3, (rx + rz) / 2);
+  const ox = m.fx ?? R.x, oz = m.fz ?? R.z, tx = R.x + Math.cos(L.a) * rx, tz = R.z + Math.sin(L.a) * rz, k = 1 - Math.exp(-3 * dt); m.fx = ox + (tx - ox) * k; m.fz = oz + (tz - oz) * k; m.fy = R.y;
+  const sp = Math.hypot(m.fx - ox, m.fz - oz) / Math.max(dt, 1e-3); if (sp > 0.2) m.yaw = Math.atan2(m.fx - ox, m.fz - oz);
+  const h = m.h; h.root.visible = true; h.root.position.set(m.fx, m.fy, m.fz); h.root.rotation.set(0, m.yaw, 0, 'YXZ'); poseHuman(h, dt, 0, false, game.time); snowPose(h, 'skate', Math.max(2.6, sp), game.time + i);
+  return true;
+}
+// ---- the action button: LIFT at the chairlift, SKATES at a rink booth
+function rinkBoothNear() { if (player.car || game.inside || !player.alive) return null; for (const R of RINKS) if (R.booth && Math.hypot(player.pos.x - R.booth.x, player.pos.z - R.booth.z) < 2.2 && Math.abs(player.pos.y - R.y) < 1.5) return R; return null; }
+function peakLbl() { if (LIFT.ride) return ''; const l = liftNear(); if (l) return l === 'up' ? 'LIFT' : 'LIFT ↓'; return rinkBoothNear() ? 'SKATES' : ''; }
+function peakAct() {
+  if (LIFT.ride) return false; const l = liftNear(); if (l) { liftBoard(l); return true; }
+  const R = rinkBoothNear(); if (R) { openShopPanel({ type: 'rink', title: `⛸ ${R.name}`, outdoor: true }); return true; }
+  return false;
+}
+function peakHint() {
+  if (LIFT.ride) return LIFT.ride.dir === 'up' ? '🚡 Riding the chairlift to the top of Frost Peak' : '🚡 Riding the chairlift down to the lodge';
+  if (player.car || game.inside) return '';
+  const l = liftNear(); if (l) return l === 'up' ? `🚡 Tap LIFT to ride to the top${LIFT.season || LIFT.day === snowDay() ? ' · your day pass is good all day' : ' · a day pass is $10 for the whole family'}` : '🚡 Tap LIFT ↓ to ride the chairlift back down';
+  if (rinkBoothNear()) return snowSkates() ? '⛸ Tap SKATES for skates for your family and hot cocoa' : '⛸ Tap SKATES to rent ice skates · $5';
+  if (SKI.mode === 'ski') return `⛷ Skiing${runAt(player.pos.x, player.pos.z) ? ' · ' + runAt(player.pos.x, player.pos.z).name : ''} · ${Math.round(SKI.sp * 2.237)} mph · steer with the stick · pull back to slow down`;
+  if (SKI.mode === 'skate') return '⛸ Skating! Glide around the rink';
+  if (SKI.mode === 'ice') return 'Slippery! Rent skates at the booth by the gap in the boards';
+  return '';
+}
+// ---- the shop panels: the lodge café, the ski shop and the rink booth
+function lodgeFoodItems() {
+  const fn = fam.out ? fam.list.filter((m) => !m.away).length : 0, eat = (what, hp) => () => { heal(hp); return `${what} · +${hp} health${fn ? ' · your family has some too' : ''}`; };
+  return [
+    { name: 'Hot cocoa with marshmallows', desc: 'Warms you right up', price: 3, sw: 0x7a4a2a, buy: eat('Mmm, hot cocoa! ☕', 8) },
+    { name: 'Chili in a bread bowl', desc: 'A big warm lunch', price: 8, sw: 0xb5452a, buy: eat('Yum, chili! 🍲', 25) },
+    { name: 'Chicken noodle soup', desc: 'With crackers', price: 6, sw: 0xf1c76a, buy: eat('Warm soup! 🍜', 20) },
+    { name: 'Grilled cheese sandwich', desc: 'Toasty and gooey', price: 5, sw: 0xf4a261, buy: eat('Grilled cheese! 🥪', 15) },
+    { name: 'Pizza slice', desc: 'Cheese or pepperoni', price: 4, sw: 0xe76f51, buy: eat('Pizza! 🍕', 14) },
+    { name: 'Family lunch', desc: 'Soup, sandwiches and cocoa for everyone', price: 25, sw: 0x2a9d8f, buy: () => { heal(40); return `Everyone eats lunch together by the fire 🍲🥪☕ · +40 health`; } },
+    { name: 'Warm cookie', desc: 'Fresh from the oven', price: 2, sw: 0xc89b6d, buy: eat('A warm cookie! 🍪', 6) }
+  ];
+}
+function skiShopItems() {
+  const today = snowDay(), pass = LIFT.season || LIFT.day === today;
+  return [
+    { name: SKI.ski ? 'Your skis ✓' : 'Skis and poles', desc: SKI.ski ? 'You own skis · they go on by themselves on the snow' : 'Yours to keep · they go on by themselves on the snow', price: 150, sw: 0xe63946, disabled: SKI.ski, label: SKI.ski ? 'OWNED' : undefined, buy: () => { SKI.ski = true; store.set('ski', 1); return '⛷ New skis! Ride the chairlift to the top and ski down'; } },
+    { name: SKI.skiFam ? 'Family skis ✓' : 'Skis for the family', desc: SKI.skiFam ? 'Your family has skis · they ski with you' : 'Skis and poles for everyone · they ski down with you', price: 250, sw: 0x1f6fd6, disabled: SKI.skiFam, label: SKI.skiFam ? 'OWNED' : undefined, buy: () => { SKI.skiFam = true; store.set('skiFam', 1); return '⛷ Skis for the whole family! Bring them along and ski together'; } },
+    { name: SKI.skate ? 'Your ice skates ✓' : 'Ice skates', desc: SKI.skate ? 'You own skates · they go on at any rink' : 'Yours to keep · for the rinks here and in Plaza Central', price: 60, sw: 0xdfe6ee, disabled: SKI.skate, label: SKI.skate ? 'OWNED' : undefined, buy: () => { SKI.skate = true; store.set('skate', 1); return '⛸ New ice skates! The rink is right outside'; } },
+    { name: SKI.skateFam ? 'Family skates ✓' : 'Ice skates for the family', desc: SKI.skateFam ? 'Your family has skates' : 'Skates for everyone · the kids skate laps round the rink', price: 100, sw: 0x9ad8f2, disabled: SKI.skateFam, label: SKI.skateFam ? 'OWNED' : undefined, buy: () => { SKI.skateFam = true; store.set('skateFam', 1); return '⛸ Skates for the whole family!'; } },
+    { name: pass ? 'Lift pass · today ✓' : 'Lift pass · today', desc: 'The chairlift for your whole family, all day', price: 10, sw: 0xffc857, disabled: pass, label: pass ? 'YOU HAVE IT' : undefined, buy: () => { LIFT.day = today; store.set('liftDay', today); return '🎟 Day pass! Ride the chairlift as much as you like today'; } },
+    { name: LIFT.season ? 'Season pass ✓' : 'Season pass', desc: 'The chairlift is free for your family, every day', price: 120, sw: 0x2a9d8f, disabled: LIFT.season, label: LIFT.season ? 'OWNED' : undefined, buy: () => { LIFT.season = true; store.set('liftSeason', 1); return '🎟 Season pass! The chairlift is free every day'; } },
+    { name: 'Ski goggles', desc: 'Keep the snow out of your eyes', price: 20, sw: 0xff7aa8, buy: () => { addStuff('Ski goggles'); return 'Ski goggles · in your bag'; } }
+  ];
+}
+function rinkItems() {
+  const today = snowDay();
+  return [
+    { name: snowSkates() ? (SKI.skate ? 'Your skates ✓' : 'Skates for today ✓') : 'Rent skates for today', desc: snowSkates() ? 'Step onto the ice and glide!' : 'For you, all day', price: 5, sw: 0xdfe6ee, disabled: snowSkates(), label: snowSkates() ? 'READY' : undefined, buy: () => { SKI.rent = today; return '⛸ Skates on! Step onto the ice'; } },
+    { name: snowFamSkates() ? 'Family skates ✓' : 'Rent skates for the family', desc: snowFamSkates() ? 'Your family skates with you · stand still and the kids skate laps' : 'For everyone with you, all day', price: 15, sw: 0x9ad8f2, disabled: snowFamSkates(), label: snowFamSkates() ? 'READY' : undefined, buy: () => { SKI.rentFam = today; return '⛸ Skates for the family! Stand still on the ice and the kids skate laps round you'; } },
+    { name: 'Hot cocoa', desc: 'With marshmallows', price: 3, sw: 0x7a4a2a, buy: () => { heal(8); return 'Mmm, hot cocoa! ☕ · +8 health'; } }
+  ];
+}
+// ---- every frame: the chairs go round, the skiers and skaters move, the gear shows or hides
+function peakTick(dt) {
+  if (!LIFT.mesh) return;
+  const p = player.pos, nearPeak = Math.hypot(camera.position.x - PEAK.cx, camera.position.z - 2420) < 1500;
+  if (nearPeak || LIFT.ride) { LIFT.s = (LIFT.s + LIFT.sp * dt) % (2 * LIFT.Lp); if ((LIFT.cull = (LIFT.cull + 1) % 2) === 0 || LIFT.ride) liftChairs(); }
+  if (player.car || game.inside || !player.alive || PG.me) { SKI.mode = null; if (!LIFT.ride && player.h.snowG) snowPose(player.h, null, 0, 0); }
+  SKI.still = SKI.mode && Math.hypot(player.vel.x, player.vel.z) < 0.5 ? (SKI.still || 0) + dt : 0;
+  if (SKI.mode !== SKI.lastMode) { const m = SKI.mode; SKI.lastMode = m; if (m && !SKI.told[m]) { SKI.told[m] = true; toast(m === 'ski' ? '⛷ Skis on! Push the stick to steer · pull back to snow-plow and slow down · hold run to tuck and go faster' : m === 'skate' ? '⛸ Skates on! Glide around the ice' + (fam.out && snowFamSkates() ? ' · stand still and the kids skate laps' : '') : 'Whoa, slippery! Rent skates at the booth', 4200); } }
+  if (!SKI.told.noski && !SKI.ski && !player.car && inPeakRect(p.x, p.z) && p.z > PEAK.zb + 20 && terrainH(p.x, p.z) > 14) { SKI.told.noski = true; toast('Buy skis at the ski shop in Frost Peak Lodge to ski down the mountain', 3600); }
+  const asleep = cityAsleep();
+  for (const n of SKI.npcs) {
+    const h = n.h, far = Math.hypot(camera.position.x - h.root.position.x, camera.position.z - h.root.position.z) > (n.kind === 'ski' ? 600 : 200);
+    if (n.kind === 'skate') { const R = n.rink; h.root.visible = !asleep && !far; if (!h.root.visible) continue; n.u += dt * n.sp; const a = n.u * Math.PI * 2, x = R.x + Math.cos(a) * (R.w / 2 - 2) * n.rr, z = R.z + Math.sin(a) * (R.d / 2 - 1.6) * n.rr; h.root.position.set(x, R.y + 0.02, z); h.root.rotation.set(0, Math.atan2(-Math.sin(a) * (R.w / 2), Math.cos(a) * (R.d / 2)), 0, 'YXZ'); if (!far) { poseHuman(h, dt, 0, false, game.time); snowPose(h, 'skate', 3, game.time + n.u * 9); } continue; }
+    h.root.visible = !asleep && !far; if (!h.root.visible && !nearPeak) continue;
+    n.u += dt * n.sp; if (n.u >= 1) { n.u = 0; n.run = RUNS[(RUNS.indexOf(n.run) + 1) % 3]; }
+    const P = n.run.pts; let L = 0; const seg = []; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(l); L += l; }
+    let d = n.u * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = P[i], b = P[i + 1], t = d / seg[i], wig = Math.sin(n.u * 40 + n.w * 10) * n.run.w * 0.25 + n.w * n.run.w;
+    const dx = (b[0] - a[0]) / seg[i], dz = (b[1] - a[1]) / seg[i], x = a[0] + (b[0] - a[0]) * t - dz * wig, z = a[1] + (b[1] - a[1]) * t + dx * wig;
+    const ox = h.root.position.x, oz = h.root.position.z; h.root.position.set(x, terrainH(x, z), z); if (Math.hypot(x - ox, z - oz) > 0.01 && Math.hypot(x - ox, z - oz) < 20) h.root.rotation.set(0, Math.atan2(x - ox, z - oz), 0, 'YXZ');
+    if (h.root.visible) { poseHuman(h, dt, 0, false, game.time); snowPose(h, 'ski', 12, game.time); }
+  }
+}
+
+// ---- inside the lodge: a big fire, the café for lunch on the left, the ski shop on the right, long tables in the middle
+function buildLodge(R) {
+  buildRoom(R, plankTex, 0xe8dcc4); const { cx, cz, w, d } = R, P = R.parts, bk = cz - d / 2;
+  P.push(boxAt(4.4, 3.4, 1.2, cx, IY + 1.7, bk + 0.6, 0x8d8276), boxAt(2.2, 1.4, 0.3, cx, IY + 0.9, bk + 1.12, 0x1d1a18), boxAt(5, 0.25, 1.5, cx, IY + 3.5, bk + 0.7, 0x5b3a22), boxAt(2.4, R.H - 3.4, 1.0, cx, IY + 3.4 + (R.H - 3.4) / 2, bk + 0.5, 0x8d8276));
+  for (let k = 0; k < 5; k++) P.push(boxAt(0.12, 0.12, 0.9, cx - 0.5 + k * 0.25, IY + 0.4, bk + 1.0, 0x5b3a22));
+  R.obst.push({ minX: cx - 2.3, maxX: cx + 2.3, minZ: bk, maxZ: bk + 1.3 });
+  const fire = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.3) })); fire.position.set(cx, IY + 0.8, bk + 1.28); R.group.add(fire); R.fire = fire;
+  for (const sx of [-1, 1]) { P.push(boxAt(1.0, 0.45, 3.2, cx + sx * 3.4, IY + 0.23, bk + 3.8, 0xb5452a), boxAt(0.3, 0.95, 3.2, cx + sx * 3.85, IY + 0.48, bk + 3.8, 0x9b3a22)); R.obst.push({ minX: cx + sx * 3.4 - 0.65, maxX: cx + sx * 3.4 + 0.65, minZ: bk + 2.2, maxZ: bk + 5.4 }); }
+  P.push(boxAt(3.2, 0.03, 2.2, cx, IY + 0.02, bk + 3.8, 0x2a9d8f));
+  for (const tx of [cx - 5, cx + 0.5, cx + 6]) for (const tz of [cz + 0.5, cz + 4.5]) {
+    P.push(boxAt(4, 0.08, 1.2, tx, IY + 0.76, tz, 0x8e5f3a), boxAt(0.1, 0.72, 0.1, tx - 1.8, IY + 0.36, tz - 0.5, 0x5b3a22), boxAt(0.1, 0.72, 0.1, tx + 1.8, IY + 0.36, tz - 0.5, 0x5b3a22), boxAt(0.1, 0.72, 0.1, tx - 1.8, IY + 0.36, tz + 0.5, 0x5b3a22), boxAt(0.1, 0.72, 0.1, tx + 1.8, IY + 0.36, tz + 0.5, 0x5b3a22));
+    for (const sz of [-0.95, 0.95]) P.push(boxAt(3.8, 0.08, 0.4, tx, IY + 0.45, tz + sz, 0x8e5f3a), boxAt(0.1, 0.42, 0.3, tx - 1.6, IY + 0.21, tz + sz, 0x5b3a22), boxAt(0.1, 0.42, 0.3, tx + 1.6, IY + 0.21, tz + sz, 0x5b3a22));
+    for (let k = 0; k < 3; k++) P.push(boxAt(0.26, 0.04, 0.26, tx - 1.2 + k * 1.2, IY + 0.82, tz + (k % 2 ? 0.25 : -0.25), mpick([0xffffff, 0xf4a261, 0xb5452a])));
+    R.obst.push({ minX: tx - 2.05, maxX: tx + 2.05, minZ: tz - 1.2, maxZ: tz + 1.2 });
+  }
+  // the café counter on the left wall
+  const fx = cx - w / 2;
+  P.push(boxAt(1.2, 1.05, 7, fx + 1.6, IY + 0.525, cz + 1, 0x7a5236), boxAt(1.4, 0.08, 7.2, fx + 1.6, IY + 1.09, cz + 1, 0xdedad2), boxAt(1.0, 0.4, 2.2, fx + 1.6, IY + 1.33, cz - 1.2, 0xbfe6dc));
+  for (let k = 0; k < 4; k++) P.push(boxAt(0.3, 0.2, 0.3, fx + 1.6, IY + 1.23, cz + 0.9 + k * 0.7, mpick([0xb5452a, 0xf1c76a, 0xf4a261, 0x7a4a2a])));
+  R.obst.push({ minX: fx, maxX: fx + 2.3, minZ: cz - 2.6, maxZ: cz + 4.6 });
+  R.counters.push({ x: fx + 2.9, z: cz + 1, type: 'lodgefood', title: '🍲 Lodge Café · lunch' });
+  const menu = canvasTex(512, 384, (c, W, H) => { c.fillStyle = '#2b2118'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffd48a'; c.font = '800 40px system-ui, sans-serif'; c.fillText('LODGE CAFÉ · LUNCH', 26, 54); c.font = '600 28px system-ui, sans-serif'; c.fillStyle = '#ffffff'; ['Hot cocoa  $3', 'Chili bread bowl  $8', 'Chicken noodle soup  $6', 'Grilled cheese  $5', 'Pizza slice  $4', 'Family lunch  $25'].forEach((t, i) => c.fillText(t, 30, 108 + i * 44)); });
+  const mb = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ map: menu })); mb.position.set(fx + 0.08, IY + 2.9, cz + 1); mb.rotation.y = Math.PI / 2; R.group.add(mb);
+  addClerk(R, fx + 0.7, cz + 1, Math.PI / 2, { skin: 0xc68642, shirt: 0xb5452a, pants: 0x222222, shoes: 0x111111, hair: 0x2b1b10, shades: false, shorts: false });
+  // the ski shop on the right wall: skis in racks, boots and helmets, a counter
+  const sx = cx + w / 2;
+  P.push(boxAt(1.2, 1.05, 4.4, sx - 1.6, IY + 0.525, cz + 3, 0x3a6fd6), boxAt(1.4, 0.08, 4.6, sx - 1.6, IY + 1.09, cz + 3, 0xf4f8fc));
+  R.obst.push({ minX: sx - 2.3, maxX: sx, minZ: cz + 0.6, maxZ: cz + 5.4 });
+  for (let k = 0; k < 14; k++) { const z = cz - 7.5 + k * 0.42, c = [0xe63946, 0x1f6fd6, 0xffc857, 0x2a9d8f, 0x9b5de5, 0xff7aa8][k % 6]; const g = new THREE.BoxGeometry(0.1, 1.7, 0.08); g.rotateZ(-0.12); g.translate(sx - 0.35, IY + 0.95, z); P.push(colorize(g, c)); }
+  P.push(boxAt(0.2, 0.12, 6.4, sx - 0.3, IY + 1.6, cz - 4.6, 0x59616c), boxAt(0.6, 0.06, 3, sx - 0.4, IY + 1.2, cz - 0.6, 0x8e5f3a), boxAt(0.6, 0.06, 3, sx - 0.4, IY + 1.8, cz - 0.6, 0x8e5f3a));
+  for (let k = 0; k < 5; k++) P.push(colorize(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(sx - 0.4, IY + 1.86, cz - 1.8 + k * 0.6), [0xe63946, 0x1f6fd6, 0xffffff, 0xffc857, 0x2a2f38][k]), boxAt(0.22, 0.26, 0.16, sx - 0.4, IY + 1.36, cz - 1.8 + k * 0.6, 0x2a2f38));
+  R.obst.push({ minX: sx - 0.8, maxX: sx, minZ: cz - 8, maxZ: cz - 2 });
+  R.counters.push({ x: sx - 2.9, z: cz + 3, type: 'skishop', title: '⛷ Peak Ski Shop' });
+  const shopSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshBasicMaterial({ map: textTex('PEAK SKI SHOP', 768, 150, '#ffffff'), transparent: true })); shopSign.position.set(sx - 0.08, IY + 3.0, cz + 1); shopSign.rotation.y = -Math.PI / 2; R.group.add(shopSign);
+  addClerk(R, sx - 0.7, cz + 3, -Math.PI / 2, { skin: 0xf1c27d, shirt: 0x1f6fd6, pants: 0x2a2f38, shoes: 0x111111, hair: 0xd9b26a, shades: false, shorts: false });
+  R.spots = [[cx - 2, cz - 2.5], [cx + 3, cz - 2.5], [cx - 8, cz + 7], [cx + 2, cz + 7.5], [cx + 9, cz - 5], [cx - 9, cz - 5]];
+  addVisitor(R, cx - 2, cz - 2.5, 'walk'); addVisitor(R, cx + 3, cz + 7.5, 'walk'); addVisitor(R, cx + 9, cz - 5, 'walk');
+  for (const [x, z, yaw] of [[cx - 5.6, cz + 1.45, Math.PI], [cx + 1.1, cz - 0.45, 0], [cx + 6.6, cz + 5.45, Math.PI], [cx - 4.4, cz + 3.55, 0]]) addVisitor(R, x, z, 'sit', false, yaw);
+  finishRoom(R, 'FROST PEAK LODGE', '#ffd48a');
+}
+
 function scopeAct() { if (RSCOPE.on) { scopeOff(); return true; } const S = scopeNear(); if (S) { scopeOn(S); return true; } return false; }
+// ---------------------------------------------------------------- computers: a desk with a computer in each of your homes (and a laptop you can buy)
+// apps: Work (three little jobs that pay onto your bank card), Lost & Found (find people's lost things and cash and give them back), Bank (put your cash on your card, send money back)
+const PC = { app: 'home', job: null, timer: null, paid: 0 };
+const pcScreenTex = canvasTex(256, 160, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3a0ca3'); gr.addColorStop(0.55, '#4cc9f0'); gr.addColorStop(1, '#2be0cf'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  [['#ffc857', '💼'], ['#ff7aa8', '🔎'], ['#2d6a4f', '🏦']].forEach(([c, e], i) => { g.fillStyle = c; g.beginPath(); g.roundRect(22 + i * 78, 42, 56, 56, 12); g.fill(); g.font = '30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 50 + i * 78, 71); });
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h - 18, w, 18); g.fillStyle = '#fff'; g.font = 'bold 11px sans-serif'; g.textAlign = 'left'; g.fillText('SOLANO OS', 8, h - 6);
+});
+const pcScreenMat = new THREE.MeshBasicMaterial({ map: pcScreenTex });
+// a monitor, keyboard and mouse on a desk top at (x, y, z), the screen facing yaw
+function pcDeskProps(R, x, y, z, yaw) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw;
+  g.add(new THREE.Mesh(mergeAll([boxAt(0.95, 0.6, 0.05, 0, 0.42, -0.03, 0x15161a), boxAt(0.08, 0.14, 0.06, 0, 0.07, -0.05, 0x2b2e33), boxAt(0.32, 0.02, 0.22, 0, 0.01, -0.05, 0x2b2e33), boxAt(0.62, 0.02, 0.2, 0, 0.01, 0.24, 0x2b2e33), boxAt(0.07, 0.025, 0.11, 0.45, 0.012, 0.25, 0xd9d9de)]), vcolMat));
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.53), pcScreenMat); sc.position.set(0, 0.42, 0.0); g.add(sc);
+  R.group.add(g); return g;
+}
+const PC_EMAILS = [
+  ['Your boss', 'Team meeting moved to 3 PM', 'work'], ['Grandma', 'Cookies this weekend? 🍪', 'friends'], ['WINNER!!!', 'YOU WON $1,000,000 click here now', 'junk'],
+  ['Office', 'Please send the sales report', 'work'], ['Best friend', 'Movie night on Friday?', 'friends'], ['Free Prizes', 'Claim your free phone!!! today only', 'junk'],
+  ['Your boss', 'Great job on the project 👍', 'work'], ['Cousin Leo', 'Look at my new puppy!', 'friends'], ['Mystery Prince', 'Send me $50 and I will send you gold', 'junk'],
+  ['Payroll', 'Your work hours for this week', 'work'], ['Soccer team', 'Practice is at the park at 4', 'friends'], ['Super Deals', 'Wow wow wow 99% off everything!!!', 'junk'],
+  ['Office', 'The printer is fixed', 'work'], ['Aunt Rosa', 'Happy birthday! 🎂', 'friends'], ['Lucky Lotto', 'You are our lucky winner, just pay a fee', 'junk'],
+];
+const PC_WORDS = [['because', 'becuase', 'becaus'], ['friend', 'freind', 'frend'], ['school', 'skool', 'shcool'], ['beautiful', 'beutiful', 'beautifull'], ['island', 'iland', 'islend'], ['airplane', 'airplain', 'aireplane'],
+  ['computer', 'computor', 'compueter'], ['money', 'muney', 'monney'], ['ocean', 'oshun', 'ocaen'], ['mountain', 'mountian', 'mountin'], ['weather', 'wether', 'wheather'], ['library', 'libary', 'liberry'],
+  ['science', 'sience', 'scince'], ['bicycle', 'bycicle', 'bicicle'], ['family', 'famly', 'familee'], ['restaurant', 'resturant', 'restaraunt']];
+const PC_JOBS = {
+  mail: { name: 'Sort the email', icon: '📧', pay: 4, n: 8, desc: 'Put each email in the right folder · $4 for each one you get right' },
+  bugs: { name: 'Squash the bugs', icon: '🐞', pay: 2, n: 0, desc: 'Tap the bugs in the program before they run away · $2 a bug · 20 seconds' },
+  spell: { name: 'Spell check', icon: '⌨️', pay: 3, n: 8, desc: 'Pick the word that is spelled right · $3 for each one' },
+};
+const pcShuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+function pcOpen(laptop) { bagClose(); if (game.state !== 'play') return; if (player.car) { toast('Park and get out of the car to use your laptop'); return; } openShopPanel({ type: 'computer', title: laptop ? 'Your laptop' : 'Your computer', outdoor: !game.inside, x: player.pos.x, z: player.pos.z, laptop: !!laptop }); return null; }
+function pcStop() { if (PC.timer) { clearInterval(PC.timer); PC.timer = null; } }
+function pcGo(app) { pcStop(); PC.app = app; PC.job = null; renderShop(); }
+function pcPay(n, what) { if (n <= 0) return; addCash(n, 'Work · ' + what); toast(`💼 Payday · +$${n} paid onto your bank card`, 3200); sfxChime(); }
+function pcEl(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function pcBtn(label, fn, cls) { const b = pcEl('button', cls || 'pcb'); b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; }
+function pcRender(list) {
+  const card = list.closest('.pcard'); if (card) card.classList.add('pcmode'); const box = pcEl('div', 'pcwin'); list.appendChild(box);
+  const bar = pcEl('div', 'pcbar'); bar.appendChild(pcBtn('🏠 Home', () => pcGo('home'))); bar.appendChild(pcBtn('💼 Work', () => pcGo('work'))); bar.appendChild(pcBtn('🔎 Lost & Found', () => pcGo('lost'))); bar.appendChild(pcBtn('🏦 Bank', () => pcGo('bank')));
+  for (const b of bar.children) if (b.textContent.toLowerCase().includes({ home: 'home', work: 'work', lost: 'lost', bank: 'bank' }[PC.app])) b.classList.add('on');
+  box.appendChild(bar); const body = pcEl('div', 'pcbody'); box.appendChild(body);
+  if (PC.app === 'home') {
+    body.appendChild(pcEl('div', 'pch', `Welcome! ${fmtGameDate ? fmtGameDate(true) : ''}`)); const grid = pcEl('div', 'pcapps'); body.appendChild(grid);
+    const lf = lfActive();
+    [['💼', 'Work', 'Little jobs that pay', 'work'], ['🔎', 'Lost & Found', lf ? `Helping ${lf.who}` : `${LF.posts.filter((q) => q.st === 'new').length} people need help`, 'lost'], ['🏦', 'Bank', `$${cardMoney().toLocaleString('en-US')} on your card`, 'bank']].forEach(([e, n, d, app]) => { const b = pcEl('button', 'pcapp', `<i>${e}</i><b>${n}</b><small>${d}</small>`); b.addEventListener('click', () => pcGo(app)); grid.appendChild(b); });
+    return;
+  }
+  if (PC.app === 'work') {
+    const J = PC.job;
+    if (!J) { body.appendChild(pcEl('div', 'pch', 'Pick a job · your pay goes onto your bank card')); for (const [id, j] of Object.entries(PC_JOBS)) { const b = pcEl('button', 'pcrow', `<i>${j.icon}</i><span><b>${j.name}</b><small>${j.desc}</small></span><em>START</em>`); b.addEventListener('click', () => pcJobStart(id)); body.appendChild(b); } return; }
+    const j = PC_JOBS[J.id];
+    if (J.done) { body.appendChild(pcEl('div', 'pcbig', `${j.icon} Shift done!`)); body.appendChild(pcEl('div', 'pch', `You earned <b>$${J.earn}</b> · it's on your bank card`)); const r = pcEl('div', 'pcbtns'); r.appendChild(pcBtn('Work again', () => pcJobStart(J.id), 'pcb go')); r.appendChild(pcBtn('Other jobs', () => pcGo('work'))); body.appendChild(r); return; }
+    if (J.id === 'mail') {
+      const m = J.list[J.i]; body.appendChild(pcEl('div', 'pch', `📧 Email ${J.i + 1} of ${j.n} · earned $${J.earn}`));
+      const em = pcEl('div', 'pcmail'); em.innerHTML = '<small>From</small><b></b><small>Subject</small><p></p>'; em.querySelector('b').textContent = m[0]; em.querySelector('p').textContent = m[1]; body.appendChild(em);
+      if (J.msg) body.appendChild(pcEl('div', 'pcmsg ' + (J.ok ? 'ok' : 'no'), J.msg));
+      const r = pcEl('div', 'pcbtns'); [['💼 Work', 'work'], ['😊 Friends', 'friends'], ['🗑️ Junk', 'junk']].forEach(([l, f]) => r.appendChild(pcBtn(l, () => pcAnswer(f === m[2], f === m[2] ? 'Right folder!' : `Oops · that one goes in ${m[2] === 'work' ? 'Work' : m[2] === 'friends' ? 'Friends' : 'Junk'}`), 'pcb big'))); body.appendChild(r); return;
+    }
+    if (J.id === 'spell') {
+      const w = J.list[J.i]; body.appendChild(pcEl('div', 'pch', `⌨️ Word ${J.i + 1} of ${j.n} · earned $${J.earn}`)); body.appendChild(pcEl('div', 'pcbig', 'Which one is spelled right?'));
+      if (J.msg) body.appendChild(pcEl('div', 'pcmsg ' + (J.ok ? 'ok' : 'no'), J.msg));
+      const r = pcEl('div', 'pcbtns'); for (const o of J.opts) r.appendChild(pcBtn(o, () => pcAnswer(o === w[0], o === w[0] ? 'Correct!' : `It's spelled “${w[0]}”`), 'pcb big')); body.appendChild(r); return;
+    }
+    if (J.id === 'bugs') {
+      body.appendChild(pcEl('div', 'pch', `🐞 Bugs squashed: ${J.hits} · $${J.earn} · ${Math.max(0, Math.ceil(J.left))} s left`));
+      const grid = pcEl('div', 'pcgrid'); for (let k = 0; k < 16; k++) { const c = pcEl('button', 'pccell' + (J.bug === k ? ' bug' : ''), J.bug === k ? '🐞' : J.splat === k ? '💥' : ''); c.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (J.bug === k) { J.hits++; J.earn += j.pay; J.splat = k; J.bug = -1; J.next = 0.25; sfxChime(); renderShop(); } }); grid.appendChild(c); } body.appendChild(grid); return;
+    }
+  }
+  if (PC.app === 'lost') { lfRender(body); return; }
+  if (PC.app === 'bank') {
+    const bills = billsNow(), onCard = cardMoney(); body.appendChild(pcEl('div', 'pch', '🏦 Online banking'));
+    const s = pcEl('div', 'pcstat', `<div><small>Cash in your pocket</small><b>$${bills.toLocaleString('en-US')}</b></div><div><small>On your bank card</small><b>$${onCard.toLocaleString('en-US')}</b></div>`); body.appendChild(s);
+    const r = pcEl('div', 'pcbtns');
+    r.appendChild(pcBtn(bills > 0 ? `Deposit $${bills.toLocaleString('en-US')} cash onto your card` : 'No cash to deposit', () => { if (billsNow() <= 0) return; const n = billsNow(); game.bills = 0; billsSave(); toast(`🏦 Deposited $${n.toLocaleString('en-US')} · it's on your bank card now`, 3200); sfxChime(); renderShop(); }, 'pcb go'));
+    body.appendChild(r);
+    const owe = LF.posts.filter((q) => q.st === 'carry' && q.cash); for (const q of owe) { const b = pcEl('button', 'pcrow', `<i>💸</i><span><b>Send $${q.cash} back to ${q.who}</b><small>The ${q.thing} you found · it goes straight to their bank</small></span><em>SEND</em>`); b.addEventListener('click', () => lfSendBack(q)); body.appendChild(b); }
+    body.appendChild(pcEl('div', 'pcnote', 'To get cash out, visit a bank and ask the banker at the desk.'));
+  }
+}
+function pcJobStart(id) {
+  pcStop(); const j = PC_JOBS[id], J = PC.job = { id, i: 0, earn: 0, msg: '', ok: false, done: false };
+  if (id === 'mail') J.list = pcShuffle(PC_EMAILS).slice(0, j.n);
+  if (id === 'spell') { J.list = pcShuffle(PC_WORDS).slice(0, j.n); J.opts = pcShuffle(J.list[0]); }
+  if (id === 'bugs') { Object.assign(J, { hits: 0, left: 20, bug: -1, splat: -1, next: 0.5, life: 0 }); let last = performance.now();
+    PC.timer = setInterval(() => { const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; if (PC.job !== J || game.state !== 'shop') { pcStop(); return; } J.left -= dt; J.next -= dt; let ch = false;
+      if (J.bug >= 0) { J.life -= dt; if (J.life <= 0) { J.bug = -1; J.next = 0.2; ch = true; } } else if (J.next <= 0) { let k; do { k = Math.floor(Math.random() * 16); } while (k === J.splat); J.bug = k; J.splat = -1; J.life = Math.max(0.55, 1.15 - J.hits * 0.03); ch = true; }
+      if (J.left <= 0) { pcStop(); J.done = true; pcPay(J.earn, j.name); ch = true; } if (ch || Math.ceil(J.left) !== Math.ceil(J.left + dt)) renderShop(); }, 50); }
+  renderShop();
+}
+function pcAnswer(ok, msg) {
+  const J = PC.job, j = PC_JOBS[J.id]; J.ok = ok; J.msg = (ok ? `✅ ${msg} +$${j.pay}` : `❌ ${msg}`); if (ok) { J.earn += j.pay; sfxChime(); }
+  J.i++; if (J.i >= j.n) { J.done = true; pcPay(J.earn, j.name); } else if (J.id === 'spell') J.opts = pcShuffle(J.list[J.i]);
+  renderShop();
+}
+// ---- Lost & Found: people post what they lost; find it, pick it up and give it back (or send lost cash back from the computer's bank)
+const LF = { posts: null, day: null, mesh: null, mk: null, owner: null, ownerId: null, held: null, heldId: null, t: 0 };
+const LF_NAMES = ['Maya', 'Leo', 'Ava', 'Sam', 'Noah', 'Zoe', 'Eli', 'Mia', 'Omar', 'Lily', 'Kai', 'Rosa', 'Ben', 'Nina', 'Theo', 'Ivy', 'Jada', 'Max'];
+const LF_THINGS = [
+  { n: 'wallet', e: '👛', cash: [30, 90], hex: 0x6b4a2b, s: [0.22, 0.05, 0.16] }, { n: 'envelope of cash', e: '✉️', cash: [40, 150], hex: 0xf4f1ea, s: [0.26, 0.02, 0.16] },
+  { n: 'phone', e: '📱', hex: 0x15161a, s: [0.09, 0.02, 0.17] }, { n: 'keys', e: '🔑', hex: 0xd4af37, s: [0.12, 0.03, 0.06] }, { n: 'teddy bear', e: '🧸', hex: 0xb5835a, s: [0.22, 0.28, 0.18] },
+  { n: 'backpack', e: '🎒', hex: 0x1f6fb2, s: [0.34, 0.42, 0.18] }, { n: 'gold ring', e: '💍', hex: 0xffd166, s: [0.06, 0.03, 0.06] }, { n: 'lunchbox', e: '🍱', hex: 0xff3f8e, s: [0.28, 0.16, 0.2] },
+  { n: 'glasses', e: '👓', hex: 0x2b2e33, s: [0.16, 0.04, 0.06] }, { n: 'purse with money', e: '👜', cash: [50, 120], hex: 0xc8372d, s: [0.3, 0.22, 0.12] }, { n: 'soccer ball', e: '⚽', hex: 0xffffff, s: [0.22, 0.22, 0.22] },
+];
+const lfPick = (a) => a[Math.floor(Math.random() * a.length)];
+const lfSpot = (q) => [q.dx + q.nx * 2.6, q.dz + q.nz * 2.6];
+function lfLoad() { if (LF.posts) return; const s = store.get('lf', null); LF.posts = Array.isArray(s && s.posts) ? s.posts : []; LF.day = s && s.day || null; }
+function lfSave() { store.set('lf', { posts: LF.posts, day: LF.day }); }
+const lfActive = () => { lfLoad(); return LF.posts.find((q) => q.st === 'hunt' || q.st === 'carry') || null; };
+function lfDaily() {
+  lfLoad(); const day = game.date || calKey(new Date()); if (LF.day === day && LF.posts.some((q) => q.st === 'new' || q.st === 'hunt' || q.st === 'carry')) return;
+  const keep = LF.posts.filter((q) => q.st === 'hunt' || q.st === 'carry'); if (LF.day === day && keep.length) return;
+  const f = game.inside ? game.inside.out : player.pos, S = shopsData.filter((q) => Number.isFinite(q.dx) && Number.isFinite(q.nx) && q.type !== 'home' && Math.abs(q.dx) < 3600 && Math.abs(q.dz) < 3600);
+  const near = S.filter((q) => Math.hypot(q.dx - f.x, q.dz - f.z) < 650); const pool = near.length >= 6 ? near : S; const out = keep.slice(), used = new Set();
+  for (let k = 0; out.length < 3 && k < 40; k++) {
+    const a = lfPick(pool); if (used.has(a)) continue; const own = S.filter((q) => q !== a && !used.has(q) && Math.hypot(q.dx - a.dx, q.dz - a.dz) > 90 && Math.hypot(q.dx - a.dx, q.dz - a.dz) < 480); if (!own.length) continue;
+    const b = lfPick(own), T = lfPick(LF_THINGS), who = lfPick(LF_NAMES.filter((n) => !out.some((q) => q.who === n))), [x, z] = lfSpot(a), [ox, oz] = lfSpot(b);
+    const cash = T.cash ? Math.round((T.cash[0] + Math.random() * (T.cash[1] - T.cash[0])) / 5) * 5 : 0;
+    used.add(a); used.add(b); out.push({ id: 'lf' + Date.now().toString(36) + k, who, look: randomLook(), thing: T.n, e: T.e, cash, x, z, ox, oz, where: districtAt(x, z), owhere: districtAt(ox, oz), reward: cash ? Math.max(10, Math.round(cash * 0.25 / 5) * 5) : 20 + 5 * Math.floor(Math.random() * 7), st: 'new' });
+  }
+  LF.posts = out; LF.day = day; lfSave();
+}
+function lfRender(body) {
+  lfDaily(); body.appendChild(pcEl('div', 'pch', '🔎 Lost & Found · help people get their things back'));
+  const A = lfActive();
+  for (const q of LF.posts) {
+    const st = q.st, cash = q.cash ? ` with $${q.cash} inside` : '';
+    const line = st === 'new' ? `Lost near ${q.where}` : st === 'hunt' ? `🔍 Go look near ${q.where} · follow the purple line` : st === 'carry' ? (q.cash ? `You found it! Give it to ${q.who} at ${q.owhere}, or send the $${q.cash} back from the 🏦 Bank app` : `You found it! Bring it to ${q.who} at ${q.owhere}`) : `✅ Returned · ${q.who} said thank you!`;
+    const b = pcEl('button', 'pcrow' + (st === 'done' ? ' done' : ''), `<i>${q.e}</i><span><b></b><small></small></span><em>${st === 'new' ? (A ? 'BUSY' : 'HELP') : st === 'done' ? `+$${q.reward}` : 'ROUTE'}</em>`);
+    b.querySelector('b').textContent = `${q.who} lost a ${q.thing}${cash} · reward $${q.reward}`; b.querySelector('small').textContent = line;
+    b.disabled = st === 'done' || (st === 'new' && !!A);
+    b.addEventListener('click', () => { if (st === 'new') lfAccept(q); else if (st === 'hunt') { setWaypoint(q.x, q.z); toast(`Route set · look near ${q.where}`); } else if (st === 'carry') { setWaypoint(q.ox, q.oz); toast(`Route set · ${q.who} is waiting at ${q.owhere}`); } renderShop(); });
+    body.appendChild(b);
+    if (st === 'carry' && q.cash) { const s = pcEl('button', 'pcrow', `<i>💸</i><span><b>Send the $${q.cash} back to ${q.who}</b><small>Straight to their bank · they still give you the reward</small></span><em>SEND</em>`); s.addEventListener('click', () => lfSendBack(q)); body.appendChild(s); }
+  }
+  if (!LF.posts.some((q) => q.st !== 'done')) body.appendChild(pcEl('div', 'pcnote', 'Everyone has their things back · new posts come tomorrow'));
+}
+function lfAccept(q) { if (lfActive()) return; q.st = 'hunt'; lfSave(); setWaypoint(q.x, q.z); toast(`🔎 Thanks for helping ${q.who}! Look for the sparkle near ${q.where} · the purple line shows the way`, 4200); sfxChime(); renderShop(); }
+function lfFinish(q, how) {
+  q.st = 'done'; lfSave(); lfHeldOff(); if (game.waypoint && Math.hypot(game.waypoint.x - q.ox, game.waypoint.z - q.oz) < 3) setWaypoint(null);
+  addCash(q.reward, 'Lost & Found reward'); toast(how === 'send' ? `💸 You sent $${q.cash} back to ${q.who} · “Thank you so much!” · they sent you a $${q.reward} reward` : `${q.e} You gave ${q.who} their ${q.thing}! “Thank you, thank you!” · +$${q.reward} reward`, 4600); sfxChime();
+  if (LF.owner && LF.ownerId === q.id) LF.owner.wave = 3.2;
+}
+function lfSendBack(q) { if (q.st !== 'carry' || !q.cash) return; lfFinish(q, 'send'); renderShop(); }
+function lfThingMesh(q) { const T = LF_THINGS.find((t) => t.n === q.thing) || LF_THINGS[0], [w, h, d] = T.s; const g = new THREE.Group(); const m = new THREE.Mesh(mergeAll([boxAt(w, h, d, 0, h / 2, 0, T.hex), boxAt(w * 0.6, Math.min(0.02, h * 0.3), d * 0.5, 0, h + 0.005, 0, T.n.includes('cash') || T.n.includes('money') || T.n === 'wallet' ? 0x2d8f4e : 0xffffff)]), vcolMat); m.castShadow = true; g.add(m); return g; }
+function lfHeldOff() { if (LF.held) { if (LF.held.parent) LF.held.parent.remove(LF.held); LF.held = null; LF.heldId = null; } }
+function lfNear() {
+  if (game.state !== 'play' || player.car || game.inside || game.ride || TUG.ride || BOAT.ride) return null; const q = lfActive(); if (!q) return null; const p = player.pos;
+  if (q.st === 'hunt' && Math.hypot(p.x - q.x, p.z - q.z) < 2.3) return { q, a: 'pick' };
+  if (q.st === 'carry' && Math.hypot(p.x - q.ox, p.z - q.oz) < 2.8) return { q, a: 'give' };
+  return null;
+}
+function lfLbl() { const n = lfNear(); return n ? (n.a === 'pick' ? 'PICK UP' : 'GIVE') : ''; }
+function lfAct() {
+  const n = lfNear(); if (!n) return false; const q = n.q;
+  if (n.a === 'pick') { q.st = 'carry'; lfSave(); setWaypoint(q.ox, q.oz); toast(`${q.e} You found ${q.who}'s ${q.thing}${q.cash ? ` · $${q.cash} inside` : ''}! ${q.who} is waiting at ${q.owhere} · follow the purple line${q.cash ? ' (or send the money back from a computer)' : ''}`, 5200); sfxChime(); return true; }
+  lfFinish(q, 'give'); return true;
+}
+function lfTick(dt) {
+  if (!LF.posts) lfLoad(); const q = lfActive(); LF.t += dt;
+  // the sparkle where the thing was lost
+  const wantMesh = q && q.st === 'hunt' ? q.id : null;
+  if (LF.mk !== wantMesh) { if (LF.mesh) { scene.remove(LF.mesh); LF.mesh = null; } LF.mk = wantMesh; if (wantMesh) { const g = lfThingMesh(q); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe38a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(2.2, 2.2, 1); sp.position.y = 0.3; g.add(sp); g.userData.sp = sp; const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.32, 5, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.position.y = 2.5; g.add(beam); g.children[0].scale.setScalar(1.6); g.userData.cwRigid = true; g.position.set(q.x, surfaceH(q.x, q.z) + 0.02, q.z); scene.add(g); LF.mesh = g; } }
+  if (LF.mesh) { LF.mesh.children[0].rotation.y += dt * 1.2; const s = 2.0 + 0.5 * Math.sin(LF.t * 5); LF.mesh.userData.sp.scale.set(s, s, 1); }
+  // the owner waiting for you
+  const wantOwner = q && q.st === 'carry' ? q.id : (LF.owner && LF.owner.wave > 0 ? LF.ownerId : null);
+  if (LF.ownerId !== wantOwner) { if (LF.owner) { scene.remove(LF.owner.h.root); LF.owner = null; } LF.ownerId = wantOwner; if (wantOwner && q) { const h = makeHuman(q.look || randomLook(), false); h.root.position.set(q.ox, surfaceH(q.ox, q.oz), q.oz); scene.add(h.root); LF.owner = { h, wave: 0 }; } }
+  if (LF.owner) { const o = LF.owner, h = o.h, p = player.pos, dx = p.x - h.root.position.x, dz = p.z - h.root.position.z, d = Math.hypot(dx, dz); if (d < 30) h.root.rotation.y = Math.atan2(dx, dz); poseHuman(h, dt, 0, false, game.time);
+    if (o.wave > 0 || d < 12) { const k = Math.sin(LF.t * 9); h.armR.rotation.x = -2.7; h.armR.rotation.z = -0.25 + 0.25 * k; } if (o.wave > 0) { o.wave -= dt; if (o.wave <= 0) { LF.ownerId = '-'; } } }
+  // what you are carrying
+  const wantHeld = q && q.st === 'carry' && !player.car ? q.id : null;
+  if (LF.heldId !== wantHeld) { lfHeldOff(); if (wantHeld) { const g = lfThingMesh(q); player.h.spine.add(g); g.position.set(0, 0.22, 0.3); g.scale.setScalar(0.9); LF.held = g; LF.heldId = wantHeld; } }
+}
+
 function scopeOn(S) {
   RSCOPE.on = S; cam.yaw = S.A + Math.PI; cam.pitch = 0.045; cam.manual = 1;
   if (!RSCOPE.ov) { const o = RSCOPE.ov = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(8,10,14,0.96) 37.5vmin)'; renderer.domElement.insertAdjacentElement('afterend', o); }
