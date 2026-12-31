@@ -7599,11 +7599,15 @@ function shopPaid() {
 // the receipt on the right of the screen, and the card or phone payment in the middle
 function shopCss() {
   if (SHOP.css) return; SHOP.css = true; const st = document.createElement('style');
-  st.textContent = `#rcpt{position:fixed;z-index:42;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 58px);width:250px;max-height:calc(100vh - 76px);display:flex;flex-direction:column;font-family:'Courier New',monospace;color:#222}
-#rcpt .rc-paper{background:#fffdf6;border-radius:4px 4px 0 0;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px 12px 8px;overflow:auto;-webkit-mask:linear-gradient(#000,#000)}#rcpt .rc-paper:after{content:'';display:block;height:8px;margin:8px -12px -8px;background:radial-gradient(circle at 6px 0,transparent 6px,#fffdf6 6px) 0 0/12px 8px repeat-x}
-#rcpt h4{margin:0;text-align:center;font:900 16px 'Arial Black',Arial,sans-serif;letter-spacing:.06em}#rcpt .rc-sub{text-align:center;font-size:11px;color:#666;margin:2px 0 6px}#rcpt .rc-hr{border-top:2px dashed #bbb;margin:6px 0}
-#rcpt .rc-ln{display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:3px 4px;border-radius:4px;cursor:pointer;animation:rcIn .25s ease-out}#rcpt .rc-ln:hover,#rcpt .rc-ln:active{background:#ffe9a8}#rcpt .rc-ln span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rcpt .rc-tot{display:flex;justify-content:space-between;font:900 17px 'Arial Black',Arial,sans-serif;padding:5px 4px;border-radius:4px;cursor:pointer;background:#f3f0e4}#rcpt .rc-tot:active{background:#ffe9a8}
+  st.textContent = `#rcpt{position:fixed;z-index:42;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 6px);width:min(300px,40vw);max-height:calc(100vh - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;font-family:'Courier New',monospace;color:#222;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+#rcpt .rc-roll{position:relative;flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+#rcpt .rc-paper{flex:0 1 auto;min-height:0;background:#fffdf6;border-radius:4px 4px 0 0;padding:10px 12px 8px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}#rcpt .rc-paper:after{content:'';display:block;height:8px;margin:8px -12px -8px;background:radial-gradient(circle at 6px 0,transparent 6px,#fffdf6 6px) 0 0/12px 8px repeat-x}
+#rcpt .rc-arw{position:absolute;left:-46px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(29,53,87,.9);color:#fff;font:900 17px Arial;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}#rcpt .rc-arw.up{top:6px}#rcpt .rc-arw.dn{bottom:6px}#rcpt .rc-arw[hidden]{display:none}
+#rcpt .rc-more{position:absolute;left:0;right:0;bottom:0;z-index:1;height:34px;pointer-events:none;background:linear-gradient(rgba(255,253,246,0),#fffdf6 70%);display:flex;align-items:flex-end;justify-content:center;font:800 11px Arial;color:#1d3557;padding-bottom:3px}#rcpt .rc-more[hidden]{display:none}
+#rcpt .rc-foot{flex:0 0 auto;background:#fffdf6;border-top:2px dashed #bbb;padding:6px 8px 8px;border-radius:0 0 6px 6px}#rcpt .rc-foot:empty{display:none}#rcpt .rc-foot .rc-btns{margin-top:0}#rcpt .rc-row{display:flex;gap:6px}#rcpt .rc-row button{flex:1;padding:8px 4px;font-size:13px;white-space:nowrap}
+#rcpt h4{margin:0;text-align:center;font:900 17px 'Arial Black',Arial,sans-serif;letter-spacing:.06em}#rcpt .rc-sub{text-align:center;font-size:12px;color:#555;margin:2px 0 6px}#rcpt .rc-hr{border-top:2px dashed #bbb;margin:6px 0}
+#rcpt .rc-ln{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;line-height:1.25;font-weight:700;padding:3px 4px;border-radius:4px;cursor:pointer;border-bottom:1px dotted #e2dccb}#rcpt .rc-ln.new{animation:rcIn .3s ease-out}#rcpt .rc-ln:hover,#rcpt .rc-ln:active{background:#ffe9a8}#rcpt .rc-ln .nm{flex:1;white-space:normal;overflow-wrap:break-word}#rcpt .rc-ln .no{flex:0 0 auto;color:#999;font-size:12px;min-width:20px}#rcpt .rc-ln .pr{flex:0 0 auto;white-space:nowrap}
+#rcpt .rc-tot{display:flex;justify-content:space-between;font:900 18px 'Arial Black',Arial,sans-serif;padding:5px 4px;border-radius:4px;cursor:pointer;background:#f3f0e4}#rcpt .rc-tot:active{background:#ffe9a8}
 #rcpt .rc-paid{text-align:center;font:900 22px 'Arial Black',Arial;color:#2d8f4e;transform:rotate(-6deg);border:3px solid #2d8f4e;border-radius:8px;margin:8px 20px 2px;padding:2px}
 #rcpt .rc-btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}#rcpt button{font:800 14px Arial,sans-serif;border:0;border-radius:10px;padding:9px;cursor:pointer;color:#fff;background:#1d3557}#rcpt button.ph{background:#111}#rcpt button.ca{background:#2d8f4e}#rcpt button.x{background:#9aa0a8;color:#222;font-size:12px;padding:6px}
 #rcpt .rc-pop{position:absolute;inset:0;z-index:3;background:#fffdf6;border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:6px;font-family:Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)}#rcpt .rc-pop b{font-size:18px}#rcpt .rc-pop .sw{width:46px;height:46px;border-radius:10px}#rcpt .rc-pop .pr{font:900 26px 'Arial Black',Arial;color:#c1121f}#rcpt .rc-pop small{color:#555;font-size:13px}
@@ -7619,7 +7623,8 @@ function shopCss() {
 #payFx button{font:800 14px Arial;border:0;border-radius:12px;padding:9px 12px;background:#2be0cf;color:#06302d;cursor:pointer;margin-top:4px}
 #payFx .wcw{transform:scale(.62);transform-origin:top center;height:96px}`;
   document.head.appendChild(st);
-  const r = document.createElement('div'); r.id = 'rcpt'; r.hidden = true; r.innerHTML = '<div class="rc-paper"></div>'; document.body.appendChild(r);
+  const r = document.createElement('div'); r.id = 'rcpt'; r.hidden = true; r.innerHTML = '<div class="rc-roll"><div class="rc-paper"></div><button class="rc-arw up" data-up="1" hidden>▲</button><button class="rc-arw dn" data-dn="1" hidden>▼</button><div class="rc-more" hidden>▼ swipe up to see more ▼</div></div><div class="rc-foot"></div>'; document.body.appendChild(r);
+  { const pp = r.querySelector('.rc-paper'), pg = (k) => { pp.scrollBy({ top: k * Math.max(60, pp.clientHeight * 0.75), behavior: 'smooth' }); }; pp.addEventListener('scroll', () => rcptArrows(), { passive: true }); r.querySelector('[data-up]').addEventListener('click', () => pg(-1)); r.querySelector('[data-dn]').addEventListener('click', () => pg(1)); }
   const f = document.createElement('div'); f.id = 'payFx'; f.hidden = true; document.body.appendChild(f);
   for (const el of [r, f]) for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
 }
@@ -7630,22 +7635,32 @@ function rcptRender() {
   const r = $rc(); if (!r || r.hidden) return; const C = SHOP.co, V = SHOP.view, rec = V || (C && C.rec), lines = V ? V.lines : C ? C.lines : [], tot = lines.reduce((a, id) => a + prodInfo(id).price, 0), name = V ? V.store : C ? C.store : '';
   const ph = C && !V ? C.ph : 'paid', two = (n) => '$' + n.toFixed(2);
   let h = `<h4>${esc(name.toUpperCase())}</h4><div class="rc-sub">${esc(V ? `${V.day ? V.day + ' · ' : ''}${V.when}` : C.when)} · checkout ${V ? V.lane : C.lane.n}</div><div class="rc-hr"></div>`;
-  lines.forEach((id, i) => { const I = prodInfo(id); h += `<div class="rc-ln" data-i="${i}"><span>${esc(I.name)}</span><span>${two(I.price)}</span></div>`; });
+  const prevN = SHOP.rcN || 0, sameRc = SHOP.rcFor === (V || C); SHOP.rcFor = V || C; SHOP.rcN = lines.length;
+  lines.forEach((id, i) => { const I = prodInfo(id); h += `<div class="rc-ln${sameRc && i >= prevN ? ' new' : ''}" data-i="${i}"><span class="no">${i + 1}</span><span class="nm">${esc(I.name)}</span><span class="pr">${two(I.price)}</span></div>`; });
   if (C && !V && ph === 'scan') h += `<div class="rc-sub">scanning… ${C.i}/${C.items.length}</div>`;
   if (ph !== 'scan') {
     h += `<div class="rc-hr"></div><div class="rc-tot" data-t="1"><span>TOTAL</span><span>${two(tot)}</span></div><div class="rc-sub">${lines.length} thing${lines.length === 1 ? '' : 's'} · tap a line to see it</div>`;
     if (ph === 'paid' && rec) h += `<div class="rc-paid">PAID ✓</div><div class="rc-sub">${rec.via === 'phone' ? '📱 Phone Wallet · ' : rec.via === 'card' ? '💳 Card · ' : '💵 '}${esc(rec.card)}</div>`;
-    const c = payCardObj();
-    if (ph === 'total') h += `<div class="rc-btns">${c ? `<button class="cd" data-pay="card">💳 Tap your card</button><button class="ph" data-pay="phone">📱 Pay with your phone</button>` : `<button class="ca" data-pay="cash">💵 Pay with cash</button><div class="rc-sub">Your cards are at the bank</div>`}<button class="x" data-x="1">✕ Cancel · put everything back in the ${SHOP.cart ? SHOP.cart.kind : 'cart'}</button></div>`;
-    else if (ph === 'paid') h += `<div class="rc-btns"><button class="ca" data-done="1">${V ? 'Close' : 'Done · take my bags'}</button></div>`;
-    else h += `<div class="rc-sub">paying…</div>`;
+    h += `<div class="rc-sub">Thank you for shopping!</div>`;
   }
-  const paper = r.querySelector('.rc-paper'); paper.innerHTML = h; paper.scrollTop = paper.scrollHeight;
+  let f = '';
+  if (ph === 'total') { const c = payCardObj(); f = `<div class="rc-btns">${c ? `<div class="rc-row"><button class="cd" data-pay="card">💳 Tap your card</button><button class="ph" data-pay="phone">📱 Phone Wallet</button></div>` : `<button class="ca" data-pay="cash">💵 Pay with cash</button><div class="rc-sub">Your cards are at the bank</div>`}<button class="x" data-x="1">✕ Cancel · put everything back in the ${SHOP.cart ? SHOP.cart.kind : 'cart'}</button></div>`; }
+  else if (ph === 'paid') f = `<div class="rc-btns"><button class="ca" data-done="1">${V ? 'Close' : 'Done · take my bags'}</button></div>`;
+  else if (ph !== 'scan') f = `<div class="rc-sub" style="margin:2px">paying…</div>`;
+  const paper = r.querySelector('.rc-paper'), foot = r.querySelector('.rc-foot'), keep = paper.scrollTop, phWas = SHOP.rcPh; SHOP.rcPh = ph;
+  paper.style.scrollBehavior = 'auto'; paper.innerHTML = h; foot.innerHTML = f;
+  // printing: follow the newest line; a receipt from your bag opens at the top; otherwise stay where you were looking
+  if (!sameRc) paper.scrollTop = V ? 0 : paper.scrollHeight; else if (!V && (ph === 'scan' || ph !== phWas)) paper.scrollTop = paper.scrollHeight; else paper.scrollTop = keep;
+  paper.style.scrollBehavior = ''; rcptArrows();
   paper.querySelectorAll('.rc-ln').forEach((el) => el.addEventListener('click', () => rcptPop(lines[+el.dataset.i], +el.dataset.i)));
   const t = paper.querySelector('.rc-tot'); if (t) t.addEventListener('click', () => rcptPop(null));
-  paper.querySelectorAll('[data-pay]').forEach((el) => el.addEventListener('click', () => shopPay(el.dataset.pay)));
-  const x = paper.querySelector('[data-x]'); if (x) x.addEventListener('click', () => { shopCoEnd(true); toast('Everything goes back in your cart', 2000); });
-  const dn = paper.querySelector('[data-done]'); if (dn) dn.addEventListener('click', () => { if (V) rcptHide(); else shopCoEnd(false); });
+  foot.querySelectorAll('[data-pay]').forEach((el) => el.addEventListener('click', () => shopPay(el.dataset.pay)));
+  const x = foot.querySelector('[data-x]'); if (x) x.addEventListener('click', () => { shopCoEnd(true); toast('Everything goes back in your cart', 2000); });
+  const dn = foot.querySelector('[data-done]'); if (dn) dn.addEventListener('click', () => { if (V) rcptHide(); else shopCoEnd(false); });
+}
+function rcptArrows() {
+  const r = $rc(); if (!r) return; const pp = r.querySelector('.rc-paper'), more = pp.scrollHeight - pp.clientHeight - pp.scrollTop;
+  r.querySelector('[data-up]').hidden = pp.scrollTop < 8; r.querySelector('[data-dn]').hidden = more < 8; r.querySelector('.rc-more').hidden = more < 8;
 }
 function rcptPop(id, idx) {
   const r = $rc(); let p = r.querySelector('.rc-pop'); if (!p) { p = document.createElement('div'); p.className = 'rc-pop'; r.appendChild(p); }
@@ -16520,7 +16535,7 @@ const endPtr = (e) => {
   }
 };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
-document.addEventListener('touchmove', (e) => { if (game.state === 'play' && !e.target.closest('.overlay')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (game.state === 'play' && !e.target.closest('.overlay, #rcpt .rc-paper')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 function holdBtn(el, on, off) {
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); el.classList.add('held'); try { el.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } on(); });
