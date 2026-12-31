@@ -239,7 +239,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #bRadio{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
 #bAuto{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 172px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
 #bAuto.on{background:#2d8f4e;border-color:#b6ffcb;color:#fff}body.scrOpen #bRadio{visibility:hidden}body.scrOpen #bAuto{right:calc(env(safe-area-inset-right,0px) + 108px)}
-#bWin{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 236px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);font-size:10px;line-height:1;letter-spacing:.02em}#bWin b{display:block;font-size:17px;line-height:1.1}#bWin.on{background:#1d6fa5;border-color:#bfe6ff;color:#fff}body.scrOpen #bWin{right:calc(env(safe-area-inset-right,0px) + 172px)}
+#bWin{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 236px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);font-size:10px;line-height:1;letter-spacing:.02em}#bWin b{display:block;font-size:17px;line-height:1.1}#bWin.on{background:#1d6fa5;border-color:#bfe6ff;color:#fff}body.scrOpen #bWin{right:calc(env(safe-area-inset-right,0px) + 172px)}#bRoof{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 300px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);font-size:9px;line-height:1;letter-spacing:.01em}#bRoof b{display:block;font-size:17px;line-height:1.1}#bRoof.on{background:#3a3f4b;border-color:#d9dde6;color:#fff}body.scrOpen #bRoof{right:calc(env(safe-area-inset-right,0px) + 236px)}
 #bBlinkL,#bBlinkR{width:52px;height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}
 #bBlinkL{left:calc(env(safe-area-inset-left,0px) + 50px)}
 #bBlinkR{left:calc(env(safe-area-inset-left,0px) + 122px)}
@@ -391,6 +391,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <button class="tbtn" id="bRadio" hidden>MUSIC</button>
     <button class="tbtn" id="bAuto" hidden>AUTO</button>
     <button class="tbtn" id="bWin" hidden aria-label="Open or close the windows"><b>🪟</b>OPEN</button>
+    <button class="tbtn" id="bRoof" hidden aria-label="Put the roof up or down"><b>🚘</b>ROOF ▲</button>
     <button class="tbtn blinkbtn" id="bBlinkL" hidden aria-label="Left blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></button>
     <button class="tbtn blinkbtn" id="bBlinkR" hidden aria-label="Right blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></button>
   </div>
@@ -3515,7 +3516,8 @@ function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
   add('Home', home.dx + home.nx * 3, home.dz + home.nz * 3, 'home', 'house casa villa my place family bed', { pop: 1 });
-  { const ih = shopsData.find((sp) => sp.type === 'home' && sp.isle); if (ih) add('Your beach house · Coco Cay', ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', 'my house beach house island home island house coco cay home mine ocean', { pop: 6 }); }
+  { const ih = shopsData.find((sp) => sp.type === 'home' && sp.isle); if (ih) add('Your beach house · Coco Cay', ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', 'my house beach house island home island house coco cay home mine ocean pool swimming pool', { pop: 6 }); }
+  for (const ih of shopsData) if (ih.type === 'home' && ih.isleId) add(`Your house · ${ih.isleName}`, ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', `my house island home island house pool house swimming pool ${ih.isleName.toLowerCase()} home mine`, { pop: 6 });
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
   add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
@@ -7145,7 +7147,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildIslandHouses(); buildPoolRoom(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
   for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
@@ -8148,6 +8150,312 @@ function pocketRender() {
 const famRoom = () => (ROOMS.ranch && ROOMS.ranch.famNodes ? ROOMS.ranch : ROOMS.home);
 const isHomeRoom = (r) => !!r && (r === ROOMS.home || r === ROOMS.ranch || r === ROOMS.hill || r === ROOMS.isle);
 const isleHomeTex = canvasTex(256, 86, (g) => { g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#2a9d8f'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#e76f51'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#2a9d8f'; g.font = '700 15px Arial, sans-serif'; g.fillText('COCO CAY · BEACH HOUSE', 128, 66); });
+// ---- pools: shared water, tile and bubble pictures (the water ripples by sliding its picture a little every frame)
+const poolTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#4cc9e8'); gr.addColorStop(1, '#2fb0dc'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(16,96,150,.2)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
+  const rnd = mulberry32(77); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2.4; g.lineCap = 'round';
+  for (let k = 0; k < 28; k++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 4; s++) { const nx = x + (rnd() - 0.5) * 70, ny = y + (rnd() - 0.5) * 70; g.quadraticCurveTo((x + nx) / 2 + (rnd() - 0.5) * 34, (y + ny) / 2 + (rnd() - 0.5) * 34, nx, ny); x = nx; y = ny; } g.stroke(); }
+}, [1, 1]);
+const tubTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#7fe0ee'; g.fillRect(0, 0, w, h); const rnd = mulberry32(91);
+  for (let k = 0; k < 70; k++) { const r = 1.5 + rnd() * 5; g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, Math.PI * 2); g.fill(); }
+}, [3, 3]);
+const poolFloorTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#eef6f7'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,150,170,.22)'; for (let i = 0; i < 8; i++) { g.fillRect(i * 32, 0, 2, h); g.fillRect(0, i * 32, w, 2); }
+  g.fillStyle = 'rgba(76,201,232,.35)'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i * 3 + j * 5) % 11 === 0) g.fillRect(i * 32 + 3, j * 32 + 3, 27, 27);
+}, [1, 1]);
+const poolWaterMat = new THREE.MeshStandardMaterial({ map: poolTex, roughness: 0.1, metalness: 0.02, emissive: new THREE.Color(0x0a4560), emissiveIntensity: 0.55 });
+const poolEdgeMat = new THREE.MeshStandardMaterial({ color: 0x1784b4, roughness: 0.2, emissive: new THREE.Color(0x06334a), emissiveIntensity: 0.5 });
+const tubMat = new THREE.MeshStandardMaterial({ map: tubTex, roughness: 0.15, emissive: new THREE.Color(0x0b5f73), emissiveIntensity: 0.6 });
+const POOLS = []; // outdoor pools you can swim in: { x0, x1, z0, z1, y (the water), floor, name }
+const SEA_SWIM = { sea: true, name: 'the sea' };
+const SWIM = { on: false, pool: null, prone: 0, ph: 0, lastS: 0, edgeT: 0, ripT: 0, told: false, rings: [], mat: null, dive: null, from: null };
+// ---- a convertible's soft top: tap ROOF and it swings up out of the back over the seats, tap again and it folds away behind them
+const ROOF = { btn: null, geo: {}, anim: [] };
+const softTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+function roofGeo(type) {
+  if (ROOF.geo[type]) return ROOF.geo[type];
+  const d = DIMS[type], st = carStyle(type), c = st.cab, s = carSeats(type), belt = Math.min(c.f[1], c.q[1]), WT = openWT(st);
+  const roofY = Math.max(c.a[1], c.b[1]), gw = d.w * st.gw, hw = (y) => gw / 2 * (1 - st.tap * clamp((y - c.f[1]) / (roofY - c.f[1]), 0, 1));
+  // the roof stays flat over the back seat so the kids' heads fit, then drops steeply to the back of the car
+  const top = roofY + 0.04, zA = c.a[0] - 0.05, zB = s.rear ? Math.min(c.b[0], s.rz - 0.08) : c.b[0], zQ = Math.min(c.q[0] + 0.08, zB - 0.25), yQ = c.q[1] + 0.03, pz = zQ + 0.06, py = belt + 0.03, CL = 0x24262b, RW = 0x0d1217, RB = 0x15161a, P = [];
+  const pan = (z0, y0, z1, y1, w, hex, th = 0.04) => { const L = Math.hypot(z1 - z0, y1 - y0), g = new THREE.BoxGeometry(w, L, th); g.rotateX(rotUp(y1 - y0, z1 - z0)); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); P.push(colorize(g, hex)); };
+  pan(WT[0] - 0.02, WT[1] + 0.01, zA, top, hw(top) * 2 + 0.04, CL); // from the top of the windshield up to the roof
+  pan(zA, top, zB, top, hw(top) * 2 + 0.04, CL); // the flat roof
+  pan(zB, top, zQ, yQ, hw((top + yQ) / 2) * 2 + 0.06, CL); // sloping down to the back
+  pan(zB + (zQ - zB) * 0.28, top + (yQ - top) * 0.28 + 0.012, zB + (zQ - zB) * 0.78, top + (yQ - top) * 0.78 + 0.012, hw(top) * 1.15, RW, 0.03); // the little back window
+  for (const z of [zA + (zB - zA) * 0.33, zA + (zB - zA) * 0.66]) P.push(colorize(new THREE.BoxGeometry(hw(top) * 2 - 0.04, 0.03, 0.05).translate(0, top - 0.035, z), RB)); // the bows under the roof
+  const V = (z, y) => new THREE.Vector2(z, y), qz = s.ez - 0.32;
+  P.push(colorize(winPanes([V(qz, belt + 0.02), V(qz, top - 0.03), V(zB, top - 0.03), V(zQ, yQ - 0.02), V(zQ, belt + 0.02)], (y) => hw(y) + 0.012), CL)); // the cloth sides behind the doors
+  const g = mergeAll(P); g.translate(0, -py, -pz);
+  const sw = hw(belt) * 2 - 0.12, sz = pz - 0.24, stack = mergeAll([colorize(new THREE.BoxGeometry(sw, 0.17, 0.4).translate(0, belt + 0.07, sz), CL), colorize(new THREE.BoxGeometry(sw + 0.02, 0.035, 0.42).translate(0, belt + 0.16, sz), RB)]); // the folded roof on the back
+  return (ROOF.geo[type] = { top: g, stack, pz, py });
+}
+function roofBuild(v) {
+  const G = roofGeo(v.type);
+  v.roofG = new THREE.Mesh(G.top, softTopMat); v.roofG.position.set(0, G.py, G.pz); v.roofG.castShadow = true; v.body.add(v.roofG);
+  v.roofS = new THREE.Mesh(G.stack, softTopMat); v.roofS.castShadow = true; v.body.add(v.roofS);
+  if (v.roof === undefined) v.roof = 0; if (v.roofTo === undefined) v.roofTo = v.roof; roofApply(v);
+}
+function roofApply(v) {
+  if (!v.roofG) return; const k = clamp(v.roof || 0, 0, 1), e = k * k * (3 - 2 * k);
+  v.roofG.visible = k > 0.015; v.roofG.rotation.x = -(1 - e) * 2.55; v.roofG.scale.set(1, 0.55 + 0.45 * e, 0.3 + 0.7 * e);
+  v.roofS.visible = k < 0.75; v.roofS.scale.set(1, Math.max(0.05, 1 - k * 1.3), 1);
+}
+function roofToggle() {
+  const c = player.car; if (!c || c.driver !== 'player') return;
+  if (!carGeo(c.type).open) { toast('🚘 Only convertibles have a roof that folds away', 1800); return; }
+  if (!c.roofG) roofBuild(c);
+  c.roofTo = (c.roofTo || 0) > 0.5 ? 0 : 1; sfxRoof();
+  toast(c.roofTo ? '🚘 Roof going up · snug and cozy inside' : '🚘 Roof going down · sunshine and wind in your hair!', 2200);
+}
+function sfxRoof() {
+  const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(96, t + 1.0); o.frequency.linearRampToValueAtTime(78, t + 2.1); f.type = 'lowpass'; f.frequency.value = 520; o.connect(f); f.connect(g); g.connect(audio.master);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 0.1); g.gain.setValueAtTime(0.06, t + 2.0); g.gain.linearRampToValueAtTime(0, t + 2.25); o.start(t); o.stop(t + 2.3);
+}
+function roofHud(c) {
+  const b = ROOF.btn || (ROOF.btn = $('bRoof')); if (!b) return; const ok = !!c && c.driver === 'player' && !!carGeo(c.type).open; if (b.hidden === ok) b.hidden = !ok; if (!ok) return;
+  const st = (c.roofTo || 0) > 0.5 ? 'up' : 'down'; if (b.dataset.s !== st) { b.dataset.s = st; b.innerHTML = st === 'up' ? '<b>🚘</b>ROOF ▼' : '<b>🚘</b>ROOF ▲'; b.classList.toggle('on', st === 'up'); }
+}
+function roofTick(dt) { // the roof swings up or folds down over about two seconds
+  const c = player.car; if (c && c.roofG && !ROOF.anim.includes(c) && Math.abs((c.roof || 0) - (c.roofTo || 0)) > 0.001) ROOF.anim.push(c);
+  for (let i = ROOF.anim.length - 1; i >= 0; i--) { const v = ROOF.anim[i], to = v.roofTo || 0; v.roof = to > v.roof ? Math.min(to, v.roof + dt / 2.2) : Math.max(to, v.roof - dt / 2.2); roofApply(v); if (v.roof === to) ROOF.anim.splice(i, 1); }
+}
+// ---- swimming: walk into a pool, or out into deep sea water, and you swim · push against the side of a pool to climb out
+const poolAt = (list, x, z, m = 0) => { for (const q of list) if (x > q.x0 + m && x < q.x1 - m && z > q.z0 + m && z < q.z1 - m) return q; return null; };
+const swimY = (q) => (q.sea ? WATER_Y : q.y);
+function swimSnd(k) {
+  const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime;
+  if (k === 'in') toyNoise(t, 0.6, 0.12, 500); else if (k === 'dive') { toyNoise(t, 0.9, 0.18, 300); toyNoise(t + 0.05, 0.5, 0.08, 1400); } else if (k === 'out') toyNoise(t, 0.35, 0.05, 900); else toyNoise(t, 0.16, 0.022, 1600);
+}
+function swimRing(x, y, z, big) { // a ring of ripples spreading out on the water
+  if (!SWIM.mat) SWIM.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
+  let r = SWIM.rings.find((q) => q.t >= q.life);
+  if (!r) { if (SWIM.rings.length >= 6) r = SWIM.rings.reduce((a, b) => (a.t > b.t ? a : b)); else { const m = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 28).rotateX(-Math.PI / 2), SWIM.mat.clone()); m.renderOrder = 2; scene.add(m); r = { m, t: 0, life: 1 }; SWIM.rings.push(r); } }
+  r.m.position.set(x, y + 0.02, z); r.t = 0; r.life = big ? 1.4 : 0.9; r.big = big; r.m.visible = true; r.m.scale.setScalar(1);
+}
+function swimFx(dt) {
+  const t = game.time; poolTex.offset.set(Math.sin(t * 0.21) * 0.06, t * 0.018); tubTex.offset.set(Math.sin(t * 1.7) * 0.03, t * 0.25);
+  for (const r of SWIM.rings) { if (r.t >= r.life) { if (r.m.visible) r.m.visible = false; continue; } r.t += dt; const u = Math.min(1, r.t / r.life); r.m.scale.setScalar(1 + u * (r.big ? 4 : 2.2)); r.m.material.opacity = 0.65 * (1 - u); }
+}
+function swimBegin(q) {
+  const p = player, wy = swimY(q); Object.assign(SWIM, { on: true, pool: q, edgeT: 0, prone: 0, ripT: 0.3 }); p.vel.y = 0; p.onGround = true; p.knock = 0; p.pos.y = wy - 1.18;
+  swimRing(p.pos.x, wy, p.pos.z, true); swimSnd('in');
+  if (!SWIM.told) { SWIM.told = true; toast(q.sea ? '🏊 You are swimming in the sea · swim back to the beach to walk again' : '🏊 Splash! You are swimming · move to swim around · JUMP splashes · push against the side to climb out', 4500); }
+  else if (!q.sea && !SWIM.dive) toast(`🏊 Splash! You jump into ${q.name || 'the pool'}`, 1600);
+}
+function swimStop() {
+  if (!SWIM.on) return; SWIM.on = false; SWIM.pool = null; const h = player.h;
+  h.root.rotation.set(0, player.yaw, 0, 'YXZ'); h.neck.rotation.x = 0; h.spine.rotation.x = 0; h.hips.position.y = 0.95;
+  for (const a of [h.armL, h.armR]) a.rotation.set(0, 0, 0); h.elbowL.rotation.x = h.elbowR.rotation.x = 0;
+}
+function swimPose(h, dt, sp, wy) {
+  const p = player, moving = sp > 0.35; SWIM.prone = damp(SWIM.prone, moving ? 1 : 0, 3, dt); const k = SWIM.prone, th = k * 1.38;
+  SWIM.ph += dt * (moving ? 2.2 + sp * 1.3 : 2.4); const ph = SWIM.ph;
+  const bob = Math.sin(game.time * 2.2) * 0.04 * (1 - k), chestY = wy + 0.04 - 0.12 * k + bob, L = 1.28, back = L * Math.sin(th);
+  h.root.position.set(p.pos.x - Math.sin(p.yaw) * back, chestY - L * Math.cos(th), p.pos.z - Math.cos(p.yaw) * back); h.root.rotation.set(th, p.yaw, 0, 'YXZ');
+  h.hips.position.y = 0.95; h.spine.rotation.x = 0;
+  if (k > 0.5) { // front crawl: arms windmill over your back and pull through the water, legs flutter, head up to breathe
+    const a = ph % (Math.PI * 2), b = (a + Math.PI) % (Math.PI * 2);
+    h.armL.rotation.set(a, 0, 0.12); h.armR.rotation.set(b, 0, -0.12); h.elbowL.rotation.x = a < Math.PI ? -0.55 : -0.1; h.elbowR.rotation.x = b < Math.PI ? -0.55 : -0.1;
+    const f = Math.sin(ph * 3); h.legL.rotation.x = f * 0.28; h.legR.rotation.x = -f * 0.28; h.kneeL.rotation.x = h.kneeR.rotation.x = 0.18 + Math.abs(f) * 0.15; h.neck.rotation.x = -0.55;
+    const s = Math.floor(ph / Math.PI); if (s !== SWIM.lastS) { SWIM.lastS = s; swimSnd('stroke'); }
+  } else { // treading water: arms sweep out to the sides, legs pedal
+    const s = Math.sin(ph * 1.6);
+    h.armL.rotation.set(-0.25 + s * 0.15, 0, 1.0 + s * 0.3); h.armR.rotation.set(-0.25 - s * 0.15, 0, -1.0 + s * 0.3); h.elbowL.rotation.x = h.elbowR.rotation.x = -0.35;
+    h.legL.rotation.x = Math.sin(ph) * 0.45 - 0.2; h.legR.rotation.x = -Math.sin(ph) * 0.45 - 0.2; h.kneeL.rotation.x = 0.6 + Math.sin(ph) * 0.3; h.kneeR.rotation.x = 0.6 - Math.sin(ph) * 0.3; h.neck.rotation.x = 0;
+  }
+  SWIM.ripT -= dt; if (SWIM.ripT <= 0) { SWIM.ripT = moving ? 0.45 : 1.1; swimRing(p.pos.x + Math.sin(p.yaw) * 0.5 * k, wy, p.pos.z + Math.cos(p.yaw) * 0.5 * k, false); }
+}
+// one frame of swimming · returns false when you are not in the water any more (then you walk as normal)
+function swimUpdate(dt, ax, ay, sprint, Rm) {
+  const p = player, h = p.h, q = SWIM.pool, wy = swimY(q);
+  if (q.sea ? terrainH(p.pos.x, p.pos.z) > WATER_Y - 0.6 : !poolAt(Rm ? Rm.pools || [] : POOLS, p.pos.x, p.pos.z, -0.6)) { // you waded out, or got carried away from the pool
+    swimStop(); p.pos.y = q.sea ? surfaceH(p.pos.x, p.pos.z, p.pos.y + 1.2) : q.floor; return false;
+  }
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  let dx = fx * ay + rx * ax, dz = fz * ay + rz * ax; const mag = Math.min(1, Math.hypot(dx, dz)); let maxS = 0;
+  if (mag > 0.06) { const l = Math.hypot(dx, dz); dx /= l; dz /= l; p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); maxS = sprint ? 2.9 : input.usingKeys ? 2.0 : 0.6 + 1.7 * mag; }
+  p.vel.x = damp(p.vel.x, dx * maxS, 3.5, dt); p.vel.z = damp(p.vel.z, dz * maxS, 3.5, dt); p.vel.y = 0;
+  const nx = p.pos.x + p.vel.x * dt, nz = p.pos.z + p.vel.z * dt;
+  if (!q.sea) {
+    const m = 0.4, cx = clamp(nx, q.x0 + m, q.x1 - m), cz = clamp(nz, q.z0 + m, q.z1 - m), hx = cx !== nx ? Math.sign(nx - cx) : 0, hz = cz !== nz ? Math.sign(nz - cz) : 0;
+    const push = mag > 0.5 && ((hx && dx * hx > 0.55) || (hz && dz * hz > 0.55));
+    SWIM.edgeT = push ? SWIM.edgeT + dt : Math.max(0, SWIM.edgeT - dt * 2);
+    if (hx) p.vel.x = 0; if (hz) p.vel.z = 0; p.pos.x = cx; p.pos.z = cz;
+    if (SWIM.edgeT > 0.45) { // climb out over the side you are pushing on
+      const ox = hx && (!hz || Math.abs(dx) >= Math.abs(dz)) ? hx : 0, oz = ox ? 0 : hz;
+      if (ox) p.pos.x = ox > 0 ? q.x1 + 0.6 : q.x0 - 0.6; else p.pos.z = oz > 0 ? q.z1 + 0.6 : q.z0 - 0.6;
+      swimRing(cx, wy, cz, false); swimSnd('out'); swimStop(); p.pos.y = q.floor; p.vel.set(0, 0, 0); p.yaw = Math.atan2(ox, oz); toast('💧 You climb out · dripping wet!', 1600); return false;
+    }
+  } else { p.pos.x = nx; p.pos.z = nz; tmpV.set(p.pos.x, 0, p.pos.z); if (pushOut(tmpV, 0.35, wy - 0.5)) { p.pos.x = tmpV.x; p.pos.z = tmpV.z; } }
+  p.pos.y = wy - 1.18;
+  if (input.jumpQ) { swimRing(p.pos.x, wy, p.pos.z, true); swimSnd('dive'); }
+  swimPose(h, dt, Math.hypot(p.vel.x, p.vel.z), wy);
+  return true;
+}
+// ---- the indoor pool: every one of your homes has an aqua POOL door that opens into a big pool room with a diving board and a hot tub
+const POOLROOM = { from: null, back: null };
+function buildPoolRoom() {
+  const R = ROOMS.pool = { name: 'Your indoor pool', cx: 4300, cz: 400, w: 30, d: 22, H: 7 }; buildRoom(R, tileTex, 0xcdeef3);
+  const { cx, cz, w, d, H } = R, P = R.parts, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, ST = 0xe9e2d0, TL = 0x48cae4;
+  Object.assign(R, { FH: 0, followLight: true, lightI: 24, lightD: 44, lightH: 4.2, walkways: [], ramps: [], walls: [], backTo: true, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H }, areas: [{ lv: 0, x0: X0 + 0.4, x1: X1 - 0.4, z0: Z0 + 0.4, z1: Z1 - 0.4 }] });
+  const ob = (x0, x1, z0, z1) => R.obst.push({ minX: cx + x0, maxX: cx + x1, minZ: cz + z0, maxZ: cz + z1 });
+  // the floor around the pool is light stone; the pool is cut out of it so you look down into the water
+  for (const m of R.group.children.slice()) if (m.geometry && m.geometry.type === 'PlaneGeometry' && Math.abs(m.position.y - IY) < 0.001 && m.material.map) { R.group.remove(m); m.geometry.dispose(); }
+  const px0 = -10, px1 = 6, pz0 = -7.5, pz1 = 0.5, WD = 0.32, wy = IY - WD; // the pool, in room coordinates
+  const deck = (x0, x1, z0, z1) => { const t = tileTex.clone(); t.repeat.set((x1 - x0) / 2, (z1 - z0) / 2); t.needsUpdate = true; const f = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, color: 0xf2fbfc })); f.position.set(cx + (x0 + x1) / 2, IY, cz + (z0 + z1) / 2); f.receiveShadow = true; R.group.add(f); };
+  deck(-w / 2, w / 2, -d / 2, pz0); deck(-w / 2, w / 2, pz1, d / 2); deck(-w / 2, px0, pz0, pz1); deck(px1, w / 2, pz0, pz1);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(px1 - px0, pz1 - pz0).rotateX(-Math.PI / 2), poolWaterMat); water.position.set(cx + (px0 + px1) / 2, wy, cz + (pz0 + pz1) / 2); R.group.add(water);
+  { const uv = water.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (px1 - px0) / 6, uv.getY(i) * (pz1 - pz0) / 6); }
+  // blue tile walls down to the water and a stone edge all the way round, with steps and a ladder at the shallow end
+  P.push(boxAt(px1 - px0, WD + 0.05, 0.05, cx + (px0 + px1) / 2, IY - WD / 2, cz + pz0 + 0.025, TL), boxAt(px1 - px0, WD + 0.05, 0.05, cx + (px0 + px1) / 2, IY - WD / 2, cz + pz1 - 0.025, TL));
+  P.push(boxAt(0.05, WD + 0.05, pz1 - pz0, cx + px0 + 0.025, IY - WD / 2, cz + (pz0 + pz1) / 2, TL), boxAt(0.05, WD + 0.05, pz1 - pz0, cx + px1 - 0.025, IY - WD / 2, cz + (pz0 + pz1) / 2, TL));
+  for (const [x0, x1, z0, z1] of [[px0 - 0.45, px1 + 0.45, pz0 - 0.45, pz0], [px0 - 0.45, px1 + 0.45, pz1, pz1 + 0.45], [px0 - 0.45, px0, pz0, pz1], [px1, px1 + 0.45, pz0, pz1]]) P.push(boxAt(x1 - x0, 0.07, z1 - z0, cx + (x0 + x1) / 2, IY + 0.035, cz + (z0 + z1) / 2, ST));
+  for (const z of [pz0 + 1.2, pz1 - 1.2]) for (const sd of [-0.32, 0.32]) { const g = new THREE.TorusGeometry(0.32, 0.035, 6, 12, Math.PI); g.rotateY(Math.PI / 2); g.translate(cx + px1 - 0.05, IY + 0.07, cz + z + sd); P.push(colorize(g, 0xcfd6dc)); }
+  // lane ropes with red and white floats, a big donut float and a beach ball bobbing on the water
+  for (const z of [pz0 + (pz1 - pz0) / 3, pz0 + (pz1 - pz0) * 2 / 3]) for (let x = px0 + 0.4; x < px1 - 0.2; x += 0.42) P.push(colorize(new THREE.SphereGeometry(0.085, 6, 4).translate(cx + x, wy + 0.02, cz + z), Math.round((x - px0) / 0.42) % 4 < 2 ? 0xe63946 : 0xffffff));
+  R.floats = []; for (const [x, z, hex, ball] of [[-6.5, -1.6, 0xff6b9a], [2.6, -5.9, 0xffd166], [-2.4, -6.2, 0, true]]) { const m = new THREE.Mesh(ball ? new THREE.SphereGeometry(0.32, 12, 8) : new THREE.TorusGeometry(0.42, 0.16, 8, 18).rotateX(Math.PI / 2), ball ? new THREE.MeshStandardMaterial({ map: canvasTex(64, 32, (g) => { ['#e63946', '#ffffff', '#1d6fb8', '#ffd166'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 16, 0, 16, 32); }); }), roughness: 0.4 }) : new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4 })); m.position.set(cx + x, wy + 0.06, cz + z); R.group.add(m); R.floats.push({ m, x: cx + x, z: cz + z, ph: x }); }
+  R.pools = [{ x0: cx + px0, x1: cx + px1, z0: cz + pz0, z1: cz + pz1, y: wy, floor: IY, name: 'your indoor pool', room: true }];
+  // the diving board at the deep end
+  P.push(boxAt(0.7, 0.55, 0.9, cx + px0 - 1.6, IY + 0.275, cz - 3.5, 0xd9d9d9), boxAt(3.0, 0.08, 0.6, cx + px0 - 0.55, IY + 0.6, cz - 3.5, 0x2a9d8f), boxAt(3.0, 0.02, 0.62, cx + px0 - 0.55, IY + 0.645, cz - 3.5, 0xfff3c4));
+  ob(px0 - 2.05, px0, -3.85, -3.15);
+  R.counters.push({ x: cx + px0 - 2.45, z: cz - 3.5, y: 0, r: 0.8, back: [-0.9, 0], type: 'diveboard', title: 'Diving board' });
+  roomText(R, 'DIVING BOARD', '#0077b6', cx + px0 - 2.2, IY + 2.6, cz - 3.5, 2.0, 0.3, Math.PI / 2);
+  // the hot tub, with four seats inside and bubbles
+  const TX = cx + 10.5, TZ = cz - 4.5, TR = 1.7;
+  P.push(colorize(new THREE.CylinderGeometry(TR, TR, 0.6, 28).translate(TX, IY + 0.3, TZ), ST), colorize(new THREE.CylinderGeometry(TR + 0.1, TR + 0.1, 0.06, 28).translate(TX, IY + 0.62, TZ), 0xd4c9b0));
+  const tub = new THREE.Mesh(new THREE.CircleGeometry(TR - 0.18, 28).rotateX(-Math.PI / 2), tubMat); tub.position.set(TX, IY + 0.56, TZ); R.group.add(tub);
+  ob(10.5 - 1.4, 10.5 + 1.4, -4.5 - 1.4, -4.5 + 1.4);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, sx = TX + Math.sin(a) * 1.15, sz = TZ + Math.cos(a) * 1.15; addSeat(R, sx, sz, -0.1, 0.42, a + Math.PI); const st = R.seats[R.seats.length - 1]; st.out = [TX + Math.sin(a) * 2.45, TZ + Math.cos(a) * 2.45]; st.tub = true; }
+  roomText(R, 'HOT TUB', '#e76f51', TX, IY + 2.6, Z0 + 0.03, 1.6, 0.34);
+  // loungers to sit on, towels, palm trees in pots, a beach picture and windows full of sky
+  for (const x of [-9, -6, -3]) { P.push(boxAt(0.75, 0.32, 1.9, cx + x, IY + 0.16, cz + 3.4, 0xffffff), boxAt(0.75, 0.5, 0.25, cx + x, IY + 0.5, cz + 4.25, 0xffffff), boxAt(0.62, 0.04, 1.5, cx + x, IY + 0.34, cz + 3.25, [0x2ec4b6, 0xff6b6b, 0xffd166][(x + 9) / 3])); ob(x - 0.38, x + 0.38, 2.45, 4.4); addSeat(R, cx + x, cz + 3.4, 0, 0.42, Math.PI); R.seats[R.seats.length - 1].out = [cx + x, cz + 1.95]; }
+  for (let k = 0; k < 4; k++) P.push(boxAt(0.5, 0.08, 0.5, cx + 4.5, IY + 0.3 + k * 0.18, cz + 9.9, [0x2ec4b6, 0xff6b6b, 0xffd166, 0x9b5de5][k])); P.push(boxAt(1.4, 1.1, 0.6, cx + 4.5, IY + 0.55, cz + 10.2, 0x8a5a3c)); ob(3.8, 5.2, 9.85, 11);
+  for (const [x, z] of [[-14, -10], [14, -10], [-14, 9.6], [14, 9.6], [-14, 0.5]]) { P.push(boxAt(0.8, 0.6, 0.8, cx + x, IY + 0.3, cz + z, 0xc8a27a), colorize(new THREE.CylinderGeometry(0.09, 0.12, 2.4, 6).translate(cx + x, IY + 1.8, cz + z), 0x8a6a45)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, g = new THREE.BoxGeometry(0.28, 0.05, 1.5); g.translate(0, 0, 0.7); g.rotateX(0.45); g.rotateY(a); g.translate(cx + x, IY + 3.0, cz + z); P.push(colorize(g, 0x2e9e5b)); } ob(x - 0.45, x + 0.45, z - 0.45, z + 0.45); }
+  for (const z of [-6, 0, 6]) { for (const [x, ry] of [[X0 + 0.02, Math.PI / 2], [X1 - 0.02, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.2), windowMat); m.position.set(x, IY + 3.4, cz + z); m.rotation.y = ry; R.group.add(m); } }
+  { const art = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.4), new THREE.MeshBasicMaterial({ map: canvasTex(768, 220, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#7fd3ff'); gr.addColorStop(0.55, '#c7f0ff'); gr.addColorStop(0.56, '#1fa3c9'); gr.addColorStop(1, '#0b6e8f'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh); g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(610, 62, 34, 0, 7); g.fill(); g.fillStyle = '#f4dca0'; g.beginPath(); g.moveTo(0, Hh); g.quadraticCurveTo(220, 150, 430, Hh); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(80 + i * 80, 140 + (i % 3) * 14); g.quadraticCurveTo(100 + i * 80, 132 + (i % 3) * 14, 120 + i * 80, 140 + (i % 3) * 14); g.stroke(); } g.fillStyle = '#5b4030'; g.fillRect(118, 70, 8, 90); g.fillStyle = '#2e9e5b'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(122 + Math.cos(k * 1.26) * 26, 70 + Math.sin(k * 1.26) * 10, 30, 8, k * 1.26, 0, 7); g.fill(); } }), color: new THREE.Color(1.15, 1.15, 1.15) }));
+    art.position.set(cx + 1, IY + 4.8, Z0 + 0.03); R.group.add(art); }
+  roomText(R, 'BACK TO THE HOUSE', '#2d6a4f', cx, IY + 3.4, Z1 - 0.03, 3.6, 0.42, Math.PI);
+  R.hello = '🏊 Your indoor pool · walk into the water to swim · the diving board is at the deep end · sit in the hot tub · the door behind you goes back to the house';
+  finishRoom(R, 'INDOOR POOL', '#0077b6');
+}
+// an aqua POOL door in one of your homes: walk into it and you're at the indoor pool
+function poolDoor(R, P, x, z, yaw, back) {
+  const sn = Math.sin(yaw), cs = Math.cos(yaw), along = Math.abs(cs) > 0.5; // yaw: the way the door faces (into the room)
+  P.push(along ? boxAt(1.45, 2.4, 0.06, x, IY + 1.2, z, 0xffffff) : boxAt(0.06, 2.4, 1.45, x, IY + 1.2, z, 0xffffff), along ? boxAt(1.2, 2.2, 0.08, x + sn * 0.03, IY + 1.1, z + cs * 0.03, 0x48cae4) : boxAt(0.08, 2.2, 1.2, x + sn * 0.03, IY + 1.1, z + cs * 0.03, 0x48cae4));
+  P.push(along ? boxAt(0.1, 0.06, 0.08, x + 0.4, IY + 1.05, z + cs * 0.08, 0xd4af37) : boxAt(0.08, 0.06, 0.1, x + sn * 0.08, IY + 1.05, z + 0.4, 0xd4af37));
+  for (let k = 0; k < 3; k++) P.push(along ? boxAt(0.9, 0.05, 0.02, x, IY + 1.5 + k * 0.12, z + cs * 0.075, 0xffffff) : boxAt(0.02, 0.05, 0.9, x + sn * 0.075, IY + 1.5 + k * 0.12, z, 0xffffff)); // little waves painted on the door
+  P.push(along ? boxAt(1.5, 0.34, 0.04, x, IY + 2.62, z + cs * 0.04, 0x0077b6) : boxAt(0.04, 0.34, 1.5, x + sn * 0.04, IY + 2.62, z, 0x0077b6)); // a blue sign over the door
+  roomText(R, 'INDOOR POOL', '#ffffff', x + sn * 0.07, IY + 2.62, z + cs * 0.07, 1.36, 0.26, yaw);
+  const pt = { x: x + sn * 0.7, z: z + cs * 0.7, r: 0.7, bx: x + sn * 1.6, bz: z + cs * 1.6, byaw: yaw };
+  (R.portals || (R.portals = [])).push(pt); return pt;
+}
+function poolEnter(pt) {
+  const from = game.inside.room, R = ROOMS.pool; if (player.sit) standUp(); game.nearSeat = null; swimStop(); SWIM.dive = null;
+  from.group.visible = false; R.group.visible = true; POOLROOM.from = from; POOLROOM.back = pt; game.inside.room = R;
+  player.pos.set(R.spawn.x, IY, R.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI; cam.yaw = 0; cam.pitch = 0.2;
+  interiorLight.intensity = R.lightI; interiorLight.distance = R.lightD; shopCD = 1.5; fam.snap = true; sfxTick(true); toast(R.hello, 4200);
+}
+function poolLeave() {
+  const R = ROOMS.pool, from = POOLROOM.from, b = POOLROOM.back; if (!from || !b) { exitShop(); return; }
+  if (player.sit) standUp(); game.nearSeat = null; swimStop(); SWIM.dive = null;
+  R.group.visible = false; from.group.visible = true; game.inside.room = from; POOLROOM.from = null;
+  player.pos.set(b.bx, IY, b.bz); player.vel.set(0, 0, 0); player.yaw = b.byaw; cam.yaw = player.yaw + Math.PI; cam.pitch = 0.16;
+  interiorLight.intensity = from.lightI || 16; interiorLight.distance = from.lightD || 20; shopCD = 1.5; fam.snap = true; sfxTick(true); toast(`Back in the house · 💧 all dried off with a fluffy towel`, 2400);
+}
+// the diving board: walk to the end, bounce and jump in
+function poolDive(kind) {
+  const R = ROOMS.pool, q = R.pools[0], p = player, bx = q.x0 - 1.95, bz = R.cz - 3.5;
+  SWIM.dive = { kind, t: 0, x0: bx, x1: q.x0 + 0.95, xL: q.x0 + (kind === 'flip' ? 3.6 : 3.0), z: bz };
+  if (player.sit) standUp(); p.pos.set(bx, IY + 0.65, bz); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2; cam.yaw = p.yaw + Math.PI; cam.pitch = 0.25;
+}
+function diveTick(dt) {
+  const D = SWIM.dive, p = player, h = p.h, q = ROOMS.pool.pools[0]; D.t += dt; const t = D.t, top = IY + 0.65, wy = q.y;
+  if (t < 0.55) { const u = t / 0.55; p.pos.set(D.x0 + (D.x1 - D.x0) * u, top, D.z); h.root.position.copy(p.pos); h.root.rotation.set(0, p.yaw, 0, 'YXZ'); poseHuman(h, dt, 2.4, false, game.time); }
+  else if (t < 0.85) { const u = (t - 0.55) / 0.3, b = Math.sin(u * Math.PI) * 0.12; p.pos.set(D.x1, top - b, D.z); h.root.position.copy(p.pos); h.root.rotation.set(0, p.yaw, 0, 'YXZ'); h.armL.rotation.set(-2.6 * u, 0, 0.1); h.armR.rotation.set(-2.6 * u, 0, -0.1); h.legL.rotation.x = h.legR.rotation.x = -0.4 * b * 8; h.kneeL.rotation.x = h.kneeR.rotation.x = 0.8 * b * 8; }
+  else {
+    const dur = D.kind === 'flip' ? 1.05 : 0.85, u = Math.min(1, (t - 0.85) / dur), x = D.x1 + (D.xL - D.x1) * u, y = top + (wy - 0.2 - top) * u + Math.sin(u * Math.PI) * (D.kind === 'flip' ? 2.0 : 1.4);
+    const th = D.kind === 'dive' ? u * 2.6 : D.kind === 'flip' ? u * Math.PI * 2 : 0.25, hx = Math.sin(th) * Math.sin(p.yaw) * 0.95, hz = Math.sin(th) * Math.cos(p.yaw) * 0.95;
+    p.pos.set(x, y, D.z); h.root.position.set(x - hx, y + 0.95 - Math.cos(th) * 0.95, D.z - hz); // spin around your middle
+    if (D.kind === 'dive') { h.root.rotation.set(th, p.yaw, 0, 'YXZ'); h.armL.rotation.set(-2.9, 0, 0.05); h.armR.rotation.set(-2.9, 0, -0.05); h.elbowL.rotation.x = h.elbowR.rotation.x = 0; h.legL.rotation.x = h.legR.rotation.x = 0; h.kneeL.rotation.x = h.kneeR.rotation.x = 0; }
+    else if (D.kind === 'flip') { h.root.rotation.set(th, p.yaw, 0, 'YXZ'); h.legL.rotation.x = h.legR.rotation.x = -1.3; h.kneeL.rotation.x = h.kneeR.rotation.x = 1.9; h.armL.rotation.set(-1.0, 0, 0.3); h.armR.rotation.set(-1.0, 0, -0.3); }
+    else { h.root.rotation.set(th, p.yaw, 0, 'YXZ'); h.legL.rotation.x = h.legR.rotation.x = -1.6; h.kneeL.rotation.x = h.kneeR.rotation.x = 2.1; h.armL.rotation.set(-1.2, 0, 0.5); h.armR.rotation.set(-1.2, 0, -0.5); h.elbowL.rotation.x = h.elbowR.rotation.x = -1.2; }
+    if (u >= 1) {
+      SWIM.dive = null; p.pos.set(x, wy - 1.18, D.z); swimBegin(q); swimRing(x, wy, D.z, true); swimRing(x + 0.3, wy, D.z - 0.2, true); swimSnd('dive'); if (D.kind === 'cannon') swimRing(x - 0.4, wy, D.z + 0.3, true);
+      toast(D.kind === 'flip' ? '🤸 A perfect flip · SPLASH!' : D.kind === 'cannon' ? '💥 CANNONBALL! Water everywhere!' : '🏊 A beautiful dive · nice and smooth', 2000);
+    }
+  }
+  if (ROOMS.pool.followLight) interiorLight.position.set(p.pos.x, IY + ROOMS.pool.lightH, p.pos.z);
+}
+function poolRoomFx(dt) { const R = ROOMS.pool; if (!R || !R.group.visible) return; for (const f of R.floats) { f.m.position.y = R.pools[0].y + 0.06 + Math.sin(game.time * 1.4 + f.ph) * 0.03; f.m.rotation.y += dt * 0.15; } }
+// ---- a house of your own on every island, each with a pool in the back yard (Coco Cay's beach house gets one too)
+const ISLE_HOUSES = [
+  { id: 'marco', isle: 'San Marco', cx: 2405.5, cz: 225, k: 2, wall: 0xfff1e0, top: 0xf7c59f, roof: 0xb5543c, door: 0x3d5a80 },
+  { id: 'coral', isle: 'Port Coral', cx: -554.5, cz: -2290, k: 2, wall: 0xfdf6ec, top: 0xffb4a2, roof: 0xe5989b, door: 0x2a9d8f },
+  { id: 'luz', isle: 'Santa Luz', cx: 1530, cz: -1823.5, k: 3, wall: 0xfffbe6, top: 0xffe066, roof: 0xf08c00, door: 0x1d3557 },
+  { id: 'isla', isle: 'Isla Verde', cx: -2620, cz: -722, k: 2, wall: 0xf3fbf3, top: 0xb7e4c7, roof: 0x2d6a4f, door: 0xe76f51 },
+  { id: 'bay', isle: 'Bayside', cx: 1754.5, cz: 2695, k: 0, wall: 0xf4f8fb, top: 0xa9d6e5, roof: 0x2c7da0, door: 0xf4a261 },
+  { id: 'brisa', isle: 'Isla Brisa', cx: -1470, cz: -2223.5, k: 3, wall: 0xfbf5ff, top: 0xcdb4db, roof: 0x7b2cbf, door: 0x2a9d8f },
+  { id: 'pino', isle: 'Pino Alto', cx: 580, cz: 2795.5, k: 1, wall: 0xf8f3ea, top: 0xd4a373, roof: 0x6b4226, door: 0x2d6a4f },
+];
+function yourHouseTex(isle) { return canvasTex(256, 86, (g) => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#2a9d8f'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#e76f51'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#2a9d8f'; g.font = '700 15px Arial, sans-serif'; g.fillText(isle.toUpperCase() + ' · POOL HOUSE', 128, 66, 236); }); }
+// a pool in the ground: a stone edge, blue tiles and rippling water, with a ladder · (x0..x1, z0..z1) is the water, y the ground
+function outdoorPool(P, x0, x1, z0, z1, y, name, W) {
+  const E = 0.42, ST = 0xece4d0; P.push(boxAt(x1 - x0 + E * 2, 0.16, E, (x0 + x1) / 2, y + 0.08, z0 - E / 2, ST), boxAt(x1 - x0 + E * 2, 0.16, E, (x0 + x1) / 2, y + 0.08, z1 + E / 2, ST), boxAt(E, 0.16, z1 - z0, x0 - E / 2, y + 0.08, (z0 + z1) / 2, ST), boxAt(E, 0.16, z1 - z0, x1 + E / 2, y + 0.08, (z0 + z1) / 2, ST));
+  for (const sd of [-0.32, 0.32]) { const g = new THREE.TorusGeometry(0.32, 0.035, 6, 12, Math.PI); g.rotateY(Math.PI / 2); g.translate(x1 - 0.05, y + 0.16, (z0 + z1) / 2 + sd); P.push(colorize(g, 0xcfd6dc)); }
+  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y + 0.11, (z0 + z1) / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 6, uv.getY(i) * (z1 - z0) / 6);
+  const fl = new THREE.TorusGeometry(0.42, 0.16, 8, 18).rotateX(Math.PI / 2); fl.translate(x0 + (x1 - x0) * 0.3, y + 0.16, z0 + (z1 - z0) * 0.65);
+  return { water: g, float: fl };
+}
+function addPoolWorld(geo, flo, x0, x1, z0, z1, y, name) {
+  const w = new THREE.Mesh(geo, poolWaterMat); w.receiveShadow = true; scene.add(w);
+  const f = new THREE.Mesh(flo, new THREE.MeshStandardMaterial({ color: 0xff6b9a, roughness: 0.4 })); scene.add(f);
+  POOLS.push({ x0, x1, z0, z1, y: y + 0.11, floor: y + 0.06, name });
+}
+function buildIslandHouses() {
+  { // Coco Cay's beach house: a pool on the sunny side
+    const X = ISLE_HOME.cx, Z = ISLE_HOME.cz, P = [], x0 = X - 8.5, x1 = X + 0.5, z0 = Z - 17.5, z1 = Z - 11.5;
+    P.push(boxAt(11.4, 0.08, 8.4, (x0 + x1) / 2, 0.04, (z0 + z1) / 2, 0xd9cbb2)); const o = outdoorPool(P, x0, x1, z0, z1, 0, 'your pool');
+    for (const x of [x0 + 1.5, x0 + 4]) P.push(boxAt(0.7, 0.3, 1.9, x, 0.3, z1 + 1.55, 0xffffff), boxAt(0.7, 0.42, 0.28, x, 0.55, z1 + 2.4, 0x2ec4b6));
+    const m = new THREE.Mesh(mergeAll(P), vcolMat); m.receiveShadow = true; scene.add(m); addPoolWorld(o.water, o.float, x0, x1, z0, z1, 0, 'your pool on Coco Cay');
+  }
+  for (const H of ISLE_HOUSES) {
+    const a = H.k * Math.PI / 2, ca = Math.round(Math.cos(a)), sa = Math.round(Math.sin(a)), W = (lx, lz) => [H.cx + lx * ca + lz * sa, H.cz - lx * sa + lz * ca];
+    let base = 0; for (const [lx, lz] of [[-6, -8], [6, -8], [-6, 8], [6, 8], [16, 0]]) base = Math.max(base, terrainH(...W(lx, lz))); base = Math.max(0, base);
+    const WH = H.wall, AQ = H.top, CO = H.roof, GL = 0x2a4d69, WD = 0xb08355, ST = 0xd9cbb2, P = [], F = [];
+    // the house: two floors, a hip roof, windows all round, a porch and an awning over the front door
+    P.push(boxAt(12, 3.2, 16, 0, 1.6, 0, WH), boxAt(12.3, 0.45, 16.3, 0, 0.22, 0, ST), boxAt(12.4, 0.25, 16.4, 0, 3.3, 0, WH), boxAt(10.5, 2.8, 14, 0.75, 4.8, 0, AQ));
+    P.push(colorize(hipGeo(11.8, 15.4, 2.2).translate(0.75, 6.2, 0), CO), boxAt(11.85, 0.25, 15.45, 0.75, 6.1, 0, WH));
+    const win = (x, y, z, w, h, side) => { const ax = side === 'x'; P.push(ax ? boxAt(0.06, h + 0.24, w + 0.24, x, y, z, 0xffffff) : boxAt(w + 0.24, h + 0.24, 0.06, x, y, z, 0xffffff)); P.push(ax ? boxAt(0.06, h, w, x + (x < 0 ? -0.03 : 0.03), y, z, GL) : boxAt(w, h, 0.06, x, y, z + (z < 0 ? -0.03 : 0.03), GL)); };
+    win(-6.02, 1.75, -5, 1.8, 1.3, 'x'); win(-6.02, 1.75, 5, 1.8, 1.3, 'x'); for (const dz of [-4.5, 0, 4.5]) win(-4.52, 4.8, dz, 1.4, 1.2, 'x');
+    win(6.02, 1.35, 0, 9, 2.3, 'x'); win(6.02, 4.9, 0, 9, 1.6, 'x'); for (const dx of [-3, 2.5]) { win(dx, 1.75, -8.02, 1.6, 1.3, 'z'); win(dx, 1.75, 8.02, 1.6, 1.3, 'z'); win(dx + 0.75, 4.8, -7.02, 1.4, 1.2, 'z'); win(dx + 0.75, 4.8, 7.02, 1.4, 1.2, 'z'); }
+    P.push(boxAt(0.08, 2.4, 1.4, -6.02, 1.2, 0, 0xffffff), boxAt(0.08, 2.2, 1.1, -6.06, 1.1, 0, H.door), boxAt(0.05, 0.1, 0.1, -6.12, 1.05, 0.38, 0xd4af37), boxAt(1.7, 0.12, 2.7, -6.8, 2.8, 0, CO), boxAt(0.2, 0.32, 0.2, -6.12, 2.1, 1.0, 0xffe8a3));
+    // the back deck (with a gap in the railing) and steps down to the pool patio
+    P.push(boxAt(5, 0.12, 14, 8.5, 0.06, 0, WD)); for (const z of [-6.9, -4.6, -2.3, 2.3, 4.6, 6.9]) P.push(boxAt(0.1, 1.0, 0.1, 10.95, 0.55, z, 0xffffff)); P.push(boxAt(0.1, 0.08, 4.6, 10.95, 1.05, -4.6, 0xffffff), boxAt(0.1, 0.08, 4.6, 10.95, 1.05, 4.6, 0xffffff));
+    P.push(boxAt(0.7, 0.3, 1.9, 8.6, 0.3, -4.5, 0xffffff), boxAt(0.7, 0.4, 0.3, 8.6, 0.55, -5.35, AQ), boxAt(2.2, 0.2, 10, 7.1, 3.25, 0, 0xffffff), boxAt(0.06, 1.0, 10, 8.15, 3.85, 0, 0xbfe9ff), boxAt(0.08, 0.08, 10, 8.17, 4.37, 0, 0xffffff));
+    P.push(boxAt(11.6, 0.08, 12, 16.8, 0.04, 0, ST));
+    const o = outdoorPool(P, 12.5, 20.5, -3.5, 3.5, 0, 'your pool');
+    for (const x of [14.2, 17.2]) for (const sz of [-1, 1]) P.push(boxAt(1.9, 0.3, 0.7, x, 0.3, sz * 4.85, 0xffffff), boxAt(0.28, 0.42, 0.7, x - 0.85, 0.55, sz * 4.85, [0x2ec4b6, 0xff6b6b][sz > 0 ? 1 : 0]));
+    P.push(colorize(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6).translate(21.6, 1.3, -4.9), 0xeeeeee), colorize(new THREE.ConeGeometry(1.6, 0.6, 10).translate(21.6, 2.6, -4.9), 0xff6b6b));
+    // the driveway from the street and a path to the front door
+    F.push(boxAt(9.5, 0.05, 6, -11.75, 0.025, 4.5, 0xc9c3b6), boxAt(1.6, 0.06, 5.6, -7.0, 0.03, 1.7, ST));
+    const place = (g) => { g.rotateY(a); g.translate(H.cx, base, H.cz); return g; };
+    const m = new THREE.Mesh(place(mergeAll(P)), vcolMat); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const fl = new THREE.Mesh(place(mergeAll(F)), plowMat); fl.receiveShadow = true; scene.add(fl);
+    const box = (lx0, lx1, lz0, lz1, h) => { const [ax, az] = W(lx0, lz0), [bx, bz] = W(lx1, lz1); addBox(Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz), base + h); };
+    box(-6, 6, -8, 8, 6.6); box(10.9, 11.0, -7, -2.3, 1.1); box(10.9, 11.0, 2.3, 7, 1.1);
+    const [p0x, p0z] = W(12.5, -3.5), [p1x, p1z] = W(20.5, 3.5); addPoolWorld(place(o.water), place(o.float), Math.min(p0x, p1x), Math.max(p0x, p1x), Math.min(p0z, p1z), Math.max(p0z, p1z), base, `your pool on ${H.isle}`);
+    // the YOUR HOUSE sign by the path
+    const [px, pz] = W(-9.4, -3), sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.67), new THREE.MeshBasicMaterial({ map: yourHouseTex(H.isle), color: new THREE.Color(1.1, 1.1, 1.1) }));
+    sg.position.set(px - 0.07 * ca, base + 1.3, pz + 0.07 * sa); sg.rotation.y = -Math.PI / 2 + a; scene.add(sg);
+    const sp = new THREE.Mesh(place(mergeAll([boxAt(0.1, 1.4, 0.1, -9.4, 0.7, -3, 0x5b4030), boxAt(0.08, 0.77, 2.1, -9.4, 1.3, -3, 0x5b4030)])), vcolMat); sp.castShadow = true; scene.add(sp);
+    addCollider({ box: false, x: px, z: pz, r: 0.2, minX: px - 0.2, maxX: px + 0.2, minZ: pz - 0.2, maxZ: pz + 0.2, h: base + 1.5, y0: base - 0.5 });
+    const [dx, dz] = W(-6.1, 0); shopsData.push({ dx, dz, nx: -ca, nz: sa, type: 'home', isle: true, isleId: H.id, isleName: H.isle, y: base + 0.06 }); H.door = [dx, dz];
+  }
+}
 function buildIsleHome() { // your beach house on Coco Cay: two floors, a coral roof, big glass doors and a wooden deck looking out at the ocean
   const H = ISLE_HOME, X = H.cx, Z = H.cz, WH = 0xf7f4ec, AQ = 0x9fe3dc, CO = 0xe76f51, GL = 0x2a4d69, WD = 0xb08355, ST = 0xd9cbb2, P = [], F = [];
   P.push(boxAt(12, 3.2, 16, X, 1.6, Z, WH), boxAt(12.3, 0.45, 16.3, X, 0.22, Z, ST), boxAt(12.4, 0.25, 16.4, X, 3.3, Z, WH), boxAt(10.5, 2.8, 14, X + 0.75, 4.8, Z, AQ));
@@ -8175,12 +8483,12 @@ function buildIsleHome() { // your beach house on Coco Cay: two floors, a coral 
   shopsData.push({ dx: X - 6.1, dz: Z, nx: -1, nz: 0, type: 'home', isle: true, y: 0.06 }); H.door = [X - 6.1, Z];
   const R = ROOMS.isle = { name: 'Your beach house · Coco Cay', cx: 2300, cz: 400, w: 26, d: 16, H: 3.0 }; buildRanch(R);
   R.counters = R.counters.filter((q) => q.type !== 'togarage' && q.type !== 'luggage'); if (R.suitcases) for (const k in R.suitcases) R.suitcases[k].visible = false; R.suitcases = null;
-  R.hello = 'Your beach house on Coco Cay · living room, kitchen and bedrooms · go out the front door and walk round to the deck at the back to see the ocean';
+  R.hello = R.helloCoco = 'Your beach house on Coco Cay · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · your outdoor pool is round the side';
 }
 function buildHillHome() { // your house in Lickmore Hills: the same rooms as your Beaumont Avenue home, with its own front door (no garage door or suitcases)
   const R = ROOMS.hill = { name: 'Your house · Lickmore Hills', cx: 2700, cz: 400, w: 26, d: 16, H: 3.0 }; buildRanch(R);
   R.counters = R.counters.filter((q) => q.type !== 'togarage' && q.type !== 'luggage'); if (R.suitcases) for (const k in R.suitcases) R.suitcases[k].visible = false; R.suitcases = null;
-  R.hello = 'Your house in Lickmore Hills · living room, kitchen and bedrooms · go out the front door and climb the stairs at the back up to your roof deck to see the ocean';
+  R.hello = 'Your house in Lickmore Hills · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · climb the stairs at the back up to your roof deck to see the ocean';
 }
 function buildRanch(R) {
   buildRoom(R, plankTex, 0xf3ede0); const { cx, cz, w, d, H } = R, P = R.parts, X0 = cx - w / 2, X1 = cx + w / 2, Z0 = cz - d / 2, Z1 = cz + d / 2, WALL = 0xf3ede0, WOOD = 0x8a5a3c, BRICK = 0x8e5a4a;
@@ -8252,7 +8560,8 @@ function buildRanch(R) {
   R.famIdle = [0, 1, 2, 3, 8, 10, 12];
   R.famSeats = R.seats.filter((st) => !st.toilet && !st.bed);
   for (const st of R.famSeats) { let bi = 0, bd = 1e9; for (const n of R.famNodes) { const dd = Math.hypot(n.x - st.out[0], n.z - st.out[1]); if (dd < bd) { bd = dd; bi = n.i; } } st.famNode = bi; if (!st.tv && !st.dine && st.x < cx - 2) st.famTv = true; }
-  R.hello = 'Your home on Beaumont Avenue · everything is on one floor: living room, kitchen, the bedrooms down the hall · the door by the kitchen goes to the garage';
+  poolDoor(R, P, cx - 12.96, cz + 6.2, Math.PI / 2);
+  R.hello = 'Your home on Beaumont Avenue · everything is on one floor: living room, kitchen, the bedrooms down the hall · the door by the kitchen goes to the garage · the aqua door in the living room goes to your indoor pool';
   finishRoom(R, 'HOME SWEET HOME', '#c8372d');
 }
 function goToGarage() {
@@ -8382,6 +8691,7 @@ function buildHome(R) {
   R.famIdle = [0, 1, 2, 3, 5, 6, 7, 8, 11, 12, 13, 14, 17, 18, 19, 20];
   R.famSeats = R.seats.filter((st) => st.y === 0 && !st.toilet && !st.bed);
   for (const st of R.famSeats) { st.famNode = st.dine ? (st.yaw === Math.PI ? 3 : st.yaw === Math.PI / 2 ? 21 : 2) : st.x > cx + 3 ? 20 : 0; if (!st.tv && !st.dine && st.x > cx + 3) st.famTv = true; }
+  poolDoor(R, P, X1 - 0.04, cz - 1.0, -Math.PI / 2);
   const m = new THREE.Mesh(mergeAll(P), vcolMat); m.castShadow = m.receiveShadow = true; R.group.add(m);
 }
 const OUTFITS = [
@@ -9362,7 +9672,7 @@ function winToggle() {
   if (!winOk(c)) { toast('🪟 This one has no windows you can open', 1800); return; }
   const G = carGeo(c.type); if (c.win === undefined) c.win = 0; if (c.winTo === undefined) c.winTo = c.win;
   c.winTo = c.winTo > 0.5 ? 0 : 1; sfxWindow();
-  toast(c.winTo ? (G.open ? '🪟 Windows down · and no roof!' : '🪟 Windows down · feel the breeze') : '🪟 Windows up', 1800);
+  toast(c.winTo ? (G.open && !((c.roofTo || 0) > 0.5) ? '🪟 Windows down · and no roof!' : '🪟 Windows down · feel the breeze') : '🪟 Windows up', 1800);
 }
 function sfxWindow() {
   const ctx = audio.ctx; if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -10450,7 +10760,7 @@ function enterCar(c) {
     else toast('Carjacked a ' + (c.type === 'suv' ? 'SUV' : c.type));
   }
   if (c.isCop) { const i = police.indexOf(c); if (i >= 0) police.splice(i, 1); }
-  c.driver = 'player'; c.ai = null; c.leaving = false; c.blink = 0; player.car = c; player.h.root.visible = false;
+  swimStop(); c.driver = 'player'; c.ai = null; c.leaving = false; c.blink = 0; player.car = c; player.h.root.visible = false;
   if (game.radio) radioOn(true);
   if (c.type === 'schoolbus') sbusEnter(c);
   srCarEnter();
@@ -10534,7 +10844,7 @@ function checkShopDoors(dt) {
   }
 }
 function enterShop(s) {
-  shopEnterHook(s);
+  shopEnterHook(s); swimStop(); SWIM.dive = null; POOLROOM.from = null;
   if (BIKE.ride) bikeOff(true);
   {
     if (s.type === 'restaurant') restSetBrand(s);
@@ -10546,6 +10856,7 @@ function enterShop(s) {
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
     if (s.type === 'bank') bankSet(s);
+    if (s.isle) { const IR = ROOMS.isle; IR.name = s.isleName ? `Your house · ${s.isleName}` : 'Your beach house · Coco Cay'; IR.hello = s.isleName ? `Your house on ${s.isleName} · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · there's a pool out the back too` : IR.helloCoco; }
     const Rm = s.hill ? ROOMS.hill : s.isle ? ROOMS.isle : s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, s.y ?? CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
     cam.yaw = 0; cam.pitch = 0.16; interiorLight.position.set(Rm.cx, IY + Rm.H - 0.8, Rm.cz); interiorLight.intensity = Rm.w > 30 ? 90 : Rm.w > 20 ? 40 : 16; interiorLight.distance = Rm.w > 30 ? 80 : 34; if (Rm.followLight) { interiorLight.intensity = Rm.lightI || 40; interiorLight.distance = Rm.lightD || 30; }
@@ -10558,7 +10869,7 @@ function enterShop(s) {
   }
 }
 function exitShop() {
-  shopExitHook();
+  shopExitHook(); swimStop(); SWIM.dive = null; POOLROOM.from = null;
   game.borderOK = false;
   if (game.order) restLeave(); if (shift.on) endShift(false); if (CJOB.on) cineJobEnd(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
@@ -10597,6 +10908,11 @@ function updatePlayerInside(dt, ax, ay, sprint) {
     if (Math.hypot(ax, ay) > 0.5) standUp(); else if (st.bed && input.jumpQ) openShopPanel({ type: 'bed', title: 'Your bed', x: st.out[0], z: st.out[1] }); else if (st.tv && input.jumpQ) { if (!game.tvWatch) { game.tvWatch = true; if (tvState.ch === 4) radioOn(true); } else nextChannel(); }
     return;
   }
+  if (SWIM.dive) { diveTick(dt); shopCD -= dt; return; }
+  if (Rm.pools) { // the indoor pool: walk into the water and you swim
+    if (SWIM.on) { if (swimUpdate(dt, ax, ay, sprint, Rm)) { game.nearSeat = null; if (Rm.followLight) interiorLight.position.set(p.pos.x, IY + (Rm.lightH || 3.8), p.pos.z); shopCD -= dt; return; } }
+    else { const q = poolAt(Rm.pools, p.pos.x, p.pos.z, 0.3); if (q && p.pos.y - IY < 0.5) { swimBegin(q); return; } }
+  } else if (SWIM.on) swimStop();
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   let dx = fx * ay + rx * ax, dz = fz * ay + rz * ax, maxS = 0; const mag = Math.min(1, Math.hypot(dx, dz));
   if (mag > 0.06) { const l = Math.hypot(dx, dz); dx /= l; dz /= l; p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-12 * dt)); maxS = sprint ? 4.5 : input.usingKeys ? 3 : 1 + 2.4 * mag; }
@@ -10633,7 +10949,8 @@ function updatePlayerInside(dt, ax, ay, sprint) {
   hugPose(p.h, dt);
   for (const c of Rm.clerks) if (!c.mannequin) poseHuman(c, dt, 0, false, game.time);
   shopCD -= dt;
-  if (shopCD <= 0 && pyr < 1 && Math.hypot(p.pos.x - Rm.door.x, p.pos.z - Rm.door.z) < 0.9 && !shopDoorBlock(p)) { exitShop(); return; }
+  if (Rm.portals && shopCD <= 0 && pyr < 1) for (const pt of Rm.portals) if (Math.hypot(p.pos.x - pt.x, p.pos.z - pt.z) < pt.r) { poolEnter(pt); return; }
+  if (shopCD <= 0 && pyr < 1 && Math.hypot(p.pos.x - Rm.door.x, p.pos.z - Rm.door.z) < 0.9 && !shopDoorBlock(p)) { if (Rm.backTo) poolLeave(); else exitShop(); return; }
   updateVisitors(Rm, dt);
   if (shopCD <= 0) for (const ct of Rm.counters) if (!ct.manual && Math.hypot(p.pos.x - ct.x, p.pos.z - ct.z) < (ct.r || 1.0) && Math.abs(p.pos.y - IY - (ct.y || 0)) < 1.2 && (!ct.desk || !ct.desk.busy || ct.desk.busy === 'player')) { if (ct.desk) ct.desk.busy = 'player'; openShopPanel(ct); return; }
   if (Rm.gate && shopCD <= 0 && Math.hypot(p.pos.x - Rm.gate.x, p.pos.z - Rm.gate.z) < 1.4) board();
@@ -16040,6 +16357,11 @@ const SHOP_ITEMS = {
     { name: 'Wash your hands', desc: 'Soap, water, paper towel.', price: 0, buy: () => { heal(3); return 'Squeaky clean'; } },
     { name: 'Splash water on your face', desc: 'Wakes you right up.', price: 0, buy: () => { heal(6); return 'Refreshed'; } },
   ],
+  diveboard: () => [
+    { name: 'Dive in', desc: 'Arms up, a bounce on the end of the board and a smooth dive into the deep end', price: 0, label: 'DIVE', sw: 0x0077b6, buy: () => { closeShopPanel(); poolDive('dive'); return null; } },
+    { name: 'Cannonball!', desc: 'Hug your knees and make the biggest splash ever', price: 0, label: 'SPLASH', sw: 0xe76f51, buy: () => { closeShopPanel(); poolDive('cannon'); return null; } },
+    { name: 'Do a flip', desc: 'A big bounce and a flip in the air before you land in the water', price: 0, label: 'FLIP', sw: 0x9b5de5, buy: () => { closeShopPanel(); poolDive('flip'); return null; } },
+  ],
   togarage: () => [{ name: 'Go out to your garage', desc: 'Your cars are parked right there', price: 0, label: 'GO', sw: 0x2d6a4f, buy: () => { closeShopPanel(); goToGarage(); return null; } }],
   bath_home: [
     { name: 'Take a hot shower', desc: 'Restores 40 health. About 20 minutes pass.', price: 0, buy: () => { fadeFlash('Showering…', 1.2); heal(40); game.tod = (game.tod + 0.33) % 24; return 'Clean and refreshed · +40 health'; } },
@@ -16086,6 +16408,7 @@ $('shopClose').addEventListener('click', closeShopPanel);
 function hurt(n) { player.health = Math.max(0, player.health - n); player.hurtT = 5; if (player.health <= 0 && game.state === 'play') knockedOut(); }
 function updatePlayerFoot(dt, ax, ay, sprint) {
   const p = player, h = p.h;
+  if (SWIM.on && p.knock <= 0 && swimUpdate(dt, ax, ay, sprint, null)) return;
   if (p.knock > 0) {
     p.knock -= dt; p.vel.y -= 20 * dt; p.pos.addScaledVector(p.vel, dt); p.vel.x *= Math.exp(-3 * dt); p.vel.z *= Math.exp(-3 * dt);
     const g = surfaceH(p.pos.x, p.pos.z, p.pos.y + 0.3); if (p.pos.y < g) { p.pos.y = g; p.vel.y = 0; }
@@ -16111,8 +16434,9 @@ function updatePlayerFoot(dt, ax, ay, sprint) {
     { const nsub = BIKE.ride ? clamp(Math.ceil(Math.hypot(p.vel.x, p.vel.z) * dt / 0.2), 1, 8) : 1; // fast motorcycles move in small steps so they can't pass through thin walls
       for (let k = 0; k < nsub; k++) { p.pos.addScaledVector(p.vel, dt / nsub); tmpV.set(p.pos.x, 0, p.pos.z); if (pushOut(tmpV, 0.35, p.pos.y)) { p.pos.x = tmpV.x; p.pos.z = tmpV.z; } } }
     for (const v of vehicles) { if (v.pos.distanceToSquared(p.pos) > 16) continue; pushOutOfCar(v, p.pos, 0.35); }
-    const g = surfaceH(p.pos.x, p.pos.z, p.pos.y);
-    if ((g < -1.35 && !(surf && TOY.board)) || (p.onGround && g - p.pos.y > (surf ? 0.75 : 0.6))) { p.pos.x = ox; p.pos.z = oz; }
+    const g = surfaceH(p.pos.x, p.pos.z, p.pos.y), swimOk = !BIKE.ride && !surf && !TOY.board && !onSnow(sm) && sm !== 'skate' && sm !== 'ice';
+    if ((g < -1.35 && !(surf && TOY.board) && !swimOk) || (p.onGround && g - p.pos.y > (surf ? 0.75 : 0.6))) { p.pos.x = ox; p.pos.z = oz; }
+    if (swimOk) { const q = POOLS.length ? poolAt(POOLS, p.pos.x, p.pos.z, 0.3) : null; if (q && Math.abs(p.pos.y - q.floor) < 0.7) { swimBegin(q); return; } if (g < WATER_Y - 0.75) { swimBegin(SEA_SWIM); return; } }
     if (BIKE.ride && dt > 0) BIKE.sp = Math.min(BIKE.sp, Math.hypot(p.pos.x - ox, p.pos.z - oz) / dt + 0.8);
     const g2 = surfing() ? WATER_Y + 0.08 + Math.sin(game.time * 2 + p.pos.x * 0.3) * 0.05 : surfaceH(p.pos.x, p.pos.z, p.pos.y);
     if (p.pos.y <= g2 + 0.02) { if (p.vel.y < (onSnow(SKI.mode) ? -24 : -12)) { p.knock = 1.4; hurt((-p.vel.y - 11) * 7); } p.pos.y = g2; p.vel.y = Math.max(0, p.vel.y); p.onGround = true; } else if (p.pos.y > g2 + 0.3) p.onGround = false;
@@ -16698,7 +17022,7 @@ holdBtn($('bCar'), () => queue('car'));
   document.head.appendChild(st); const d = document.createElement('div'); d.id = 'flyHud'; d.hidden = true; d.innerHTML = '<div id="fhTxt"></div><button class="fhB" id="fhScr">📺 SCREEN</button><button class="fhB" id="fhFood" style="background:#f4a261">🍽 FOOD</button><button class="fhB" id="fhSleep" style="background:#7b2cbf">😴 SLEEP</button>'; document.body.appendChild(d);
   holdBtn($('fhScr'), () => paxScreen()); holdBtn($('fhFood'), () => paxFood()); holdBtn($('fhSleep'), () => paxSleep()); }
 holdBtn($('bHorn'), () => queue('horn'));
-holdBtn($('bRadio'), () => queue('music')); holdBtn($('bAuto'), () => queue('auto')); holdBtn($('bWin'), () => queue('win'));
+holdBtn($('bRadio'), () => queue('music')); holdBtn($('bAuto'), () => queue('auto')); holdBtn($('bWin'), () => queue('win')); holdBtn($('bRoof'), () => queue('roof'));
 holdBtn($('bBlinkL'), () => queue('blinkL'));
 holdBtn($('bBlinkR'), () => queue('blinkR'));
 addEventListener('keydown', (e) => {
@@ -16723,7 +17047,7 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyN' && player.car) queue('music');
   if (c === 'KeyB') queue('bag');
   if (c === 'KeyG' && player.car) queue('auto');
-  if (c === 'KeyO' && player.car) queue('win');
+  if (c === 'KeyO' && player.car) queue('win'); if (c === 'KeyU' && player.car) queue('roof');
   if (c === 'KeyC') queue('cam');
   if (c === 'KeyV') queue('view');
 });
@@ -16744,7 +17068,7 @@ function handleActions() {
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
     else if (a === 'music') { if (SCR.open) carScrClose(); else carScrOpen('music'); }
     else if (a === 'auto') { if (BOAT.ride) boatAutoToggle(); else autoToggle(); }
-    else if (a === 'win') winToggle();
+    else if (a === 'win') winToggle(); else if (a === 'roof') roofToggle();
     else if (a === 'bag') bagOpen();
     else if (a === 'view') viewToggle();
     else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
@@ -17919,7 +18243,7 @@ function updateHUD(dt) {
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
   ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : shopLbl() ? shopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
-  ui.bAction.textContent = TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
+  ui.bAction.textContent = SWIM.on ? 'SPLASH' : TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); roofHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
   if (near && !TOUCH) hint = near.driver === 'ai' ? 'Press F to carjack' : near.isCop && near.driver ? 'Press F to steal the cruiser' : 'Press F to get in';
   else if (near && TOUCH) hint = near.driver === 'ai' ? 'Tap GET IN to carjack' : 'Tap GET IN to drive';
@@ -18234,7 +18558,7 @@ function step(dt) {
   if (playing || game.state === 'down') updatePickups(dt);
   if (game.state === 'down') { game.downT -= dt; if (game.downT <= 0) respawnAt(game.downTo); }
   updateSmoke(dt);
-  winTick(dt); updateCamera(dt); oceanFx(dt);
+  winTick(dt); roofTick(dt); swimFx(dt); poolRoomFx(dt); updateCamera(dt); oceanFx(dt);
   placeShadow();
   smokeMat.uniforms.uScale.value = innerHeight * curPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   updateAudio(dt);
