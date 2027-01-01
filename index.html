@@ -754,8 +754,58 @@ const PK_SITES = [ // a fun park on every island · the gate is at x, z and the 
   { dest: 'ny', name: 'Big Apple Fun Park', x: 2730, z: 1190, fx: 1, fz: 0, road: [2708, 1190, 2730, 1190] },
   { dest: 'wonder', name: 'Wonder Kingdom', x: -2350, z: 1530, fx: 0, fz: 1, road: [-2350, 1460, -2350, 1530], big: true },
 ];
+// Lava Falls: a boat ride on glowing lava, up a big hill, down a drop and right through a volcano
+PK_COASTERS.lava = { key: 'lava', name: 'Lava Falls', style: 'flume', lava: true, path: [[0, 0], [70, 0, 10], [70, 55, 10], [-30, 55, 10], [-30, 0, 10]], lift0: 24, lift1: 58, fr: 0.3, vMin: 5.2,
+  prof: [[0, 1.4], [20, 1.4], [24, 1.6], [58, 13, 1], [66, 13], [78, 12.8], [82, 12.6], [100, 1.8], [108, 1.5], [116, 2.0], [126, 1.5], [9999, 1.4]], station: 20, cars: 5, plat: 1, vSt: 2.2, vLift: 2.6, supStep: 8,
+  sup: 0x3b2f2a, roof: 0xd62828, wall: 0x3b2f2a, floor: 0x2b2220, boat: [0x2b2d42, 0xd62828], volc: [20, 50, 20, 26, 5.5] };
+// ---- bigger parks: every fun park gets a whole new land next to it (Lava Falls, water slides, a hotel, a food court and another Discovery World)
+// the new land is 260 m by 180 m, in its own (u, v) coordinates: u goes away from the old park, v from the front to the back
+const PK_ZONE_AT = { marco: 'plus', coral: 'plus', luz: 'plus', bay: 'plus', coco: 'minus', pino: 'plus', brisa: 'behind', paris: 'plus', ny: 'plus' };
+function pkZoneXY(S, u, v) { const z = S.zone; return z === 'minus' ? [-140 - u, 180 - v] : z === 'behind' ? [-130 + u, 190 + v] : [140 + u, v]; }
+const pkZoneYaw = (S) => (S.zone === 'minus' ? Math.PI : 0);
+function pkZoneRect(S, u0, v0, u1, v1) { const a = pkZoneXY(S, u0, v0), b = pkZoneXY(S, u1, v1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
+const PK_ZONE = {
+  paths: [[0, 85, 260, 95], [125, 0, 135, 180], [58, 73, 66, 85], [164, 43, 172, 85], [226, 45, 234, 85], [58, 95, 66, 139], [196, 79, 204, 85]],
+  plazas: [[130, 90, 12], [62, 133, 10]],
+  kiosks: [[110, 80, 0xff5d8f], [150, 100, 0x3a86ff], [100, 100, 0xffd166], [240, 80, 0x06d6a0], [140, 150, 0xf72585]],
+  benches: [[40, 80], [90, 100], [250, 100], [150, 80], [140, 30], [120, 160]],
+};
+const PK_HOTEL_NAMES = { marco: 'Carnival Tower Hotel', coral: 'Seashell Park Hotel', luz: 'Sunny Rides Hotel', bay: 'Boardwalk Fun Hotel', coco: 'Coconut Coaster Hotel', pino: 'Pinecone Park Lodge', brisa: 'Breezy Park Hotel', paris: 'Hôtel du Parc', ny: 'Big Apple Park Hotel' };
+// the new lands at Wonder Kingdom: all the way round the back, and a strip down the east side
+const PK_BIG2 = {
+  rides: [
+    { kind: 'coaster', name: 'Lava Falls', coaster: 'lava', x: -330, z: 740, price: 8 },
+    { kind: 'wheel', name: 'Kingdom Eye', x: 520, z: 300, ry: Math.PI / 2, ent: [497, 300], price: 8, def: { r: 34, n: 24, col: 0xf72585 } },
+    { kind: 'drop', name: 'Thunder Drop', x: 150, z: 880, ent: [150, 896], price: 8, def: { h: 90, col: 0x3a0ca3 } },
+    { kind: 'ship', name: 'Sea Dragon', x: 330, z: 880, ry: Math.PI / 2, ent: [330, 891], price: 6 },
+    { kind: 'swings', name: 'Sky Swings', x: -250, z: 925, ent: [-250, 941], price: 5, def: { col: 0xff8c42 } },
+    { kind: 'bumper', name: 'Bumper Bash', x: -380, z: 1000, ent: [-380, 986], price: 5 },
+    { kind: 'carousel', name: 'Unicorn Carousel', x: 380, z: 1000, ent: [380, 986], price: 4, def: { col: 0xff7fb0 } },
+    { kind: 'cups', name: 'Lava Cups', x: 420, z: 560, ent: [436, 560], price: 4 },
+  ],
+  paths: [[-10, 602, 10, 1040], [-420, 700, 540, 712], [-420, 950, 540, 962], [320, 160, 470, 170], [470, 20, 482, 1130], 
+    [-324, 712, -316, 733], [-104, 712, -96, 767], [196, 712, 204, 727], [336, 712, 344, 725], [146, 896, 154, 950], [326, 891, 334, 950], [-254, 941, -246, 950],
+    [-204, 962, -196, 987], [196, 962, 204, 985], [-384, 962, -376, 986], [376, 962, 384, 986], [430, 416, 470, 424], [432, 116, 470, 124], [-10, 1040, 10, 1082], [436, 556, 470, 564], [482, 296, 497, 304]],
+  plazas: [[0, 1040, 30], [0, 706, 18], [0, 956, 18]],
+  food: [{ x: 200, z: 740, w: 40, d: 26, door: [0, -1] }, { x: -200, z: 1000, w: 40, d: 26, door: [0, -1] }, { x: 410, z: 420, w: 40, d: 26, door: [1, 0] }],
+  disco: [{ x: 340, z: 740, w: 44, d: 30, door: [0, -1], big: true }, { x: 200, z: 1000, w: 44, d: 30, door: [0, -1], big: true }, { x: 410, z: 120, w: 44, d: 30, door: [1, 0], big: true }],
+  slides: [-120, 800],
+  hotel: { x: 0, z: 1100 },
+  kiosks: [[-16, 680, 0xff5d8f], [16, 900, 0x3a86ff], [-150, 716, 0xffd166], [150, 716, 0x06d6a0], [-150, 946, 0xf72585], [150, 966, 0x9b5de5], [466, 250, 0xffb703], [486, 500, 0x00b4d8], [24, 1040, 0xef233c], [-24, 1040, 0x7209b7]],
+  benches: [[-40, 716], [40, 716], [-300, 716], [300, 716], [-40, 966], [40, 966], [-300, 946], [300, 946], [486, 200], [486, 700], [466, 900], [30, 1010], [-30, 1010]],
+};
+for (const S of PK_SITES) {
+  if (S.big) { S.L = { ...PK_BIG, paths: PK_BIG.paths.concat(PK_BIG2.paths), plazas: PK_BIG.plazas.concat(PK_BIG2.plazas), kiosks: PK_BIG.kiosks.concat(PK_BIG2.kiosks), benches: PK_BIG.benches.concat(PK_BIG2.benches), W1: 560, D: 1150 }; continue; }
+  S.zone = PK_ZONE_AT[S.dest] || 'plus';
+  const L = S.L = { ...PK_SMALL, paths: PK_SMALL.paths.slice(), plazas: PK_SMALL.plazas.slice(), kiosks: PK_SMALL.kiosks.slice(), benches: PK_SMALL.benches.slice(), W: S.zone === 'minus' ? 410 : 130, W1: S.zone === 'plus' ? 410 : 130, D: S.zone === 'behind' ? 375 : 180 };
+  for (const [u0, v0, u1, v1] of PK_ZONE.paths) L.paths.push(pkZoneRect(S, u0, v0, u1, v1));
+  L.paths.push(S.zone === 'plus' ? [118, 84, 142, 97] : S.zone === 'minus' ? [-142, 84, -118, 97] : [-6, 178, 6, 192]);
+  for (const [u, v, r] of PK_ZONE.plazas) { const [x, z] = pkZoneXY(S, u, v); L.plazas.push([x, z, r]); }
+  for (const [u, v, c] of PK_ZONE.kiosks) { const [x, z] = pkZoneXY(S, u, v); L.kiosks.push([x, z, c]); }
+  for (const [u, v] of PK_ZONE.benches) { const [x, z] = pkZoneXY(S, u, v); L.benches.push([x, z]); }
+}
 // ---- park land: every park sits on its own piece of land next to its island town (it counts as that island for borders and passports)
-function pkLandRect(S) { const F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), L = S.big ? PK_BIG : PK_SMALL; return F.rect(-(L.W + 10), (L.W1 || L.W) + 10, S.big ? -30 : -22, L.D + 10); }
+function pkLandRect(S) { const F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), L = S.L; return F.rect(-(L.W + 10), (L.W1 || L.W) + 10, S.big ? -30 : -22, L.D + 10); }
 for (const S of PK_SITES) { S.land = pkLandRect(S); ISLANDS.push(S.land); const d = DESTS.find((q) => q.id === S.dest); if (d) d.park = S.land; }
 function pkLandHit(x, z, m = 0) { for (const S of PK_SITES) { const r = S.land; if (x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m) return true; } return false; }
 function pkLocal(R, x, z) { const a = R.g.rotation.y, c = Math.cos(a), s = Math.sin(a); return [R.g.position.x + x * c + z * s, R.g.position.z - x * s + z * c]; } // ride → park coordinates
@@ -770,6 +820,7 @@ function pkAddRide(P, sp) {
     ent = pkLocal(R, st.mx + 7.4 * side * c, st.mz - 7.4 * side * s);
     { const pts = [[-3.4 * side, -L2], [6.2 * side, -L2], [6.2 * side, L2], [-3.4 * side, L2]].map(([x, z]) => pkLocal(R, st.mx + x * c + z * s, st.mz - x * s + z * c)); const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]); F.box(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), st.y + 5); P.foot.push([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2, st.len / 2 + 4]); }
     for (const [x, z, h] of R.posts) post(x, z, (R.def.supR || 0.32) + 0.25, h);
+    if (R.def.volc) { const [vx, vz, Rb, H] = R.def.volc; post(vx, vz, Rb * 0.82, H); }
     for (let i = 0; i < R.tr.N; i += 24) { const [lx, lz] = pkLocal(R, R.tr.pos[i * 3], R.tr.pos[i * 3 + 2]); P.foot.push([lx, lz, 5]); }
   } else if (sp.kind === 'wheel') { const Rw = R.def.r || 18; box(-Rw * 0.72, Rw * 0.72, -3.6, 3.6, 6); P.foot.push([sp.x, sp.z, Rw]); }
   else if (sp.kind === 'carousel') post(0, 0, 10.3, 9);
@@ -788,27 +839,28 @@ function pkAddRide(P, sp) {
 function pkBuilding(P, b, kind) { // a restaurant or Discovery World: built facing its door, with a sign over the door
   const yaw = Math.atan2(b.door[0], b.door[1]), Q = [], w = b.w, d = b.d, ins = (g) => { g.rotateY(yaw); g.translate(b.x, 0, b.z); return g; };
   if (kind === 'rest' && !P.big) b = { ...b, food: P.id === 'ny' ? 'Big Apple Deli' : P.id === 'paris' ? 'Crêperie Lumière' : b.food }; /* New York and Paris get their own cafés */
-  const br = kind === 'rest' ? RESTAURANTS[pkFoodIx(b.food)] : null, wall = br ? br.wall : 0xe8f1f8, c1 = br ? br.col : 0x2a9d8f, c2 = br ? br.col2 : 0xffb703, alongX = Math.abs(Math.sin(yaw)) < 0.5, ww = alongX ? w : d, dd = alongX ? d : w;
+  const br = kind === 'rest' ? RESTAURANTS[pkFoodIx(b.food)] : null, wall = br ? br.wall : kind === 'food' ? 0xfff1dc : 0xe8f1f8, c1 = br ? br.col : kind === 'food' ? 0xff8c42 : 0x2a9d8f, c2 = br ? br.col2 : kind === 'food' ? 0xf72585 : 0xffb703, alongX = Math.abs(Math.sin(yaw)) < 0.5, ww = alongX ? w : d, dd = alongX ? d : w;
   Q.push(boxAt(ww, 7, dd, 0, 3.5, 0, wall), boxAt(ww + 0.6, 0.8, dd + 0.6, 0, 7.4, 0, c2), boxAt(ww + 0.2, 0.5, dd + 0.2, 0, 0.25, 0, 0x5b6168));
   Q.push(boxAt(3, 3.1, 0.12, 0, 1.55, dd / 2 + 0.02, 0x14202a), boxAt(ww * 0.32, 2.4, 0.1, -ww * 0.3, 2.2, dd / 2 + 0.02, 0x1e2a33), boxAt(ww * 0.32, 2.4, 0.1, ww * 0.3, 2.2, dd / 2 + 0.02, 0x1e2a33));
   for (let i = 0; i < Math.round(ww / 1.2); i++) Q.push(boxAt(1.2, 0.16, 2.2, -ww / 2 + 0.6 + i * 1.2, 3.9, dd / 2 + 1.1, i % 2 ? 0xffffff : c1));
   if (kind === 'disco') { Q.push(colorize(new THREE.SphereGeometry(dd * 0.38, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 7.8, -dd * 0.05), 0xdfe7f2), pkCyl(0.25, 0.25, 10, -ww / 2 - 4, 0, dd / 2 + 3, 0x9aa0a8, 8)); // the planetarium dome, and a big dinosaur out front
     const dino = [boxAt(2.6, 2.4, 6, 0, 4.2, 0, 0x5e8c31), boxAt(1.6, 2.6, 1.6, 0, 6, 3.2, 0x5e8c31), boxAt(1.8, 1.4, 2.6, 0, 7.4, 4.4, 0x6aa33a), boxAt(0.7, 3.2, 0.9, -0.9, 1.6, -0.8, 0x5e8c31), boxAt(0.7, 3.2, 0.9, 0.9, 1.6, -0.8, 0x5e8c31), boxAt(1.2, 1.2, 5.5, 0, 3.8, -5.2, 0x5e8c31).rotateX(0.18), boxAt(0.5, 1.4, 0.5, -0.8, 5, 2.6, 0x5e8c31).rotateX(-0.6), boxAt(0.5, 1.4, 0.5, 0.8, 5, 2.6, 0x5e8c31).rotateX(-0.6), boxAt(1.9, 0.3, 0.9, 0, 6.9, 5.3, 0xffffff)];
     for (const g of dino) Q.push(g.rotateY(0.6).translate(ww / 2 + 5, 0, dd / 2 + 5)); }
+  if (kind === 'food') for (let k = -2; k <= 2; k++) { if (!k) continue; const x = k * ww * 0.2, z = dd / 2 + 5; Q.push(pkCyl(0.7, 0.7, 0.06, x, 0.74, z, 0xffffff, 14), pkCyl(0.06, 0.06, 0.74, x, 0, z, 0x2b2e33, 6), pkCyl(0.04, 0.04, 2.3, x, 0.8, z, 0x9aa0a8, 6), colorize(new THREE.ConeGeometry(1.7, 0.7, 10).translate(x, 3.35, z), k % 2 ? 0xff8c42 : 0x4cc9f0)); }
   P.parts.push(...Q.map(ins));
-  const sm = pkSignMat((kind === 'disco' ? 'DISCOVERY WORLD' : br.name.toUpperCase()), kind === 'disco' ? '#ffd166' : br.sign, 1024, 150, kind === 'disco' ? '#14213d' : '#ffffff'), sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(ww - 2, 16), 2.3), sm);
+  const sm = pkSignMat((kind === 'disco' ? 'DISCOVERY WORLD' + (b.label ? ' ' + b.label : '') : kind === 'food' ? 'FOOD COURT' : br.name.toUpperCase()), kind === 'disco' ? '#ffd166' : kind === 'food' ? '#ffffff' : br.sign, 1024, 150, kind === 'disco' ? '#14213d' : kind === 'food' ? '#ff8c42' : '#ffffff'), sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(ww - 2, 16), 2.3), sm);
   { const [x, z] = [b.x + Math.sin(yaw) * (dd / 2 + 0.08), b.z + Math.cos(yaw) * (dd / 2 + 0.08)]; sg.position.set(x, 5.4, z); sg.rotation.y = yaw; P.g.add(sg); }
   const F = P.F, hw = ww / 2, hd = dd / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), cn = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, z]) => [b.x + x * cs + z * sn, b.z - x * sn + z * cs]);
   F.box(Math.min(...cn.map((q) => q[0])), Math.max(...cn.map((q) => q[0])), Math.min(...cn.map((q) => q[1])), Math.max(...cn.map((q) => q[1])), 8);
   if (kind === 'disco') { const [px, pz] = F.W(b.x + (ww / 2 + 5) * cs + (dd / 2 + 5) * sn, b.z - (ww / 2 + 5) * sn + (dd / 2 + 5) * cs); addPost(px, pz, 3.2, 9); }
   P.foot.push([b.x, b.z, Math.max(ww, dd) / 2 + 6]);
   const [lx, lz] = [b.x + sn * (hd + 0.2), b.z + cs * (hd + 0.2)], [dx, dz] = F.W(lx, lz), nx = Math.sin(yaw + F.yaw), nz = Math.cos(yaw + F.yaw);
-  const sp = kind === 'rest' ? { dx, dz, nx, nz, type: 'restaurant', brand: pkFoodIx(b.food), park: P.name } : { dx, dz, nx, nz, type: 'discovery', name: `Discovery World · ${P.name}`, park: P.name, big: !!b.big };
-  shopsData.push(sp); { const r = F.rect(Math.min(...cn.map((q) => q[0])), Math.max(...cn.map((q) => q[0])), Math.min(...cn.map((q) => q[1])), Math.max(...cn.map((q) => q[1]))); mapPaint.push({ ...r, c: kind === 'disco' ? '#5a7bb5' : '#b9734a' }); }
+  const sp = kind === 'rest' ? { dx, dz, nx, nz, type: 'restaurant', brand: pkFoodIx(b.food), park: P.name } : kind === 'food' ? { dx, dz, nx, nz, type: 'foodcourt', name: `${P.name} Food Court`, park: P.name } : { dx, dz, nx, nz, type: 'discovery', name: `Discovery World${b.label ? ' ' + b.label : ''} · ${P.name}`, park: P.name, big: !!b.big };
+  (b.late ? PARK.late : shopsData).push(sp); { const r = F.rect(Math.min(...cn.map((q) => q[0])), Math.max(...cn.map((q) => q[0])), Math.min(...cn.map((q) => q[1])), Math.max(...cn.map((q) => q[1]))); mapPaint.push({ ...r, c: kind === 'disco' ? '#5a7bb5' : kind === 'food' ? '#e08a4a' : '#b9734a' }); }
   return sp;
 }
 function pkBuildPark(S, d) {
-  const L = S.big ? PK_BIG : PK_SMALL, F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), W0 = -L.W, W1 = L.W1 || L.W, D = L.D;
+  const L = S.L, F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), W0 = -L.W, W1 = L.W1 || L.W, D = L.D;
   const P = { id: S.dest, name: S.name, big: !!S.big, S, d, F, g: new THREE.Group(), rides: [], foot: [], parts: [], lamps: [], gx: S.x, gz: S.z };
   P.g.position.set(S.x, 0, S.z); P.g.rotation.y = F.yaw; scene.add(P.g); PARK.parks.push(P);
   { const [mx, mz] = F.W((W0 + W1) / 2, D / 2); P.cx = mx; P.cz = mz; P.rad = Math.hypot(W1 - W0, D) / 2; }
@@ -839,6 +891,7 @@ function pkBuildPark(S, d) {
   for (const b of L.rest) pkBuilding(P, b, 'rest');
   if (L.disco) P.disco = pkBuilding(P, L.disco, 'disco');
   if (L.castle) { buildCastle(F, L.castle[0], L.castle[1]); P.foot.push([L.castle[0], L.castle[1], 30]); }
+  if (S.zone) pkZoneBuild(P, S); else if (S.big) pkBigBuild(P);
   // snack carts, benches and lamps
   for (const [x, z, c] of L.kiosks) { P.parts.push(boxAt(2.6, 1.1, 1.6, x, 0.75, z, c), boxAt(2.8, 0.1, 1.8, x, 1.35, z, 0xffffff), pkCyl(0.05, 0.05, 2.2, x, 1.35, z, 0x9aa0a8, 6), colorize(new THREE.ConeGeometry(1.9, 0.8, 8).translate(x, 3.8, z), c), boxAt(0.5, 0.5, 0.5, x - 0.8, 1.65, z, 0xffafcc), boxAt(0.5, 0.5, 0.5, x + 0.8, 1.65, z, 0xbde0fe)); const [wx, wz] = F.W(x, z); addPost(wx, wz, 1.4, 2); PARK.kiosks.push({ x: wx, z: wz, park: P }); P.foot.push([x, z, 4]); }
   for (const [x, z] of L.benches) { P.parts.push(boxAt(2.2, 0.12, 0.7, x, 0.5, z, 0x8b5a2b), boxAt(2.2, 0.6, 0.1, x, 0.85, z + 0.3, 0x8b5a2b), boxAt(0.1, 0.45, 0.6, x - 1, 0.22, z, 0x2b2e33), boxAt(0.1, 0.45, 0.6, x + 1, 0.22, z, 0x2b2e33)); P.foot.push([x, z, 2]); }
@@ -846,11 +899,12 @@ function pkBuildPark(S, d) {
   pkMeshTo(P.g, P.parts, vcolMat, true); P.parts = null;
   // trees wherever there is room
   { const rnd = mulberry32(777 + Math.round(S.x) * 7 + Math.round(S.z)), onPath = (x, z) => L.paths.some(([a, b, c, e]) => x > a - 5 && x < c + 5 && z > b - 5 && z < e + 5) || L.plazas.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 5);
-    const N = S.big ? 260 : 70; for (let k = 0; k < N; k++) { const x = W0 + rnd() * (W1 - W0), z = 4 + rnd() * (D - 4); if (onPath(x, z) || P.foot.some(([fx, fz, r]) => Math.hypot(x - fx, z - fz) < r + 3)) continue; const [wx, wz] = F.W(x, z); extraPalms.push([wx, wz, true]); } }
+    const N = S.big ? 560 : S.zone ? 170 : 70; for (let k = 0; k < N; k++) { const x = W0 + rnd() * (W1 - W0), z = 4 + rnd() * (D - 4); if (onPath(x, z) || P.foot.some(([fx, fz, r]) => Math.hypot(x - fx, z - fz) < r + 3)) continue; const [wx, wz] = F.W(x, z); extraPalms.push([wx, wz, true]); } }
   P.g.updateMatrixWorld(true); MAP_LABELS.push([S.name, P.cx, P.cz, S.big ? 1 : 0]);
   return P;
 }
 function pkBuildAll() {
+  PARK.late = []; PARK.slides = [];
   PARK.ringGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true);
   PARK.ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   for (const S of PK_SITES) { const d = DESTS.find((q) => q.id === S.dest); if (d) pkBuildPark(S, d); }
@@ -865,6 +919,132 @@ function pkFeature(d) {
     F.mesh(P); F.mesh([pkCyl(8.6, 8.6, 0.1, 0, 0.75, 0, 0xffffff), colorize(new THREE.ConeGeometry(2.6, 3, 12, 1, true).translate(0, 6.2, 0), 0xffffff)], pkMats().water); { const [x, z] = F.W(0, 0); addPost(x, z, 9.6, 1.2); }
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, [x, z] = F.W(Math.cos(a) * 24, Math.sin(a) * 24); extraPalms.push([x, z, true]); }
   }
+}
+// ---- the new lands: Lava Falls, water slides, a park hotel, a food court and another Discovery World
+function pkZoneBuild(P, S) {
+  const Z = (u, v) => pkZoneXY(S, u, v), dir = (du, dv) => (S.zone === 'minus' ? [-du, -dv] : [du, dv]), ry = pkZoneYaw(S);
+  { const [x, z] = Z(170, 103); pkAddRide(P, { kind: 'coaster', name: 'Lava Falls', coaster: 'lava', x, z, ry, price: 7 }); }
+  { const [x, z] = Z(200, 66), [ex, ez] = Z(200, 80); pkAddRide(P, { kind: 'swings', name: 'Star Flyer', x, z, ent: [ex, ez], price: 5, def: { col: 0x3a86ff } }); }
+  { const [x, z] = Z(168, 30); pkBuilding(P, { x, z, w: 40, d: 26, door: dir(0, 1), late: true }, 'food'); }
+  { const [x, z] = Z(230, 30); pkBuilding(P, { x, z, w: 44, d: 30, door: dir(0, 1), late: true, label: 'II' }, 'disco'); }
+  { const [x, z] = Z(62, 160); pkHotel(P, { x, z, w: 40, d: 18, door: dir(0, -1), floors: 16, name: PK_HOTEL_NAMES[S.dest] || `${S.name} Hotel`, col: 0xfdf6ec, accent: 0xf72585, price: 190, stars: 4 }); }
+  { const [x, z] = Z(62, 42); pkSlideSpot(P, x, z); const [sx, sz] = Z(62, 77.5); pkSlideSign(P, sx, sz, Math.atan2(...dir(0, 1))); }
+}
+function pkBigBuild(P) {
+  const B = PK_BIG2; for (const sp of B.rides) pkAddRide(P, sp);
+  for (const b of B.food) pkBuilding(P, { ...b, late: true }, 'food');
+  B.disco.forEach((b, i) => pkBuilding(P, { ...b, late: true, label: ['II', 'III', 'IV'][i] }, 'disco'));
+  pkHotel(P, { x: B.hotel.x, z: B.hotel.z, w: 80, d: 26, door: [0, -1], floors: 40, name: 'Wonder Kingdom Grand Hotel', col: 0xfff0f6, accent: 0x9b5de5, price: 420, stars: 5, grand: true });
+  pkSlideSpot(P, B.slides[0], B.slides[1]); pkSlideSign(P, B.slides[0] + 20, B.slides[1] - 33.5, Math.PI);
+}
+// a big hotel tower in the park: the lobby is in the low part at the front, with a canopy over the door
+function pkHotel(P, b) {
+  const yaw = Math.atan2(b.door[0], b.door[1]), Q = [], w = b.w, d = b.d, FH = 3.2, H = b.floors * FH, y0 = 6, acc = b.accent, glass = 0x2b4f6e, fz = (d + 8) / 2;
+  const ins = (g) => { g.rotateY(yaw); g.translate(b.x, 0, b.z); return g; };
+  Q.push(boxAt(w + 8, y0, d + 8, 0, y0 / 2, 0, 0xf4efe6), boxAt(w + 8.6, 0.6, d + 8.6, 0, y0 + 0.3, 0, acc), boxAt(w * 0.6, 3.4, 0.12, 0, 1.9, fz + 0.03, glass), boxAt(3.4, 3.3, 0.14, 0, 1.65, fz + 0.06, 0x14202a));
+  Q.push(boxAt(w, H, d, 0, y0 + H / 2, 0, b.col));
+  for (let k = 0; k < b.floors; k++) { const y = y0 + k * FH + FH * 0.55; Q.push(boxAt(w * 0.94, FH * 0.5, 0.1, 0, y, d / 2 + 0.03, glass), boxAt(w * 0.94, FH * 0.5, 0.1, 0, y, -d / 2 - 0.03, glass), boxAt(0.1, FH * 0.5, d * 0.88, w / 2 + 0.03, y, 0, glass), boxAt(0.1, FH * 0.5, d * 0.88, -w / 2 - 0.03, y, 0, glass)); }
+  for (let i = 0; i <= 8; i++) Q.push(boxAt(0.5, H, 0.5, -w / 2 + i * w / 8, y0 + H / 2, d / 2 + 0.22, acc));
+  Q.push(boxAt(w + 1, 2.4, d + 1, 0, y0 + H + 1.2, 0, acc));
+  if (b.grand) { // a castle crown on top: towers with pointy roofs at the corners and a tall one in the middle
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = sx * (w / 2 - 3), z = sz * (d / 2 - 3); Q.push(pkCyl(3, 3, 14, x, y0 + H + 2.4, z, 0xfff0f6, 16), colorize(new THREE.ConeGeometry(3.8, 9, 16).translate(x, y0 + H + 21, z), 0x9b5de5), pkCyl(3.3, 3.3, 0.8, x, y0 + H + 15.6, z, 0xffd166, 16)); }
+    Q.push(pkCyl(5, 5, 22, 0, y0 + H + 2.4, 0, 0xfff0f6, 20), colorize(new THREE.ConeGeometry(6.2, 16, 20).translate(0, y0 + H + 32.4, 0), 0xf72585), pkCyl(5.4, 5.4, 1, 0, y0 + H + 23.6, 0, 0xffd166, 20), boxAt(0.2, 5, 0.2, 0, y0 + H + 42.5, 0, 0xffffff), boxAt(2.4, 1.4, 0.06, 1.2, y0 + H + 44, 0, 0xffd166));
+    for (const sx of [-1, 1]) { Q.push(boxAt(26, 30, d + 10, sx * (w / 2 + 14), 15, 0, b.col), boxAt(26.6, 0.8, d + 10.6, sx * (w / 2 + 14), 30.4, 0, acc)); for (let k = 0; k < 8; k++) Q.push(boxAt(23, 1.5, 0.1, sx * (w / 2 + 14), 8 + k * 3.2, (d + 10) / 2 + 0.03, glass)); }
+  }
+  Q.push(boxAt(15, 0.4, 7, 0, 4.4, fz + 3.5, acc), boxAt(0.3, 4.3, 0.3, -6.8, 2.15, fz + 6.6, 0xd4af37), boxAt(0.3, 4.3, 0.3, 6.8, 2.15, fz + 6.6, 0xd4af37), boxAt(14, 0.06, 8, 0, 0.08, fz + 4, 0x8b1e3f));
+  P.parts.push(...Q.map(ins));
+  const at = (lx, lz) => [b.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), b.z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+  const sign = (txt, sw, sh, y, lz, bg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), pkSignMat(txt, '#ffffff', 1024, Math.round(1024 * sh / sw), bg)); const [x, z] = at(0, lz); m.position.set(x, y, z); m.rotation.y = yaw; P.g.add(m); };
+  sign(b.name.toUpperCase(), Math.min(w * 0.8, 44), Math.min(w * 0.8, 44) / 9, y0 + H - 2.6, d / 2 + 0.5, '#' + acc.toString(16).padStart(6, '0')); sign('HOTEL', 6, 1.0, 4.0, fz + 7.1, '#1b1430');
+  { const g = ins(mergeAll([boxAt(w + 1.1, 0.3, 0.05, 0, y0 + H + 0.3, d / 2 + 0.55), boxAt(9, 3, 0.05, 0, 1.9, fz + 0.1)])); P.g.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8) }))); }
+  const F = P.F, hw = (w + 8) / 2 + (b.grand ? 27 : 0), hd = fz, cs = Math.cos(yaw), sn = Math.sin(yaw), cn = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, z]) => [b.x + x * cs + z * sn, b.z - x * sn + z * cs]);
+  const x0 = Math.min(...cn.map((q) => q[0])), x1 = Math.max(...cn.map((q) => q[0])), z0 = Math.min(...cn.map((q) => q[1])), z1 = Math.max(...cn.map((q) => q[1]));
+  F.box(x0, x1, z0, z1, y0 + H); for (const lx of [-6.8, 6.8]) { const [px, pz] = F.W(...at(lx, fz + 6.6)); addPost(px, pz, 0.25, 4.5); }
+  P.foot.push([b.x, b.z, Math.max(hw, hd) + 10]); mapPaint.push({ ...F.rect(x0, x1, z0, z1), c: '#b48fd0' });
+  const [dx, dz] = F.W(...at(0, fz + 0.2)), nx = Math.sin(yaw + F.yaw), nz = Math.cos(yaw + F.yaw);
+  PARK.late.push({ dx, dz, nx, nz, type: 'hotel', park: P.name, _H: { name: b.name, x: dx + nx * 4, z: dz + nz * 4, where: P.d ? P.d.name : P.name, price: b.price, stars: b.stars, floors: b.floors } });
+  if (b.grand) { const [mx, mz] = F.W(b.x, b.z); MAP_LABELS.push(['Grand Hotel', mx, mz, 0]); }
+}
+// where the water slides go: they are built the first time you come near the park
+function pkSlideSpot(P, x, z) {
+  const [wx, wz] = P.F.W(x, z), sp = { P, x: wx, z: wz, built: false }; PARK.slides.push(sp); P.slides = sp; P.foot.push([x, z, 46]);
+  mapPaint.push({ x0: wx - 31.5, x1: wx + 31.5, z0: wz - 31.5, z1: wz + 31.5, c: '#e9e2d0' }); for (const [a0, a1, b0, b1] of WS_LAYOUT.out.pools) mapPaint.push({ x0: wx + a0, x1: wx + a1, z0: wz + b0, z1: wz + b1, c: '#5ec8f0' });
+}
+function pkSlideSign(P, x, z, yaw) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (lx) => [x + lx * c, z - lx * s];
+  for (const lx of [-4.2, 4.2]) { const [px, pz] = at(lx); P.parts.push(boxAt(0.5, 5.2, 0.5, px, 2.6, pz, 0x00b4d8), colorize(new THREE.SphereGeometry(0.7, 12, 8).translate(px, 5.6, pz), 0xffc300)); const [wx, wz] = P.F.W(px, pz); addPost(wx, wz, 0.35, 5); }
+  for (const sd of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5), pkSignMat('WATER SLIDES', '#ffffff', 1024, 190, '#1e90ff')); m.position.set(x + Math.sin(yaw + sd) * 0.3, 4.3, z + Math.cos(yaw + sd) * 0.3); m.rotation.y = yaw + sd; P.g.add(m); }
+}
+function pkSlidesBuild(sp) {
+  sp.built = true; const P = sp.P, cx = sp.x, cz = sp.z, y0 = 0.07, Lo = WS_LAYOUT.out;
+  const pk = { id: 'pk_' + P.id, lay: 'out', name: `${P.name} · water slides`, ox: cx, oz: cz, y0, g: new THREE.Group(), room: false, pkp: P, pools: [], cx, cz }; scene.add(pk.g); WS.parks.push(pk); sp.pk = pk;
+  const Q = [];
+  { const t = tileTex.clone(); t.repeat.set(31, 31); t.needsUpdate = true; const f = new THREE.Mesh(new THREE.PlaneGeometry(63, 63).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, color: 0xf4efe2, roughness: 0.55 })); f.position.set(cx, y0 + 0.012, cz); f.receiveShadow = true; pk.g.add(f); }
+  for (const [a0, a1, b0, b1] of Lo.pools) { const x0 = cx + a0, x1 = cx + a1, z0 = cz + b0, z1 = cz + b1, nm = `the ${P.name} pool`, o = outdoorPool(Q, x0, x1, z0, z1, y0, nm); addPoolWorld(o.water, o.float, x0, x1, z0, z1, y0, nm); pk.pools.push(POOLS[POOLS.length - 1]); }
+  for (let k = 0; k < 9; k++) { const x = cx - 28, z = cz - 9 + k * 3.6; Q.push(boxAt(0.8, 0.3, 1.9, x, y0 + 0.3, z, 0xffffff), boxAt(0.8, 0.5, 0.3, x - 0.2, y0 + 0.6, z - 0.8, RCOL(k))); }
+  Q.push(boxAt(0.9, 0.12, 0.9, cx + 25.5, y0 + 2.2, cz + 10, 0xffffff), boxAt(0.12, 2.2, 0.12, cx + 25.2, y0 + 1.1, cz + 9.7, 0xffffff), boxAt(0.12, 2.2, 0.12, cx + 25.8, y0 + 1.1, cz + 10.3, 0xffffff), boxAt(1.2, 0.06, 1.2, cx + 25.5, y0 + 3.6, cz + 10, 0xe63946));
+  const tm = new THREE.Mesh(mergeAll(Q), vcolMat); tm.castShadow = tm.receiveShadow = true; pk.g.add(tm);
+  wsBuild(pk, WS_DATA.out); for (const T of pk.towers) T.pkp = P;
+}
+// the shops, food courts and hotels of the new lands join the list of places last, so old saved games still point at the right door
+function pkLateAdd() {
+  if (PARK.lateDone) return; PARK.lateDone = true;
+  for (const sp of PARK.late) { if (sp._H) { sp.hotel = HOTELS.length; HOTELS.push(sp._H); delete sp._H; } shopsData.push(sp); }
+}
+// ---- the volcano: a big rocky mountain with a lava lake on top, lava running down, a cave right through it and smoke
+function pkLavaMat() { return PARK.lavaMat || (PARK.lavaMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 0.75, 0.16) })); }
+function pkVolcProf(def) { const [, , Rb, H, Rt] = def.volc; return [[Rb + 4, 0], [Rb, 1.5], [0.78 * Rb, 0.3 * H], [0.52 * Rb, 0.6 * H], [1.5 * Rt, 0.9 * H], [Rt, H], [0.85 * Rt, H - 1.2], [0.6 * Rt, H - 4.5], [0.01, H - 5]]; }
+function pkVolcSurf(prof, r) { for (let i = 0; i < 5; i++) { const [r0, h0] = prof[i], [r1, h1] = prof[i + 1]; if (r <= r0 && r >= r1) return h0 + (h1 - h0) * (r0 - r) / (r0 - r1); } return r > prof[0][0] ? 0 : prof[5][1] - 5; }
+const pkVolcN = (a, y) => 1 + 0.07 * Math.sin(a * 5 + y * 0.4) + 0.05 * Math.sin(a * 11 - y * 0.9);
+function pkVolcGeo(def, tr) {
+  const k = 'volc:' + def.key; if (PARK.geo[k]) return PARK.geo[k];
+  const [vx, vz, Rb, H, Rt] = def.volc, prof = pkVolcProf(def), rock = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 48).toNonIndexed(), pa = rock.attributes.position, col = [], c = new THREE.Color(), c0 = new THREE.Color(0x5a463a), c1 = new THREE.Color(0x2a201c);
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), f = y > 0.2 && y < H - 0.3 ? pkVolcN(a, y) : 1; pa.setXYZ(i, x * f, y, z * f); c.copy(c0).lerp(c1, Math.min(1, y / H + 0.15 * Math.sin(a * 7 + y))); col.push(c.r, c.g, c.b); void r; }
+  rock.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rock.translate(vx, 0, vz); rock.computeVertexNormals();
+  // lava running down the sides, and the lava lake in the crater
+  const lava = [], L = [];
+  { const lake = new THREE.CircleGeometry(0.72 * Rt, 24).rotateX(-Math.PI / 2); lake.translate(vx, H - 4.7, vz); lava.push(lake); }
+  const path = [prof[5], prof[4], prof[3], prof[2], prof[1]];
+  for (let s = 0; s < 5; s++) {
+    const a0 = s / 5 * Math.PI * 2 + 0.5, pts = [];
+    for (let j = 0; j < path.length - 1; j++) for (let q = 0; q < 4; q++) { const t = q / 4, r = path[j][0] + (path[j + 1][0] - path[j][0]) * t, y = path[j][1] + (path[j + 1][1] - path[j][1]) * t; pts.push([r, y]); }
+    pts.push(path[path.length - 1]);
+    pts.forEach(([r, y], i) => { const a = a0 + 0.1 * Math.sin(i * 0.9 + s), f = pkVolcN(a, y) * r + 0.2, wd = 0.75 * (1 - i / pts.length * 0.6), ca = Math.cos(a), sa = Math.sin(a), ta = [-sa, ca]; L.push([vx + ca * f + ta[0] * wd, y + 0.12, vz + sa * f + ta[1] * wd, vx + ca * f - ta[0] * wd, y + 0.12, vz + sa * f - ta[1] * wd]); });
+    const pos = []; for (let i = 0; i < L.length - 1; i++) { const A = L[i], B = L[i + 1]; pos.push(A[0], A[1], A[2], B[0], B[1], B[2], A[3], A[4], A[5], A[3], A[4], A[5], B[0], B[1], B[2], B[3], B[4], B[5]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lava.push(g); L.length = 0;
+  }
+  // the cave: a rocky arch over the lava channel wherever it goes inside the mountain, with lava pools and lava falls inside
+  const cave = [], ccol = [], Pt = new THREE.Vector3(), T = new THREE.Vector3(), Nn = new THREE.Vector3(), B = new THREE.Vector3(), rings = [], cr = new THREE.Color(), cA = new THREE.Color(0x6a2a14), cB = new THREE.Color(0x1e1612);
+  for (let s = 0; s < tr.L; s += 1.2) { pkTrkAt(tr, s, Pt, T, Nn); const r = Math.hypot(Pt.x - vx, Pt.z - vz); if (r > Rb * 0.93 || Pt.y > 7) { if (rings.length && rings[rings.length - 1]) rings.push(null); continue; } B.crossVectors(Nn, T).normalize(); const ring = []; for (let k = 0; k <= 10; k++) { const th = k / 10 * Math.PI; ring.push(Pt.clone().addScaledVector(B, Math.cos(th) * 3.1).addScaledVector(Nn, Math.sin(th) * 4.2 - 0.3)); } rings.push({ ring, P: Pt.clone(), B: B.clone(), N: Nn.clone(), T: T.clone(), s }); }
+  for (let i = 0; i < rings.length - 1; i++) { const A = rings[i], C = rings[i + 1]; if (!A || !C) continue; for (let k = 0; k < 10; k++) { const p = [A.ring[k], C.ring[k], C.ring[k + 1], A.ring[k], C.ring[k + 1], A.ring[k + 1]]; for (const v of p) cave.push(v.x, v.y, v.z); for (let q = 0; q < 6; q++) { const kk = q === 2 || q === 4 || q === 5 ? k + 1 : k; cr.copy(cA).lerp(cB, Math.sin(kk / 10 * Math.PI)); ccol.push(cr.r, cr.g, cr.b); } }
+    for (const sd of [-1, 1]) { const q = (R2, o) => R2.P.clone().addScaledVector(R2.B, sd * o).addScaledVector(R2.N, -0.2), p = [q(A, 1.35), q(C, 1.35), q(C, 2.95), q(A, 1.35), q(C, 2.95), q(A, 2.95)]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flatMap((v) => [v.x, v.y, v.z]), 3)); lava.push(g); }
+    if (i % 7 === 3) for (const sd of [-1, 1]) lava.push(pkFramed(new THREE.BoxGeometry(0.22, 3.6, 1.0).translate(sd * 2.85, 1.5, 0), A.P.clone(), A.T.clone(), A.N.clone()));
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cave, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(ccol, 3));
+  const lg = mergeRaw(lava.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (n !== 'position') q.deleteAttribute(n); return q; }));
+  return (PARK.geo[k] = { rock, cave: cg, lava: lg });
+}
+function pkVolcBuild(R) {
+  const d = R.def, G = pkVolcGeo(d, R.tr), [vx, vz, Rb, H, Rt] = d.volc;
+  if (!PARK.rockMat) { PARK.rockMat = vcolMat.clone(); PARK.rockMat.side = THREE.DoubleSide; PARK.caveMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); PARK.smokeMat = new THREE.MeshBasicMaterial({ color: 0x6b6b70, transparent: true, opacity: 0.34, depthWrite: false }); }
+  const m = new THREE.Mesh(G.rock, PARK.rockMat); m.castShadow = true; m.receiveShadow = true; R.g.add(m); R.g.add(new THREE.Mesh(G.cave, PARK.caveMat)); R.g.add(new THREE.Mesh(G.lava, pkLavaMat()));
+  const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.55, 8, 6), pkLavaMat(), 18); bm.count = 0; bm.frustumCulled = false; R.g.add(bm);
+  const sm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), PARK.smokeMat, 8); sm.frustumCulled = false; R.g.add(sm);
+  R.volc = { vx, vz, Rb, H, Rt, prof: pkVolcProf(d), t: 4 + Math.random() * 10, time: Math.random() * 10, bombs: [], bm, sm };
+}
+const _pkVM = new THREE.Matrix4(), _pkVQ = new THREE.Quaternion(), _pkVP = new THREE.Vector3(), _pkVS = new THREE.Vector3();
+function pkVolcTick(R, dt) {
+  const V = R.volc; V.time += dt; V.t -= dt;
+  if (V.t <= 0) { // BOOM: the volcano shoots glowing lava rocks up into the sky
+    V.t = 12 + Math.random() * 9; for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 6; V.bombs.push({ x: V.vx, y: V.H - 1, z: V.vz, vx: Math.cos(a) * sp, vy: 10 + Math.random() * 9, vz: Math.sin(a) * sp, life: 5 + Math.random() }); }
+    const wp = new THREE.Vector3(V.vx, V.H, V.vz).applyMatrix4(R.g.matrixWorld), dd = Math.hypot(player.pos.x - wp.x, player.pos.z - wp.z); if (audio.ctx && dd < 160) toyNoise(audio.ctx.currentTime, 1.4, Math.min(0.2, 14 / (dd + 20)), 80);
+    if (PARK.ride && PARK.ride.R === R) toast('🌋 RUMBLE… the volcano is erupting!', 1800);
+  }
+  let n = 0;
+  for (const b of V.bombs) { b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.life -= dt; const gh = pkVolcSurf(V.prof, Math.hypot(b.x - V.vx, b.z - V.vz)) + 0.3; if (b.y < gh && b.vy < 0) { b.y = gh; b.vx *= 0.4; b.vz *= 0.4; b.vy = 0; } if (b.life <= 0 || n >= 18) continue; const sc = Math.min(1, b.life / 1.5); _pkVP.set(b.x, b.y, b.z); _pkVS.set(sc, sc, sc); _pkVM.compose(_pkVP, _pkVQ, _pkVS); V.bm.setMatrixAt(n++, _pkVM); }
+  V.bombs = V.bombs.filter((b) => b.life > 0); V.bm.count = n; V.bm.instanceMatrix.needsUpdate = true;
+  for (let k = 0; k < 8; k++) { const ph = (V.time * 0.07 + k / 8) % 1, sc = 2 + ph * 7; _pkVP.set(V.vx + Math.sin(k * 2.1) * ph * 5, V.H + 1 + ph * 24, V.vz + Math.cos(k * 1.7) * ph * 5); _pkVS.set(sc, sc * 0.8, sc); _pkVM.compose(_pkVP, _pkVQ, _pkVS); V.sm.setMatrixAt(k, _pkVM); }
+  V.sm.instanceMatrix.needsUpdate = true;
 }
 const nearAnnexRoad = (x, z, pad) => { for (const k in ANNEX) for (const [ax, c, a0, a1] of ANNEX[k].roads) { const along = ax === 'x' ? x : z, off = ax === 'x' ? z : x; if (along > a0 - pad && along < a1 + pad && Math.abs(off - c) < 8 + pad) return true; } return false; };
 function annexLots(A, rnd) {
@@ -4902,8 +5082,8 @@ function pkCoasterGeo(def) {
   const k = 'cg:' + def.key; if (PARK.geo[k]) return PARK.geo[k];
   const tr = pkTrack(def), flume = def.style === 'flume', P = new THREE.Vector3(), T = new THREE.Vector3(), Nn = new THREE.Vector3(), parts = [], C = def.col || 0xe63946, SC = def.sup || 0xf4f1ea, posts = [];
   if (flume) { // a water channel: two side walls and a floor, with water running in it
-    parts.push(pkTrackTube(tr, -1.15, 0.45, 0.14, 4, 0x8d6e4f, 3), pkTrackTube(tr, 1.15, 0.45, 0.14, 4, 0x8d6e4f, 3));
-    for (let s = 0; s < tr.L; s += 1.6) { pkTrkAt(tr, s, P, T, Nn); parts.push(pkFramed(boxAt(2.5, 0.16, 1.25, 0, -0.08, 0, 0x9c7a58), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, -1.22, 0.24, 0, 0x8d6e4f), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, 1.22, 0.24, 0, 0x8d6e4f), P, T, Nn)); }
+    const WC = def.wall || 0x8d6e4f, FC = def.floor || 0x9c7a58; parts.push(pkTrackTube(tr, -1.15, 0.45, 0.14, 4, WC, 3), pkTrackTube(tr, 1.15, 0.45, 0.14, 4, WC, 3));
+    for (let s = 0; s < tr.L; s += 1.6) { pkTrkAt(tr, s, P, T, Nn); parts.push(pkFramed(boxAt(2.5, 0.16, 1.25, 0, -0.08, 0, FC), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, -1.22, 0.24, 0, WC), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, 1.22, 0.24, 0, WC), P, T, Nn)); }
   } else {
     const stp = tr.L > 400 ? 3 : 2; parts.push(pkTrackTube(tr, -0.55, 0.05, 0.085, 5, C, stp), pkTrackTube(tr, 0.55, 0.05, 0.085, 5, C, stp), pkTrackTube(tr, 0, -0.42, def.spine || 0.22, 6, C, stp));
     for (let s = 0; s < tr.L; s += tr.L > 400 ? 2.4 : 1.4) { pkTrkAt(tr, s, P, T, Nn); parts.push(pkFramed(boxAt(1.2, 0.1, 0.16, 0, 0.0, 0, 0x3a3f46), P, T, Nn), pkFramed(boxAt(0.12, 0.48, 0.12, 0, -0.22, 0, C), P, T, Nn)); }
@@ -4927,11 +5107,12 @@ function pkCoasterGeo(def) {
 }
 // one coaster car (or a log boat on the flume) with two seats, and two pretend riders
 function pkCarGeo(def, i) {
-  const k = 'car:' + (def.style || 'c') + (def.carCol ? def.carCol[i % def.carCol.length] : i % 3); if (PARK.geo[k]) return PARK.geo[k];
-  const col = def.carCol ? def.carCol[i % def.carCol.length] : [0xffd166, 0x4cc9f0, 0x9b5de5][i % 3];
+  const k = 'car:' + (def.style || 'c') + (def.boat ? 'b' + def.boat.join('') : '') + (def.carCol ? def.carCol[i % def.carCol.length] : i % 3); if (PARK.geo[k]) return PARK.geo[k];
+  const col = def.carCol ? def.carCol[i % def.carCol.length] : [0xffd166, 0x4cc9f0, 0x9b5de5][i % 3], BC0 = def.boat ? def.boat[0] : 0x8b5a2b, BC1 = def.boat ? def.boat[1] : 0x6e4425;
   const P = def.style === 'flume'
-    ? [boxAt(2.0, 0.7, 2.8, 0, 0.35, 0, 0x8b5a2b), boxAt(1.6, 0.25, 2.4, 0, 0.6, 0, 0x6e4425), colorize(new THREE.CylinderGeometry(1.0, 1.0, 0.7, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.35, 1.4), 0x8b5a2b), boxAt(1.6, 0.1, 0.5, 0, 0.95, -0.4, 0x6e4425)]
+    ? [boxAt(2.0, 0.7, 2.8, 0, 0.35, 0, BC0), boxAt(1.6, 0.25, 2.4, 0, 0.6, 0, BC1), colorize(new THREE.CylinderGeometry(1.0, 1.0, 0.7, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.35, 1.4), BC0), boxAt(1.6, 0.1, 0.5, 0, 0.95, -0.4, BC1)]
     : [boxAt(1.5, 0.55, 2.3, 0, 0.38, 0, col), boxAt(1.5, 0.3, 0.5, 0, 0.78, 1.0, col), boxAt(1.36, 0.12, 0.9, 0, 0.72, 0.15, 0x2b2b30), boxAt(1.36, 0.7, 0.12, 0, 1.0, -0.35, 0x2b2b30), boxAt(1.4, 0.08, 0.08, 0, 1.05, 0.55, 0xc0c4ca), boxAt(1.6, 0.18, 0.4, 0, 0.12, 0.85, 0x3a3f46), boxAt(1.6, 0.18, 0.4, 0, 0.12, -0.85, 0x3a3f46)];
+  if (def.lava && i === 0) P.push(boxAt(0.5, 0.34, 0.55, 0, 0.62, 1.95, BC1), boxAt(0.42, 0.08, 0.1, 0, 0.5, 2.24, 0xffd166), boxAt(0.1, 0.1, 0.04, -0.14, 0.7, 2.23, 0xffd166), boxAt(0.1, 0.1, 0.04, 0.14, 0.7, 2.23, 0xffd166), boxAt(0.07, 0.16, 0.07, -0.15, 0.86, 1.8, 0xffd166), boxAt(0.07, 0.16, 0.07, 0.15, 0.86, 1.8, 0xffd166));
   return (PARK.geo[k] = mergeAll(P));
 }
 function pkRiderGeo() { // two little pretend riders for the cars no one in your family is sitting in
@@ -4946,7 +5127,8 @@ const PK_KINDS = {};
 PK_KINDS.coaster = {
   build(R) {
     const d = R.def, cg = pkCoasterGeo(d), m = new THREE.Mesh(cg.g, vcolMat); m.castShadow = true; m.receiveShadow = true; R.g.add(m); R.tr = cg.tr; R.cars = []; R.riders = [];
-    if (d.style === 'flume') { const w = new THREE.Mesh(pkTrackTube(cg.tr, 0, 0.32, 1.05, 2, 0xffffff, 2), pkMats().water); R.g.add(w); }
+    if (d.style === 'flume') { const w = new THREE.Mesh(pkTrackTube(cg.tr, 0, 0.32, 1.05, 2, 0xffffff, 2), d.lava ? pkLavaMat() : pkMats().water); R.g.add(w); }
+    if (d.volc) pkVolcBuild(R);
     for (let i = 0; i < (d.cars || 4); i++) { const c = new THREE.Mesh(pkCarGeo(d, i), vcolMat); c.castShadow = true; c.matrixAutoUpdate = false; R.g.add(c); R.cars.push(c); const rd = new THREE.Mesh(pkRiderGeo(), vcolMat); rd.matrixAutoUpdate = false; R.g.add(rd); R.riders.push(rd); }
     R.s = cg.tr.load; R.phase = 'load'; R.wait = 3 + Math.random() * 4; R.gap = d.style === 'flume' ? 3.2 : 2.6;
     R.posts = cg.posts; R.stn = PARK.geo['cg:' + d.key + ':st'];
@@ -5349,7 +5531,7 @@ function pkRideEnd(done) {
   player.h.root.visible = true; const x = R.ex, z = R.ez; player.pos.set(x, surfaceH(x, z) + 0.05, z); player.vel.set(0, 0, 0); player.onGround = false; player.yaw = R.xyaw + Math.PI; cam.yaw = R.xyaw; cam.pitch = 0.2; cam.init = false; fam.snap = true;
   if (!done) fadeFlash('The operator stops the ride…', 0.5);
   const mph = Math.round(PR.vmax * 2.237), ft = Math.round(PR.top * 3.28);
-  const msg = !done ? `You hop off ${R.name}` : R.kind === 'coaster' ? `${R.def.style === 'flume' ? 'You got splashed! ' : ''}What a ride! ${R.name} · top speed ${mph} mph · ${ft} feet high · ride again any time` : R.kind === 'drop' ? `AAAAH! ${R.name} · you dropped from ${ft} feet!` : R.kind === 'wheel' ? `What a view from the top of the ${R.name}! (${ft} feet up)` : R.kind === 'bumper' ? 'That was bumpy! 😄' : `That was fun! ${R.name}`;
+  const msg = !done ? `You hop off ${R.name}` : R.kind === 'coaster' ? `${R.def.lava ? 'You made it through the volcano! 🌋 ' : R.def.style === 'flume' ? 'You got splashed! ' : ''}What a ride! ${R.name} · top speed ${mph} mph · ${ft} feet high · ride again any time` : R.kind === 'drop' ? `AAAAH! ${R.name} · you dropped from ${ft} feet!` : R.kind === 'wheel' ? `What a view from the top of the ${R.name}! (${ft} feet up)` : R.kind === 'bumper' ? 'That was bumpy! 😄' : `That was fun! ${R.name}`;
   toast(msg, 4200); if (done) { game.pkRides = (game.pkRides || 0) + 1; store.set('pkRides', game.pkRides); }
 }
 function pkCamera(dt) {
@@ -5380,8 +5562,10 @@ function pkTick(dt) { // the rides move in every park you can see, and the parks
   const cx = camera.position.x, cz = camera.position.z;
   for (const P of PARK.parks) {
     const vis = Math.hypot(cx - P.cx, cz - P.cz) - P.rad < 1100; if (P.g.visible !== vis) P.g.visible = vis; if (!vis) continue;
-    for (const R of P.rides) if (!R.riding) PK_KINDS[R.kind].tick(R, dt, 0, 0);
+    for (const R of P.rides) { if (!R.riding) PK_KINDS[R.kind].tick(R, dt, 0, 0); if (R.volc) pkVolcTick(R, dt); }
   }
+  if (PARK.lavaMat) { const t = game.time; PARK.lavaMat.color.setRGB(2.15 + 0.35 * Math.sin(t * 2.3), 0.68 + 0.16 * Math.sin(t * 3.7 + 1), 0.15); }
+  { let built = false; for (const sp of PARK.slides) { const dd = Math.hypot(cx - sp.x, cz - sp.z); if (!sp.built) { if (dd < 600 && !built && !game.inside) { pkSlidesBuild(sp); built = true; } } else { const v = dd < 900; if (sp.pk.g.visible !== v) sp.pk.g.visible = v; } } }
   if (game.inside && game.inside.room === ROOMS.discovery) discoTick(dt);
 }
 function pkGoStop(s, quiet) {
@@ -5398,11 +5582,12 @@ function pkGateItems() {
     buy: () => { PARK.pass = snowDay(); PARK.passFam = true; store.set('pkPass', PARK.pass); store.set('pkPassFam', 1); return '🎟 Family day pass! Everyone rides free today · bring your family and tap RIDE'; } });
   list.push({ name: open ? `🕙 Open now · 10 AM to 9 PM` : '🌙 Closed right now · opens at 10 AM', desc: `No pass? Each ride is $4 to $8 a person · ${P.rides.length} rides here${P.big ? ' · the biggest park in the world!' : ''}`, price: 0, label: ' ', disabled: true, sw: 0x2a9d8f, buy: () => null });
   for (const R of P.rides) list.push({ name: `${R.name} · $${R.price}`, desc: pkRideBlurb(R), price: 0, label: 'MAP', sw: R.kind === 'coaster' ? 0xe63946 : 0x4cc9f0, buy: () => { setWaypoint(R.ex, R.ez); closeShopPanel(); return `📍 ${R.name} is on your map · follow the line`; } });
-  for (const s of shopsData) if (s.park === P.name) list.push({ name: s.type === 'discovery' ? '🔬 Discovery World' : `🍔 ${RESTAURANTS[s.brand].name}`, desc: s.type === 'discovery' ? 'Dinosaurs, planets, an aquarium, a volcano, a rocket and a robot · free to go in' : 'A restaurant inside the park · sit down and eat', price: 0, label: 'MAP', sw: 0xffd166, buy: () => { setWaypoint(s.dx, s.dz); closeShopPanel(); return '📍 It is on your map · follow the line'; } });
+  for (const s of shopsData) if (s.park === P.name) list.push({ name: s.type === 'discovery' ? `🔬 ${s.name.split(' · ')[0]}` : s.type === 'foodcourt' ? '🍔 Food Court · 8 places to eat' : s.type === 'hotel' ? `🏨 ${HOTELS[s.hotel].name}` : `🍔 ${RESTAURANTS[s.brand].name}`, desc: s.type === 'discovery' ? 'Dinosaurs, planets, an aquarium, a volcano, a rocket and a robot · free to go in' : s.type === 'foodcourt' ? 'Burgers, pizza, noodles, tacos, chicken, hot dogs, sundaes and bubble tea' : s.type === 'hotel' ? `${HOTELS[s.hotel].floors} floors · $${HOTELS[s.hotel].price} a night · sleep right in the park` : 'A restaurant inside the park · sit down and eat', price: 0, label: 'MAP', sw: 0xffd166, buy: () => { setWaypoint(s.dx, s.dz); closeShopPanel(); return '📍 It is on your map · follow the line'; } });
+  if (P.slides) list.push({ name: '🌊 Water slides · 16 slides', desc: 'Free with a day pass · or $4 a slide · the slides end in a big pool', price: 0, label: 'MAP', sw: 0x1e90ff, buy: () => { setWaypoint(P.slides.x, P.slides.z); closeShopPanel(); return '📍 The water slides are on your map · follow the line'; } });
   return list;
 }
 function pkRideBlurb(R) {
-  if (R.kind === 'coaster') { const tr = R.tr; let top = 0, v = 0; for (let i = 0; i < tr.N; i++) { top = Math.max(top, tr.pos[i * 3 + 1]); v = Math.max(v, tr.spd[i]); } return `${R.def.style === 'flume' ? 'Log flume · you get wet!' : 'Roller coaster'} · ${Math.round(top * 3.28)} feet high · ${Math.round(v * 2.237)} mph${R.def.loops || (R.def.els || []).some((e) => e[0] === 'loop') ? ' · upside-down loops' : ''}`; }
+  if (R.kind === 'coaster') { const tr = R.tr; let top = 0, v = 0; for (let i = 0; i < tr.N; i++) { top = Math.max(top, tr.pos[i * 3 + 1]); v = Math.max(v, tr.spd[i]); } return `${R.def.lava ? 'Lava boat ride · right through a volcano!' : R.def.style === 'flume' ? 'Log flume · you get wet!' : 'Roller coaster'} · ${Math.round(top * 3.28)} feet high · ${Math.round(v * 2.237)} mph${R.def.loops || (R.def.els || []).some((e) => e[0] === 'loop') ? ' · upside-down loops' : ''}`; }
   return { wheel: `Ferris wheel · ${Math.round((R.def.r || 18) * 2 * 3.28 + 12)} feet tall · see the whole island`, carousel: 'Carousel · horses that go up and down · great for little kids', drop: `Drop tower · up ${Math.round((R.def.h || 55) * 3.28)} feet… then DOWN!`, swings: 'Swing ride · fly round and round, high in the air', cups: 'Spinning teacups · round and round and round', ship: 'Pirate ship · swings higher and higher', bumper: 'Bumper cars · you steer · bump your family!' }[R.kind] || '';
 }
 function pkSnackItems() {
@@ -5500,7 +5685,9 @@ function discoTick(dt) {
 function pkPlaces(add) {
   for (const P of PARK.parks) {
     add(P.name, P.gateX, P.gateZ, 'place', `theme park amusement park fun park rides ride roller coaster coasters ferris wheel carousel bumper cars drop tower swings teacups pirate ship ${P.big ? 'wonder kingdom castle biggest giant huge' : ''} ${P.d.name.toLowerCase()}`, { pop: P.big ? 2 : 6 });
-    for (const R of P.rides) if (R.kind === 'coaster') add(`${R.name} · ${P.name}`, R.ex, R.ez, 'place', `roller coaster coaster ride ${R.name.toLowerCase()} ${R.def.style === 'flume' ? 'log flume water splash' : ''}`, { pop: 9 });
+    for (const R of P.rides) if (R.kind === 'coaster') add(`${R.name} · ${P.name}`, R.ex, R.ez, 'place', `roller coaster coaster ride ${R.name.toLowerCase()} ${R.def.lava ? 'lava volcano boat fire' : R.def.style === 'flume' ? 'log flume water splash' : ''}`, { pop: 9 });
+    for (const s of PARK.late) if (s.park === P.name && s.type !== 'hotel') add(s.name, s.dx + s.nx * 3, s.dz + s.nz * 3, 'place', s.type === 'foodcourt' ? 'food court foodcourt food eat lunch dinner burger pizza tacos noodles hot dog ice cream restaurant hungry' : 'discovery world science museum dinosaurs dinosaur planets space aquarium fish volcano rocket robot', { pop: 9 });
+    if (P.slides) add(`Water slides · ${P.name}`, P.slides.x, P.slides.z, 'place', 'water slides slide waterslide water park pool swim splash', { pop: 9 });
     if (P.disco) add(`Discovery World · ${P.name}`, P.disco.dx + P.disco.nx * 3, P.disco.dz + P.disco.nz * 3, 'place', 'discovery world science museum dinosaurs dinosaur planets space aquarium fish volcano rocket robot', { pop: 9 });
   }
   for (const k in PK_TOWERS) { const T = PK_TOWERS[k], s = T.stops[0]; add(T.name, s.x, s.z, 'place', k === 'liberty' ? 'statue of liberty liberty statue new york torch crown' : 'eiffel tower paris tower france', { pop: 2 }); }
@@ -6498,7 +6685,7 @@ const fmtKey = (k) => { const [y, m, d] = k.split('-').map(Number), dt = new Dat
 const dateAdd = (k, n) => { const [y, m, d] = k.split('-').map(Number); return calKey(new Date(y, m - 1, d + n)); };
 const stayActive = () => !!(game.stay && game.stay.until > (game.date || ''));
 const stayCost = (i, n) => Math.round(HOTELS[i].price * n * (n >= 30 ? 0.6 : n >= 7 ? 0.8 : 1) / 5) * 5;
-function hotelAvail(i) { let h = 2166136261; for (const ch of `${game.date}:${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; const left = (h % 11) - 2, top = ((h >>> 5) % 7) !== 0; return { left: Math.max(0, left), full: left <= 0, top, floor: top ? 20 : 19 - ((h >>> 9) % 3), room: 1 + ((h >>> 13) % 12) }; }
+function hotelAvail(i) { let h = 2166136261; for (const ch of `${game.date}:${i}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; const left = (h % 11) - 2, top = ((h >>> 5) % 7) !== 0; return { left: Math.max(0, left), full: left <= 0, top, floor: top ? (HOTELS[i].floors || 20) : (HOTELS[i].floors || 20) - 1 - ((h >>> 9) % 3), room: 1 + ((h >>> 13) % 12) }; }
 function stayBook(i, n, paid) {
   const av = hotelAvail(i), cost = stayCost(i, n); if (av.full) return false; if (!paid) { if (game.cash < cost) return false; addCash(-cost, `${HOTELS[i].name} · ${n} night${n > 1 ? 's' : ''}`); }
   game.stay = { h: i, floor: av.floor, room: av.floor * 100 + av.room, until: dateAdd(game.date, n), nights: n }; store.set('stay', game.stay); return true;
@@ -6583,7 +6770,7 @@ function elevatorItems() {
   const items = [];
   if (st) items.push({ name: `Floor ${st.floor} · room ${st.room}`, desc: 'Your room · your key card works', price: 0, label: String(st.floor), sw: 0x9b5de5, buy: () => { goToSuite(); return null; } });
   else items.push({ name: 'Your key card opens your floor', desc: 'Book a room at the front desk or in StayNow first', price: 0, label: '🔒', sw: 0x8a8f98, disabled: true, buy: () => null });
-  items.push({ name: 'Floors 1–20', desc: 'Guests only', price: 0, label: '—', sw: 0x8a8f98, disabled: true, buy: () => null });
+  items.push({ name: `Floors 1–${HOTELS[i].floors || 20}`, desc: 'Guests only', price: 0, label: '—', sw: 0x8a8f98, disabled: true, buy: () => null });
   return items;
 }
 // ---- Solano PD: walk-in stations, joining the force, patrol shifts with dispatch calls, your own cruiser
@@ -11777,7 +11964,7 @@ function exitCar() {
 }
 let shopCD = 0;
 // ---- night and shop hours: everyone goes to bed at 10 PM and gets up at 6 AM · shops are open 10 AM – 9 PM · the airport never closes
-const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant', 'discovery', 'wpark']);
+const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant', 'discovery', 'wpark', 'foodcourt']);
 const NIGHT = { on: false, t: 0, staff: [], kickT: 0, inst: true, famSent: false }, NIGHT_V = new THREE.Vector3();
 const cityAsleep = () => game.tod >= 22 || game.tod < 6;
 const shopOpenNow = () => game.tod >= SHOP_OPEN && game.tod < SHOP_CLOSE;
@@ -11840,6 +12027,7 @@ function enterShop(s) {
   {
     if (s.type === 'restaurant') restSetBrand(s);
     if (s.type === 'discovery') discoSet(s);
+    if (s.type === 'foodcourt') { fcRoomReady(); fcSet(s); }
     if (s.type === 'police') policeSetStation(s);
     if (s.type === 'hospital') hospSet(s);
     if (s.type === 'fire') fireSetStation(s);
@@ -17680,12 +17868,12 @@ function wsTower(Q, T, y0, pk) {
 }
 // build one park: the slides, the towers, the posts under the slides, and riders who go down the slides all day
 function wsBuild(pk, data) {
-  const Lo = WS_LAYOUT[pk.id], P = [], used = WS.used || (WS.used = {});
+  const Lo = WS_LAYOUT[pk.lay || pk.id], P = [], used = pk.pkp ? (pk.used = {}) : WS.used || (WS.used = {});
   pk.towers = Lo.towers.map(([x, z, s, levels, faces, name, col]) => ({ x: pk.ox + x, z: pk.oz + z, s, levels, faces, name, col, top: Math.max(...levels) + 1.5, slides: [], back: [0, Math.PI / 2, Math.PI, -Math.PI / 2].find((a) => !faces.some((f) => Math.abs(Math.atan2(Math.sin(f - a), Math.cos(f - a))) < 0.3)) ?? Math.PI }));
   pk.slides = wsDecode(data, pk); pk.slides.forEach((S, i) => {
     S.i = i; S.tower = pk.towers[S.ti]; S.tower.slides.push(S); if (S.type === 'kids' && S.ctl[0].y - pk.y0 > 12) S.type = 'body';
-    const ci = WS.nc = (WS.nc || 0) + 1, [hex, cn] = WS_COLS[(ci - 1) % WS_COLS.length], L = WS_NOUN[S.type]; let k = (used[S.type] = (used[S.type] || 0) + 1) - 1, nm = `${cn} ${L[k % L.length]}`;
-    const NM = WS.names || (WS.names = new Set()); while (NM.has(nm)) nm += ' II'; NM.add(nm); S.name = nm; S.col = S.type === 'kids' ? new THREE.Color(hex).lerp(new THREE.Color(0xffffff), 0.35).getHex() : hex; wsPrep(S);
+    const ci = pk.pkp ? (pk.nc = (pk.nc || 0) + 1) : (WS.nc = (WS.nc || 0) + 1), [hex, cn] = WS_COLS[(ci - 1) % WS_COLS.length], L = WS_NOUN[S.type]; let k = (used[S.type] = (used[S.type] || 0) + 1) - 1, nm = `${cn} ${L[k % L.length]}`;
+    const NM = pk.pkp ? pk.names || (pk.names = new Set()) : WS.names || (WS.names = new Set()); while (NM.has(nm)) nm += ' II'; NM.add(nm); S.name = nm; S.col = S.type === 'kids' ? new THREE.Color(hex).lerp(new THREE.Color(0xffffff), 0.35).getHex() : hex; wsPrep(S);
   });
   for (const T of pk.towers) wsTower(P, T, pk.y0, pk);
   // posts under the slides, wherever nothing else passes underneath
@@ -17792,12 +17980,62 @@ function wsRoomReady() {
   finishRoom(R, 'SPLASH CITY', '#ffffff');
   return R;
 }
+// ---- the food courts in the fun parks: one big hall with eight places to eat and lots of tables (every park shares the room, it takes the park's name)
+ROOMS.foodcourt = { name: 'Food Court', cx: 5100, cz: 0, w: 56, d: 36, H: 7.5, visitors: [], seats: [], hello: '🍔 Food Court · walk up to a counter to order · sit at a table to eat' };
+const FC_STALLS = [
+  { id: 'fc_burger', name: 'Coaster Burgers', band: 0xe63946, sign: '#ffffff' }, { id: 'fc_pizza', name: 'Loop-de-Loop Pizza', band: 0xffb703, sign: '#7a1f2b' },
+  { id: 'fc_noodle', name: 'Twisty Noodles', band: 0x1b1b1b, sign: '#ffd166' }, { id: 'fc_taco', name: 'Tornado Tacos', band: 0x2d6a4f, sign: '#ffd166' },
+  { id: 'fc_chicken', name: 'Carousel Chicken', band: 0xff8c42, sign: '#ffffff' }, { id: 'fc_dog', name: 'Big Top Hot Dogs', band: 0x3a86ff, sign: '#ffffff' },
+  { id: 'fc_sundae', name: 'Sprinkle Sundaes', band: 0xff7fb0, sign: '#ffffff' }, { id: 'fc_drinks', name: 'Bubble Tea Bar', band: 0x7209b7, sign: '#ffd166' },
+];
+Object.assign(MALL_FOOD, {
+  fc_burger: [['Cheeseburger', 8, 50], ['Double burger', 11, 75], ['Veggie burger', 8, 50], ['Fries', 4, 20], ['Kids meal with a toy', 6, 40], ['Chocolate milkshake', 6, 30]],
+  fc_pizza: [['Cheese slice', 4, 30], ['Pepperoni slice', 5, 35], ['Whole pizza to share', 16, 100], ['Garlic knots', 5, 25], ['Lemonade', 3, 15]],
+  fc_noodle: [['Chicken noodles', 10, 60], ['Veggie lo mein', 9, 55], ['Dumplings', 7, 40], ['Fried rice', 8, 45], ['Egg rolls', 5, 25]],
+  fc_taco: [['Three tacos', 9, 50], ['Cheese quesadilla', 7, 40], ['Big burrito', 10, 65], ['Nachos', 7, 35], ['Churros', 4, 20]],
+  fc_chicken: [['Chicken tenders', 8, 50], ['Fried chicken bucket', 14, 90], ['Chicken sandwich', 9, 55], ['Corn on the cob', 4, 20], ['Mac and cheese', 5, 30]],
+  fc_dog: [['Hot dog', 5, 30], ['Chili cheese dog', 7, 40], ['Corn dog', 5, 30], ['Giant pretzel', 5, 25], ['Popcorn', 4, 15]],
+  fc_sundae: [['Ice cream sundae', 6, 30], ['Rainbow sprinkle cone', 4, 20], ['Banana split', 8, 40], ['Brownie with ice cream', 6, 30], ['Strawberry shake', 6, 30]],
+  fc_drinks: [['Bubble tea', 5, 20], ['Fruit smoothie', 6, 30], ['Lemonade', 3, 15], ['Hot cocoa', 4, 20], ['Bottle of water', 2, 10]],
+});
+function fcRoomReady() {
+  const R = ROOMS.foodcourt; if (R.group) return R;
+  buildRoom(R, tileTex, 0xfff3e0); const { cx, cz, w, d, H } = R, P = R.parts;
+  P.push(boxAt(w, 0.1, d, cx, IY + H - 0.06, cz, 0xfffaf0)); for (let k = 0; k < 7; k++) P.push(boxAt(w, 0.012, 0.9, cx, IY + 0.006, cz - d / 2 + 5 + k * 4.4, [0xff8c42, 0xffd166, 0x4cc9f0, 0xf72585, 0x06d6a0, 0x9b5de5, 0xff5d8f][k]));
+  // the eight counters: four on the back wall (leaving the middle for the big sign) and two on each side wall
+  const spots = [[-20, -d / 2, 0], [-8, -d / 2, 0], [8, -d / 2, 0], [20, -d / 2, 0], [-w / 2, -6, 1], [-w / 2, 6, 1], [w / 2, -6, -1], [w / 2, 6, -1]];
+  spots.forEach(([ox, oz, side], i) => {
+    const S = FC_STALLS[i], fx = side, fz = side ? 0 : 1, yaw = Math.atan2(fx, fz), c = Math.cos(yaw), s = Math.sin(yaw), wx = cx + ox, wz = cz + oz, at = (lx, lz) => [wx + lx * c + lz * s, wz - lx * s + lz * c];
+    const bx = (bw, bh, bd, lx, y, lz, col) => { const [px, pz] = at(lx, lz); return colorize(new THREE.BoxGeometry(bw, bh, bd).rotateY(yaw).translate(px, IY + y, pz), col); };
+    const ob = (lx0, lx1, lz0, lz1) => { const a = at(lx0, lz0), b = at(lx1, lz1); R.obst.push({ minX: Math.min(a[0], b[0]), maxX: Math.max(a[0], b[0]), minZ: Math.min(a[1], b[1]), maxZ: Math.max(a[1], b[1]) }); };
+    P.push(bx(10, 1.2, 0.5, 0, 4.2, 0.35, S.band), bx(10, 2.6, 0.2, 0, 1.3, 0.12, 0xf4f1ea), bx(0.25, 5, 3.4, -5, 2.5, 1.7, S.band), bx(0.25, 5, 3.4, 5, 2.5, 1.7, S.band), bx(10.2, 0.3, 3.6, 0, 5.1, 1.8, S.band));
+    P.push(bx(7, 1.05, 0.9, 0, 0.53, 2.6, shade(S.band, 0.85)), bx(7.2, 0.08, 1.0, 0, 1.08, 2.6, 0xf4f1ea), bx(0.5, 0.35, 0.4, 2.6, 1.3, 2.6, 0x2b2e33), bx(1.2, 0.6, 0.5, -2.2, 1.4, 0.5, 0xc0c4ca), bx(1.6, 0.9, 0.08, 0, 2.6, 0.24, 0x1e2a33));
+    ob(-3.6, 3.6, 2.1, 3.1); ob(-5.2, -4.8, 0, 3.4); ob(4.8, 5.2, 0, 3.4);
+    { const [tx, tz] = at(0, 0.64); roomText(R, S.name.toUpperCase(), S.sign, tx, IY + 4.2, tz, 8.6, 0.85, yaw); }
+    const sk = MALL_SKINS[i % MALL_SKINS.length], [kx, kz] = at(0, 1.5); addClerk(R, kx, kz, yaw, { ...MALL_STAFF, shirt: S.band === 0x1b1b1b ? 0xf4f1ea : S.band, skin: sk[0], hair: sk[1] });
+    const [qx, qz] = at(0, 3.75); R.counters.push({ x: qx, z: qz, type: 'mall', store: S.id, title: S.name, r: 1.2, back: [fx * 1.7, fz * 1.7] });
+  });
+  // tables and chairs all over the middle, with a fountain in the middle
+  for (let tx = -14; tx <= 14; tx += 7) for (const tz of [-4, 3, 10]) {
+    if (Math.abs(tx) < 4 && Math.abs(tz - 3) < 4) continue; const x = cx + tx, z = cz + tz;
+    P.push(colorize(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 16).translate(x, IY + 0.76, z), 0xf4f1ea), colorize(new THREE.CylinderGeometry(0.07, 0.07, 0.74, 6).translate(x, IY + 0.37, z), 0x2b2b30)); R.obst.push({ minX: x - 0.62, maxX: x + 0.62, minZ: z - 0.62, maxZ: z + 0.62 });
+    for (const sx of [-1, 1]) { P.push(boxAt(0.45, 0.06, 0.45, x + sx * 0.95, IY + 0.47, z, 0xff8c42), boxAt(0.36, 0.44, 0.36, x + sx * 0.95, IY + 0.22, z, 0x5b3b22), boxAt(0.06, 0.5, 0.45, x + sx * 1.17, IY + 0.75, z, 0xff8c42)); addSeat(R, x + sx * 0.95, z, 0, 0.5, sx < 0 ? Math.PI / 2 : -Math.PI / 2); }
+  }
+  P.push(pkCyl(2.6, 2.8, 0.6, cx, IY, cz + 3, 0x4cc9f0, 24), pkCyl(0.3, 0.4, 2.2, cx, IY + 0.6, cz + 3, 0xf4f1ea, 12), pkCyl(1.2, 0.8, 0.3, cx, IY + 2.6, cz + 3, 0x4cc9f0, 16)); R.obst.push({ minX: cx - 2.8, maxX: cx + 2.8, minZ: cz + 0.2, maxZ: cz + 5.8 });
+  { const wtr = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.05, 24).translate(cx, IY + 0.58, cz + 3), pkMats().water); R.group.add(wtr); }
+  for (const [x, z] of [[-24.5, 15], [24.5, 15], [-26.4, -14.3], [26.4, -14.3]]) { P.push(pkCyl(0.8, 0.6, 0.8, cx + x, IY, cz + z, 0xc97b4a, 12), colorize(new THREE.SphereGeometry(1.2, 12, 10).translate(cx + x, IY + 1.8, cz + z), 0x2d6a4f)); R.obst.push({ minX: cx + x - 0.9, maxX: cx + x + 0.9, minZ: cz + z - 0.9, maxZ: cz + z + 0.9 }); }
+  finishRoom(R, 'FOOD COURT', '#ff8c42');
+  return R;
+}
+function fcSet(s) { const R = ROOMS.foodcourt; R.name = s.name; R.hello = `🍔 ${s.name} · 8 places to eat · walk up to a counter to order · sit down at a table to eat`; for (const c of R.counters) if (c.store) c.title = `${FC_STALLS.find((q) => q.id === c.store).name} · ${s.park}`; }
 // ---- walking up to things outdoors
 function wsNear() {
-  const pk = WS.out; if (!pk || player.car || !player.alive || game.wheel || game.inside || SWIM.on) return null;
-  const p = player.pos; if (Math.abs(p.x - pk.cx) > 36 || Math.abs(p.z - pk.cz) > 36) return null;
-  for (const T of pk.towers) if (Math.hypot(p.x - T.rx, p.z - T.rz) < 1.5) return { k: 'tower', T };
-  if (Math.hypot(p.x - pk.bx, p.z - pk.bz) < 1.6) return { k: 'booth' };
+  if (player.car || !player.alive || game.wheel || game.inside || SWIM.on) return null; const p = player.pos;
+  for (const pk of WS.parks) {
+    if (pk.room || !pk.towers || Math.abs(p.x - pk.cx) > 36 || Math.abs(p.z - pk.cz) > 36) continue;
+    for (const T of pk.towers) if (Math.hypot(p.x - T.rx, p.z - T.rz) < 1.5) return { k: 'tower', T };
+    if (pk.bx !== undefined && Math.hypot(p.x - pk.bx, p.z - pk.bz) < 1.6) return { k: 'booth' };
+  }
   return null;
 }
 function wsLbl() { const n = wsNear(); return !n ? '' : n.k === 'tower' ? 'SLIDES' : 'TICKETS'; }
@@ -17819,17 +18057,18 @@ function wsBandItems() {
   ];
 }
 function wsSlideItems() {
-  const ct = game.counter, T = ct && ct.tower, out = []; if (!T) return out; const band = wsBandOK(), open = shopOpenNow();
+  const ct = game.counter, T = ct && ct.tower, out = []; if (!T) return out; const pp = T.pkp, band = pp ? true : wsBandOK(), open = pp ? pkOpen() : shopOpenNow(), fee = pp && !pkPassOK() ? 4 : 0;
+  if (pp && open) out.push({ name: fee ? '🎟 $4 a slide · or free with a day pass' : '🎟 Your day pass works here · every slide is free', desc: fee ? `Buy a day pass at the ticket booth by the gate of ${pp.name} to ride every slide free all day` : `Ride every slide at ${pp.name} as much as you like today`, price: 0, disabled: true, label: ' ', buy: () => '' });
   if (!open) out.push({ name: '🌙 The slides are closed right now', desc: 'They run every day from 10 AM to 9 PM', price: 0, disabled: true, label: ' ', buy: () => '' });
   else if (!band) out.push({ name: '🎟 You need a wristband first', desc: `Buy one at the ${T.slides[0] && T.slides[0].park.room ? 'desk by the door' : 'ticket booth by the gate'} · $${WS_PRICE.me} for you or $${WS_PRICE.fam} for the whole family · then ride all day`, price: 0, disabled: true, label: ' ', buy: () => '' });
-  for (const S of T.slides) out.push({ name: `${WS_EMO[S.type]} ${S.name}`, desc: `${WS_ABOUT[S.type]} · ${wsFt(S.h0)} ft up · ${wsFt(S.L)} ft long · up to ${wsMph(S.vmax)} mph${S.type === 'raft' && fam.out && wsFamBandOK() ? ' · your family rides with you' : ''}`, price: 0, sw: S.col, disabled: !band || !open, label: 'RIDE', buy: () => { closeShopPanel(); wsBoard(S); return null; } });
+  for (const S of T.slides) out.push({ name: `${WS_EMO[S.type]} ${S.name}`, desc: `${WS_ABOUT[S.type]} · ${wsFt(S.h0)} ft up · ${wsFt(S.L)} ft long · up to ${wsMph(S.vmax)} mph${S.type === 'raft' && fam.out && wsFamBandOK() ? ' · your family rides with you' : ''}`, price: fee, sw: S.col, disabled: !band || !open, label: fee ? `RIDE $${fee}` : 'RIDE', buy: () => { closeShopPanel(); wsBoard(S); return null; } });
   return out;
 }
 SHOP_ITEMS.wslides = () => wsSlideItems(); SHOP_ITEMS.wsband = () => wsBandItems();
 // ---- riding a slide
 function wsBoard(S) {
   if (game.wanted > 0) { toast('The lifeguard blows the whistle · lose the cops first'); return; }
-  const fm = S.type === 'raft' && fam.out && wsFamBandOK() ? fam.list.filter((m) => !m.away).slice(0, 4) : [];
+  const fm = S.type === 'raft' && fam.out && (S.park.pkp || wsFamBandOK()) ? fam.list.filter((m) => !m.away).slice(0, 4) : [];
   swimStop(); WS.ride = { ws: true, S, s: 0, v: 1.8, t: 0, pos: new THREE.Vector3().copy(S.P[0]), F: new THREE.Vector3().copy(S.F[0]), U: new THREE.Vector3().copy(S.U[0]), R: new THREE.Vector3().copy(S.R[0]), eye: new THREE.Vector3(), vmax: 0, fam: fm, sndT: 0 };
   game.wheel = WS.ride; player.h.root.visible = false; player.vel.set(0, 0, 0); cam.yaw = 0; cam.pitch = 0.2; cam.manual = 0; wsPose(WS.ride);
   if (S.type === 'raft' || S.type === 'tube' || S.type === 'kids') {
@@ -17882,8 +18121,8 @@ function wsEnd(done) {
     const q = pk.pools.find((p) => S.end.x > p.x0 && S.end.x < p.x1 && S.end.z > p.z0 && S.end.z < p.z1) || pk.pools[0], yaw = Math.atan2(W.F.x, W.F.z);
     player.pos.set(clamp(S.end.x, q.x0 + 0.8, q.x1 - 0.8), q.floor, clamp(S.end.z, q.z0 + 0.8, q.z1 - 0.8)); player.yaw = yaw; cam.yaw = yaw + Math.PI; cam.pitch = 0.2;
     SWIM.told = true; swimBegin(q); swimRing(player.pos.x, q.y, player.pos.z, true); swimRing(player.pos.x + 0.6, q.y, player.pos.z - 0.4, true); if (audio.ctx) { toyNoise(audio.ctx.currentTime, 1.0, 0.2, 280); toyNoise(audio.ctx.currentTime + 0.05, 0.6, 0.09, 1500); }
-    game.wsRides = (game.wsRides || 0) + 1; store.set('wsRides', game.wsRides); const got = store.get('wsDone') || []; if (!got.includes(pk.id + S.i)) { got.push(pk.id + S.i); store.set('wsDone', got); }
-    toast(`💦 SPLASH! ${S.name} · ${wsMph(W.vmax)} mph · ${wsFt(S.h0)} feet up · you've been down ${got.length} of 50 slides · swim to the side to climb out`, 4600);
+    game.wsRides = (game.wsRides || 0) + 1; store.set('wsRides', game.wsRides); const got = store.get('wsDone') || []; if (!pk.pkp && !got.includes(pk.id + S.i)) { got.push(pk.id + S.i); store.set('wsDone', got); }
+    if (pk.pkp) toast(`💦 SPLASH! ${S.name} · ${wsMph(W.vmax)} mph · ${wsFt(S.h0)} feet up · ${pk.pkp.name} · swim to the side to climb out`, 4600); else toast(`💦 SPLASH! ${S.name} · ${wsMph(W.vmax)} mph · ${wsFt(S.h0)} feet up · you've been down ${got.length} of 50 slides · swim to the side to climb out`, 4600);
   } else {
     const T = S.tower; player.pos.set(T.rx, pk.y0, T.rz); player.yaw = Math.atan2(T.rx - T.x, T.rz - T.z); cam.yaw = player.yaw + Math.PI; fadeFlash('You climb back down the stairs…', 0.5);
   }
@@ -21673,7 +21912,7 @@ async function start(data) {
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('bdGiven', false)) { if (!game.phoneApps.includes('bday')) game.phoneApps.push('bday'); store.set('phoneApps', game.phoneApps); store.set('bdGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
-    wsShopAdd(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
+    wsShopAdd(); pkLateAdd(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
