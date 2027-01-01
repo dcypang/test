@@ -2743,6 +2743,7 @@ const APPS = {
   cal: { name: 'Calendar', cat: 'Utilities', price: 0, bg: '#ffffff', keys: 'calendar date day month year events holidays schedule planner today', desc: "Today's date, month and year · holidays, Solano events and your own plans", get svg() { const d = gameDate(); return `<rect x="3" y="3.5" width="18" height="17.5" rx="3" fill="#fff" stroke="#e2e2e8" stroke-width=".6"/><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V9H3z" fill="#e63946"/><text x="12" y="7.9" font-size="3.6" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()]}</text><text x="12" y="18.6" font-size="9" font-weight="700" text-anchor="middle" fill="#15161a" font-family="system-ui,sans-serif">${d.getDate()}</text>`; } },
   passport: { name: 'Passport', cat: 'Travel', price: 0, bg: 'linear-gradient(160deg,#3a4f8f,#14213d)', keys: 'passport stamps border borders travel countries country visa id flags', desc: 'Your passport, every border stamp and the countries you have visited', svg: `<rect x="5" y="2.5" width="14" height="19" rx="2" fill="${W2}"/><circle cx="12" cy="10.5" r="3.6" fill="none" stroke="#14213d" stroke-width="1.3"/><path d="M8.4 10.5h7.2M12 6.9c-1.5 1.8-1.5 5.4 0 7.2M12 6.9c1.5 1.8 1.5 5.4 0 7.2" fill="none" stroke="#14213d" stroke-width=".9"/><rect x="8.5" y="16.5" width="7" height="1.4" rx=".7" fill="#14213d"/>` },
   cine: { name: 'Solano Cinemas', cat: 'Entertainment', price: 0, bg: 'linear-gradient(160deg,#ff4d6d,#7a1f2b)', keys: 'cinema cinemas movie movies theater theatre tickets ticket film films popcorn showtimes', desc: 'Movie tickets: $10 for one person, $50 for you and your family', svg: `<rect x="3" y="6.5" width="18" height="11" rx="2.2" fill="${W2}"/><path d="M10 9.4v5.2l4.6-2.6z" fill="#c1121f"/><circle cx="3" cy="12" r="1.6" fill="#c1121f"/><circle cx="21" cy="12" r="1.6" fill="#c1121f"/>` },
+  bday: { name: 'Birthdays', cat: 'Utilities', price: 0, bg: 'linear-gradient(160deg,#ff9ecb,#ff4f8b)', keys: 'birthday birthdays party cake age ages old candles family wife husband kids children', desc: "Everyone's birthday and age · a party at home on the day", svg: `<rect x="4" y="12.2" width="16" height="8" rx="1.6" fill="${W2}"/><rect x="6.2" y="8.6" width="11.6" height="4" rx="1" fill="#ffd1e3"/><rect x="11.2" y="4.6" width="1.6" height="4" fill="${W2}"/><path d="M12 1.6c1.1 1.3 1.3 2.1 0 3-1.3-.9-1.1-1.7 0-3z" fill="#ffd166"/><path d="M4 16c2 1.2 3 1.2 4 0s2-1.2 4 0 3 1.2 4 0 2-1.2 4 0" stroke="#ff4f8b" stroke-width="1.4" fill="none"/>` },
   notes: { name: 'Notes', cat: 'Utilities', price: 0, bg: 'linear-gradient(160deg,#ffe066,#f4b400)', keys: 'notes write text memo list todo diary stories story reminders remember', desc: 'Notes, stories and reminders · everything stays saved until you delete it', svg: `<rect x="5" y="3" width="14" height="18" rx="2" fill="${W2}"/><path d="M8 8h8M8 11.5h8M8 15h5" stroke="#f4b400" stroke-width="1.6" stroke-linecap="round"/>` },
 };
 const phone = { open: false, app: null, edit: false, dl: {}, games: null, cab: null, lp: 0, lpFired: false, popT: 0 };
@@ -2779,7 +2780,7 @@ const AI_TOOLS = [
 function aiBrief() {
   const f = phonePos(), where = game.inside ? `inside ${game.inside.room.name}` : game.ride ? (game.ride.pilot ? 'flying a plane' : 'riding on a plane') : player.car ? `driving near ${hudPlace(f.x, f.z)}` : `on foot near ${hudPlace(f.x, f.z)}`;
   const P = game.passport, nm = P && (P.name || '').trim(), K = BIKE.kind && BIKE_KINDS[BIKE.kind];
-  const now = [`Time ${fmtTime(game.tod)}, ${fmtGameDate()}.`, `The player is ${where}.`, `Cash ${money(game.cash)}, health ${Math.round(player.health)} of 100.`, game.wanted > 0 ? `Police are chasing the player (${game.wanted} stars).` : '', `Passport: ${P ? `yes${nm ? `, name on it: ${nm}` : ''}, ${(game.stamps || []).length} stamps` : 'not yet'}.`, `Pilot rank ${pilotRank()} (${game.pilotFlights || 0} flights).`, `The player's jet is parked at ${JET.at === 'solano' ? 'the private hangar at Solano International' : RUNWAYS[JET.at].name + ' airstrip'}.`, `Bike: ${K ? `${K.name}, ${BIKE.where === 'trunk' ? 'in a car trunk' : BIKE.ride ? 'riding it' : 'parked'}` : 'none yet'}.`, `Family members at home: ${(game.family || []).length}.`, `Phone: ${phoneModelObj().name}.`].filter(Boolean).join(' ');
+  const now = [`Time ${fmtTime(game.tod)}, ${fmtGameDate()}.`, `The player is ${where}.`, `Cash ${money(game.cash)}, health ${Math.round(player.health)} of 100.`, bdBrief(), game.wanted > 0 ? `Police are chasing the player (${game.wanted} stars).` : '', `Passport: ${P ? `yes${nm ? `, name on it: ${nm}` : ''}, ${(game.stamps || []).length} stamps` : 'not yet'}.`, `Pilot rank ${pilotRank()} (${game.pilotFlights || 0} flights).`, `The player's jet is parked at ${JET.at === 'solano' ? 'the private hangar at Solano International' : RUNWAYS[JET.at].name + ' airstrip'}.`, `Bike: ${K ? `${K.name}, ${BIKE.where === 'trunk' ? 'in a car trunk' : BIKE.ride ? 'riding it' : 'parked'}` : 'none yet'}.`, `Family members at home: ${(game.family || []).length}.`, `Phone: ${phoneModelObj().name}.`].filter(Boolean).join(' ');
   return `You are Solano AI, the friendly assistant app on the player's phone in the open-world game "Solano Heat", a sunny island city. The player may be a child: answer in 1-4 short, cheerful, simple sentences in plain text with no markdown. Help with where things are, how to do things, and fun ideas. Only talk about things that exist in this game (listed below); if you are not sure, say so. When the player wants to go somewhere, use set_route (use find_places first if you need to look the place up) and tell them the purple route is on their map. Never ask for personal information.
 
 HOW THE GAME WORKS
@@ -2864,6 +2865,8 @@ function phoneRender() {
     html = head() + `<div class="ph-calc"><div class="ph-cdisp">${esc(C.cur)}</div><div class="ph-cgrid">${['C', '±', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '⌫', '='].map((k) => `<button data-calc="${k}" class="${'÷×−+='.includes(k) ? 'op' : 'C±%⌫'.includes(k) ? 'fn' : ''}">${k}</button>`).join('')}</div></div>`;
   } else if (a === 'ai') {
     html = aiHtml(head);
+  } else if (a === 'bday') {
+    html = bdAppHtml(head);
   } else if (a === 'notes') {
     const L = notesList(), n = phone.noteId && L.find((x) => x.id === phone.noteId);
     if (n) html = `<div class="ph-head"><button data-note="back" aria-label="Back to all notes">‹</button>${NOTE_KIND[n.kind][1]}<span>${new Date(n.at).toLocaleDateString()}</span></div><div class="ph-scroll"><textarea class="ph-notes" id="phNotes" placeholder="${n.kind === 'story' ? 'Once upon a time…' : n.kind === 'remind' ? 'Something to remember…' : 'Write anything…'}" maxlength="20000">${esc(n.text)}</textarea><div class="ph-note">Saved automatically · erasing the words keeps this ${NOTE_KIND[n.kind][1].toLowerCase()} · only Delete removes it</div><button class="ph-del" data-note="del:${n.id}">${phone.delArm === n.id ? 'Tap again to delete it for good' : `Delete ${NOTE_KIND[n.kind][1].toLowerCase()}`}</button></div>`;
@@ -2872,9 +2875,10 @@ function phoneRender() {
     const now = gameDate(), today = calKey(now), C = phone.cal || (phone.cal = { y: now.getFullYear(), m: now.getMonth(), sel: today }); if (C.day !== today) Object.assign(C, { y: now.getFullYear(), m: now.getMonth(), sel: today, day: today });
     const first = new Date(C.y, C.m, 1), days = new Date(C.y, C.m + 1, 0).getDate(), hol = calHolidays(C.y), mine = store.get('calEvents', {});
     let grid = CAL_DAYS.map((d) => `<span class="cal-h">${d[0]}</span>`).join(''); for (let i = 0; i < first.getDay(); i++) grid += '<span></span>';
-    for (let d = 1; d <= days; d++) { const k = calKey(new Date(C.y, C.m, d)), dot = hol[k] || (mine[k] && mine[k].length); grid += `<button class="cal-d${k === today ? ' today' : ''}${k === C.sel ? ' sel' : ''}" data-cal="day:${k}">${d}${dot ? '<i></i>' : ''}</button>`; }
+    for (let d = 1; d <= days; d++) { const k = calKey(new Date(C.y, C.m, d)), dot = hol[k] || (mine[k] && mine[k].length) || bdOn(C.m + 1, d).length; grid += `<button class="cal-d${k === today ? ' today' : ''}${k === C.sel ? ' sel' : ''}" data-cal="day:${k}">${d}${dot ? '<i></i>' : ''}</button>`; }
     const [sy, sm, sdd] = C.sel.split('-').map(Number), sd = new Date(sy, sm - 1, sdd), evs = [];
     (calHolidays(sy)[C.sel] || []).forEach((n) => evs.push(`<div class="ph-row"><span class="cal-ic">🎉</span><div class="ph-meta"><b>${esc(n)}</b><small>Holiday</small></div></div>`));
+    bdOn(sm, sdd).forEach((q) => evs.push(`<div class="ph-row"><span class="cal-ic">🎂</span><div class="ph-meta"><b>${q.me ? 'Your' : esc(q.name) + "'s"} birthday</b><small>${q.me ? 'You turn' : 'Turns'} ${sy - q.b.y} · party at home</small></div></div>`));
     EVENTS.filter((E) => E.day === sd.getDay()).forEach((E) => { const S = evSpot(E), isToday = C.sel === today, live = isToday && evActive(E), done = isToday && game.tod >= E.e, ahead = !live && !done && (C.sel > today || isToday), lead = isToday ? E.s - game.tod : 0, st = live ? '<b class="cal-live">● Happening now</b>' : done ? 'Finished for today' : isToday ? ((m) => `Starts in ${m >= 60 ? Math.floor(m / 60) + ' h ' : ''}${m % 60} min`)(Math.max(1, Math.round(lead * 60))) : `Every ${CAL_DAYS_LONG[E.day]}`;
       evs.push(`<div class="ph-row"><span class="cal-ic">${live ? '🎉' : '📍'}</span><div class="ph-meta"><b>${esc(E.name)} · ${evSpan(E)}</b><small>📍 ${esc(E.at)} · ${esc(districtAt(S.x, S.z))}</small><small>${st}${E.closed ? ' · 🚧 road closed' : ''}</small></div><span class="cal-btns"><button class="ph-btn" data-cal="go:${E.id}">GO</button>${ahead && (C.sel > today || lead > 0.05) ? `<button class="ph-link" data-cal="skip:${E.id}">Skip to ${evTime(E.s)}</button>` : ''}</span></div>`); });
     (mine[C.sel] || []).forEach((n, i) => evs.push(`<div class="ph-row"><span class="cal-ic">⭐</span><div class="ph-meta"><b>${esc(n)}</b><small>Your event</small></div><button class="ph-link" data-cal="rm:${i}">Delete</button></div>`));
@@ -2951,11 +2955,12 @@ function phoneDelete(id) {
 $('phone').addEventListener('click', (e) => {
   if (e.target === $('phone')) { closePhone(); return; }
   if (e.target.closest('#phHome')) { if (phone.app) { phone.app = null; phoneRender(); } else if (phone.edit) { phone.edit = false; phoneRender(); } else closePhone(); return; }
-  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai],[data-season],[data-cine]'); if (!el) return;
+  const el = e.target.closest('[data-wal],[data-drv],[data-stay],[data-note],[data-cal],[data-sub],[data-calc],[data-del],[data-act],[data-open],[data-get],[data-fly],[data-cab],[data-bus],[data-stop],[data-wall],[data-map],[data-phm],[data-ai],[data-season],[data-cine],[data-bd]'); if (!el) return;
   const d = el.dataset; sfxTick(true);
   if (d.wal) { walletAct(d.wal); return; }
   if (d.ai) { aiAsk(d.ai); return; }
   if (d.cine) { cineAppAct(d.cine); return; }
+  if (d.bd) { bdAct(d.bd); return; }
   if (d.season) { seasonSet(d.season); phoneRender(); return; }
   if (d.phm) { setPhoneModel(d.phm); toast(`Switched to your ${phoneModelObj().name}`); phoneRender(); return; }
   if (d.drv) { drvAct(d.drv); return; }
@@ -12393,7 +12398,7 @@ function famUpdate(dt) {
     if (m.mode === 'idle') { m.wait -= dt; if (m.wait <= 0) famChoose(m); }
     else if (m.mode === 'walk') sp = famWalk(m, dt);
     else if (m.mode === 'sit') { const st = m.seat; m.t -= dt; if ((game.eat && st.dine) || (game.tvWatch && (st.tv || st.famTv))) m.t = Math.max(m.t, 3); if (m.t <= 0) { m.x = st.out[0]; m.z = st.out[1]; m.y = st.y; famFree(m); m.mode = 'idle'; m.wait = 1 + Math.random() * 2; } }
-    else if (m.mode === 'act') { if (!m.act || game.time > m.act.t) { m.act = null; m.mode = 'idle'; m.wait = 2; } else if (m.act.k !== 'dance') m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-8 * dt)); }
+    else if (m.mode === 'act') { if (!m.act || game.time > m.act.t) { m.act = null; m.mode = 'idle'; m.wait = 2; } else if (m.act.k !== 'dance' && m.act.k !== 'clap') m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-8 * dt)); }
     else if (m.mode === 'hug' || m.mode === 'talk') { m.t -= dt; m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-10 * dt)); if (m.t <= 0) { m.mode = m.after === 'walk' && m.route ? 'walk' : 'idle'; m.wait = 1.5; } }
     famPose(m, dt, sp);
     if (m.mode !== 'sleep' && Math.abs(m.y - (p.y - IY)) < 1) { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } }
@@ -12588,6 +12593,7 @@ function famActPose(m, x, y, z, dt) {
   poseHuman(h, dt, A.k === 'play' ? 5 : 0, A.k === 'jump' && yo > 0.05, game.time);
   if (A.k === 'dance') { const w = Math.sin(tt * 7); h.armL.rotation.x = -2.4 + w * 0.5; h.armR.rotation.x = -2.4 - w * 0.5; h.armL.rotation.z = 0.55; h.armR.rotation.z = -0.55; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.35; }
   if (A.k === 'jump') { const u = Math.min(1, yo * 3); h.armL.rotation.x = h.armR.rotation.x = -2.7 * u; h.armL.rotation.z = 0.35 * u; h.armR.rotation.z = -0.35 * u; }
+  if (A.k === 'clap') { const w = Math.abs(Math.sin(tt * 8)); h.armL.rotation.x = h.armR.rotation.x = -1.2; h.armL.rotation.z = 0.05 + 0.3 * w; h.armR.rotation.z = -0.05 - 0.3 * w; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.75; }
   if (A.k === 'five') { h.armR.rotation.x = -2.95; h.armR.rotation.z = -0.12; h.elbowR.rotation.x = -0.08; }
 }
 async function talkSay(text) {
@@ -12688,7 +12694,7 @@ function followUpdate(dt) {
     const near = () => { if (Math.abs(m.fy - player.pos.y) < 1) { const d = Math.hypot(m.fx - player.pos.x, m.fz - player.pos.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } } };
     if (m.act && game.time < m.act.t && m.fx !== undefined) { // dancing, jumping, a high five, sitting on the ground or running circles around you
       if (m.act.k === 'play') { const a = (game.time - m.act.t0) * 2.3 + i * 1.6, ox = m.fx, oz = m.fz; m.fx = player.pos.x + Math.sin(a) * 2.6; m.fz = player.pos.z + Math.cos(a) * 2.6; const g = surfaceH(m.fx, m.fz, player.pos.y + 0.5); m.fy = Math.abs(g - player.pos.y) < 1.2 ? g : player.pos.y; m.yaw = Math.atan2(m.fx - ox, m.fz - oz); }
-      else if (m.act.k !== 'dance') m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-8 * dt));
+      else if (m.act.k !== 'dance' && m.act.k !== 'clap') m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-8 * dt));
       if (m.act.k === 'sit' && Math.hypot(player.pos.x - m.fx, player.pos.z - m.fz) > 7) m.act.t = 0;
       famActPose(m, m.fx, m.fy, m.fz, dt); near(); return;
     }
@@ -17352,6 +17358,208 @@ function setOutfit(o) {
   const old = player.h, look = lookNow({ ...PLAYER_LOOK, shirt: o.shirt, pants: o.pants, shorts: !!o.shorts, top: o.top || PLAYER_LOOK.top });
   player.h = makeHuman(look, false); player.h.root.visible = old.root.visible; player.h.root.position.copy(old.root.position); player.h.root.rotation.copy(old.root.rotation); scene.remove(old.root); scene.add(player.h.root); attachLuggage();
 }
+// ---- Birthdays: you, your partner and the kids · ages go up every year · on the day there is a party at home
+//      (a cake with candles on the dining table, balloons, two banners, party hats, singing and presents) · the Birthdays app lists everyone
+//      The dates live only in your own saved game (and your own account), never in the game's code.
+const BD = { prof: null, day: '', today: [], ed: null, deco: null, S: null, song: null, greet: '', told: '', blowT: 0, hatGeo: null };
+const bdMon = (y, m) => new Date(y, m, 0).getDate();
+const bdOnYear = (b, y) => new Date(y, b.m - 1, Math.min(b.d, bdMon(y, b.m)));
+const bdToday0 = () => { const t = gameDate(); t.setHours(0, 0, 0, 0); return t; };
+const bdKey = () => game.date || calKey(gameDate());
+function bdData() { const D = store.get('bdays', null) || {}; if (!D.fam || typeof D.fam !== 'object') D.fam = {}; return D; }
+function bdSave(D) { store.set('bdays', D); BD.day = ''; }
+function bdBefore(b, t) { if (!b || !b.m) return false; const m = t.getMonth() + 1; return m < b.m || (m === b.m && t.getDate() < Math.min(b.d, bdMon(t.getFullYear(), b.m))); }
+function bdAge(b) { if (!b || !Number.isFinite(b.y)) return null; const t = gameDate(); return Math.max(0, t.getFullYear() - b.y - (bdBefore(b, t) ? 1 : 0)); }
+function bdMake(m, d, age) { const b = { m: m || 0, d: d || 0, y: 0 }, t = gameDate(); b.y = t.getFullYear() - Math.max(0, Math.round(age)) - (bdBefore(b, t) ? 1 : 0); return b; }
+function bdIn(b) { const t = bdToday0(); let n = bdOnYear(b, t.getFullYear()); if (n < t) n = bdOnYear(b, t.getFullYear() + 1); return Math.round((n - t) / 864e5); }
+function bdSince(b) { const t = bdToday0(); let l = bdOnYear(b, t.getFullYear()); if (l > t) l = bdOnYear(b, t.getFullYear() - 1); return Math.round((t - l) / 864e5); }
+function bdAgeTxt(b) { const a = bdAge(b); return a === null ? '?' : a + (a < 13 && b.m && bdSince(b) >= 182 ? '½' : ''); }
+function bdMe() { const P = game.passport, n = P && String(P.name || '').trim(); return n || 'You'; }
+function bdPeople() { const D = bdData(); return [{ key: 'me', me: true, name: bdMe(), b: D.me || null }, ...game.family.map((d) => ({ key: d.name, name: d.name, role: d.role, d, b: D.fam[d.name] || null }))]; }
+function bdOn(m, d) { return bdPeople().filter((q) => q.b && q.b.m === m && q.b.d === d); }
+function bdTodayList() {
+  const k = bdKey(); if (BD.day === k) return BD.today;
+  const t = gameDate(), P = store.get('bdParty', null); BD.day = k; BD.S = null;
+  BD.today = bdPeople().filter((q) => (q.b && q.b.m === t.getMonth() + 1 && Math.min(q.b.d, bdMon(t.getFullYear(), q.b.m)) === t.getDate()) || (P && P.date === k && P.key === q.key));
+  return BD.today;
+}
+const bdReal = (q) => { const t = gameDate(); return !!(q.b && q.b.m === t.getMonth() + 1 && Math.min(q.b.d, bdMon(t.getFullYear(), q.b.m)) === t.getDate()); };
+function bdS() { const k = bdKey(); if (BD.S && BD.S.day === k) return BD.S; let S = store.get('bdDone', null); if (!S || S.day !== k) S = { day: k, blown: false, opened: 0, ate: 0 }; BD.S = S; return S; }
+const bdPut = () => store.set('bdDone', BD.S);
+function bdNames(L) { const n = L.map((q) => (q.me ? 'you' : q.name)); return n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; }
+// your account can hold the family's birthdays (set once for you) · they are copied into this saved game one time
+function bdApply() {
+  const P = BD.prof; if (!P || BD.applied) return; BD.applied = true; if (typeof P !== 'object' || !P.v || store.get('bdaysV', 0) === P.v) return;
+  const D = bdData(), t = gameDate(), one = (o) => { if (!o || !Number.isFinite(+o.age)) return null; let m = Math.round(+o.m) || 0, d = Math.round(+o.d) || 0; if (o.half) { const x = new Date(t); x.setDate(x.getDate() + 182); m = x.getMonth() + 1; d = x.getDate(); } if (m < 0 || m > 12 || d < 0 || d > 31) { m = 0; d = 0; } return bdMake(m, d, +o.age); };
+  if (P.me) D.me = one(P.me) || D.me || null; for (const f of game.family) { const o = P[f.role]; if (o) D.fam[f.name] = one(o) || D.fam[f.name] || null; }
+  bdSave(D); store.set('bdaysV', P.v);
+}
+function bdBrief() { return 'Birthdays: ' + bdPeople().map((q) => `${q.me ? 'the player' : q.name} ${q.b ? bdAgeTxt(q.b) : 'age not set'}${q.b && q.b.m ? ` (${CAL_MONTHS[q.b.m - 1]} ${q.b.d})` : ', birthday not picked'}`).join(', ') + '.'; }
+// ---- the Birthdays app
+function bdAppHtml(head) {
+  const L = bdPeople(), T = bdTodayList(), E = BD.ed, S = 'font:inherit;font-size:15px;padding:6px 8px;border-radius:10px;border:1px solid #c9ccd1;background:#fff;color:#111';
+  let h = head() + '<div class="ph-scroll">';
+  if (T.length) h += `<div class="ph-row" style="background:#fff0f6"><span class="cal-ic">🎉</span><div class="ph-meta"><b>Happy birthday, ${esc(bdNames(T))}!</b><small>The party is at home · walk up to the cake on the dining table</small></div></div>`;
+  L.forEach((q, i) => {
+    const b = q.b, set = b && b.m, n = set ? bdIn(b) : null, age = b ? bdAgeTxt(b) : '?', day = set ? `🎂 ${CAL_MONTHS[b.m - 1]} ${b.d}` : '';
+    const when = !set ? (b ? 'Birthday not picked yet · tap EDIT' : 'Tap EDIT to add a birthday') : n === 0 ? `${day} · TODAY! 🎉` : n === 1 ? `${day} · tomorrow!` : `${day} · in ${n} days`;
+    h += `<div class="ph-row"><span class="cal-ic">${q.me ? '⭐' : q.role === 'kid' ? '🧒' : '💞'}</span><div class="ph-meta"><b>${esc(q.name)}${q.me && q.name !== 'You' ? ' (you)' : ''} · ${age === '?' ? 'age not set' : age + (age === '1' ? ' year old' : ' years old')}</b><small>${when}</small>${set && n > 0 ? `<small>Turns ${bdAge(b) + 1} on the next one</small>` : ''}</div><button class="ph-btn" data-bd="ed:${i}">EDIT</button></div>`;
+    if (E && E.i === i) h += `<div class="ph-row" style="flex-wrap:wrap;gap:8px"><select data-bdsel="m" aria-label="Month" style="${S}">${CAL_MONTHS.map((mn, k) => `<option value="${k + 1}"${E.m === k + 1 ? ' selected' : ''}>${mn}</option>`).join('')}</select><select data-bdsel="d" aria-label="Day" style="${S}">${Array.from({ length: bdMon(2028, E.m) }, (_, k) => `<option value="${k + 1}"${E.d === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select><span style="display:flex;align-items:center;gap:6px">Age now <button class="ph-btn" data-bd="age:-1" aria-label="Younger">−</button><b>${E.age}</b><button class="ph-btn" data-bd="age:1" aria-label="Older">+</button></span><button class="ph-btn" data-bd="save">SAVE</button><button class="ph-link" data-bd="cancel">Cancel</button></div>`;
+  });
+  h += '<div class="ph-sec">Throw a birthday party today</div>' + L.map((q, i) => `<button class="ph-row" data-bd="party:${i}"><span class="cal-ic">🎈</span><div class="ph-meta"><b>Party for ${q.me ? 'you' : esc(q.name)}</b><small>Cake, candles, balloons and party hats at home today</small></div></button>`).join('');
+  return h + '</div>';
+}
+function bdAct(a) {
+  const L = bdPeople(), i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1), E = BD.ed;
+  if (k === 'ed') { const q = L[+v]; if (!q) return; const b = q.b, t = gameDate(), ag = b ? bdAge(b) : null; BD.ed = E && E.i === +v ? null : { i: +v, key: q.key, m: (b && b.m) || t.getMonth() + 1, d: (b && b.d) || t.getDate(), age: ag !== null ? ag : q.me ? 30 : q.role === 'kid' ? 6 : 35 }; }
+  else if (k === 'age' && E) E.age = clamp(E.age + +v, 0, 110);
+  else if (k === 'cancel') BD.ed = null;
+  else if (k === 'save' && E) { const D = bdData(), b = bdMake(E.m, Math.min(E.d, bdMon(2028, E.m)), E.age); if (E.key === 'me') D.me = b; else D.fam[E.key] = b; bdSave(D); BD.ed = null; const n = bdIn(b); phoneMsg(n === 0 ? '🎉 That is today! Party at home' : `Saved · ${CAL_MONTHS[b.m - 1]} ${b.d} · in ${n} day${n === 1 ? '' : 's'}`); }
+  else if (k === 'party') {
+    const q = L[+v]; if (!q) return; store.set('bdParty', { date: bdKey(), key: q.key }); BD.day = ''; BD.greet = ''; BD.told = ''; closePhone();
+    const home = game.inside && game.inside.room === famRoom(); if (!home && !game.inside) srRouteHome();
+    toast(`🎈 Party time! ${q.me ? 'Your' : q.name + "'s"} birthday party is at home today${home ? ' · the cake is on the dining table' : ' · 🧭 follow the purple route home'}`, 4500); return;
+  }
+  phoneRender();
+}
+// ---- decorations in your Beaumont Avenue home: the cake, presents, balloons, banners and the candle flames
+function bdCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return { cv, g: cv.getContext('2d'), tx }; }
+function bdDrawBanner(L) {
+  const B = BD.deco.ban, g = B.g, W = B.cv.width, H = B.cv.height, cols = ['#ff5d8f', '#ffd166', '#4cc9f0', '#80ed99', '#c77dff', '#ff9f1c'];
+  g.clearRect(0, 0, W, H); g.strokeStyle = '#8d6e63'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 8); g.quadraticCurveTo(W / 2, 30, W, 8); g.stroke();
+  for (let i = 0; i < 18; i++) { const x = 14 + i * ((W - 28) / 17), y = 8 + 22 * (1 - Math.pow((x - W / 2) / (W / 2), 2)); g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(x - 20, y); g.lineTo(x + 20, y); g.lineTo(x, y + 44); g.fill(); }
+  const me = L.some((q) => q.me), o = L.filter((q) => !q.me).map((q) => q.name.toUpperCase()), txt = 'HAPPY BIRTHDAY' + (me && !o.length ? '!' : o.length ? ' ' + (me ? 'TO YOU & ' : '') + (o.length > 1 ? o.slice(0, -1).join(', ') + ' & ' + o[o.length - 1] : o[0]) + '!' : '!');
+  let fs = 92; g.font = `900 ${fs}px system-ui, sans-serif`; while (g.measureText(txt).width > W - 40 && fs > 30) { fs -= 4; g.font = `900 ${fs}px system-ui, sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; let x = (W - g.measureText(txt).width) / 2; g.textAlign = 'left';
+  [...txt].forEach((ch, i) => { g.strokeText(ch, x, 118); g.fillStyle = ch === ' ' ? '#000' : cols[i % cols.length]; g.fillText(ch, x, 118); x += g.measureText(ch).width; });
+  B.tx.needsUpdate = true;
+  const N = BD.deco.num, a = L.length ? Math.max(...L.map((q) => (q.b ? bdAge(q.b) : 0))) : 0, ng = N.g; ng.clearRect(0, 0, 128, 96); ng.font = '900 80px system-ui, sans-serif'; ng.textAlign = 'center'; ng.textBaseline = 'middle'; ng.lineWidth = 10; ng.strokeStyle = '#ffffff'; ng.strokeText(String(a || '★'), 64, 52); ng.fillStyle = '#ff3f8e'; ng.fillText(String(a || '★'), 64, 52); N.tx.needsUpdate = true;
+}
+function bdDecoBuild(R) {
+  const g = new THREE.Group(), cx = R.cx, cz = R.cz, T = IY + 0.8, X = cx + 4.75, Z = cz + 5.4, P = [], C = (geo, hex, x, y, z) => { geo.translate(x, y, z); P.push(colorize(geo, hex)); }, rnd = mulberry32(2601);
+  C(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 28), 0xf4f1ea, X, T + 0.01, Z);
+  C(new THREE.CylinderGeometry(0.33, 0.33, 0.17, 28), 0xfff1e0, X, T + 0.105, Z); C(new THREE.CylinderGeometry(0.337, 0.337, 0.04, 28), 0xff7aa8, X, T + 0.17, Z); C(new THREE.CylinderGeometry(0.337, 0.337, 0.025, 28), 0x8d5524, X, T + 0.04, Z);
+  C(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 28), 0xffd6e7, X, T + 0.26, Z); C(new THREE.CylinderGeometry(0.227, 0.227, 0.03, 28), 0xffffff, X, T + 0.32, Z);
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; C(new THREE.SphereGeometry(0.022, 8, 6), 0xffffff, X + Math.cos(a) * 0.31, T + 0.2, Z + Math.sin(a) * 0.31); C(new THREE.SphereGeometry(0.016, 8, 6), 0xe63946, X + Math.cos(a) * 0.2, T + 0.345, Z + Math.sin(a) * 0.2); }
+  const SPR = [0xff5d8f, 0xffd166, 0x4cc9f0, 0x80ed99, 0xc77dff, 0xffffff];
+  for (let k = 0; k < 40; k++) { const a = rnd() * Math.PI * 2, r = k < 24 ? Math.sqrt(rnd()) * 0.16 : 0.24 + rnd() * 0.07, y = k < 24 ? T + 0.336 : T + 0.192, s = new THREE.BoxGeometry(0.03, 0.008, 0.01); s.rotateY(rnd() * 3); C(s, SPR[k % SPR.length], X + Math.cos(a) * r, y, Z + Math.sin(a) * r); }
+  const CAN = [0x4cc9f0, 0xffd166, 0xff5d8f, 0x80ed99, 0xc77dff, 0xff9f1c, 0x4cc9f0], fl = [];
+  CAN.forEach((hex, k) => { const a = (k / CAN.length) * Math.PI * 2, x = X + Math.cos(a) * 0.14, z = Z + Math.sin(a) * 0.14; C(new THREE.CylinderGeometry(0.011, 0.011, 0.1, 8), hex, x, T + 0.385, z); C(new THREE.CylinderGeometry(0.002, 0.002, 0.015, 4), 0x222222, x, T + 0.442, z); const f = new THREE.ConeGeometry(0.013, 0.045, 8); f.translate(x, 0.0225, z); fl.push(f); });
+  g.add(new THREE.Mesh(mergeAll(P), vcolMat));
+  const flames = new THREE.Mesh(mergeAll(fl), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, 0.45) })); flames.position.y = T + 0.4475; g.add(flames);
+  const num = bdCanvas(128, 96), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: num.tx, transparent: true, depthWrite: false })); sp.scale.set(0.22, 0.165, 1); sp.position.set(X, T + 0.62, Z); g.add(sp);
+  // presents on the other end of the table
+  const gifts = [[6.3, 5.05, 0.26, 0x3a86ff, 0xffd166], [6.62, 5.5, 0.22, 0xff5d8f, 0xffffff], [6.25, 5.78, 0.2, 0x2dd36f, 0xe63946]].map(([x, z, s, a, b]) => { const q = []; const Q = (geo, hex) => { geo.translate(cx + x, T + s / 2, cz + z); q.push(colorize(geo, hex)); }; Q(new THREE.BoxGeometry(s, s, s), a); Q(new THREE.BoxGeometry(s + 0.006, s + 0.006, s * 0.18), b); Q(new THREE.BoxGeometry(s * 0.18, s + 0.006, s + 0.006), b); const bw = new THREE.TorusGeometry(s * 0.16, s * 0.05, 6, 12); bw.translate(0, s / 2 + s * 0.12, 0); Q(bw, b); const m = new THREE.Mesh(mergeAll(q), vcolMat); g.add(m); return m; });
+  // four bunches of balloons
+  const BAL = [0xff5d8f, 0xffd166, 0x4cc9f0, 0x80ed99, 0xc77dff, 0xff9f1c, 0xe63946, 0x3a86ff], bunches = [];
+  [[3.3, 7.25], [7.95, 7.3], [-6.3, 7.2], [-11.5, 6.3], [9.2, 2.0]].forEach(([bx, bz], j) => {
+    const q = [], grp = new THREE.Group(); grp.position.set(cx + bx, IY, cz + bz);
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + j, ox = Math.cos(a) * 0.2, oz = Math.sin(a) * 0.2, top = 2.1 + ((k + j) % 3) * 0.18; const bl = new THREE.SphereGeometry(0.2, 14, 10); bl.scale(1, 1.2, 1); bl.translate(ox, top, oz); q.push(colorize(bl, BAL[(j * 3 + k) % BAL.length])); const kn = new THREE.ConeGeometry(0.035, 0.05, 6); kn.translate(ox, top - 0.25, oz); q.push(colorize(kn, BAL[(j * 3 + k) % BAL.length])); const st = new THREE.BoxGeometry(0.006, top - 0.28, 0.006); st.translate(ox * 0.5, (top - 0.28) / 2, oz * 0.5); q.push(colorize(st, 0xf4f4f4)); }
+    const wt = new THREE.CylinderGeometry(0.05, 0.06, 0.08, 10); wt.translate(0, 0.04, 0); q.push(colorize(wt, 0xffc8dd));
+    const m = new THREE.Mesh(mergeAll(q), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.05 })); grp.add(m); g.add(grp); bunches.push(grp);
+  });
+  // two banners: over the dining room window and over the living room window
+  const ban = bdCanvas(1024, 176), bm = new THREE.MeshBasicMaterial({ map: ban.tx, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  for (const [x, w] of [[5.6, 3.4], [-8.6, 3.6]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 176 / 1024), bm); b.position.set(cx + x, IY + 2.56, cz + R.d / 2 - 0.06); b.rotation.y = Math.PI; g.add(b); }
+  g.visible = false; R.group.add(g);
+  BD.deco = { R, g, flames, gifts, bunches, ban, num, X, Z, T, key: '', ct: { x: X, z: cz + 3.72, y: 0, r: 0.85, back: [0, -1.0], type: 'bdcake', title: '🎂 Birthday cake' } };
+}
+function bdHatGeo(i) {
+  if (!BD.hatGeo) BD.hatGeo = [[0xff5d8f, 0xffd166], [0x4cc9f0, 0xffffff], [0x80ed99, 0xc77dff], [0xffd166, 0xe63946]].map(([a, b]) => {
+    const c = new THREE.ConeGeometry(0.09, 0.22, 16, 4), p = c.attributes.position, col = new Float32Array(p.count * 3), A = new THREE.Color(a), B = new THREE.Color(b);
+    for (let k = 0; k < p.count; k++) { const s = Math.floor(((Math.atan2(p.getX(k), p.getZ(k)) / (Math.PI * 2)) + 0.5) * 6 + p.getY(k) * 14) % 2 ? A : B; col.set([s.r, s.g, s.b], k * 3); }
+    c.setAttribute('color', new THREE.BufferAttribute(col, 3)); const pom = colorize(new THREE.SphereGeometry(0.035, 10, 8), b); pom.translate(0, 0.12, 0); const g = mergeAll([c, pom]); g.translate(0, 0.11, 0); return g;
+  });
+  return BD.hatGeo[i % 4];
+}
+function bdHat(h, on, i) {
+  if (!h || !h.neck) return; let m = h.neck.userData.bdHat;
+  if (!on) { if (m) m.visible = false; return; }
+  if (!m) { m = new THREE.Mesh(bdHatGeo(i), vcolMat); m.position.set(0, 0.27, 0.01); m.rotation.set(-0.12, 0, 0.14); h.neck.add(m); h.neck.userData.bdHat = m; }
+  m.visible = true;
+}
+// ---- the party: SING, BLOW out the candles, EAT cake, open or give presents, dance
+function bdFamStand(k, t) {
+  const R = famRoom(), spots = [[5.5, 7.15], [4.2, 7.05], [6.8, 7.05], [3.05, 5.6], [8.0, 5.6], [3.2, 6.7]], L = famHere(); let i = 0;
+  for (const m of L) { if (m.mode === 'sleep') continue; const s = spots[i++ % spots.length]; famStand(m); m.x = R.cx + s[0]; m.z = R.cz + s[1]; m.y = 0; m.yaw = Math.atan2(BD.deco.X - m.x, BD.deco.Z - m.z); m.mode = 'act'; m.act = { k, t0: game.time, t: game.time + t }; }
+}
+const bdLook = (t, d = 3.6) => { TOY.look = { p: new THREE.Vector3(BD.deco.X, BD.deco.T + 0.35, BD.deco.Z), dist: d, t }; };
+function bdMelody() {
+  const ctx = audio.ctx; if (!ctx) return; const t0 = ctx.currentTime + 0.1, bt = 0.42, N = { G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784 };
+  const S = [['G4', 0.75], ['G4', 0.25], ['A4', 1], ['G4', 1], ['C5', 1], ['B4', 2], ['G4', 0.75], ['G4', 0.25], ['A4', 1], ['G4', 1], ['D5', 1], ['C5', 2], ['G4', 0.75], ['G4', 0.25], ['G5', 1], ['E5', 1], ['C5', 1], ['B4', 1], ['A4', 2], ['F5', 0.75], ['F5', 0.25], ['E5', 1], ['C5', 1], ['D5', 1], ['C5', 2.5]];
+  let t = t0; for (const [n, b] of S) { for (const [ty, mul, v] of [['triangle', 1, 0.16], ['sine', 2, 0.05]]) { const o = ctx.createOscillator(), gn = ctx.createGain(); o.type = ty; o.frequency.value = N[n] * mul; o.connect(gn); gn.connect(audio.master); env(gn, t, 0.02, v, b * bt * 0.95); o.start(t); o.stop(t + b * bt + 0.1); } t += b * bt; }
+}
+function bdSing() {
+  const L = bdTodayList(); if (!L.length || !BD.deco || BD.song) return; closeShopPanel();
+  const meOnly = L.length === 1 && L[0].me, dear = meOnly ? (bdMe() === 'You' ? 'birthday star' : bdMe()) : bdNames(L.filter((q) => !q.me).concat(L.some((q) => q.me) ? [{ name: 'you' }] : []));
+  bdFamStand('clap', 11.5); player.yaw = Math.atan2(BD.deco.X - player.pos.x, BD.deco.Z - player.pos.z); bdLook(12.5, 4.2);
+  BD.song = { t: 0, i: 0, lines: [[0, '🎵 Happy birthday to you… 🎵'], [2.52, '🎵 Happy birthday to you… 🎵'], [5.04, `🎵 Happy birthday, dear ${dear}… 🎵`], [7.98, '🎵 Happy birthday to you! 🎵'], [10.9, '🎉 Hip hip… HOORAY! 🎉']] }; bdMelody();
+}
+function bdBlow() {
+  const L = bdTodayList(), S = bdS(); if (!L.length || !BD.deco) return null;
+  if (S.blown) { S.blown = false; bdPut(); return '🕯️ The candles are lit again · blow them out again!'; }
+  closeShopPanel(); S.blown = true; bdPut(); BD.blowT = 0.7; const D = BD.deco; if (audio.ctx) toyNoise(audio.ctx.currentTime, 0.5, 0.16, 700);
+  setTimeout(() => { xmasBurst(D.X, D.T + 0.9, D.Z); sfxChime(); bdFamStand('jump', 3); }, 650); bdLook(4.5, 3.4);
+  const me = L.some((q) => q.me), o = L.filter((q) => !q.me); return me && !o.length ? '🌬️ You blow out all the candles in one big breath! · make a wish… ✨' : `🌬️ ${bdNames(o)}${me ? ' and you' : ''} blow out all the candles! · make a wish… ✨`;
+}
+function bdGift(from) {
+  const r = Math.random();
+  if (r < 0.4) { const c = mpick([50, 75, 100, 150, 200]); addCash(c, 'Birthday present from ' + from); return `🎁 From ${from}: $${c} of birthday money! 💵`; }
+  if (r < 0.85) { const toy = mpick(GIFT_TOYS); addStuff(toy); return `🎁 From ${from}: a ${toy.toLowerCase()}! It's in your ${packNow() ? 'backpack' : 'shopping bag'}`; }
+  heal(30); return `🎁 From ${from}: a box of birthday cookies · +30 health 🍪`;
+}
+function bdCakeItems() {
+  const L = bdTodayList(), S = bdS(), D = BD.deco; if (!L.length || !D) return [{ name: 'No birthday today', desc: 'Open the Birthdays app to see whose birthday is next', price: 0, disabled: true, buy: () => null }];
+  const me = L.find((q) => q.me), givers = game.family.length ? game.family.map((d) => d.name) : ['your friends', 'Grandma', 'Grandpa'], last = store.get('bdGot', ''), canGifts = me && (bdReal(me) || !last || last === bdKey() || Math.abs(bdToday0() - new Date(last + 'T00:00:00')) > 300 * 864e5);
+  const out = [
+    { name: BD.song ? '🎵 Everyone is singing…' : '🎵 Sing Happy Birthday', desc: 'The whole family gathers round the cake and sings', price: 0, label: 'SING', sw: 0xff5d8f, disabled: !!BD.song, buy: () => { bdSing(); return null; } },
+    { name: S.blown ? '🕯️ Light the candles again' : '🕯️ Blow out the candles', desc: S.blown ? 'Then blow them out one more time' : me ? 'Make a wish first!' : `${bdNames(L.filter((q) => !q.me))} get${L.filter((q) => !q.me).length > 1 ? '' : 's'} to blow them out`, price: 0, label: S.blown ? 'LIGHT' : 'BLOW', sw: 0xffd166, buy: () => bdBlow() },
+    { name: '🍰 Eat a slice of cake', desc: !S.blown ? 'Blow out the candles first!' : S.ate >= 3 ? "You're full · three slices is enough!" : 'Chocolate cake with pink icing and sprinkles · +20 health', price: 0, label: 'EAT', sw: 0x8d5524, disabled: !S.blown || S.ate >= 3, buy: () => { S.ate++; bdPut(); heal(20); if (audio.ctx) toyNoise(audio.ctx.currentTime, 0.15, 0.06, 2000); return S.ate === 1 ? '🍰 Yum! Chocolate cake with sprinkles · everyone gets a slice · +20 health' : '🍰 Another slice · +20 health'; } },
+  ];
+  if (me) out.push(canGifts && S.opened < 3 ? { name: `🎁 Open a present from ${givers[S.opened % givers.length]} · ${3 - S.opened} left`, desc: 'Presents from your family, just for you', price: 0, label: 'OPEN', sw: 0x3a86ff, buy: () => { const who = givers[S.opened % givers.length]; if (D.gifts[S.opened]) D.gifts[S.opened].visible = false; S.opened++; bdPut(); store.set('bdGot', bdKey()); xmasBurst(D.X + 1.6, D.T + 0.5, D.Z); const m = fam.list.find((f) => f.d.name === who); if (m && m.mode !== 'sleep' && !m.away) { famStand(m); m.mode = 'act'; m.act = { k: 'jump', t0: game.time, t: game.time + 2 }; } return bdGift(who); } }
+    : { name: S.opened >= 3 ? '🎁 All your presents are open!' : '🎁 Presents are for your real birthday', desc: S.opened >= 3 ? 'Happy birthday! 🎉' : 'You opened your birthday presents this year already', price: 0, disabled: true, buy: () => null });
+  for (const q of L.filter((x) => !x.me)) {
+    const m = fam.list.find((f) => f.d.name === q.key), yay = () => { if (m && m.mode !== 'sleep' && !m.away) { famStand(m); m.mode = 'act'; m.act = { k: 'jump', t0: game.time, t: game.time + 2.2 }; } xmasBurst(D.X, D.T + 0.8, D.Z); };
+    const have = [...new Set((game.stuff || []).filter((n) => !/grocer|receipt/i.test(n)))].slice(0, 6);
+    for (const n of have) out.push({ name: `🎁 Give ${q.name} your ${n.toLowerCase()}`, desc: 'From your shopping bag · wrapped with a big bow', price: 0, label: 'GIVE', sw: 0xc77dff, buy: () => { stuffDrop(n); yay(); return `🎁 ${q.name} rips off the paper… ${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n.toLowerCase()}! "I LOVE it! Thank you so much!" 💕`; } });
+    out.push({ name: `💵 Birthday money for ${q.name}`, desc: have.length ? 'A card with $20 inside' : 'A card with $20 inside · or buy a present at the mall and bring it home', price: 20, sw: 0x2dd36f, buy: () => { yay(); return `💌 ${q.name} opens the card… $20! "Thank you!! I'm saving it for something special!"`; } });
+  }
+  out.push({ name: '🎶 Party music · everybody dance!', desc: 'Dance around the living room', price: 0, label: 'DANCE', sw: 0x4cc9f0, buy: () => { closeShopPanel(); for (const m of famHere()) if (m.mode !== 'sleep') { famStand(m); m.mode = 'act'; m.act = { k: 'dance', t0: game.time, t: game.time + 14 }; } sfxChime(); return '🎶 Party music! Everybody dances 🕺💃'; } });
+  return out;
+}
+function bdTick(dt) {
+  if (game.state === 'title' || !player.h) return;
+  bdApply();
+  const L = bdTodayList(), R = famRoom(), on = L.length > 0 && R === ROOMS.ranch && !!R.group, atHome = !!(game.inside && game.inside.room === R);
+  if (on && !BD.deco) bdDecoBuild(R);
+  const D = BD.deco;
+  if (D) {
+    if (D.g.visible !== on) D.g.visible = on;
+    const has = D.R.counters.includes(D.ct); if (on && !has) D.R.counters.push(D.ct); else if (!on && has) D.R.counters.splice(D.R.counters.indexOf(D.ct), 1);
+    if (on) {
+      if (D.key !== BD.day) { D.key = BD.day; bdDrawBanner(L); const S = bdS(); D.gifts.forEach((m, i) => { m.visible = i >= S.opened; }); }
+      if (atHome) { const t = game.time; D.bunches.forEach((b, i) => { b.position.y = IY + Math.sin(t * 1.3 + i * 1.7) * 0.04; b.rotation.y = Math.sin(t * 0.5 + i) * 0.25; });
+        const S = bdS(); if (BD.blowT > 0) { BD.blowT -= dt; const k = Math.max(0, BD.blowT / 0.7); D.flames.visible = k > 0.02; D.flames.scale.set(1, k, 1); } else { D.flames.visible = !S.blown; D.flames.scale.set(1, 0.85 + Math.sin(t * 23) * 0.1 + Math.sin(t * 37) * 0.06, 1); } }
+    }
+  }
+  // party hats for everyone at home (you wear yours all day on your own birthday)
+  const meDay = L.some((q) => q.me); fam.list.forEach((m, i) => bdHat(m.h, on, i + 1)); bdHat(player.h, on && (atHome || meDay), 0);
+  // the song
+  if (BD.song) { const G = BD.song; G.t += dt; while (G.i < G.lines.length && G.t >= G.lines[G.i][0]) { toast(G.lines[G.i][1], G.i === G.lines.length - 1 ? 3200 : 2600); if (G.i === G.lines.length - 1) { if (BD.deco) xmasBurst(BD.deco.X, BD.deco.T + 1.0, BD.deco.Z); bdFamStand('jump', 2.6); } G.i++; } if (G.t > 13.2) { BD.song = null; if (!bdS().blown) toast('🕯️ Now blow out the candles! · walk up to the cake', 3600); } }
+  // saying happy birthday: a surprise when you walk in at home, and a note when you are out
+  if (!L.length || game.state !== 'play') return;
+  const who = L.filter((q) => !q.me), me = L.find((q) => q.me), age = (q) => (q.b ? bdAge(q.b) : null), ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  if (atHome && on && BD.greet !== BD.day && shopCD <= 0) {
+    BD.greet = BD.day; BD.told = BD.day;
+    if (me) { toast(`🎉 SURPRISE! Happy birthday!${age(me) !== null && bdReal(me) ? ` You're ${age(me)} today!` : ''} · the cake is on the dining table`, 5200); xmasBurst(player.pos.x, player.pos.y + 1.6, player.pos.z); for (const m of famHere()) if (m.mode !== 'sleep') { famStand(m); m.mode = 'act'; m.act = { k: 'jump', t0: game.time, t: game.time + 2.5 }; } sfxChime(); }
+    else toast(`🎂 It's ${bdNames(who)}'s birthday today!${who.length === 1 && age(who[0]) !== null && bdReal(who[0]) ? ` ${who[0].name} is ${age(who[0])}!` : who.length > 1 && age(who[0]) !== null && bdReal(who[0]) ? ` They're all ${age(who[0])}!` : ''} · walk up to the cake on the dining table`, 5200);
+  } else if (!atHome && BD.told !== BD.day && !game.inside) {
+    BD.told = BD.day;
+    toast(me ? `🎂 Happy ${me.b && bdReal(me) ? ord(age(me)) + ' ' : ''}birthday! · there's a surprise waiting at home 🎁` : `🎂 Today is ${bdNames(who)}'s birthday! · there's a party at home`, 5200);
+  }
+}
+$('phone').addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('[data-bdsel]'); if (!s || !BD.ed) return; BD.ed[s.dataset.bdsel] = +s.value; if (s.dataset.bdsel === 'm') BD.ed.d = Math.min(BD.ed.d, bdMon(2028, BD.ed.m)); phoneRender(); });
+SHOP_ITEMS.bdcake = () => bdCakeItems();
 function renderShop() {
   if (!game.inside && !(game.counter && game.counter.outdoor)) return;
   const ct = game.counter, type = ct.type, list = $('shopItems'); $('shopName').textContent = ct.title; $('shopCash').textContent = `Cash $${game.cash.toLocaleString('en-US')} · Health ${Math.round(player.health)}`;
@@ -19495,7 +19703,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) { if (game.wheel.park) pkRideUpdate(dt, ax, ay); else updateWheel(dt); } else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); lfTick(dt); peakTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -19608,6 +19816,7 @@ function cloudHydrate() {
     const C = window.claude; if (!C || typeof C.use !== 'function') return;
     const [db, user] = await Promise.all([C.use('db'), C.use('user')]); if (!db || !user) return;
     const uid = await user.id(); if (!uid) return;
+    db.doc('data/users/' + uid + '/birthdays').get().then((b) => { if (b && b.exists) BD.prof = b.data(); }).catch(() => {});
     const ref = db.doc('data/users/' + uid + '/save'), snap = await ref.get(), d = snap.exists ? snap.data() : null;
     const cloudAt = d && typeof d.savedAt === 'number' ? d.savedAt : 0;
     if (cloudAt > store.get('savedAt', 0) && d.keys && typeof d.keys === 'object') {
@@ -19714,7 +19923,7 @@ function restoreWorld() {
 }
 async function newGame(btn) {
   if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; const t0 = btn.textContent; btn.textContent = 'Tap again to erase your save'; setTimeout(() => { btn.dataset.armed = ''; btn.textContent = t0; }, 4000); return; }
-  cloud.resetting = true; btn.textContent = 'Starting over…'; const keep = ['quality', 'notesList', 'calEvents', 'homeNum'].map((k) => [k, store.raw(k)]); store.clear(); for (const [k, v] of keep) if (v) store.setRaw(k, v);
+  cloud.resetting = true; btn.textContent = 'Starting over…'; const keep = ['quality', 'notesList', 'calEvents', 'homeNum', 'bdays', 'bdaysV'].map((k) => [k, store.raw(k)]); store.clear(); for (const [k, v] of keep) if (v) store.setRaw(k, v);
   try { if (cloud.ref) await cloud.ref.delete(); } catch (e) { /* offline: the cleared device save starts fresh */ }
   location.reload();
 }
@@ -21115,7 +21324,7 @@ async function start(data) {
     game.sound = store.get('sound', true); game.radio = store.get('radio', true); setSound(game.sound); radio.song = clamp(store.get('song', 0) | 0, 0, SONGS.length - 1); radioSongChanged(false);
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
-    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
+    game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('bdGiven', false)) { if (!game.phoneApps.includes('bday')) game.phoneApps.push('bday'); store.set('phoneApps', game.phoneApps); store.set('bdGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
