@@ -223,6 +223,16 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
 #banner .sub{font-size:21px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 #speedo{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
 #spd{font-size:44px;font-weight:800;line-height:1}
+#fuelG{display:inline-flex;align-items:center;gap:3px;margin-left:10px;padding:3px 8px;border-radius:999px;background:rgba(14,10,23,.55);border:1px solid rgba(255,255,255,.18);font-size:16px;font-weight:800;align-self:center}
+#fuelG[hidden]{display:none}
+#fuelG em{font-style:normal}
+#fuelG small{font-size:11px;letter-spacing:.08em;color:var(--lagoon)}
+#fuelG .fg{display:inline-block;width:38px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden;margin-left:3px}
+#fuelG .fg i{display:block;height:100%;background:#ffb703;border-radius:4px}
+#fuelG.low{border-color:#ff6b6b;animation:fgB 1s infinite}
+#fuelG.low .fg i{background:#ff4d4d}
+@keyframes fgB{50%{background:rgba(214,40,40,.6)}}
+#bGas{width:52px;height:52px;right:calc(env(safe-area-inset-right,0px) + 108px);bottom:calc(env(safe-area-inset-bottom,0px) + 162px);font-size:9px;line-height:1;letter-spacing:.01em;background:rgba(255,140,0,.88);border-color:#ffd166}
 #speedo small{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--lagoon)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);font-size:16px;font-weight:600;
   letter-spacing:.06em;background:var(--glass);padding:5px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
@@ -392,7 +402,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <div id="payPop" hidden></div>
     <div id="banner" hidden><div class="big" id="bBig"></div><div class="sub" id="bSub"></div></div>
     <div id="hint" hidden></div>
-    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span><span id="slim" hidden><b id="slimT">SPEED LIMIT</b><i id="slimN">40</i></span></div>
+    <div id="speedo" hidden><span class="blk" id="blkL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></span><span id="spd">0</span><small>MPH</small><span class="blk" id="blkR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></span><span id="slim" hidden><b id="slimT">SPEED LIMIT</b><i id="slimN">40</i></span><span id="fuelG" hidden><em>⛽</em><b>500</b><small>MI</small><span class="fg"><i></i></span></span></div>
   </div>
 
   <div id="touch" hidden>
@@ -404,6 +414,7 @@ button:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
     <button class="tbtn" id="bAuto" hidden>AUTO</button>
     <button class="tbtn" id="bWin" hidden aria-label="Open or close the windows"><b>🪟</b>OPEN</button>
     <button class="tbtn" id="bRoof" hidden aria-label="Put the roof up or down"><b>🚘</b>ROOF ▲</button>
+    <button class="tbtn" id="bGas" hidden aria-label="Gas for your car"><b>⛽</b>FILL UP</button>
     <button class="tbtn blinkbtn" id="bBlinkL" hidden aria-label="Left blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 12l8 8v-5h12V9H10z"/></svg></button>
     <button class="tbtn blinkbtn" id="bBlinkR" hidden aria-label="Right blinker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l8 8-8 8v-5H2V9h12z"/></svg></button>
   </div>
@@ -1863,6 +1874,7 @@ function instanced(geo, mat, list, setter, { cast = true, receive = true } = {})
 // ---------------------------------------------------------------- city generation
 const blocks = [];
 const LOT_BLOCKS = new Set(['8,5', '5,10', '10,8', '4,3', '8,4', '7,9']);
+const GAS_LOTS = new Set(['4,3', '8,5', '5,10']), GAS_CITY = []; // these lots share their block with a gas station
 const PARKS = new Set(['1,5', '6,1', '3,6', '9,9', '10,3', '2,10', '7,10']), PLAZA = '4,2';
 // ---- curvy roads: winding drives through the city parks, two in Saratoga and one on every island, with homes and a few cars along them
 const BEND = { roads: [], cells: new Map(), W: 10, C: 20, scanT: 0, lots: [] };
@@ -1948,7 +1960,7 @@ function buildWorld() {
     const blk = { bi, bj, cx, cz, kind: 'city', rect: { x0: cx - 30, x1: cx + 30, z0: cz - 30, z1: cz + 30 } };
     blocks.push(blk);
     if (PARKS.has(key)) { blk.kind = 'park'; parks.push(blk); continue; }
-    if (LOT_BLOCKS.has(key)) { blk.kind = 'lot'; slabs.push(blk); lots.push({ x0: x0 + 4, x1: x0 + 60, z0: z0 + 4, z1: z0 + 60, y: CURB }); continue; }
+    if (LOT_BLOCKS.has(key)) { blk.kind = 'lot'; slabs.push(blk); const gs = GAS_LOTS.has(key); lots.push({ x0: x0 + 4, x1: x0 + 60, z0: z0 + (gs ? 34 : 4), z1: z0 + 60, y: CURB }); if (gs) GAS_CITY.push({ x: x0 + 32, z: z0 + 18, nx: 0, nz: -1, W: 56, D: 28, y: CURB }); continue; }
     if (key === '1,7') { blk.kind = 'dealer'; slabs.push(blk); buildDealer(blk); continue; }
     if (key === '0,7') { blk.kind = 'home'; slabs.push(blk); buildHomeLot(addB, neon); continue; }
     slabs.push(blk);
@@ -2891,12 +2903,12 @@ function taxiItems() { const rk = game.counter && game.counter.rank; if (!rk) re
 function startTaxi(rk, dest, pl) {
   const v = new Vehicle('taxi', 0xf4c20d); v.scripted = true; v.keep = true; placeScripted(v, pl.path, 0, 0, 0);
   transit.ride = { kind: 'taxi', v, path: pl.path, s: 0, spd: 0, dest, rk }; player.h.root.visible = false; player.vel.set(0, 0, 0); cam.yaw = v.yaw + Math.PI; cam.pitch = 0.26; cam.manual = 0;
-  toast(`Taxi to ${dest.name} · sit back and enjoy the ride`, 3000);
+  if ((game.stuff || []).length) { const L = trunkLid(v); L.tgt = 1.35; L.closeT = game.time + 2.2; toast(`🚕 Taxi to ${dest.name} · the driver puts your shopping bag in the trunk · sit back and enjoy the ride`, 3600); } else toast(`Taxi to ${dest.name} · sit back and enjoy the ride`, 3000);
 }
 function taxiArrive() {
   const r = transit.ride, P = r.path, [x, z] = pathAt(P, P.len), [x0, z0] = pathAt(P, P.len - 3), d = ndir([x0, z0], [x, z]), n = [-d[1], d[0]];
   let dx = x + n[0] * 3, dz = z + n[1] * 3; const far = Math.hypot(r.dest.p.x - dx, r.dest.p.z - dz) > 30; if (far) { dx = r.dest.p.x; dz = r.dest.p.z; fadeFlash(`${r.dest.name}…`, 0.9); }
-  leaveRide(dx, dz, `${r.dest.name} · have a nice day!`);
+  leaveRide(dx, dz, `${r.dest.name} · have a nice day!${(game.stuff || []).length ? ' · the driver hands you your bag from the trunk' : ''}`);
 }
 function updateRide(dt) {
   const r = transit.ride;
@@ -3920,7 +3932,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', 'Corner Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
+const SR_KIND = { gas: ['#ff8c00', '⛽', 'gas station'], lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', 'Corner Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
@@ -3929,6 +3941,7 @@ function buildPlaces() {
   for (const ih of shopsData) if (ih.type === 'home' && ih.isleId) add(`Your house · ${ih.isleName}`, ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', `my house island home island house pool house swimming pool ${ih.isleName.toLowerCase()} home mine`, { pop: 6 });
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
+  for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst mini mart slushie', { pop: 4 });
   if (WS.out) add('Splash City Water Park', WS.out.cx + 34, WS.out.cz - 25.5, 'place', 'water park waterpark splash city slides slide water slides waterslides pool pools swimming swim tubes tube raft rafts indoor water park wave', { pop: 3 });
 add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
   pkPlaces(add);
@@ -4024,7 +4037,7 @@ function renderSearch() {
         if (mBtn) acts.push(mBtn);
       }
     }
-    return `<div class="sr-row"><span class="sr-ic" style="background:${col}">${glyph}</span><div class="sr-meta"><b>${esc(pl.name)}</b><small>${pl.kind === 'island' ? label : `${srDist(dist(pl))} · ${label}${HOURS_TYPES.has(pl.kind) ? (shopOpenNow() ? ' · open till 9 PM' : ` · closed · opens ${opensWhen()}`) : pl.kind === 'terminal' || pl.kind === 'airstrip' || pl.kind === 'airport' ? ' · open 24 hours' : ''}`}</small></div><div class="sr-acts">${acts.join('')}</div></div>`;
+    return `<div class="sr-row"><span class="sr-ic" style="background:${col}">${glyph}</span><div class="sr-meta"><b>${esc(pl.name)}</b><small>${pl.kind === 'island' ? label : `${srDist(dist(pl))} · ${label}${HOURS_TYPES.has(pl.kind) ? (shopOpenNow() ? ' · open till 9 PM' : ` · closed · opens ${opensWhen()}`) : pl.kind === 'terminal' || pl.kind === 'airstrip' || pl.kind === 'airport' || pl.kind === 'gas' ? ' · open 24 hours' : ''}`}</small></div><div class="sr-acts">${acts.join('')}</div></div>`;
   }).join('') : `<div class="sr-empty">No places match “${esc(q)}” · try airport, home, beach, groceries, bus, taxi or an island</div>`;
 }
 $('srInput').addEventListener('input', renderSearch);
@@ -6412,7 +6425,7 @@ function restDrawMenu(R) {
 }
 function restSetBrand(s) {
   const R = ROOMS.restaurant, b = RESTAURANTS[s.brand] || RESTAURANTS[0]; R.brand = b; R.name = b.name;
-  R.hello = `${b.name} · order at the counter, then sit at any table · or stand on the green WORK spot to earn money`;
+  R.hello = `${b.name} · sit at any table and the waiter brings you a menu · or order take-out at the counter · or stand on the green WORK spot to earn money`;
   for (const c of R.counters) c.title = b.name; restAccentMat.color.setHex(b.col); restDrawMenu(R);
   Object.assign(R.wt, { x: R.waiterHome[0], z: R.waiterHome[1], yaw: 0 });
 }
@@ -6423,24 +6436,38 @@ function restMenuItems() {
 function restTray(o, on) { const R = ROOMS.restaurant; if (R.tray) { R.waiter.root.remove(R.tray); R.tray.geometry.dispose(); R.tray = null; } if (on && o) { R.tray = new THREE.Mesh(dishGeo(o), vcolMat); R.tray.position.set(0.22, 1.12, 0.4); R.waiter.root.add(R.tray); } }
 function restClear() { const R = ROOMS.restaurant; if (R.plate) { R.group.remove(R.plate); R.plate.geometry.dispose(); R.plate = null; } }
 function restPlate(o) { const R = ROOMS.restaurant; restClear(); restTray(null, false); const m = new THREE.Mesh(dishGeo(o), vcolMat); m.position.set(o.st.place[0], IY + 0.79, o.st.place[1]); m.castShadow = true; R.group.add(m); R.plate = m; }
-function restLeave() { const o = game.order; restClear(); restTray(null, false); game.order = null; if (o) toast(o.phase === 'eat' ? 'You left your meal on the table' : 'You left before your food came'); }
+function restLeave() {
+  const o = game.order; restClear(); restTray(null, false); restMenuProp(false); rmClose(); psCancel(); game.order = null; RM.done = null; if (!o) return;
+  if (o.tab && (o.phase === 'eat' || o.phase === 'bill' || o.phase === 'billOpen')) { const T = rbillTotal(o, RM.tip); addCash(-Math.min(T.tot, game.cash), ROOMS.restaurant.name); toast(`The waiter catches you at the door with the bill · you paid ${psTwo(Math.min(T.tot, game.cash))}`, 3600); return; }
+  if (o.tab && (o.phase === 'menu' || o.phase === 'menuOpen')) return;
+  toast(o.phase === 'eat' ? 'You left your meal on the table' : 'You left before your food came');
+}
 function restDine(st, dt, p) {
-  const o = game.order; if (!o) return;
+  const o = game.order;
+  if (!o) { if (shift.on || RM.done === st || game.state !== 'play') return; game.order = { tab: true, phase: 'menu', t: 0, st }; restMenuProp(true); toast('Nice table! · the waiter is coming with a menu…', 2400); return; }
+  if (o.tab && o.phase !== 'wait' && o.phase !== 'eat') { o.st = st; return; }
   if (o.phase === 'new' || !o.st) { o.st = st; o.phase = 'wait'; restTray(o, true); toast('Nice table · the waiter is bringing your food…', 2400); }
   else if (o.st !== st) { o.st = st; if (o.phase === 'eat') restPlate(o); }
   if (o.phase !== 'eat') return;
   o.t += dt; const k = 0.5 + 0.5 * Math.sin(o.t * 5); p.h.armR.rotation.x = -0.5 - 0.7 * k; p.h.elbowR.rotation.x = -1.2 - 0.5 * k;
-  if (o.t > 6) { heal(o.heal); game.fedT = Math.max(game.fedT || 0, o.fed); toast(`${o.name} · delicious! +${o.heal} health · well fed for ${Math.round(o.fed / 60)} min`, 3600); sfxChime(); restClear(); game.order = null; }
+  if (o.t > 6) { heal(o.heal); game.fedT = Math.max(game.fedT || 0, o.fed); toast(`${o.name} · delicious! +${o.heal} health · well fed for ${Math.round(o.fed / 60)} min${o.tab ? ' · the waiter brings your bill' : ''}`, 3600); sfxChime(); restClear(); if (o.tab) { o.phase = 'bill'; o.t = 0; restMenuProp(true, true); } else game.order = null; }
 }
 function restUpdate(dt) {
   const R = ROOMS.restaurant, w = R.wt, h = R.waiter, o = game.order; if (!h || shift.on) return;
-  const serving = !!(o && o.phase === 'wait' && o.st && player.sit === o.st), [tx, tz] = serving ? o.st.serve : R.waiterHome, dx = tx - w.x, dz = tz - w.z, l = Math.hypot(dx, dz); let sp = 0;
-  if (l > 0.08) { const st = Math.min(l, 1.8 * dt); w.x += dx / l * st; w.z += dz / l * st; sp = 1.8; w.yaw += angDiff(w.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
-  else if (serving) { o.phase = 'eat'; o.t = 0; restPlate(o); toast(`Here's your ${o.name} · enjoy!`, 2200); sfxChime(); }
-  else w.yaw += angDiff(w.yaw, 0) * (1 - Math.exp(-6 * dt));
+  const here = !!(o && o.st && player.sit === o.st), serving = here && (o.phase === 'wait' || (o.tab && (o.phase === 'menu' || o.phase === 'menuOpen' || o.phase === 'bill' || o.phase === 'billOpen' || (o.phase === 'eat' && o.t > 2.5))));
+  const [tx, tz] = serving ? o.st.serve : R.waiterHome, dx = tx - w.x, dz = tz - w.z, l = Math.hypot(dx, dz); let sp = 0;
+  if (l > 0.08) { const st = Math.min(l, 2.4 * dt); w.x += dx / l * st; w.z += dz / l * st; sp = 2.4; w.yaw += angDiff(w.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
+  else if (serving) {
+    if (o.phase === 'wait') { o.phase = 'eat'; o.t = 0; restPlate(o); toast(`Here's your ${o.name} · enjoy!`, 2200); sfxChime(); }
+    else if (o.phase === 'menu' && game.state === 'play') { o.phase = 'menuOpen'; toast('"Hi there! Here is our menu"', 1800); rmOpen(); }
+    else if (o.phase === 'bill' && game.state === 'play') { o.phase = 'billOpen'; toast('"Here is your bill · thank you!"', 1800); rbillOpen(); }
+  } else {
+    w.yaw += angDiff(w.yaw, 0) * (1 - Math.exp(-6 * dt));
+    if (o && o.tab && o.phase === 'cook') { o.t += dt; if (o.t > 1.8) { o.phase = 'wait'; restTray(o, true); toast('🍳 Your food is ready · here it comes!', 1800); } }
+  }
   if (serving && l < 1.2) w.yaw += angDiff(w.yaw, Math.atan2(o.st.place[0] - w.x, o.st.place[1] - w.z)) * (1 - Math.exp(-8 * dt));
   h.root.position.set(w.x, IY, w.z); h.root.rotation.y = w.yaw; poseHuman(h, dt, sp, false, game.time);
-  if (R.tray) { h.armR.rotation.x = -1.25; h.elbowR.rotation.x = -0.3; h.armL.rotation.x = -1.1; }
+  if (R.tray) { h.armR.rotation.x = -1.25; h.elbowR.rotation.x = -0.3; h.armL.rotation.x = -1.1; } else if (R.mprop) { h.armR.rotation.x = -0.95; h.elbowR.rotation.x = -0.7; }
 }
 // ---- hotels (20 floors) with 10-level parking garages, booking, a lobby and your own room
 const HOTELS = [], GARAGES = [];
@@ -8401,7 +8428,7 @@ function sitDown(st) {
   if (st.bed) toast(TOUCH ? 'Tap SLEEP to choose when to wake up' : 'Press Space to sleep');
 }
 function standUp() {
-  const st = player.sit; if (!st) return; st.taken = null; player.sit = null; if (game.eat) { game.eat = null; refreshDishes(); } if (game.tvWatch) { game.tvWatch = false; if (tvState.ch === 4) radioOn(false); }
+  const st = player.sit; if (!st) return; if (st.rdine) restStand(st); st.taken = null; player.sit = null; if (game.eat) { game.eat = null; refreshDishes(); } if (game.tvWatch) { game.tvWatch = false; if (tvState.ch === 4) radioOn(false); }
   player.pos.set(st.out[0], IY + st.y, st.out[1]); player.h.root.rotation.set(0, player.yaw, 0, 'YXZ'); shopCD = Math.max(shopCD, 0.4);
 }
 function addVisitor(R, x, z, mode, suitcase, yaw) {
@@ -9267,7 +9294,7 @@ function cashPayPop(amt, note, extra) { const el = $('payPop'); if (!el) return;
 let payQuiet = false;
 function cardPay(n, note) {
   if (payQuiet) return n; const amt = -n, bl = billsNow();
-  if (bl > 0 && bl + 1e-6 >= amt) { game.bills = bl - amt; billsSave(); cashPayPop(amt, note, ''); return n; }
+  if (bl > 0 && bl + 1e-6 >= amt && SHOP.via !== 'card' && SHOP.via !== 'phone') { game.bills = bl - amt; billsSave(); cashPayPop(amt, note, ''); return n; }
   const c = payCardObj(); if (!c) { if (bl > 0) { game.bills = 0; billsSave(); } cashPayPop(amt, note, ' · all your cards are at the bank'); return n; }
   let fromCash = amt, extra = '';
   if (c.kind === 'gift') { const take = Math.min(c.bal || 0, amt); c.bal = Math.round(((c.bal || 0) - take) * 100) / 100; fromCash = amt - take; extra = take < amt ? ` · gift card empty, $${Math.round(fromCash)} from Solano Bank` : ` · $${Math.round(c.bal)} left on it`; }
@@ -11958,7 +11985,7 @@ function exitCar() {
   for (const t of tries) if (!insideBuilding(c.pos.x + t[0], 1, c.pos.z + t[1], 0.4)) { ok = t; break; }
   player.pos.set(c.pos.x + ok[0], c.y + 0.1, c.pos.z + ok[1]); player.vel.set(c.vx * 0.5, 0, c.vz * 0.5); player.yaw = c.yaw;
   const sp = c.speed();
-  c.driver = null; c.thr = 0; c.str = 0; c.hb = true; c.blink = 0; c.sync(0); player.car = null; if (inLot(c.pos.x, c.pos.z)) c.keep = true; payParking(c); player.h.root.visible = true; player.onGround = false;
+  fuelKeep(c); c.driver = null; c.thr = 0; c.str = 0; c.hb = true; c.blink = 0; c.sync(0); player.car = null; if (inLot(c.pos.x, c.pos.z)) c.keep = true; payParking(c); player.h.root.visible = true; player.onGround = false;
   if (sp > 9) { player.knock = 1.6; hurt(sp * 0.8); }
   radioOn(false);
 }
@@ -13073,7 +13100,7 @@ function bikeOutOfTrunk(v) { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), d
 function bikeOn() { const B = BIKE, p = player; if (!B.obj) return; B.ride = true; B.where = 'ride'; B.sp = 0; p.yaw = B.lastYaw = B.yaw; p.pos.set(B.x, B.y, B.z); p.vel.set(0, 0, 0); cam.yaw = p.yaw + Math.PI; B.obj.rotation.set(0, p.yaw, 0, 'YXZ'); refreshLook(); bikeSave(); toast(isMoto(B.kind) ? `🏍️ On your ${BIKE_KINDS[B.kind].name} · steer with the stick · JUMP hops · GET OFF to park it` : `On your ${BIKE_KINDS[B.kind].name.toLowerCase()} · steer with the stick · JUMP hops · GET OFF to park it`, 3600); }
 function bikeOff(quiet, at) { const B = BIKE, p = player; if (!B.ride) return; B.ride = false; const x = at ? at[0] : p.pos.x, y = at ? at[1] : p.pos.y, z = at ? at[2] : p.pos.z; p.h.root.rotation.z = 0; bikeGround(x, z, p.yaw, y); if (!at) { const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); p.pos.x += rx * 0.6; p.pos.z += rz * 0.6; } refreshLook(); if (!quiet) toast(MOTO.riding ? '🏍️ You park your motorcycle' : 'You hop off and park your bike', 1800); if (MOTO.riding) motoPark(); }
 function nearBike() { const B = BIKE; return !!B.obj && B.where === 'ground' && !game.inside && !player.car && Math.hypot(player.pos.x - B.x, player.pos.z - B.z) < 1.8 && Math.abs(player.pos.y - B.y) < 1.2; }
-function nearTrunk() { if (game.inside || player.car) return null; let best = null, bd = 1.5; for (const v of vehicles) { if (v.driver || !carKey(v) || v.myTug) continue; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = v.pos.x - fx * (v.d.l / 2 + 0.7), rz = v.pos.z - fz * (v.d.l / 2 + 0.7), d = Math.hypot(player.pos.x - rx, player.pos.z - rz); if (d < bd && Math.abs(player.pos.y - v.y) < 1.5) { bd = d; best = v; } } return best; }
+function nearTrunk() { if (game.inside || player.car) return null; let best = null, bd = 1.5; for (const v of vehicles) { if (v.driver || !trunkOK(v)) continue; const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = v.pos.x - fx * (v.d.l / 2 + 0.7), rz = v.pos.z - fz * (v.d.l / 2 + 0.7), d = Math.hypot(player.pos.x - rx, player.pos.z - rz); if (d < bd && Math.abs(player.pos.y - v.y) < 1.5) { bd = d; best = v; } } return best; }
 const bikeBusy = () => game.inside || player.car || BOAT.ride || transit.ride || game.ride || game.wheel || game.heli || voyage.ride || game.pmove || (skyrail.ride && skyrail.ride.phase !== 'wait');
 function bikeAct() { if (bikeBusy() || player.knock > 0) return false; const B = BIKE; if (B.ride) { const v = MOTO.riding ? null : nearTrunk(); if (v) trunkUse(v); else bikeOff(); return true; } if (nearBike()) { bikeOn(); return true; } if (nearMoto()) { motoOn(); return true; } const v = nearTrunk(); if (v) { trunkUse(v); return true; } return false; }
 function bikeLbl() { if (bikeBusy()) return ''; const tv = nearTrunk(); if (BIKE.ride) return tv && !MOTO.riding ? trunkLbl(tv) : 'GET OFF'; if (nearBike() || nearMoto()) return 'RIDE'; if (tv) return trunkLbl(tv); return ''; }
@@ -13114,6 +13141,296 @@ function bikeShopItems() { const own = game.bikes || (game.bikes = []), B = BIKE
   ...(B.kind ? [{ name: 'Bring my bike to the mall', desc: 'Wherever it is, it comes back to the bike rack out front', price: 0, label: 'FREE', sw: BIKE_KINDS[B.kind].col, buy: () => { bikeToRack(); return 'Your bike is at the bike rack out front'; } }] : []),
   { name: 'Tip: put your bike in your car', desc: 'Walk to the back of your car and press TRUNK · it fits right in', price: 0, disabled: true, buy: () => null },
 ]; }
+// ---- ⛽ gas: every car has a tank (500 miles when it is full) · Sunburst Fuel stations in the city, Saratoga and on every island
+const FUEL_FULL = 500, FUEL_GAL = 16, FUEL_MPG = FUEL_FULL / FUEL_GAL, FUEL_NO = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']), GAS_BRAND = 'Sunburst Fuel';
+const FUEL = { save: store.get('fuel', {}) || {}, saveT: 0, warn: null, fill: null, hud: null, btn: null, hintS: null, el: null, b: null };
+const GAS_GRADES = [{ id: 'reg', name: 'Regular', oct: 87, p: 3.89, col: 0x2a9d8f }, { id: 'plus', name: 'Plus', oct: 89, p: 4.19, col: 0x3a86ff }, { id: 'prem', name: 'Premium', oct: 93, p: 4.49, col: 0xd62828 }];
+const GAS = { sites: [], skipped: [] };
+const GAS_SPOTS = [['sara', -1828, -114, 0, 1], ['marco', 2460, 14, 0, -1], ['coral', -484, -2434, 0, 1], ['luz', 1416, -2034, 0, 1], ['isla', -2324, -560, 1, 0], ['bay', 1616, 2466, 0, 1], ['brisa', -1584, -2434, 0, 1], ['coco', 2516, 2466, 0, 1], ['pino', 516, 2466, 0, 1], ['ny', 2416, 1166, 0, 1], ['paris', -2584, -2434, 0, 1], ['wonder', -2634, 1266, 0, 1]]; // island id, spot, and which way the street is
+function fuelOf(v) { if (!v || v.myTug || FUEL_NO.has(v.type)) return null; if (v.fuel == null) { const k = carKey(v); v.fuel = k && Number.isFinite(FUEL.save[k]) ? FUEL.save[k] : FUEL_FULL; } return v.fuel; }
+function fuelKeep(v) { const k = v && carKey(v); if (!k || v.fuel == null) return; FUEL.save[k] = Math.round(v.fuel * 10) / 10; store.set('fuel', FUEL.save); }
+function fuelCut(c, dt) { // runs every frame you drive: uses gas, and an empty tank means the engine stops
+  if (fuelOf(c) == null) return;
+  if (FUEL.fill && FUEL.fill.c === c) { c.thr = 0; c.hb = true; return; }
+  if (c.fuel > 0) {
+    c.fuel = Math.max(0, c.fuel - c.speed() * dt / 1609.34);
+    if ((FUEL.saveT -= dt) <= 0) { FUEL.saveT = 4; fuelKeep(c); }
+    if (c.fuel < 30 && c.fuel > 0 && FUEL.warn !== c) { FUEL.warn = c; toast(`⛽ Low on gas · ${Math.max(1, Math.round(c.fuel))} miles left · look for ⛽ on the map`, 4200); sfxTick(false); }
+    if (c.fuel <= 0) { fuelKeep(c); if (AUTO.on) autoOff(null); toast(TOUCH ? '⛽ Out of gas! · tap ⛽ HELP for roadside help · or walk to a gas station' : '⛽ Out of gas! · press Y for roadside help · or walk to a gas station', 5200); sfxTick(false); }
+  }
+  if (c.fuel <= 0) { const fw = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw); c.thr = fw > 0.4 ? Math.min(0, c.thr) : fw < -0.4 ? Math.max(0, c.thr) : 0; }
+}
+function gasNearPump(c) { if (!c) return null; for (const S of GAS.sites) { if (Math.abs(c.pos.x - S.x) > 40 || Math.abs(c.pos.z - S.z) > 40) continue; let best = null, bd = 4.4; for (const P of S.pumps) { const d = Math.hypot(c.pos.x - P.x, c.pos.z - P.z); if (d < bd) { bd = d; best = P; } } if (best) return { S, P: best }; } return null; }
+function gasNearest(x, z) { let best = null, bd = Infinity; for (const S of GAS.sites) { const d = Math.hypot(S.x - x, S.z - z); if (d < bd) { bd = d; best = S; } } return best; }
+function gasTick(dt) {
+  const c = player.car, F = c && c.driver === 'player' ? fuelOf(c) : null;
+  const el = FUEL.el || (FUEL.el = $('fuelG'));
+  if (el) { const t = F == null ? '' : String(Math.max(0, Math.ceil(F))); if (t !== FUEL.hud) { FUEL.hud = t; el.hidden = F == null; if (F != null) { el.querySelector('b').textContent = t; el.classList.toggle('low', F < 30); el.querySelector('i').style.width = `${clamp(F / FUEL_FULL, 0, 1) * 100}%`; } } }
+  let lbl = '', np = null;
+  if (F != null && game.state === 'play' && !FUEL.fill) { np = c.speed() < 1.2 ? gasNearPump(c) : null; if (np) lbl = 'FILL UP'; else if (F <= 0) lbl = 'HELP'; }
+  const b = FUEL.b || (FUEL.b = $('bGas')); if (b && lbl !== FUEL.btn) { FUEL.btn = lbl; b.hidden = !lbl; if (lbl) b.innerHTML = `<b>⛽</b>${lbl}`; }
+  if (np && FUEL.hintS !== np.S) { FUEL.hintS = np.S; toast(TOUCH ? `⛽ Pump ${np.P.n} · tap ⛽ FILL UP to put gas in your car` : `⛽ Pump ${np.P.n} · press Y to fill up`, 3000); }
+  if (!c || (FUEL.hintS && Math.hypot(c.pos.x - FUEL.hintS.x, c.pos.z - FUEL.hintS.z) > 45)) FUEL.hintS = null;
+  if (FUEL.fill) gasPumpTick(FUEL.fill, dt);
+}
+function gasAct() {
+  const c = player.car; if (!c || fuelOf(c) == null || FUEL.fill || game.state !== 'play') return; initAudio();
+  const np = c.speed() < 1.2 ? gasNearPump(c) : null;
+  if (np) { openShopPanel({ type: 'fuel', title: `⛽ ${GAS_BRAND} · pump ${np.P.n}`, outdoor: true, car: c, pump: np.P, site: np.S }); return; }
+  if (c.fuel <= 0) { openShopPanel({ type: 'fuelhelp', title: '⛽ Out of gas', outdoor: true, car: c }); return; }
+  if (gasNearPump(c)) toast('Stop the car next to the pump first'); else toast(`⛽ ${Math.round(c.fuel)} miles of gas left · drive up to a pump at a ⛽ gas station to fill up`, 3200);
+}
+function fuelItems() {
+  const ct = game.counter, c = ct.car, F = fuelOf(c) ?? 0, need = Math.max(0, (FUEL_FULL - F) / FUEL_MPG), out = [];
+  out.push({ name: `Your tank · ${Math.round(F)} of ${FUEL_FULL} miles`, desc: need < 0.05 ? 'Full! · nothing to fill' : `It needs ${need.toFixed(1)} gallons to be full`, price: 0, label: need < 0.05 ? 'FULL' : `${Math.round(F / FUEL_FULL * 100)}%`, disabled: true, sw: 0xff8c00, buy: () => null });
+  if (need >= 0.05) for (const G of GAS_GRADES) { const cost = Math.max(1, Math.round(need * G.p)); out.push({ name: `Fill it up · ${G.name} ${G.oct}`, desc: `${need.toFixed(1)} gal × $${G.p.toFixed(2)} · ${G.id === 'prem' ? 'the fancy gas · your engine purrs' : G.id === 'plus' ? 'a little extra zip' : 'good for every car'}`, price: cost, sw: G.col, buy: () => { gasStart(c, ct.pump, G, need, cost); return null; } }); }
+  for (const amt of [10, 20]) { const G = GAS_GRADES[0], gal = Math.min(need, amt / G.p); if (gal < need - 0.05) out.push({ name: `$${amt} of Regular`, desc: `${gal.toFixed(1)} gallons · about ${Math.round(gal * FUEL_MPG)} more miles`, price: amt, sw: G.col, buy: () => { gasStart(c, ct.pump, G, gal, amt); return null; } }); }
+  return out;
+}
+function fuelHelpItems() {
+  const c = game.counter.car, S = gasNearest(c.pos.x, c.pos.z), give = (gal) => { c.fuel = Math.min(FUEL_FULL, (c.fuel || 0) + gal * FUEL_MPG); fuelKeep(c); FUEL.warn = null; closeShopPanel(); };
+  return [
+    { name: 'Roadside help · 2 gallons', desc: `A helper drives over with a gas can · about ${Math.round(2 * FUEL_MPG)} miles`, price: 25, sw: 0xff8c00, buy: () => { give(2); return '⛽ A helper pours 2 gallons into your tank · now drive to a gas station and fill up'; } },
+    { name: 'Call a friend · 1 gallon', desc: `A friend brings a little gas · about ${Math.round(FUEL_MPG)} miles`, price: 0, label: 'FREE', sw: 0x2a9d8f, buy: () => { give(1); return '⛽ Your friend brings a gallon of gas · head to a gas station'; } },
+    ...(S ? [{ name: 'Show me the nearest gas station', desc: `${S.name} · ${(Math.hypot(S.x - c.pos.x, S.z - c.pos.z) / 1609.34).toFixed(1)} miles away`, price: 0, label: 'ROUTE', sw: 0x2be0cf, buy: () => { setWaypoint(S.x + S.nx * (S.D / 2 + 2), S.z + S.nz * (S.D / 2 + 2)); closeShopPanel(); return `📍 ${S.name} · the route is on your map`; } }] : []),
+  ];
+}
+function gasMartItems() { return [
+  foodItem('Hot dog', 4, 18), foodItem('Nachos with cheese', 5, 20), foodItem('Breakfast burrito', 5, 22), foodItem('Giant pretzel', 3, 12), foodItem('Candy bar', 2, 8), foodItem('Bag of chips', 2, 8),
+  { name: 'Slushie', desc: '+10 health · blue raspberry · brain freeze!', price: 3, sw: 0x3a86ff, buy: () => { heal(10); return 'Slushie · brrr, brain freeze! +10 health'; } },
+  { name: 'Iced coffee', desc: '+8 health · you feel zippy', price: 3, sw: 0x7a4a2b, buy: () => { heal(8); return 'Iced coffee · zippy! +8 health'; } },
+  { name: 'Bottle of water', desc: '+6 health · nice and cold', price: 1, sw: 0x9ad0ff, buy: () => { heal(6); return 'Cold water · so refreshing! +6 health'; } },
+  { name: 'Gas for your car', desc: 'Drive your car next to a pump and tap ⛽ FILL UP · you pay right at the pump', price: 0, disabled: true, sw: 0xff8c00, buy: () => null },
+]; }
+function gasShopNear() { if (game.inside || player.car || !GAS.sites.length) return null; const p = player.pos; for (const S of GAS.sites) { if (Math.abs(p.x - S.x) > 30 || Math.abs(p.z - S.z) > 30) continue; if (Math.hypot(p.x - S.door[0], p.z - S.door[1]) < 2.3 && Math.abs(p.y - S.y) < 2) return S; } return null; }
+const gasShopLbl = () => (BIKE.ride || shopBusy() || !gasShopNear() ? '' : 'SHOP');
+function gasShopAct() { if (!gasShopLbl()) return false; const S = gasShopNear(); initAudio(); openShopPanel({ type: 'gasmart', title: `⛽ ${GAS_BRAND} Mini Mart · open 24 hours`, outdoor: true, site: S }); return true; }
+function gasStart(c, P, G, gal, cost) {
+  closeShopPanel(); if (!c || fuelOf(c) == null || !P) return;
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), side = (P.x - c.pos.x) * rx + (P.z - c.pos.z) * rz >= 0 ? 1 : -1, hw = c.d.w / 2 + 0.02;
+  const a = new THREE.Vector3(P.x, P.y + 1.25, P.z), b = new THREE.Vector3(c.pos.x + rx * side * hw - fx * c.d.l * 0.28, c.y + 0.95, c.pos.z + rz * side * hw - fz * c.d.l * 0.28), m = a.clone().lerp(b, 0.5); m.y = Math.min(a.y, b.y) - 0.5;
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 14, 0.035, 5), GAS.hoseMat); hose.castShadow = true; scene.add(hose);
+  FUEL.fill = { c, P, G, gal, cost, f0: c.fuel, t: 0, dur: clamp(1.8 + gal * 0.28, 2.2, 6.5), hose, tick: 0 };
+  toast(`⛽ Pump ${P.n} · ${G.name} ${G.oct} · glug glug glug…`, 2000); sfxTick(true);
+}
+function gasPumpTick(F, dt) {
+  const c = F.c; F.t += dt; const k = clamp(F.t / F.dur, 0, 1), gal = F.gal * k; c.fuel = Math.min(FUEL_FULL, F.f0 + gal * FUEL_MPG);
+  gasReadout(`⛽ Pump ${F.P.n} · ${F.G.name} ${F.G.oct}<b>${gal.toFixed(2)} gal</b>$${(F.cost * k).toFixed(2)} · ${Math.round(c.fuel)} miles`);
+  if ((F.tick -= dt) <= 0) { F.tick = 0.3; sfxTick(false); }
+  if (k < 1 && player.car === c) return;
+  c.fuel = Math.min(FUEL_FULL, F.f0 + F.gal * FUEL_MPG); fuelKeep(c); if (c.fuel >= 30) FUEL.warn = null;
+  scene.remove(F.hose); F.hose.geometry.dispose(); FUEL.fill = null; gasReadout(''); sfxChime();
+  toast(c.fuel >= FUEL_FULL - 0.5 ? `⛽ Full tank! · ${FUEL_FULL} miles of gas · thanks for stopping at ${GAS_BRAND}` : `⛽ All done · ${Math.round(c.fuel)} miles of gas in your tank`, 3600);
+}
+function gasReadout(t) { let el = $('gasRead'); if (!el) { el = document.createElement('div'); el.id = 'gasRead'; document.body.appendChild(el); } el.hidden = !t; if (t) el.innerHTML = t; }
+function gasFree(x, z, hx, hz) { // is this spot empty land with no buildings, trees or roads in it?
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const px = x + hx * i / 2, pz = z + hz * j / 2; if (terrainH(px, pz) < -0.02 || nearBend(px, pz, 0.5)) return false; }
+  return !query(x, z, Math.max(hx, hz) + 2).some((c) => c.maxX > x - hx - 0.6 && c.minX < x + hx + 0.6 && c.maxZ > z - hz - 0.6 && c.minZ < z + hz + 0.6);
+}
+function gasBuild() {
+  GAS.slabMat = new THREE.MeshStandardMaterial({ color: 0xc9c5bb, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  GAS.lightMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc }); GAS.hoseMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6 });
+  const sun = (g, x, y, r) => { g.fillStyle = '#ffd400'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd400'; g.lineWidth = r * 0.22; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); g.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); g.stroke(); } };
+  GAS.fasciaMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, h); sun(g, 44, 32, 13); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST FUEL', 88, 34, 400, 44); }) });
+  GAS.martMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, h - 8, w, 8); g.fillStyle = '#d9480f'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, 'MINI MART · OPEN 24 HOURS', w / 2, 30, 480, 36); }) });
+  GAS.priceMat = new THREE.MeshBasicMaterial({ map: canvasTex(256, 320, (g, w, h) => {
+    g.fillStyle = '#1b1c20'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, 86); sun(g, 40, 43, 14); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST', 76, 46, 170, 38);
+    GAS_GRADES.forEach((G, i) => { const y = 124 + i * 70; g.fillStyle = '#' + G.col.toString(16).padStart(6, '0'); g.fillRect(12, y - 24, 10, 48); g.fillStyle = '#fff'; g.font = "800 22px system-ui, sans-serif"; g.textAlign = 'left'; g.fillText(G.name.toUpperCase(), 30, y - 8); g.font = "700 15px system-ui, sans-serif"; g.fillStyle = '#b9c3d6'; g.fillText(`${G.oct} octane`, 30, y + 14); g.fillStyle = '#ffd166'; g.font = "800 40px 'Courier New', monospace"; g.textAlign = 'right'; g.fillText(G.p.toFixed(2), w - 30, y + 2); g.font = "800 16px 'Courier New', monospace"; g.fillText('9', w - 12, y - 10); });
+  }) });
+  const sites = GAS_CITY.map((s) => ({ ...s, name: `${GAS_BRAND} · ${districtAt(s.x, s.z)}` }));
+  for (const [id, x, z, nx, nz] of GAS_SPOTS) {
+    const W = 30, D = 26, alongX = Math.abs(nz) > 0.5, hx = alongX ? W / 2 : D / 2, hz = alongX ? D / 2 : W / 2, tx = alongX ? 1 : 0, tz = alongX ? 0 : 1; let at = null;
+    for (const o of [0, 9, -9, 18, -18, 27, -27, 36, -36]) if (gasFree(x + tx * o, z + tz * o, hx, hz)) { at = [x + tx * o, z + tz * o]; break; }
+    if (!at) { GAS.skipped.push(id); continue; }
+    const nm = id === 'sara' ? 'Saratoga' : (DESTS.find((d) => d.id === id) || { name: id }).name;
+    sites.push({ x: at[0], z: at[1], nx, nz, W, D, y: Math.max(0, terrainH(at[0], at[1])), name: `${GAS_BRAND} · ${nm}` });
+  }
+  for (const S of sites) gasStation(S);
+}
+function gasStation(S) {
+  const { W, D, nx: fx, nz: fz, y } = S, rx = -fz, rz = fx, alongX = Math.abs(fz) > 0.5, G = [], L = [];
+  const P = (u, v) => [S.x + rx * u - fx * (v - D / 2), S.z + rz * u - fz * (v - D / 2)];
+  const B = (u, v, wu, h, wv, y0, col, solid, list = G) => { const [x, z] = P(u, v), wx = alongX ? wu : wv, wz = alongX ? wv : wu; list.push(boxAt(wx, h, wz, x, y + y0 + h / 2, z, col)); if (solid) addBox(x - wx / 2, x + wx / 2, z - wz / 2, z + wz / 2, y + y0 + h); };
+  const plane = (mat, u, v, w, h, y0, back) => { const [x, z] = P(u, v), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y + y0, z); m.rotation.y = Math.atan2(fx, fz) + (back ? Math.PI : 0); scene.add(m); return m; };
+  { const sw = alongX ? W : D, sd = alongX ? D : W, g = new THREE.PlaneGeometry(sw, sd, 8, 4).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, GAS.slabMat); m.position.set(S.x, y + 0.035, S.z); m.receiveShadow = true; scene.add(m); mapPaint.push({ x0: S.x - sw / 2, x1: S.x + sw / 2, z0: S.z - sd / 2, z1: S.z + sd / 2, c: '#9a958b' }); }
+  const nP = W >= 40 ? 3 : 2, il = nP === 3 ? 12 : 8, vA = 7.5, vB = 14.5, cw = Math.min(W - 4, nP === 3 ? 21 : 17); S.pumps = []; let n = 0;
+  for (const v of [vA, vB]) {
+    B(0, v, il, 0.22, 1.3, 0, 0xd9d4c7, true);
+    for (const e of [-1, 1]) B(e * (il / 2 + 0.35), v, 0.28, 0.95, 0.28, 0, 0xffc300, true);
+    for (let k = 0; k < nP; k++) {
+      const u = (k - (nP - 1) / 2) * 4; B(u, v, 0.9, 1.75, 0.55, 0.22, 0xf4f1ea, true); B(u, v, 0.98, 0.3, 0.62, 1.97, 0xff8c00);
+      for (const s of [-1, 1]) { B(u, v + s * 0.285, 0.52, 0.34, 0.02, 1.32, 0x1d2c3f); B(u - 0.32, v + s * 0.3, 0.14, 0.36, 0.08, 0.82, 0x15161a); GAS_GRADES.forEach((Gd, j) => B(u + 0.05 + j * 0.15, v + s * 0.285, 0.1, 0.08, 0.02, 1.12, Gd.col)); }
+      const [x, z] = P(u, v); S.pumps.push({ x, z, y, n: ++n });
+    }
+  }
+  for (const v of [vA, vB]) for (const e of [-1, 1]) B(e * (il / 2 + 1.1), v, 0.45, 5.2, 0.45, 0, 0xf4f1ea, true);
+  B(0, 11, cw, 0.75, 14.8, 5.2, 0xff8c00); B(0, 11, cw - 0.3, 0.08, 14.5, 5.95, 0xf4f1ea); B(0, 11, cw - 0.2, 0.1, 14.6, 5.1, 0xf4f1ea);
+  for (const v of [vA, vB]) B(0, v, il + 2, 0.04, 2.4, 5.06, 0, false, L);
+  for (const [u, v, w, d] of [[0, 3.6, cw, 0], [0, 18.4, cw, 1]]) plane(GAS.fasciaMat, u, v + (d ? 0.03 : -0.03), Math.min(w * 0.62, 12), 0.6, 5.575, !!d);
+  const kv0 = 20.5, kd = D - 0.6 - kv0, kw = Math.min(W - 6, 14), kv = kv0 + kd / 2;
+  B(0, kv, kw, 3.4, kd, 0, 0xf4f1ea, true); B(0, kv, kw + 0.3, 0.38, kd + 0.3, 3.4, 0xff8c00); B(-kw / 4, kv0 - 0.03, kw / 2 - 1, 1.6, 0.06, 0.9, 0x2c4a5e); B(kw / 4, kv0 - 0.03, 1.6, 2.3, 0.06, 0, 0x18b3a6); B(kw / 4, kv0 - 0.05, 1.3, 1.2, 0.04, 0.95, 0x9ad0ff);
+  B(-kw / 2 + 1, kv0 - 0.9, 1.5, 0.95, 0.8, 0, 0xffffff, true); B(-kw / 2 + 1, kv0 - 1.31, 1.2, 0.2, 0.02, 0.55, 0x3a86ff);
+  plane(GAS.martMat, 0, kv0 - 0.05, Math.min(kw * 0.7, 9), 0.55, 2.95); S.door = P(kw / 4, kv0 - 1.3);
+  B(-(W / 2 - 1.4), 18, 0.7, 1.4, 0.6, 0, 0x2a6fdb, true); B(-(W / 2 - 1.4), 18.31, 0.4, 0.2, 0.02, 1.05, 0xffffff);
+  const pu = W / 2 - 1.8; B(pu, 1.1, 0.35, 5.2, 0.35, 0, 0x6c757d, true); B(pu, 1.1, 2.5, 3.0, 0.36, 3.0, 0x2b2b30);
+  plane(GAS.priceMat, pu, 1.1 - 0.19, 2.3, 2.85, 4.5); plane(GAS.priceMat, pu, 1.1 + 0.19, 2.3, 2.85, 4.5, true);
+  const m = new THREE.Mesh(mergeAll(G), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  scene.add(new THREE.Mesh(mergeAll(L), GAS.lightMat));
+  GAS.sites.push(S);
+}
+// ---- 🧾 paying in shops: tap your card, or use your phone with Face Scan, or pay cash
+const PS = { on: false, o: null, busy: false, faced: false, via: null };
+const PAY_TYPES = new Set(['mall', 'threads', 'orbit', 'cafe', 'mart', 'restaurant', 'foodcourt', 'lodgefood', 'pksnack', 'disnack', 'skishop', 'discogift', 'lhshop', 'inflight', 'drivein', 'rink', 'hotel', 'bdcake', 'gasmart', 'fuel', 'fuelhelp']);
+const psTwo = (n) => '$' + (+n).toFixed(2);
+function payCss() {
+  if (PS.css) return; PS.css = true; shopCss(); const st = document.createElement('style'), cp = [];
+  for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs) if (r.selectorText && r.selectorText.includes('#payFx') && r.selectorText.includes('.pf-')) cp.push(r.cssText.split('#payFx').join('#paySheet')); }
+  st.textContent = cp.join('\n') + `
+#paySheet{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.55);font-family:system-ui,sans-serif;color:#fff}
+#paySheet[hidden],#rmenu[hidden],#gasRead[hidden]{display:none}
+#paySheet .ps-card{width:min(370px,94vw);max-height:94vh;overflow-y:auto;box-sizing:border-box;background:#15171d;border:2px solid #2be0cf;border-radius:20px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55);text-align:center}
+.ps-h{font-weight:800;font-size:17px;margin-bottom:8px}
+.ps-lines{font-family:'Courier New',monospace;font-size:14px;text-align:left;background:#fbfaf6;color:#222;border-radius:8px;padding:6px 10px;max-height:26vh;overflow-y:auto}
+.ps-lines div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.ps-lines b{white-space:nowrap}
+.ps-tot{display:flex;justify-content:space-between;font-weight:800;font-size:20px;margin:8px 2px 2px}
+.ps-tot b{color:#7dff9a}
+.ps-how{font-size:13px;color:#b9c3d6;margin:6px 0}
+.ps-btns{display:flex;gap:8px}
+.ps-btns button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:14px;border:2px solid #2be0cf;background:#1f2633;color:#fff;font-size:26px;cursor:pointer;font-family:inherit}
+.ps-btns button span{font-size:13px;font-weight:800}
+.ps-btns button small{font-size:10px;color:#9fb0c8}
+.ps-btns button:disabled{opacity:.35;border-color:#555}
+.ps-x{margin-top:8px;background:none;border:0;color:#b9c3d6;font-size:14px;text-decoration:underline;cursor:pointer}
+#paySheet.paying .ps-btns,#paySheet.paying .ps-how,#paySheet.paying .ps-x,#paySheet.paying .ps-lines{display:none}
+.ps-fx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;margin-top:6px}
+.ps-fx .pf-t{flex-basis:100%;margin:2px 0}
+#paySheet .pf-card{width:150px}
+#paySheet .pf-phone{width:150px;height:auto;min-height:232px;padding:10px 8px;gap:6px}
+#paySheet .pf-face{width:54px;height:54px;font-size:30px;flex-shrink:0}
+#paySheet .pf-phone .pf-t{font-size:12px;margin:0}
+#paySheet .pf-phone .wcw{width:100%}
+#paySheet .pf-reader{margin:0;width:104px;height:72px}
+#paySheet.go .pf-card{transform:translateX(34px) rotate(0) scale(.7)}
+#paySheet.tap .pf-phone{transform:translateX(30px) scale(.86) rotate(-6deg)}
+.ps-bills{font-size:54px;animation:psB .8s ease-out}
+@keyframes psB{from{transform:translateY(-30px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.ps-ok{color:#7dff9a;font-size:18px}
+#rmenu{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.5);font-family:Georgia,'Times New Roman',serif}
+.rm-paper{width:min(440px,94vw);max-height:94vh;display:flex;flex-direction:column;background:#fbf6ea;color:#2b2218;border-radius:14px;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.55);border:3px solid #e9dcc0}
+.rm-top{color:#fff;font:800 21px system-ui,sans-serif;letter-spacing:.04em;text-align:center;padding:9px;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+.rm-sub{text-align:center;font-size:13px;color:#7a6a55;padding:5px 10px 2px;font-style:italic}
+.rm-list{overflow-y:auto;padding:2px 12px;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+.rm-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dashed #d9c9a8}
+.rm-ic{font-size:28px;width:36px;text-align:center}
+.rm-n{flex:1;min-width:0;display:flex;flex-direction:column}
+.rm-n b{font-size:16px}
+.rm-n small{font-size:12px;color:#7a6a55;font-family:system-ui,sans-serif}
+.rm-p{font:800 16px system-ui,sans-serif;color:#b5541c}
+.rm-q{display:flex;align-items:center;gap:6px;font:800 16px system-ui,sans-serif}
+.rm-q button{width:32px;height:32px;border-radius:50%;border:2px solid #b5541c;background:#fff;color:#b5541c;font:800 18px system-ui,sans-serif;line-height:1;cursor:pointer;padding:0}
+.rm-q button:disabled{opacity:.3}
+.rm-q i{font-style:normal;min-width:14px;text-align:center}
+.rm-foot{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:2px solid #e9dcc0;font:700 15px system-ui,sans-serif}
+.rm-foot span{flex:1}
+.rm-foot b{font-size:20px;color:#2d8f4e}
+.rm-go{background:#2d8f4e;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:800 15px system-ui,sans-serif;cursor:pointer}
+.rm-go:disabled{opacity:.4}
+.rm-foot .rm-go:only-child{flex:1}
+.rm-no{background:none;border:2px solid #b9a887;color:#7a6a55;border-radius:12px;padding:8px 12px;font:700 14px system-ui,sans-serif;cursor:pointer}
+.rb-lines{font-family:'Courier New',monospace;font-size:15px;padding:6px 16px;overflow-y:auto;flex:1;min-height:0}
+.rb-lines div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.rb-sep{border-top:2px dashed #b9a887;margin:5px 0;padding:0!important}
+.rb-tot{font-weight:800;font-size:18px;border-top:2px solid #2b2218;margin-top:4px;padding-top:4px!important}
+.rb-tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:4px 10px 8px;font:700 13px system-ui,sans-serif;color:#7a6a55}
+.rb-tip button{border:2px solid #b5541c;background:#fff;color:#b5541c;border-radius:999px;padding:5px 10px;font:800 13px system-ui,sans-serif;cursor:pointer}
+.rb-tip button.on{background:#b5541c;color:#fff}
+#gasRead{position:fixed;z-index:44;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:#15161a;border:3px solid #ff8c00;border-radius:14px;padding:7px 14px;font:700 14px system-ui,sans-serif;color:#fff;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#gasRead b{font:800 26px 'Courier New',monospace;color:#7dff9a;display:block}`;
+  document.head.appendChild(st);
+}
+function psOpen(o) { // o = { amt, note, lines: [[name, price]], cb }: cb runs once it's paid
+  payCss(); clearTimeout(PS.t5); let el = $('paySheet'); if (!el) { el = document.createElement('div'); el.id = 'paySheet'; el.hidden = true; document.body.appendChild(el); } const c = payCardObj(), bl = billsNow();
+  Object.assign(PS, { on: true, o, busy: false, faced: false, via: null }); el.className = ''; el.hidden = false;
+  const cashOK = bl + 1e-6 >= o.amt || !c, none = false;
+  el.innerHTML = `<div class="ps-card"><div class="ps-h">🧾 ${esc(o.note || 'Pay')}</div><div class="ps-lines">${(o.lines || []).map(([n, p]) => `<div><span>${esc(n)}</span><b>${psTwo(p)}</b></div>`).join('')}</div><div class="ps-tot"><span>Total</span><b>${psTwo(o.amt)}</b></div>
+<div class="ps-how">${none ? 'Not enough cash in your pocket, and your cards are at the bank' : 'How do you want to pay?'}</div>
+<div class="ps-btns"><button data-v="card" ${c ? '' : 'disabled'}>💳<span>Tap your card</span><small>${c ? `${esc(c.name)} ••${esc(c.last4)}` : 'cards at the bank'}</small></button><button data-v="phone" ${c ? '' : 'disabled'}>📱<span>Phone Wallet</span><small>with Face Scan</small></button><button data-v="cash" ${cashOK ? '' : 'disabled'}>💵<span>Cash</span><small>${money(bl)} in your pocket</small></button></div>
+<button class="ps-x" data-v="x">Cancel</button><div class="ps-fx" hidden></div></div>`;
+  el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => psPick(b.dataset.v)));
+  if (document.pointerLockElement) document.exitPointerLock(); sfxTick(true);
+}
+function psPick(v) {
+  const el = $('paySheet'), o = PS.o; if (!PS.on || PS.busy || !el) return; if (v === 'x') { psCancel(); return; }
+  const c = payCardObj(); if ((v === 'card' || v === 'phone') && !c) return; if (v === 'cash' && billsNow() + 1e-6 < o.amt && payCardObj()) return;
+  PS.busy = true; PS.via = v; initAudio(); const fx = el.querySelector('.ps-fx'); el.classList.add('paying'); fx.hidden = false;
+  if (v === 'card') {
+    fx.innerHTML = `<div class="pf-t">💳 Tap your card on the reader</div><div class="pf-card">${cardFace(c, true)}</div><div class="pf-reader"><i>)))</i><span>${psTwo(o.amt)}</span></div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go')));
+    PS.t1 = setTimeout(() => { psReader(); sfxTick(true); PS.t2 = setTimeout(() => psDone(), 800); }, 1000);
+  } else if (v === 'phone') {
+    fx.innerHTML = `<div class="pf-phone"><div style="font-size:11px;color:#9ad8f2;font-weight:800">PHONE WALLET</div>${cardFace(c, true)}<div class="pf-face">🙂</div><div class="pf-t pf-msg">Pay ${psTwo(o.amt)} · look at your phone</div><button data-face="1">👤 Scan my face</button></div><div class="pf-reader"><i>)))</i><span>${psTwo(o.amt)}</span></div>`;
+    fx.querySelector('[data-face]').addEventListener('click', () => psFace());
+  } else { fx.innerHTML = `<div class="pf-t">💵 Here you go!</div><div class="ps-bills">💵💵</div><div class="pf-t">${psTwo(o.amt)} in cash</div>`; sfxTick(true); PS.t1 = setTimeout(() => psDone(), 900); }
+}
+function psFace() {
+  const el = $('paySheet'); if (!PS.on || PS.faced || PS.via !== 'phone') return; PS.faced = true; const face = el.querySelector('.pf-face'), msg = el.querySelector('.pf-msg'), b = el.querySelector('[data-face]');
+  if (face) face.classList.add('scan'); if (msg) msg.textContent = 'Face Scan · looking…'; if (b) b.remove(); sfxTick(false);
+  PS.t1 = setTimeout(() => { if (!PS.on) return; if (face) { face.classList.remove('scan'); face.classList.add('ok'); face.textContent = '✅'; } if (msg) msg.textContent = "Face Scan · it's you!"; sfxChime();
+    PS.t2 = setTimeout(() => { if (!PS.on) return; el.classList.add('tap'); if (msg) msg.textContent = 'Hold your phone near the reader'; PS.t3 = setTimeout(() => { psReader(); sfxTick(true); PS.t4 = setTimeout(() => psDone(), 700); }, 900); }, 700); }, 1300);
+}
+function psReader() { const rd = $('paySheet').querySelector('.pf-reader'); if (rd) { rd.classList.add('ok'); rd.innerHTML = '<i>✓</i><span>Approved</span>'; } }
+function psDone() {
+  if (!PS.on) return; const o = PS.o, v = PS.via, el = $('paySheet'); PS.on = false; PS.o = null;
+  SHOP.via = v === 'cash' ? null : v; try { o.cb(); } finally { SHOP.via = null; }
+  const fx = el.querySelector('.ps-fx'); if (fx) fx.insertAdjacentHTML('beforeend', `<div class="pf-t ps-ok">✓ Paid${v === 'phone' ? ' with your phone' : v === 'card' ? ' with your card' : ''} · thank you!</div>`);
+  PS.t5 = setTimeout(() => { if (!PS.on) el.hidden = true; }, 900);
+}
+function psCancel() { if (!PS.on) return; for (const k of ['t1', 't2', 't3', 't4']) clearTimeout(PS[k]); Object.assign(PS, { on: false, o: null, busy: false, faced: false, via: null }); const el = $('paySheet'); if (el) el.hidden = true; }
+// ---- 🍽️ restaurants: sit at a table, the waiter brings a menu, then your food, then the bill
+const RM = { open: null, q: [], done: null, tip: 0.15 };
+const RM_EMOJI = [[/burger/i, '🍔'], [/fries|shake/i, '🍟'], [/pancake/i, '🥞'], [/sandwich|club/i, '🥪'], [/taco/i, '🌮'], [/burrito/i, '🌯'], [/nacho/i, '🧀'], [/horchata|juice|lemonade|smoothie|soda/i, '🥤'], [/pizza/i, '🍕'], [/pasta|spaghetti|lasagna/i, '🍝'], [/sushi|roll/i, '🍣'], [/ramen|noodle|pho/i, '🍜'], [/curry/i, '🍛'], [/rice|bowl/i, '🍚'], [/dumpling|gyoza/i, '🥟'], [/salad/i, '🥗'], [/chicken|wing/i, '🍗'], [/steak/i, '🥩'], [/fish|shrimp|crab|lobster|oyster|seafood|ceviche/i, '🦐'], [/soup|stew|chowder/i, '🍲'], [/ice cream|sundae|gelato/i, '🍨'], [/cake/i, '🍰'], [/pie/i, '🥧'], [/donut|doughnut/i, '🍩'], [/cookie/i, '🍪'], [/croissant/i, '🥐'], [/waffle/i, '🧇'], [/egg|omelet/i, '🍳'], [/coffee|latte|espresso/i, '☕'], [/tea/i, '🍵'], [/hot dog/i, '🌭'], [/bread|baguette/i, '🥖'], [/cheese/i, '🧀']];
+const rmEmoji = (n) => (RM_EMOJI.find(([re]) => re.test(n)) || [0, '🍽️'])[1];
+function rmEl() { let el = $('rmenu'); if (!el) { el = document.createElement('div'); el.id = 'rmenu'; el.hidden = true; document.body.appendChild(el); } return el; }
+const rmTotal = () => (ROOMS.restaurant.brand.menu || []).reduce((s, it, i) => s + it.price * (RM.q[i] || 0), 0);
+function restMenuProp(on, bill) { const R = ROOMS.restaurant; if (R.mprop) { R.waiter.root.remove(R.mprop); R.mprop.geometry.dispose(); R.mprop = null; } if (!on || !R.waiter) return; const m = new THREE.Mesh(bill ? mergeAll([boxAt(0.2, 0.3, 0.025, 0, 0, 0, 0x15161a), boxAt(0.16, 0.24, 0.028, 0, 0, 0, 0xf4efe4)]) : mergeAll([boxAt(0.3, 0.42, 0.03, 0, 0, 0, 0x6e2a1f), boxAt(0.26, 0.36, 0.032, 0, 0, 0, 0xf4efe4)]), vcolMat); m.position.set(0.3, 1.2, 0.32); m.rotation.x = -0.5; R.waiter.root.add(m); R.mprop = m; }
+function rmOpen() { if (!game.order) return; payCss(); RM.q = ROOMS.restaurant.brand.menu.map(() => 0); RM.open = 'menu'; game.state = 'rmenu'; if (document.pointerLockElement) document.exitPointerLock(); rmRender(); sfxTick(true); }
+function rmRender() {
+  const el = rmEl(), b = ROOMS.restaurant.brand, tot = rmTotal(), over = tot > game.cash;
+  el.innerHTML = `<div class="rm-paper"><div class="rm-top" style="background:${b.sign}">${esc(b.name)}</div><div class="rm-sub">🍽️ Menu · tap + to pick what you want</div><div class="rm-list">${b.menu.map((it, i) => `<div class="rm-row"><span class="rm-ic">${rmEmoji(it.name)}</span><span class="rm-n"><b>${esc(it.name)}</b><small>+${it.heal} health · full for ${Math.round(it.fed / 60)} min</small></span><span class="rm-p">$${it.price}</span><span class="rm-q"><button data-d="-1" data-i="${i}" ${RM.q[i] ? '' : 'disabled'} aria-label="One less">−</button><i>${RM.q[i]}</i><button data-d="1" data-i="${i}" ${RM.q[i] >= 4 ? 'disabled' : ''} aria-label="One more">+</button></span></div>`).join('')}</div><div class="rm-foot"><span>${over ? `You have ${money(game.cash)} ·` : 'Total'} <b>$${tot}</b></span><button class="rm-go" data-act="order" ${tot > 0 && !over ? '' : 'disabled'}>Order</button><button class="rm-no" data-act="no">Not now</button></div></div>`;
+  el.hidden = false;
+  el.querySelectorAll('[data-d]').forEach((bt) => bt.addEventListener('click', () => { const i = +bt.dataset.i; RM.q[i] = clamp((RM.q[i] || 0) + +bt.dataset.d, 0, 4); sfxTick(true); rmRender(); }));
+  el.querySelector('[data-act="order"]').addEventListener('click', () => rmOrder()); el.querySelector('[data-act="no"]').addEventListener('click', () => rmNo());
+}
+function rmAdd(i, n = 1) { if (RM.open !== 'menu') return; RM.q[i] = clamp((RM.q[i] || 0) + n, 0, 4); rmRender(); }
+function rmOrder() {
+  const o = game.order, b = ROOMS.restaurant.brand; if (!o || RM.open !== 'menu') return;
+  const its = b.menu.map((it, i) => ({ it, n: RM.q[i] || 0 })).filter((x) => x.n > 0), tot = rmTotal(); if (!its.length || tot > game.cash) return;
+  Object.assign(o, { ...its[0].it, name: its.map((x) => (x.n > 1 ? x.n + '× ' : '') + x.it.name).join(' + '), heal: Math.min(100, its.reduce((s, x) => s + x.it.heal * x.n, 0)), fed: Math.max(...its.map((x) => x.it.fed)), lines: its.map((x) => [x.n > 1 ? `${x.n}× ${x.it.name}` : x.it.name, x.it.price * x.n]), sub: tot, phase: 'cook', t: 0 });
+  rmClose(); restMenuProp(false); toast('📝 "Great choice!" · the waiter takes your order to the kitchen', 3000); sfxChime();
+}
+function rmNo() { const o = game.order; rmClose(); restMenuProp(false); if (o && o.tab && o.phase === 'menuOpen') { RM.done = o.st; game.order = null; toast('Maybe later · stand up and sit down again to see the menu', 3000); } }
+function rmClose() { const el = $('rmenu'); if (el) el.hidden = true; RM.open = null; if (game.state === 'rmenu') game.state = 'play'; }
+function rmEsc() { if (PS.on) return; if (RM.open === 'menu') rmNo(); }
+const RB_TAX = 0.08;
+function rbillTotal(o, tip) { const sub = o.sub || 0, tax = Math.round(sub * RB_TAX * 100) / 100, tp = Math.round(sub * tip * 100) / 100; return { sub, tax, tp, tot: Math.round((sub + tax + tp) * 100) / 100 }; }
+function rbillOpen() { if (!game.order) return; payCss(); RM.open = 'bill'; game.state = 'rmenu'; if (document.pointerLockElement) document.exitPointerLock(); rbillRender(); sfxTick(true); }
+function rbillRender() {
+  const el = rmEl(), o = game.order, b = ROOMS.restaurant.brand, T = rbillTotal(o, RM.tip), can = game.cash + 1e-6 >= T.tot;
+  el.innerHTML = `<div class="rm-paper"><div class="rm-top" style="background:${b.sign}">${esc(b.name)}</div><div class="rm-sub">🧾 Your bill · thank you for dining with us</div><div class="rb-lines">${o.lines.map(([n, p]) => `<div><span>${esc(n)}</span><b>${psTwo(p)}</b></div>`).join('')}<div class="rb-sep"></div><div><span>Subtotal</span><b>${psTwo(T.sub)}</b></div><div><span>Tax 8%</span><b>${psTwo(T.tax)}</b></div><div><span>Tip</span><b>${psTwo(T.tp)}</b></div><div class="rb-tot"><span>TOTAL</span><b>${psTwo(T.tot)}</b></div></div><div class="rb-tip">Tip for the waiter: ${[0, 0.1, 0.15, 0.2].map((t) => `<button data-tip="${t}" class="${Math.abs(RM.tip - t) < 1e-6 ? 'on' : ''}">${t ? Math.round(t * 100) + '%' : 'No tip'}</button>`).join('')}</div><div class="rm-foot">${can ? `<button class="rm-go" data-act="pay">Pay ${psTwo(T.tot)}</button>` : '<button class="rm-go" data-act="free">Not enough money · it\'s on the house today 🎁</button>'}</div></div>`;
+  el.hidden = false;
+  el.querySelectorAll('[data-tip]').forEach((bt) => bt.addEventListener('click', () => { RM.tip = +bt.dataset.tip; sfxTick(true); rbillRender(); }));
+  const p = el.querySelector('[data-act="pay"]'); if (p) p.addEventListener('click', () => rbillPay());
+  const f = el.querySelector('[data-act="free"]'); if (f) f.addEventListener('click', () => { rmClose(); rbillDone(0, true); });
+}
+function rbillPay() { const o = game.order; if (!o || RM.open !== 'bill' || PS.on) return; const T = rbillTotal(o, RM.tip), nm = ROOMS.restaurant.name; psOpen({ amt: T.tot, note: nm, lines: [...o.lines, ['Tax 8%', T.tax], ...(T.tp ? [['Tip', T.tp]] : [])], cb: () => { addCash(-T.tot, nm); rmClose(); rbillDone(T.tot, false); } }); }
+function rbillDone(amt, free) { const o = game.order; RM.done = o ? o.st : null; game.order = null; restMenuProp(false); sfxChime(); toast(free ? '🎁 "Don\'t worry about it · come back soon!"' : `🧾 Paid ${psTwo(amt)} · "Thank you! Come back soon!"`, 3600); }
+function restStand(st) { const o = game.order; RM.done = null; if (!o || !o.tab) return; if (o.phase === 'menu' || o.phase === 'menuOpen') { rmClose(); restMenuProp(false); game.order = null; } }
+// ---- trunks on every car: taxis, police cars and pickups too (only your own cars can carry your bike)
+const NO_TRUNK = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']), TRUNKX = { seq: 0 };
+const trunkOK = (v) => !!v && !v.myTug && !v.scripted && !NO_TRUNK.has(v.type);
+const trunkKey = (v) => carKey(v) || 'v:' + (v.tkId || (v.tkId = ++TRUNKX.seq));
+const trunkCarName = (v) => (carKey(v) ? 'your ' + carName(v) : 'this ' + ({ taxi: 'taxi', police: 'police car', pickup: 'pickup truck', suv: 'SUV', sports: 'sports car', hatch: 'hatchback' }[v.type] || 'car'));
 // ---- the trunk at the back of your cars: a tailgate that swings up, room for your bike and a first-aid kit
 function trunkLid(v) {
   if (v.lid) return v.lid; const st = carStyle(v.type), d = v.d, zr = -d.l / 2, y0 = st.bump + 0.06, y1 = Math.max(y0 + 0.35, (st.trunk ? st.trunk[1] : st.tail) - 0.04), hh = y1 - y0, w = d.w * 0.58;
@@ -13127,18 +13444,20 @@ function trunkLid(v) {
   return v.lid;
 }
 function trunkUse(v) {
+  if (!carKey(v)) { trunkOpen(v); return; }
   if (!BIKE.ride && ((game.stuff || []).length || trunkStuffN(v))) { trunkOpen(v); return; }
   const B = BIKE, K = B.kind && BIKE_KINDS[B.kind], L = trunkLid(v);
   if (K && B.where === 'trunk' && B.car === v) { L.tgt = 1.35; L.closeT = game.time + 2.4; bikeOutOfTrunk(v); sfxTick(true); toast(`Your ${K.name.toLowerCase()} is out of the trunk · walk up to it and press RIDE`, 3200); return; }
   if (K && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8)) { if (B.ride) bikeOff(true); L.tgt = 1.35; L.closeT = game.time + 2.4; bikeToTrunk(v); toast(`Your ${K.name.toLowerCase()} is in the trunk of your ${carName(v)} · drive anywhere, then press BIKE OUT at the back`, 3600); return; }
   trunkOpen(v);
 }
-const trunkLbl = (v) => { const B = BIKE; if (!B.ride && ((game.stuff || []).length || trunkStuffN(v))) return 'TRUNK'; return B.kind && B.where === 'trunk' && B.car === v ? 'BIKE OUT' : B.kind && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8) ? 'BIKE IN' : 'TRUNK'; };
-function trunkOpen(v) { const L = trunkLid(v); L.tgt = 1.35; L.closeT = 0; sfxTick(true); openShopPanel({ type: 'trunk', title: `Trunk · your ${carName(v)}`, outdoor: true, car: v }); }
+const trunkLbl = (v) => { const B = BIKE; if (!carKey(v)) return 'TRUNK'; if (!B.ride && ((game.stuff || []).length || trunkStuffN(v))) return 'TRUNK'; return B.kind && B.where === 'trunk' && B.car === v ? 'BIKE OUT' : B.kind && B.where !== 'trunk' && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8) ? 'BIKE IN' : 'TRUNK'; };
+function trunkOpen(v) { const L = trunkLid(v); L.tgt = 1.35; L.closeT = 0; sfxTick(true); openShopPanel({ type: 'trunk', title: `Trunk · ${trunkCarName(v)}`, outdoor: true, car: v }); }
 function trunkShut(v) { if (v && v.lid) v.lid.tgt = 0; }
 function trunkItems() {
   const v = game.counter && game.counter.car, B = BIKE, K = B.kind && BIKE_KINDS[B.kind], nm = K ? K.name.toLowerCase() : '', out = [];
-  if (K && B.where === 'trunk' && B.car === v) out.push({ name: `Take out your ${nm}`, desc: 'It goes on the ground behind the car · then press RIDE', price: 0, label: 'TAKE OUT', sw: K.col, buy: () => { bikeOutOfTrunk(v); closeShopPanel(); return `Your ${nm} is out · press RIDE`; } }, { name: 'Take it out and ride', desc: 'Hop right on', price: 0, label: 'RIDE', sw: K.col, buy: () => { bikeOutOfTrunk(v); closeShopPanel(); bikeOn(); return null; } });
+  if (!carKey(v)) { if (K) out.push({ name: `Your ${nm} rides in your own cars`, desc: 'Put it in the trunk of one of your cars', price: 0, disabled: true, sw: K.col, buy: () => null }); }
+  else if (K && B.where === 'trunk' && B.car === v) out.push({ name: `Take out your ${nm}`, desc: 'It goes on the ground behind the car · then press RIDE', price: 0, label: 'TAKE OUT', sw: K.col, buy: () => { bikeOutOfTrunk(v); closeShopPanel(); return `Your ${nm} is out · press RIDE`; } }, { name: 'Take it out and ride', desc: 'Hop right on', price: 0, label: 'RIDE', sw: K.col, buy: () => { bikeOutOfTrunk(v); closeShopPanel(); bikeOn(); return null; } });
   else if (K && B.where === 'trunk') out.push({ name: `Your ${nm} is in your other car`, desc: `It's in the trunk of your ${carName(B.car)}`, price: 0, disabled: true, sw: K.col, buy: () => null });
   else if (K && (B.ride || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 8)) out.push({ name: `Put your ${nm} in the trunk`, desc: 'It fits in the back · take it out wherever you drive', price: 0, label: 'PUT IN', sw: K.col, buy: () => { if (B.ride) bikeOff(true); bikeToTrunk(v); return `Your ${nm} is in the trunk · drive anywhere and take it out`; } });
   else if (K) out.push({ name: `Your ${nm} is too far away`, desc: 'Ride it over here, then put it in the trunk', price: 0, disabled: true, sw: K.col, buy: () => null });
@@ -13160,10 +13479,10 @@ function stuffCol(n) {
 }
 function stuffList(arr) { const cnt = {}; for (const n of arr) cnt[n] = (cnt[n] || 0) + 1; return Object.entries(cnt); }
 const stuffSum = (arr) => { const L = stuffList(arr); return L.slice(0, 3).map(([n, k]) => stuffName(n) + (k > 1 ? ` ×${k}` : '')).join(', ') + (L.length > 3 ? '…' : ''); };
-function trunkStuff(v) { const k = carKey(v); if (!k) return []; const T = game.trunkStuff || (game.trunkStuff = {}); return T[k] || (T[k] = []); }
-const trunkStuffN = (v) => { const k = carKey(v); return k && game.trunkStuff && game.trunkStuff[k] ? game.trunkStuff[k].length : 0; };
-function stuffSave() { store.set('stuff', game.stuff || []); const T = game.trunkStuff || {}; for (const k in T) if (!T[k].length) delete T[k]; store.set('trunkStuff', T); }
-function bagToTrunk(v) { game.stuff = game.stuff || []; const T = trunkStuff(v), n = game.stuff.length; T.push(...game.stuff); game.stuff = []; stuffSave(); sfxTick(true); return n; }
+function trunkStuff(v) { const k = trunkKey(v); if (!k) return []; const T = game.trunkStuff || (game.trunkStuff = {}); return T[k] || (T[k] = []); }
+const trunkStuffN = (v) => { const k = trunkKey(v); return k && game.trunkStuff && game.trunkStuff[k] ? game.trunkStuff[k].length : 0; };
+function stuffSave() { const T = game.trunkStuff || {}, keep = {}, lent = []; for (const k in T) { if (!T[k].length) delete T[k]; else if (!k.startsWith('v:')) keep[k] = T[k]; else lent.push(...T[k]); } store.set('stuff', [...(game.stuff || []), ...lent].slice(-80)); store.set('trunkStuff', keep); }
+function bagToTrunk(v) { if (!carKey(v)) v.keep = true; game.stuff = game.stuff || []; const T = trunkStuff(v), n = game.stuff.length; T.push(...game.stuff); game.stuff = []; stuffSave(); sfxTick(true); return n; }
 function stuffOut(v, n) { const T = trunkStuff(v), i = T.indexOf(n); if (i < 0) return false; T.splice(i, 1); (game.stuff = game.stuff || []).push(n); stuffSave(); return true; }
 function stuffAllOut(v) { const T = trunkStuff(v), n = T.length; (game.stuff = game.stuff || []).push(...T); T.length = 0; stuffSave(); sfxTick(true); return n; }
 function trunkBagItems(v) {
@@ -18065,6 +18384,7 @@ function wsSlideItems() {
   return out;
 }
 SHOP_ITEMS.wslides = () => wsSlideItems(); SHOP_ITEMS.wsband = () => wsBandItems();
+SHOP_ITEMS.gasmart = () => gasMartItems(); SHOP_ITEMS.fuel = () => fuelItems(); SHOP_ITEMS.fuelhelp = () => fuelHelpItems();
 // ---- riding a slide
 function wsBoard(S) {
   if (game.wanted > 0) { toast('The lifeguard blows the whistle · lose the cops first'); return; }
@@ -18161,14 +18481,15 @@ function renderShop() {
     b.innerHTML = `<span class="sw" style="background:${it.sw !== undefined ? '#' + it.sw.toString(16).padStart(6, '0') : 'transparent'};${it.sw === undefined ? 'border:0;width:0' : ''}"></span><span><b></b><small></small></span><span class="price">${it.label ? it.label : owned ? 'Worn' : it.pay ? '+$' + it.pay.toLocaleString('en-US') : (it.price ? '$' + it.price.toLocaleString('en-US') : 'Free')}</span>`;
     b.querySelector('b').textContent = it.name; b.querySelector('small').textContent = owned ? 'You are wearing this' : it.desc;
     b.disabled = owned || !!it.disabled || game.cash < it.price;
-    b.addEventListener('click', () => { if (game.cash < it.price) return; addCash(-it.price, game.counter && game.counter.title); const msg = it.buy(); if (msg) toast(msg); sfxChime(); renderShop(); });
+    b.addEventListener('click', () => { if (game.cash < it.price || PS.on) return; const ct = game.counter, go = () => { addCash(-it.price, ct && ct.title); const msg = it.buy(); if (msg) toast(msg); sfxChime(); renderShop(); };
+      if (it.price > 0 && ct && PAY_TYPES.has(ct.type)) psOpen({ amt: it.price, note: ct.title, lines: [[it.name, it.price]], cb: go }); else go(); });
     list.appendChild(b);
   }
 }
 function openShopPanel(ct) {
   if (ct.type === 'metro') { openSearch('metro'); return; } if (ct.type === 'bank') { BK.ui = 'main'; BK.card = null; } if (ct.type === 'computer') { PC.app = 'home'; PC.job = null; lfDaily(); } game.counter = ct; game.state = 'shop'; player.autoTo = null; renderShop(); $('shop').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeShopPanel() {
-  $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'computer') { pcStop(); $('shopItems').closest('.pcard').classList.remove('pcmode'); if (game.counter.laptop) return; } if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
+  psCancel(); $('shop').hidden = true; game.state = 'play'; if (game.counter && game.counter.type === 'computer') { pcStop(); $('shopItems').closest('.pcard').classList.remove('pcmode'); if (game.counter.laptop) return; } if (game.counter && game.counter.type === 'trunk') trunkShut(game.counter.car); if (game.counter && game.counter.type === 'sbag') return; if (!game.inside || (game.counter && game.counter.type === 'jobs')) return; const ct = game.counter, Rm = game.inside.room, dx = Rm.cx - ct.x, dz = Rm.cz - ct.z, l = Math.hypot(dx, dz) || 1;
   if (ct.back) { player.pos.x = ct.x + ct.back[0]; player.pos.z = ct.z + ct.back[1]; } else { player.pos.x = ct.x + dx / l * 1.7; player.pos.z = ct.z + dz / l * 1.7; } player.vel.set(0, 0, 0); shopCD = 0.6; if (ct.desk && ct.desk.busy === 'player') ct.desk.busy = null;
 }
 $('shopClose').addEventListener('click', closeShopPanel);
@@ -18439,9 +18760,9 @@ function drawBigmap() {
   for (const [t, x, zz, big] of MAP_LABELS) { g.font = `${big ? 800 : 700} ${Math.round((big ? 16 : 13) * dpr)}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(14,10,23,.8)'; g.strokeText(t.toUpperCase(), ...PW(x, zz)); g.fillStyle = big ? '#ffc857' : '#fff3e8'; g.fillText(t.toUpperCase(), ...PW(x, zz)); }
   const dot = (x, zz, r, col, sq) => { g.fillStyle = col; g.strokeStyle = 'rgba(14,10,23,.9)'; g.lineWidth = 2 * dpr; g.beginPath(); const q = PW(x, zz); if (sq) g.rect(q[0] - r * dpr, q[1] - r * dpr, 2 * r * dpr, 2 * r * dpr); else g.arc(q[0], q[1], r * dpr, 0, Math.PI * 2); g.fill(); g.stroke(); };
   for (const c of cashSpots) if (c.cd <= 0) dot(c.x, c.z, 3.5, '#86ffb0');
-  for (const sp of shopsData) dot(sp.dx, sp.dz, 5, SHOP_COL[sp.type], true); if (BIKE.obj && BIKE.where === 'ground') dot(BIKE.x, BIKE.z, 4, '#7dff9a');
+  for (const sp of shopsData) dot(sp.dx, sp.dz, 5, SHOP_COL[sp.type], true); for (const gs of GAS.sites) dot(gs.x, gs.z, 5, '#ff8c00', true); if (BIKE.obj && BIKE.where === 'ground') dot(BIKE.x, BIKE.z, 4, '#7dff9a');
   { const bd = (x, zz, col, t) => { const r = 8.5 * dpr; g.fillStyle = col; g.strokeStyle = 'rgba(14,10,23,.9)'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(...PW(x, zz), r, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(11 * dpr)}px system-ui, sans-serif`; g.fillText(t, PW(x, zz)[0], PW(x, zz)[1] + 0.5 * dpr); };
-    for (const sp of shopsData) if (sp.type === 'restaurant') bd(sp.dx, sp.dz, '#ff8c42', 'R'); for (const ps of POLICE_ST) bd(ps.x, ps.z, '#8b5a2b', '★'); for (const hs of HOSPITALS) bd(hs.x, hs.z, '#ff4d6d', '+'); for (const fs of FIRE_ST) bd(fs.x, fs.z, '#d62828', 'F'); if (SC.built) bd(SC.x, SC.z, '#3a86ff', '▲'); if (MALL.door) bd(MALL.x, MALL.z, '#e0a800', '◆'); if (JET.mesh) bd(JET.x, JET.z, '#c9a227', '✈'); for (const B of BORDERS) bd(B.x, B.z, '#1d3a6e', '🛂'); for (const S of SCHOOLS) bd(S.x, S.z, '#f4a261', '🎒'); for (const E of EVENTS) if (E.on) { const S = evSpot(E); bd(S.x, S.z, '#ff3fa4', '!'); }
+    for (const sp of shopsData) if (sp.type === 'restaurant') bd(sp.dx, sp.dz, '#ff8c42', 'R'); for (const ps of POLICE_ST) bd(ps.x, ps.z, '#8b5a2b', '★'); for (const hs of HOSPITALS) bd(hs.x, hs.z, '#ff4d6d', '+'); for (const fs of FIRE_ST) bd(fs.x, fs.z, '#d62828', 'F'); if (SC.built) bd(SC.x, SC.z, '#3a86ff', '▲'); if (MALL.door) bd(MALL.x, MALL.z, '#e0a800', '◆'); if (JET.mesh) bd(JET.x, JET.z, '#c9a227', '✈'); for (const B of BORDERS) bd(B.x, B.z, '#1d3a6e', '🛂'); for (const gs of GAS.sites) bd(gs.x, gs.z, '#ff8c00', '⛽'); for (const S of SCHOOLS) bd(S.x, S.z, '#f4a261', '🎒'); for (const E of EVENTS) if (E.on) { const S = evSpot(E); bd(S.x, S.z, '#ff3fa4', '!'); }
     if (SKY.built) { g.save(); g.strokeStyle = 'rgba(24,179,166,.9)'; g.lineWidth = 4 * dpr; g.beginPath(); cwDense([...SKY.pts, SKY.pts[0]]).forEach(([x, zz], i) => (i ? g.lineTo(...PW(x, zz)) : g.moveTo(...PW(x, zz)))); g.closePath(); g.stroke(); g.restore(); for (const st of SKY.stations) bd(st.kx, st.kz, '#18b3a6', 'S'); }
     for (const sp of shopsData) if (sp.type === 'lighthouse') bd(sp.dx, sp.dz, '#f4a261', '🗼'); bd(QX + 4, 150, '#4cc9f0', 'B'); for (const d of FERRY_DOCKS) bd(d.walk[0], d.walk[1], '#c8372d', 'F');
     for (const sp of shopsData) if (sp.type === 'hotel') bd(sp.dx, sp.dz, '#9b5de5', 'H'); for (const gg of GARAGES) bd(gg.x, gg.z, '#1f6fb2', 'P'); if (DEPOT.x !== undefined) bd(DEPOT.x, DEPOT.z, '#f4b400', 'D'); }
@@ -18789,7 +19110,7 @@ holdBtn($('bCar'), () => queue('car'));
   document.head.appendChild(st); const d = document.createElement('div'); d.id = 'flyHud'; d.hidden = true; d.innerHTML = '<div id="fhTxt"></div><button class="fhB" id="fhScr">📺 SCREEN</button><button class="fhB" id="fhFood" style="background:#f4a261">🍽 FOOD</button><button class="fhB" id="fhSleep" style="background:#7b2cbf">😴 SLEEP</button>'; document.body.appendChild(d);
   holdBtn($('fhScr'), () => paxScreen()); holdBtn($('fhFood'), () => paxFood()); holdBtn($('fhSleep'), () => paxSleep()); }
 holdBtn($('bHorn'), () => queue('horn'));
-holdBtn($('bRadio'), () => queue('music')); holdBtn($('bAuto'), () => queue('auto')); holdBtn($('bWin'), () => queue('win')); holdBtn($('bRoof'), () => queue('roof'));
+holdBtn($('bRadio'), () => queue('music')); holdBtn($('bAuto'), () => queue('auto')); holdBtn($('bWin'), () => queue('win')); holdBtn($('bRoof'), () => queue('roof')); holdBtn($('bGas'), () => queue('gas'));
 holdBtn($('bBlinkL'), () => queue('blinkL'));
 holdBtn($('bBlinkR'), () => queue('blinkR'));
 addEventListener('keydown', (e) => {
@@ -18797,6 +19118,8 @@ addEventListener('keydown', (e) => {
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) input.usingKeys = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c) && game.state === 'play') e.preventDefault();
   if (e.repeat) return;
+  if (PS.on) { if (c === 'Escape') psCancel(); return; }
+  if (game.state === 'rmenu') { if (c === 'Escape') rmEsc(); return; }
   if (game.state === 'search') { if (c === 'Escape') closeSearch(); return; }
   if (game.state === 'talk') { if (c === 'Escape') talkClose(); return; }
   if ((c === 'Slash' || c === 'KeyK') && game.state === 'play') { e.preventDefault(); openSearch(); return; }
@@ -18814,7 +19137,7 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyN' && player.car) queue('music');
   if (c === 'KeyB') queue('bag');
   if (c === 'KeyG' && player.car) queue('auto');
-  if (c === 'KeyO' && player.car) queue('win'); if (c === 'KeyU' && player.car) queue('roof');
+  if (c === 'KeyO' && player.car) queue('win'); if (c === 'KeyU' && player.car) queue('roof'); if (c === 'KeyY' && player.car) queue('gas');
   if (c === 'KeyC') queue('cam');
   if (c === 'KeyV') queue('view');
 });
@@ -18829,13 +19152,13 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (gasShopAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
     else if (a === 'music') { if (SCR.open) carScrClose(); else carScrOpen('music'); }
     else if (a === 'auto') { if (BOAT.ride) boatAutoToggle(); else autoToggle(); }
-    else if (a === 'win') winToggle(); else if (a === 'roof') roofToggle();
+    else if (a === 'win') winToggle(); else if (a === 'roof') roofToggle(); else if (a === 'gas') gasAct();
     else if (a === 'bag') bagOpen();
     else if (a === 'view') viewToggle();
     else if (a === 'cam' && VIEW.on) { cam.yaw = 0; cam.pitch = 0; cam.manual = 0; }
@@ -19012,6 +19335,7 @@ function drawCarScreen(v, g0, s = 1) {
   }
   const dot = (p, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); };
   for (const sp of shopsData) { const p = W(sp.dx, sp.dz); if (inside(p)) { g.fillStyle = SHOP_COL[sp.type]; g.fillRect(p[0] - 6, p[1] - 6, 12, 12); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeRect(p[0] - 6, p[1] - 6, 12, 12); } }
+  for (const gs of GAS.sites) { const p = W(gs.x, gs.z); if (inside(p)) { g.fillStyle = '#ff8c00'; g.beginPath(); g.arc(p[0], p[1], 7, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); } }
   for (const ps of POLICE_ST) { const p = W(ps.x, ps.z); if (inside(p)) dot(p, 7, '#8b5a2b'); }
   for (const hs of HOSPITALS) { const p = W(hs.x, hs.z); if (inside(p)) dot(p, 7, '#ff4d6d'); }
   for (const fs of FIRE_ST) { const p = W(fs.x, fs.z); if (inside(p)) dot(p, 7, '#d62828'); }
@@ -19056,11 +19380,12 @@ function drawCarScreen(v, g0, s = 1) {
   g.font = "700 24px 'Barlow Condensed', sans-serif"; g.textAlign = 'left'; g.fillText((ui.clock.textContent || '').replace(/^\w+ /, ''), 14, TB / 2 + 1);
   if ((SCR.placeT -= 1) <= 0) { SCR.placeT = 5; const pl = hudPlace(f.x, f.z); SCR.place = pl.split(' · ')[0]; }
   if ((SCR.page === 'games' && SCR.game) || (SCR.page === 'movies' && SCR.movie)) { g.font = "700 18px 'Barlow Condensed', sans-serif"; const lb = SCR.page === 'movies' ? '‹  All movies' : '‹  All games', bw = g.measureText(lb).width + 30; g.fillStyle = 'rgba(74,168,255,.25)'; scrRound(g, Wd / 2 - bw / 2, 9, bw, TB - 18, 15); g.fill(); g.fillStyle = '#e6f0ff'; g.textAlign = 'center'; g.fillText(lb, Wd / 2, TB / 2 + 1); scrBtn(Wd / 2 - bw / 2 - 12, 0, bw + 24, TB, () => { if (SCR.page === 'movies') { movieSave(); SCR.movie = null; } else SCR.game = null; }); }
-  else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(smPlace(SCR.place || ''), Wd / 2 + 12, TB / 2 + 1, 196); }
+  else { g.font = "600 21px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillStyle = '#cfe2ff'; g.fillText(smPlace(SCR.place || ''), fuelOf(v) != null ? Wd / 2 - 8 : Wd / 2 + 12, TB / 2 + 1, fuelOf(v) != null ? 146 : 196); }
   g.textAlign = 'right'; g.font = "600 17px 'Barlow Condensed', sans-serif"; const ms = g.measureText(' mph').width; g.fillStyle = '#8fb6e8'; g.fillText(' mph', Wd - 14, TB / 2 + 3);
   g.font = "700 28px 'Barlow Condensed', sans-serif"; const mine = v === player.car && SPEED.lim > 0; g.fillStyle = mine && SPEED.over ? '#ff6b6b' : '#ffffff'; g.fillText(String(mph), Wd - 14 - ms - 2, TB / 2 + 1);
   if (mine) { const nw = g.measureText(String(mph)).width, sx = Wd - 14 - ms - 2 - nw - 36, sy = 7, sch = SPEED.kind === 'school'; g.fillStyle = '#fff'; scrRound(g, sx, sy, 26, 34, 4); g.fill(); if (sch) { g.fillStyle = '#ffd400'; g.fillRect(sx + 2, sy + 2, 22, 11); } g.strokeStyle = SPEED.over && Math.floor(game.time * 3) % 2 ? '#ff3b3b' : '#111'; g.lineWidth = 2; scrRound(g, sx + 2.5, sy + 2.5, 21, 29, 3); g.stroke();
     g.fillStyle = '#111'; g.textAlign = 'center'; g.font = "800 6.5px Arial, sans-serif"; g.fillText(sch ? 'SCHOOL' : 'LIMIT', sx + 13, sy + 9.5); g.font = "800 15px Arial, sans-serif"; g.fillText(String(SPEED.lim), sx + 13, sy + 23); }
+  { const fu = fuelOf(v); if (fu != null) { g.font = "700 28px 'Barlow Condensed', sans-serif"; const rx = Wd - 14 - ms - 2 - g.measureText(String(mph)).width - (mine ? 44 : 10); g.font = "700 17px 'Barlow Condensed', sans-serif"; g.textAlign = 'right'; g.fillStyle = fu < 30 ? '#ff6b6b' : '#ffd166'; g.fillText(`⛽ ${Math.max(0, Math.ceil(fu))} mi`, rx, TB / 2 + 2, 70); } }
   if (g === SCR.g) SCR.tex.needsUpdate = true;
 }
 // ---- games on the car screen (they pause while the car is moving): two made for the wide screen, three from the phone
@@ -19975,6 +20300,7 @@ function drawMinimap() {
   for (const c of cashSpots) if (c.cd <= 0) { const p = W(c.x, c.z); if (Math.hypot(p[0] - R, p[1] - R) < R) dot(p, S * 0.018, '#86ffb0'); }
   if (transit.built) { for (const st of transit.stops) { const p = W(st.sx, st.sz); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.026, '#3fa9f5'); } for (const rk of transit.ranks) { const p = W(rk.sx, rk.sz); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.026, '#ffc21a'); } }
   for (const sp of shopsData) { const p = W(sp.dx, sp.dz); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) { mm.fillStyle = SHOP_COL[sp.type]; mm.fillRect(p[0] - S * 0.022, p[1] - S * 0.022, S * 0.044, S * 0.044); } }
+  for (const gs of GAS.sites) { const p = W(gs.x, gs.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) { mm.fillStyle = '#ff8c00'; mm.beginPath(); mm.arc(p[0], p[1], S * 0.026, 0, Math.PI * 2); mm.fill(); } }
   for (const ps of POLICE_ST) { const p = W(ps.x, ps.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#8b5a2b'); }
   for (const hs of HOSPITALS) { const p = W(hs.x, hs.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#ff4d6d'); }
   for (const fs of FIRE_ST) { const p = W(fs.x, fs.z); if (Math.hypot(p[0] - R, p[1] - R) < R - 4) dot(p, S * 0.03, '#d62828'); }
@@ -20010,7 +20336,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : gasShopLbl() ? gasShopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = SWIM.on ? 'SPLASH' : TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); roofHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -20283,11 +20609,12 @@ function step(dt) {
     if (playing && AUTO.on) { if (AUTO.fsd) fsdDrive(c, dt); else autoDrive(c, dt); }
     else if (playing) { const ex = Math.abs(ax) < 0.1 ? 0 : Math.sign(ax) * Math.pow(Math.abs(ax), 1.35); c.thr = Math.abs(ay) < 0.12 ? 0 : ay; c.str = damp(c.str, -ex, 10, dt); c.hb = input.keys.has('Space') || input.btnAction; }
     else { c.thr = 0; c.hb = true; }
+    fuelCut(c, dt);
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) { if (game.wheel.ws) wsRideUpdate(dt); else if (game.wheel.park) pkRideUpdate(dt, ax, ay); else updateWheel(dt); } else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); plateTick(dt); gasTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -21910,13 +22237,13 @@ async function start(data) {
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('bdGiven', false)) { if (!game.phoneApps.includes('bday')) game.phoneApps.push('bday'); store.set('phoneApps', game.phoneApps); store.set('bdGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
-    setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
+    gasBuild(); setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
     wsShopAdd(); pkLateAdd(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { famGoOut, snapshotWorld, WS, wsBoard, wsEnd, wsRoomReady, wsBandItems, wsSlideItems, wsNear, CW, cwD, cwPt, cwInv, CWSPLIT, CWU, bendHit, bendCars, hudPlace, get pedCrossers() { return pedCrossers; }, walkSignal, PEDSIG, blockAt, pedCrossPlan, HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { GAS, FUEL, fuelOf, gasAct, gasNearPump, gasShopAct, gasShopNear, gasStart, PS, psOpen, psPick, psFace, psCancel, RM, rmAdd, rmOrder, rbillPay, rbillTotal, trunkKey, trunkOK, nearTrunk, sitDown, standUp, famGoOut, snapshotWorld, WS, wsBoard, wsEnd, wsRoomReady, wsBandItems, wsSlideItems, wsNear, CW, cwD, cwPt, cwInv, CWSPLIT, CWU, bendHit, bendCars, hudPlace, get pedCrossers() { return pedCrossers; }, walkSignal, PEDSIG, blockAt, pedCrossPlan, HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); let fc = false; try { fc = sessionStorage.getItem('solano.fromCloud') === '1'; sessionStorage.removeItem('solano.fromCloud'); } catch (e) { /* no note */ } si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored || fc ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
