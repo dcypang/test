@@ -638,6 +638,9 @@ const DESTS = [
   { id: 'brisa', name: 'Isla Brisa', gate: 'B2', price: 300, rect: { x0: -1700, x1: -1000, z0: -2700, z1: -2200 }, blurb: 'Windy island of white houses and giant spinning wind turbines · drive there over the bridge from Port Coral.', town: { style: 2, cols: [0xf4f1ea, 0xe8eef5, 0x2f6fb2, 0xf7f3e8, 0x6fa8dc, 0xffffff], fl: [1, 3], ground: [0.34, 0.42, 0.24], feature: 'windmills' } },
   { id: 'coco', name: 'Coco Cay', gate: 'B6', price: 340, rect: { x0: 2400, x1: 3100, z0: 2200, z1: 2700 }, blurb: 'Tropical island with a turquoise lagoon, beach huts and a water slide · drive there over the bridge from Bayside.', town: { style: 2, cols: [0xffb4a2, 0x8fd3c7, 0xffe29a, 0xb5ead7, 0xffc8dd, 0xa0c4ff], fl: [1, 3], ground: [0.32, 0.48, 0.22], feature: 'lagoon' } },
   { id: 'pino', name: 'Pino Alto', gate: 'B5', price: 320, rect: { x0: 400, x1: 1100, z0: 2200, z1: 2700 }, blurb: 'Pine forest island with a stone castle · drive there over the bridge from Bayside.', town: { style: 1, cols: [0x9c8a72, 0xc2b59b, 0x7a6a58, 0xd8cbb0, 0x6b5b4b], fl: [2, 4], ground: [0.26, 0.38, 0.2], feature: 'castle', cypress: true } },
+  { id: 'ny', name: 'New York', gate: 'B1', price: 380, rect: { x0: 2300, x1: 3080, z0: 900, z1: 1400 }, blurb: 'The big city island · skyscrapers on Broadway, a fun park, and the Statue of Liberty you can go up · drive there over the New York Bridge from the airport.', town: { style: 0, cols: [0x5c677d, 0x8d99ae, 0x9aa7b5, 0x3d405b, 0xb8c0c8, 0x6b705c], fl: [14, 46], ground: [0.36, 0.38, 0.36], feature: 'liberty' } },
+  { id: 'paris', name: 'Paris', gate: 'B2', price: 400, rect: { x0: -2700, x1: -2000, z0: -2700, z1: -2200 }, blurb: 'Cream-colored streets, cafés, a fun park, and the Eiffel Tower you can go up · drive there over the bridge from Isla Brisa.', town: { style: 1, cols: [0xe9dcc2, 0xf1e6cf, 0xdccbaa, 0xefe3c8, 0xd9c8a5], fl: [5, 7], ground: [0.34, 0.42, 0.24], feature: 'eiffel' } },
+  { id: 'wonder', name: 'Wonder Island', gate: 'B3', price: 300, rect: { x0: -2750, x1: -2050, z0: 1000, z1: 1500 }, blurb: 'Home of Wonder Kingdom, the biggest theme park in the world · 14 rides, a castle and Discovery World · drive there over the bridge from the Space Coast.', town: { style: 2, cols: PASTEL_T, fl: [1, 4], ground: [0.32, 0.46, 0.22], feature: 'wonder' } },
 ];
 const ISLANDS = [...DESTS.map((d) => d.rect), SPACE, SARA];
 // bigger islands: every island town gets a new neighborhood next to it, with streets that carry on from the town's own roads, and houses and apartment buildings along them
@@ -651,10 +654,194 @@ const ANNEX = {
   brisa: { rect: { x0: -1330, x1: -1040, z0: -2200, z1: -1960 }, west: -1290, roads: [['z', -1300, -2240, -1975, 'Kite Street'], ['x', -2100, -1300, -1060, 'Gull Lane'], ['x', -1990, -1300, -1060, 'Tern Street'], ['z', -1060, -2100, -1990, 'Dune Way']] },
 };
 for (const d of DESTS) if (ANNEX[d.id]) { d.annex = ANNEX[d.id].rect; ISLANDS.push(d.annex); }
+// ---- the roller coasters: Little Comet is in every fun park, the giant Wonder Kingdom has three big ones and a log flume
+const PK_COASTERS = {
+  comet: { key: 'comet', name: 'Little Comet', st: [-97, 2.5, 106, Math.PI / 2], els: [['s', 20, 0, 1], ['mark', 'lift0'], ['s', 6, 0.5], ['s', 40, 26], ['mark', 'lift1'], ['t', 12, -180, -2], ['s', 16, -24.5], ['s', 6, 0], ['loop', 9, 3.5], ['s', 12, 6], ['s', 12, -6], ['s', 10, 0], ['t', 18, -90, 0], ['s', 1, 0], ['t', 8, -90, 0]], station: 20, cars: 4, col: 0xff5d8f, sup: 0xf4f1ea, roof: 0x9b5de5, carCol: [0xffd166, 0x4cc9f0, 0x9b5de5, 0x06d6a0], plat: 1 },
+  galaxy: { key: 'galaxy', name: 'Galaxy Loop', path: [[160, 360], [160, 470, 24], [310, 470, 24], [310, 590, 26], [200, 590, 18], [200, 520, 18], [250, 520, 18], [250, 320, 24], [160, 320, 24]], lift0: 28, lift1: 84,
+    prof: [[0, 2.5], [24, 2.5], [28, 3], [84, 43, 1], [118, 44], [148, 5], [175, 4], [200, 6], [230, 14], [262, 18], [290, 6], [315, 18], [340, 10], [373, 14], [400, 6], [439, 14], [470, 10], [500, 8], [530, 12], [571, 10], [603, 15], [640, 5], [690, 4], [720, 7], [770, 5], [800, 3.5], [830, 2.6], [9999, 2.5]],
+    loops: [[160, 12, 3.5], [665, 10, 3]], station: 24, cars: 6, col: 0x3a86ff, sup: 0xdfe7f2, roof: 0x14213d, carCol: [0xf72585, 0x4cc9f0, 0xffd166], plat: -1, vLift: 3.8, supR: 0.42, spine: 0.3, supStep: 7 },
+  dragon: { key: 'dragon', name: 'Dragon Dash', path: [[-250, 360], [-250, 470, 24], [-400, 470, 24], [-400, 590, 26], [-290, 590, 18], [-290, 520, 18], [-340, 520, 18], [-340, 320, 24], [-250, 320, 24]], lift0: 28, lift1: 84,
+    prof: [[0, 2.5], [24, 2.5], [28, 3], [84, 38, 1], [116, 39], [146, 4], [175, 4], [200, 5], [230, 16], [262, 6], [290, 20], [320, 6], [345, 18], [373, 8], [400, 4], [441, 4], [470, 12], [500, 6], [530, 12], [571, 10], [603, 15], [640, 5], [690, 4], [720, 6], [770, 5], [800, 3.5], [830, 2.6], [9999, 2.5]],
+    loops: [[160, 11, 3], [420, 10, 3], [685, 9, 3]], station: 24, cars: 6, col: 0x2d6a4f, sup: 0x8d99ae, roof: 0xc1121f, carCol: [0xc1121f, 0xffb703, 0x2d6a4f], plat: 1, vLift: 3.8, supR: 0.42, spine: 0.3, supStep: 7 },
+  flume: { key: 'flume', name: 'Splash Falls', style: 'flume', path: [[-265, 80], [-265, 245, 22], [-425, 245, 22], [-425, 150, 16], [-360, 150, 16], [-360, 100, 16], [-425, 100, 16], [-425, 55, 22], [-265, 55, 22]], lift0: 26, lift1: 70, fr: 0.3, vMin: 5.2,
+    prof: [[0, 1.4], [22, 1.4], [26, 1.6], [70, 16, 1], [90, 16], [150, 15.5], [195, 15], [226, 1.5], [260, 1.4], [330, 4.5], [370, 1.4], [9999, 1.4]], station: 20, cars: 5, sup: 0x8d6e4f, roof: 0x2a9d8f, plat: 1, vSt: 2.2, vLift: 2.6, supStep: 8 },
+};
+// ---- what goes in a fun park: 260 m wide and 180 m deep, the gate at the front (local z 0) and the avenue up the middle
+// rides: x, z, ry in park coordinates · ent = where you stand to get on
+const PK_SMALL = {
+  rides: [
+    { kind: 'cups', name: 'Spinning Teacups', x: -100, z: 58, ent: [-100, 44], price: 4 },
+    { kind: 'carousel', name: 'Carousel', x: -64, z: 58, ent: [-64, 44], price: 4 },
+    { kind: 'bumper', name: 'Bumper Cars', x: 30, z: 64, ent: [30, 50], price: 5 },
+    { kind: 'swings', name: 'Swing Ride', x: 82, z: 66, ent: [82, 50], price: 5 },
+    { kind: 'drop', name: 'Drop Tower', x: 108, z: 26, ent: [108, 40], price: 6, def: { h: 45 } },
+    { kind: 'coaster', name: 'Little Comet', coaster: 'comet', price: 6 },
+    { kind: 'wheel', name: 'Ferris Wheel', x: 40, z: 140, ent: [40, 128], price: 5, def: { r: 18, n: 12 } },
+    { kind: 'ship', name: 'Pirate Ship', x: 100, z: 135, ent: [89, 135], price: 5 },
+  ],
+  paths: [[-6, 0, 6, 180], [-125, 86, 125, 96], [-125, 38, 125, 46], [-20, 19, -6, 25], [6, 21, 17, 27], [-95, 96, -79, 100], [34, 96, 46, 130], [84, 96, 94, 135], [-8, -22, 8, 0]],
+  plazas: [[0, 91, 16]],
+  rest: [{ food: 'Coaster Café', x: -32, z: 22, w: 24, d: 16, door: [1, 0] }],
+  disco: { x: 34, z: 24, w: 34, d: 22, door: [-1, 0] },
+  kiosks: [[-14, 64, 0xff5d8f], [14, 112, 0x3a86ff], [-14, 150, 0x06d6a0], [60, 92, 0xffd166]],
+  benches: [[-10, 30], [10, 60], [-10, 120], [10, 160], [-40, 92], [70, 92]],
+  W: 130, D: 180,
+};
+// the giant one on Wonder Island: 780 m wide and 610 m deep, with a castle in the middle
+const PK_BIG = {
+  rides: [
+    { kind: 'coaster', name: 'Galaxy Loop', coaster: 'galaxy', price: 8 },
+    { kind: 'coaster', name: 'Dragon Dash', coaster: 'dragon', price: 8 },
+    { kind: 'coaster', name: 'Splash Falls', coaster: 'flume', price: 7 },
+    { kind: 'coaster', name: 'Little Comet', coaster: 'comet', x: -60, z: 330, price: 5 },
+    { kind: 'wheel', name: 'Star Wheel', x: 230, z: 150, ent: [230, 166], price: 6, def: { r: 26, n: 16, col: 0x9b5de5 } },
+    { kind: 'drop', name: 'Sky Drop', x: 300, z: 140, ent: [300, 158], price: 7, def: { h: 70, col: 0xf72585 } },
+    { kind: 'swings', name: 'Star Flyer', x: 100, z: 198, ent: [100, 182], price: 5, def: { col: 0x7209b7 } },
+    { kind: 'swings', name: 'Whirl Swings', x: -92, z: 198, ent: [-92, 182], price: 5, def: { col: 0x00b4d8 } },
+    { kind: 'ship', name: 'Jolly Wave', x: -150, z: 150, ry: Math.PI / 2, ent: [-150, 161], price: 5 },
+    { kind: 'carousel', name: 'Royal Carousel', x: -150, z: 330, ent: [-150, 316], price: 4, def: { col: 0x9b5de5 } },
+    { kind: 'cups', name: 'Tea Party', x: -90, z: 330, ent: [-90, 316], price: 4 },
+    { kind: 'cups', name: 'Moon Cups', x: 110, z: 400, ent: [110, 386], price: 4 },
+    { kind: 'bumper', name: 'Bump City', x: 60, z: 334, ent: [60, 320], price: 5 },
+    { kind: 'drop', name: 'Mini Drop', x: -40, z: 540, ent: [-40, 526], price: 4, def: { h: 30, col: 0x06d6a0 } },
+  ],
+  paths: [[-10, 0, 10, 190], [-236, 232, -70, 248], [70, 232, 330, 248], [10, 160, 320, 170], [-236, 160, -10, 170], [-236, 30, -224, 400], [-258, 88, -236, 96], [132, 168, 150, 380], [224, 166, 236, 170], [104, 118, 116, 160], [184, 213, 196, 232], [284, 213, 296, 232], [-196, 213, -184, 232], [-48, 87, -10, 93], [-236, 300, 140, 312], [-10, 312, 10, 560], [104, 312, 116, 386], [-160, 420, -10, 431], [-60, 516, -10, 524], [-12, -26, 12, 0], [-330, 232, -236, 248]],
+  plazas: [[0, 250, 72], [0, 20, 26]],
+  rest: [{ food: 'Castle Café', x: -60, z: 90, w: 24, d: 16, door: [1, 0] }, { food: 'Galaxy Burger', x: 190, z: 205, w: 24, d: 16, door: [0, 1] }, { food: 'Rocket Pizza', x: 290, z: 205, w: 24, d: 16, door: [0, 1] }, { food: 'Dragon Grill', x: -190, z: 205, w: 24, d: 16, door: [0, 1] }],
+  disco: { x: 110, z: 100, w: 50, d: 36, door: [0, 1], big: true },
+  castle: [0, 255],
+  kiosks: [[-16, 120, 0xff5d8f], [16, 60, 0x3a86ff], [60, 300, 0xffd166], [-60, 300, 0x06d6a0], [200, 240, 0xf72585], [-200, 240, 0xffb703], [0, 420, 0x9b5de5], [140, 240, 0x00b4d8]],
+  benches: [[-16, 40], [16, 100], [-16, 160], [40, 168], [-40, 168], [-120, 240], [120, 240], [16, 400], [-16, 480], [250, 168], [-150, 306], [-30, 306]],
+  W: 440, W1: 340, D: 610,
+};
+const PK_SITES = [ // a fun park on every island · the gate is at x, z and the park goes back in the (fx, fz) direction
+  { dest: 'marco', name: 'San Marco Fun Park', x: 2515, z: 548, fx: 0, fz: 1, road: [2515, 520, 2515, 548] },
+  { dest: 'coral', name: 'Port Coral Fun Park', x: 390, z: -2410, fx: 1, fz: 0, road: [370, -2410, 390, -2410] },
+  { dest: 'luz', name: 'Santa Luz Fun Park', x: 1185, z: -2128, fx: 0, fz: -1, road: [1185, -2100, 1185, -2128] },
+  { dest: 'bay', name: 'Bayside Fun Park', x: 1815, z: 2962, fx: 0, fz: 1, road: [1815, 2940, 1815, 2962] },
+  { dest: 'coco', name: 'Coco Cay Fun Park', x: 2715, z: 2962, fx: 0, fz: 1, road: [2715, 2940, 2715, 2962] },
+  { dest: 'pino', name: 'Pino Alto Fun Park', x: 715, z: 2962, fx: 0, fz: 1, road: [715, 2940, 715, 2962] },
+  { dest: 'brisa', name: 'Isla Brisa Fun Park', x: -1035, z: -2045, fx: 1, fz: 0, road: [-1060, -2045, -1035, -2045] },
+  { dest: 'paris', name: 'Paris Fun Park', x: -2705, z: -2410, fx: -1, fz: 0, road: [-2638, -2410, -2705, -2410] },
+  { dest: 'ny', name: 'Big Apple Fun Park', x: 2730, z: 1190, fx: 1, fz: 0, road: [2708, 1190, 2730, 1190] },
+  { dest: 'wonder', name: 'Wonder Kingdom', x: -2350, z: 1530, fx: 0, fz: 1, road: [-2350, 1460, -2350, 1530], big: true },
+];
+// ---- park land: every park sits on its own piece of land next to its island town (it counts as that island for borders and passports)
+function pkLandRect(S) { const F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), L = S.big ? PK_BIG : PK_SMALL; return F.rect(-(L.W + 10), (L.W1 || L.W) + 10, S.big ? -30 : -22, L.D + 10); }
+for (const S of PK_SITES) { S.land = pkLandRect(S); ISLANDS.push(S.land); const d = DESTS.find((q) => q.id === S.dest); if (d) d.park = S.land; }
+function pkLandHit(x, z, m = 0) { for (const S of PK_SITES) { const r = S.land; if (x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m) return true; } return false; }
+function pkLocal(R, x, z) { const a = R.g.rotation.y, c = Math.cos(a), s = Math.sin(a); return [R.g.position.x + x * c + z * s, R.g.position.z - x * s + z * c]; } // ride → park coordinates
+function pkMeshTo(group, parts, mat = vcolMat, shadow = false) { if (!parts.length) return null; const m = new THREE.Mesh(mergeAll(parts), mat); m.castShadow = shadow; m.receiveShadow = true; group.add(m); return m; }
+function pkAddRide(P, sp) {
+  const R = { id: PARK.rides.length, kind: sp.kind, name: sp.name, price: sp.price || 5, park: P, g: new THREE.Group(), riding: false, n: 1, def: sp.coaster ? PK_COASTERS[sp.coaster] : (sp.def || {}) };
+  R.g.position.set(sp.x || 0, 0, sp.z || 0); R.g.rotation.y = sp.ry || 0; P.g.add(R.g); PK_KINDS[sp.kind].build(R);
+  let ent = sp.ent; const F = P.F, box = (x0, x1, z0, z1, h) => { const a = pkLocal(R, x0, z0), b = pkLocal(R, x1, z1); F.box(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); };
+  const post = (x, z, r, h) => { const [lx, lz] = pkLocal(R, x, z), [wx, wz] = F.W(lx, lz); addPost(wx, wz, r, h); P.foot.push([lx, lz, r + 3]); };
+  if (sp.kind === 'coaster') {
+    const st = R.stn, side = R.def.plat || 1, c = Math.cos(st.yaw), s = Math.sin(st.yaw), L2 = st.len / 2;
+    ent = pkLocal(R, st.mx + 7.4 * side * c, st.mz - 7.4 * side * s);
+    { const pts = [[-3.4 * side, -L2], [6.2 * side, -L2], [6.2 * side, L2], [-3.4 * side, L2]].map(([x, z]) => pkLocal(R, st.mx + x * c + z * s, st.mz - x * s + z * c)); const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]); F.box(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), st.y + 5); P.foot.push([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2, st.len / 2 + 4]); }
+    for (const [x, z, h] of R.posts) post(x, z, (R.def.supR || 0.32) + 0.25, h);
+    for (let i = 0; i < R.tr.N; i += 24) { const [lx, lz] = pkLocal(R, R.tr.pos[i * 3], R.tr.pos[i * 3 + 2]); P.foot.push([lx, lz, 5]); }
+  } else if (sp.kind === 'wheel') { const Rw = R.def.r || 18; box(-Rw * 0.72, Rw * 0.72, -3.6, 3.6, 6); P.foot.push([sp.x, sp.z, Rw]); }
+  else if (sp.kind === 'carousel') post(0, 0, 10.3, 9);
+  else if (sp.kind === 'cups') post(0, 0, 10.6, 3.5);
+  else if (sp.kind === 'swings') { post(0, 0, 1.6, 16); P.foot.push([sp.x, sp.z, 13]); }
+  else if (sp.kind === 'drop') { post(0, 0, 4.3, (R.def.h || 55) + 6); P.foot.push([sp.x, sp.z, 9]); }
+  else if (sp.kind === 'ship') { box(-4.6, 4.6, -10.2, 10.2, 16); P.foot.push([sp.x, sp.z, 22]); }
+  else if (sp.kind === 'bumper') { box(-14.4, 14.4, -10.4, 10.4, 6.4); P.foot.push([sp.x, sp.z, 18]); }
+  const [ex, ez] = F.W(ent[0], ent[1]), [cx, cz] = F.W(sp.x || ent[0], (sp.z ?? ent[1] + 1)); R.ex = ex; R.ez = ez; R.xyaw = Math.atan2(ex - cx, ez - cz); R.lent = ent;
+  // a glowing ring where you stand to get on, and a sign with the ride's name and price
+  { const ring = new THREE.Mesh(PARK.ringGeo, PARK.ringMat); ring.position.set(ent[0], 0.35, ent[1]); P.g.add(ring);
+    const [dx, dz] = [ent[0] - (sp.x ?? ent[0]), ent[1] - (sp.z ?? ent[1] - 1)], dl = Math.hypot(dx, dz) || 1, sx = ent[0] + dz / dl * 2.2, sz = ent[1] - dx / dl * 2.2;
+    P.parts.push(boxAt(0.18, 3.2, 0.18, sx, 1.6, sz, 0x2b2e33)); const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.95), pkSignMat(`${sp.name.toUpperCase()} · $${R.price}`, '#ffffff', 768, 150, '#e63946')); sg.position.set(sx, 3.55, sz); sg.rotation.y = Math.atan2(dx, dz); P.g.add(sg); { const sb = sg.clone(); sb.rotation.y += Math.PI; P.g.add(sb); } P.foot.push([ent[0], ent[1], 3]); }
+  PARK.rides.push(R); P.rides.push(R); return R;
+}
+function pkBuilding(P, b, kind) { // a restaurant or Discovery World: built facing its door, with a sign over the door
+  const yaw = Math.atan2(b.door[0], b.door[1]), Q = [], w = b.w, d = b.d, ins = (g) => { g.rotateY(yaw); g.translate(b.x, 0, b.z); return g; };
+  if (kind === 'rest' && !P.big) b = { ...b, food: P.id === 'ny' ? 'Big Apple Deli' : P.id === 'paris' ? 'Crêperie Lumière' : b.food }; /* New York and Paris get their own cafés */
+  const br = kind === 'rest' ? RESTAURANTS[pkFoodIx(b.food)] : null, wall = br ? br.wall : 0xe8f1f8, c1 = br ? br.col : 0x2a9d8f, c2 = br ? br.col2 : 0xffb703, alongX = Math.abs(Math.sin(yaw)) < 0.5, ww = alongX ? w : d, dd = alongX ? d : w;
+  Q.push(boxAt(ww, 7, dd, 0, 3.5, 0, wall), boxAt(ww + 0.6, 0.8, dd + 0.6, 0, 7.4, 0, c2), boxAt(ww + 0.2, 0.5, dd + 0.2, 0, 0.25, 0, 0x5b6168));
+  Q.push(boxAt(3, 3.1, 0.12, 0, 1.55, dd / 2 + 0.02, 0x14202a), boxAt(ww * 0.32, 2.4, 0.1, -ww * 0.3, 2.2, dd / 2 + 0.02, 0x1e2a33), boxAt(ww * 0.32, 2.4, 0.1, ww * 0.3, 2.2, dd / 2 + 0.02, 0x1e2a33));
+  for (let i = 0; i < Math.round(ww / 1.2); i++) Q.push(boxAt(1.2, 0.16, 2.2, -ww / 2 + 0.6 + i * 1.2, 3.9, dd / 2 + 1.1, i % 2 ? 0xffffff : c1));
+  if (kind === 'disco') { Q.push(colorize(new THREE.SphereGeometry(dd * 0.38, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 7.8, -dd * 0.05), 0xdfe7f2), pkCyl(0.25, 0.25, 10, -ww / 2 - 4, 0, dd / 2 + 3, 0x9aa0a8, 8)); // the planetarium dome, and a big dinosaur out front
+    const dino = [boxAt(2.6, 2.4, 6, 0, 4.2, 0, 0x5e8c31), boxAt(1.6, 2.6, 1.6, 0, 6, 3.2, 0x5e8c31), boxAt(1.8, 1.4, 2.6, 0, 7.4, 4.4, 0x6aa33a), boxAt(0.7, 3.2, 0.9, -0.9, 1.6, -0.8, 0x5e8c31), boxAt(0.7, 3.2, 0.9, 0.9, 1.6, -0.8, 0x5e8c31), boxAt(1.2, 1.2, 5.5, 0, 3.8, -5.2, 0x5e8c31).rotateX(0.18), boxAt(0.5, 1.4, 0.5, -0.8, 5, 2.6, 0x5e8c31).rotateX(-0.6), boxAt(0.5, 1.4, 0.5, 0.8, 5, 2.6, 0x5e8c31).rotateX(-0.6), boxAt(1.9, 0.3, 0.9, 0, 6.9, 5.3, 0xffffff)];
+    for (const g of dino) Q.push(g.rotateY(0.6).translate(ww / 2 + 5, 0, dd / 2 + 5)); }
+  P.parts.push(...Q.map(ins));
+  const sm = pkSignMat((kind === 'disco' ? 'DISCOVERY WORLD' : br.name.toUpperCase()), kind === 'disco' ? '#ffd166' : br.sign, 1024, 150, kind === 'disco' ? '#14213d' : '#ffffff'), sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(ww - 2, 16), 2.3), sm);
+  { const [x, z] = [b.x + Math.sin(yaw) * (dd / 2 + 0.08), b.z + Math.cos(yaw) * (dd / 2 + 0.08)]; sg.position.set(x, 5.4, z); sg.rotation.y = yaw; P.g.add(sg); }
+  const F = P.F, hw = ww / 2, hd = dd / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), cn = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, z]) => [b.x + x * cs + z * sn, b.z - x * sn + z * cs]);
+  F.box(Math.min(...cn.map((q) => q[0])), Math.max(...cn.map((q) => q[0])), Math.min(...cn.map((q) => q[1])), Math.max(...cn.map((q) => q[1])), 8);
+  if (kind === 'disco') { const [px, pz] = F.W(b.x + (ww / 2 + 5) * cs + (dd / 2 + 5) * sn, b.z - (ww / 2 + 5) * sn + (dd / 2 + 5) * cs); addPost(px, pz, 3.2, 9); }
+  P.foot.push([b.x, b.z, Math.max(ww, dd) / 2 + 6]);
+  const [lx, lz] = [b.x + sn * (hd + 0.2), b.z + cs * (hd + 0.2)], [dx, dz] = F.W(lx, lz), nx = Math.sin(yaw + F.yaw), nz = Math.cos(yaw + F.yaw);
+  const sp = kind === 'rest' ? { dx, dz, nx, nz, type: 'restaurant', brand: pkFoodIx(b.food), park: P.name } : { dx, dz, nx, nz, type: 'discovery', name: `Discovery World · ${P.name}`, park: P.name, big: !!b.big };
+  shopsData.push(sp); { const r = F.rect(Math.min(...cn.map((q) => q[0])), Math.max(...cn.map((q) => q[0])), Math.min(...cn.map((q) => q[1])), Math.max(...cn.map((q) => q[1]))); mapPaint.push({ ...r, c: kind === 'disco' ? '#5a7bb5' : '#b9734a' }); }
+  return sp;
+}
+function pkBuildPark(S, d) {
+  const L = S.big ? PK_BIG : PK_SMALL, F = lotFrame({ cx: S.x, cz: S.z }, S.fx, S.fz), W0 = -L.W, W1 = L.W1 || L.W, D = L.D;
+  const P = { id: S.dest, name: S.name, big: !!S.big, S, d, F, g: new THREE.Group(), rides: [], foot: [], parts: [], lamps: [], gx: S.x, gz: S.z };
+  P.g.position.set(S.x, 0, S.z); P.g.rotation.y = F.yaw; scene.add(P.g); PARK.parks.push(P);
+  { const [mx, mz] = F.W((W0 + W1) / 2, D / 2); P.cx = mx; P.cz = mz; P.rad = Math.hypot(W1 - W0, D) / 2; }
+  // the road from the town to the gate
+  { const [x0, z0, x1, z1] = S.road, len = Math.hypot(x1 - x0, z1 - z0) + 10, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; roadStrip(len, mx, mz, alongX); mapPaint.push(alongX ? { x0: mx - len / 2, x1: mx + len / 2, z0: mz - 8, z1: mz + 8, c: '#8b879c' } : { x0: mx - 8, x1: mx + 8, z0: mz - len / 2, z1: mz + len / 2, c: '#8b879c' }); }
+  // grass, paths and plazas
+  const G = [boxAt(W1 - W0 + 16, 0.06, D + 26, (W0 + W1) / 2, 0.01, D / 2 - 5, 0x86c05e)];
+  for (const [x0, z0, x1, z1] of L.paths) G.push(boxAt(x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, 0.035, (z0 + z1) / 2, 0xead9b8));
+  for (const [x, z, r] of L.plazas) G.push(pkCyl(r, r, 0.07, x, 0.02, z, 0xf3e6cb, 48));
+  pkMeshTo(P.g, G); mapPaint.push({ ...F.rect(W0 - 8, W1 + 8, -18, D + 8), c: '#86c05e' }); for (const [x0, z0, x1, z1] of L.paths) mapPaint.push({ ...F.rect(x0, x1, z0, z1), c: '#e2cfa8' });
+  // the fence all the way around, with the gate at the front
+  { const fx0 = W0 - 5, fx1 = W1 + 5, fz0 = -2, fz1 = D + 5, segs = [[fx0, fz0, -14, fz0], [14, fz0, fx1, fz0], [fx1, fz0, fx1, fz1], [fx1, fz1, fx0, fz1], [fx0, fz1, fx0, fz0]];
+    for (const [x0, z0, x1, z1] of segs) { const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; P.parts.push(boxAt(0.12, 0.12, len, 0, 1.6, 0, 0x2a9d8f).rotateY(a).translate(mx, 0, mz), boxAt(0.1, 0.1, len, 0, 0.8, 0, 0x2a9d8f).rotateY(a).translate(mx, 0, mz)); for (let k = 0; k <= Math.round(len / 4); k++) P.parts.push(boxAt(0.16, 1.8, 0.16, x0 + (x1 - x0) * k / Math.round(len / 4), 0.9, z0 + (z1 - z0) * k / Math.round(len / 4), 0x264653)); F.box(Math.min(x0, x1) - 0.2, Math.max(x0, x1) + 0.2, Math.min(z0, z1) - 0.2, Math.max(z0, z1) + 0.2, 1.8); }
+    // the gate: two tall towers and a big sign with the park's name
+    const GC = S.big ? 0x9b5de5 : 0xf72585, GC2 = S.big ? 0xffd166 : 0x4cc9f0, gw = S.big ? 34 : 28, gh = S.big ? 16 : 11;
+    for (const sx of [-1, 1]) { P.parts.push(boxAt(3.2, gh, 3.2, sx * (gw / 2 + 1.6), gh / 2, -2, GC), colorize(new THREE.ConeGeometry(2.8, 4.4, 4).rotateY(Math.PI / 4).translate(sx * (gw / 2 + 1.6), gh + 2.2, -2), GC2), colorize(new THREE.SphereGeometry(0.6, 10, 8).translate(sx * (gw / 2 + 1.6), gh + 4.8, -2), 0xffffff)); F.box(sx * (gw / 2 + 1.6) - 1.7, sx * (gw / 2 + 1.6) + 1.7, -3.7, -0.3, gh); }
+    P.parts.push(boxAt(gw + 6, 3.4, 1.0, 0, gh - 1.6, -2, GC2), boxAt(gw + 6.6, 0.5, 1.3, 0, gh + 0.2, -2, GC));
+    const sm = pkSignMat(S.name.toUpperCase(), '#ffffff', 1024, 128, S.big ? '#7209b7' : '#e63946');
+    for (const sd of [-1, 1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(gw + 4, 2.6), sm); sg.position.set(0, gh - 1.6, -2 + sd * 0.53); sg.rotation.y = sd < 0 ? Math.PI : 0; P.g.add(sg); }
+    const blub = []; for (let k = 0; k < 26; k++) blub.push(boxAt(0.3, 0.3, 0.3, -gw / 2 - 2.6 + k * (gw + 5.2) / 25, gh - 3.5, -2.6)); pkMeshTo(P.g, blub, pkMats().bulb);
+    // ticket booths on both sides of the gate
+    for (const sx of [-1, 1]) { const bx = sx * (gw / 2 + 7), bz = -8; P.parts.push(boxAt(4.2, 3, 3.2, bx, 1.5, bz, 0xfff3e0), boxAt(4.8, 0.4, 3.8, bx, 3.2, bz, GC), boxAt(2.4, 1.2, 0.08, bx, 1.9, bz - 1.62, 0x1e2a33), boxAt(4.2, 0.12, 0.9, bx, 1.1, bz - 1.95, 0x8b5a2b));
+      const tg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.8), pkSignMat('TICKETS', '#ffffff', 512, 110, '#2a9d8f')); tg.position.set(bx, 2.85, bz - 1.65); tg.rotation.y = Math.PI; P.g.add(tg); F.box(bx - 2.2, bx + 2.2, bz - 1.7, bz + 1.7, 3.4);
+      const [wx, wz] = F.W(bx, bz - 3.2); PARK.booths.push({ x: wx, z: wz, park: P }); const ring = new THREE.Mesh(PARK.ringGeo, PARK.ringMat); ring.position.set(bx, 0.35, bz - 3.2); P.g.add(ring); }
+    { const [mx, mz] = F.W(0, -12); P.gateX = mx; P.gateZ = mz; }
+  }
+  for (const sp of L.rides) pkAddRide(P, sp);
+  for (const b of L.rest) pkBuilding(P, b, 'rest');
+  if (L.disco) P.disco = pkBuilding(P, L.disco, 'disco');
+  if (L.castle) { buildCastle(F, L.castle[0], L.castle[1]); P.foot.push([L.castle[0], L.castle[1], 30]); }
+  // snack carts, benches and lamps
+  for (const [x, z, c] of L.kiosks) { P.parts.push(boxAt(2.6, 1.1, 1.6, x, 0.75, z, c), boxAt(2.8, 0.1, 1.8, x, 1.35, z, 0xffffff), pkCyl(0.05, 0.05, 2.2, x, 1.35, z, 0x9aa0a8, 6), colorize(new THREE.ConeGeometry(1.9, 0.8, 8).translate(x, 3.8, z), c), boxAt(0.5, 0.5, 0.5, x - 0.8, 1.65, z, 0xffafcc), boxAt(0.5, 0.5, 0.5, x + 0.8, 1.65, z, 0xbde0fe)); const [wx, wz] = F.W(x, z); addPost(wx, wz, 1.4, 2); PARK.kiosks.push({ x: wx, z: wz, park: P }); P.foot.push([x, z, 4]); }
+  for (const [x, z] of L.benches) { P.parts.push(boxAt(2.2, 0.12, 0.7, x, 0.5, z, 0x8b5a2b), boxAt(2.2, 0.6, 0.1, x, 0.85, z + 0.3, 0x8b5a2b), boxAt(0.1, 0.45, 0.6, x - 1, 0.22, z, 0x2b2e33), boxAt(0.1, 0.45, 0.6, x + 1, 0.22, z, 0x2b2e33)); P.foot.push([x, z, 2]); }
+  { const bl = []; for (let z = 12; z < Math.min(D, S.big ? 190 : 180); z += 18) for (const sx of [-1, 1]) { const x = sx * (S.big ? 12 : 8); P.parts.push(boxAt(0.16, 4.2, 0.16, x, 2.1, z, 0x264653), boxAt(0.5, 0.12, 0.5, x, 4.25, z, 0x264653)); bl.push(boxAt(0.4, 0.4, 0.4, x, 4.5, z)); P.foot.push([x, z, 1.5]); } pkMeshTo(P.g, bl, pkMats().bulb); }
+  pkMeshTo(P.g, P.parts, vcolMat, true); P.parts = null;
+  // trees wherever there is room
+  { const rnd = mulberry32(777 + Math.round(S.x) * 7 + Math.round(S.z)), onPath = (x, z) => L.paths.some(([a, b, c, e]) => x > a - 5 && x < c + 5 && z > b - 5 && z < e + 5) || L.plazas.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + 5);
+    const N = S.big ? 260 : 70; for (let k = 0; k < N; k++) { const x = W0 + rnd() * (W1 - W0), z = 4 + rnd() * (D - 4); if (onPath(x, z) || P.foot.some(([fx, fz, r]) => Math.hypot(x - fx, z - fz) < r + 3)) continue; const [wx, wz] = F.W(x, z); extraPalms.push([wx, wz, true]); } }
+  P.g.updateMatrixWorld(true); MAP_LABELS.push([S.name, P.cx, P.cz, S.big ? 1 : 0]);
+  return P;
+}
+function pkBuildAll() {
+  PARK.ringGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true);
+  PARK.ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  for (const S of PK_SITES) { const d = DESTS.find((q) => q.id === S.dest); if (d) pkBuildPark(S, d); }
+}
+// landmarks on the new islands
+function pkFeature(d) {
+  const I = d.rect;
+  if (d.town.feature === 'liberty') { buildLiberty(3010, 1300, -1, 0); MAP_LABELS.push(['Statue of Liberty', 3010, 1300, 0]); }
+  if (d.town.feature === 'eiffel') { const T = buildEiffel(-2145, -2440, 0, 1); buildChamp(T.F, 70, 136, 26); MAP_LABELS.push(['Eiffel Tower', -2145, -2440, 0]); }
+  if (d.town.feature === 'wonder') { // a welcome plaza with a fountain and a big sign on the way to the park
+    const F = lotFrame({ cx: (I.x0 + I.x1) / 2 + 160, cz: (I.z0 + I.z1) / 2 }, 0, 1), P = [pkCyl(18, 18, 0.3, 0, 0, 0, 0xf3e6cb, 40), pkCyl(9, 9.5, 0.9, 0, 0, 0, 0xffc8dd, 32), pkCyl(1.2, 1.6, 4, 0, 0, 0, 0xfff5fa, 16), pkCyl(3, 2.2, 0.6, 0, 4, 0, 0xffc8dd, 20)];
+    F.mesh(P); F.mesh([pkCyl(8.6, 8.6, 0.1, 0, 0.75, 0, 0xffffff), colorize(new THREE.ConeGeometry(2.6, 3, 12, 1, true).translate(0, 6.2, 0), 0xffffff)], pkMats().water); { const [x, z] = F.W(0, 0); addPost(x, z, 9.6, 1.2); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, [x, z] = F.W(Math.cos(a) * 24, Math.sin(a) * 24); extraPalms.push([x, z, true]); }
+  }
+}
 const nearAnnexRoad = (x, z, pad) => { for (const k in ANNEX) for (const [ax, c, a0, a1] of ANNEX[k].roads) { const along = ax === 'x' ? x : z, off = ax === 'x' ? z : x; if (along > a0 - pad && along < a1 + pad && Math.abs(off - c) < 8 + pad) return true; } return false; };
 function annexLots(A, rnd) {
   const R = A.rect, out = [], segD = (x, z, r) => { const [ax, c, a0, a1] = r, along = ax === 'x' ? x : z, off = ax === 'x' ? z : x, t = clamp(along, a0, a1); return Math.hypot(along - t, off - c); };
-  const inside = (x, z, m) => x > R.x0 + m && x < R.x1 - m && z > R.z0 + m && z < R.z1 - m && (A.west === undefined || x > A.west);
+  const inside = (x, z, m) => x > R.x0 + m && x < R.x1 - m && z > R.z0 + m && z < R.z1 - m && (A.west === undefined || x > A.west) && !pkLandHit(x, z, m + 6);
   A.roads.forEach((r, ri) => {
     const [ax, c, a0, a1] = r;
     for (const sd of [-1, 1]) for (let a = a0 + 14; a < a1 - 8; a += 23) {
@@ -698,8 +885,11 @@ const COUNTRY = {
   coco: { name: 'Coco Cay', long: 'Coco Cay Islands', ink: '#e76f51', flag: ['#2a9d8f', '#ffe29a', '#e76f51'] },
   pino: { name: 'Pino Alto', long: 'Principality of Pino Alto', ink: '#3a5a40', flag: ['#3a5a40', '#d8cbb0', '#7a6a58'] },
   space: { name: 'Space Coast', long: 'Space Coast', ink: '#6a2fb8', flag: ['#14213d', '#ffffff', '#7b2cbf'] },
+  ny: { name: 'New York', long: 'New York Island', ink: '#1d3557', flag: ['#1d3557', '#ffffff', '#7fb8a4'] },
+  paris: { name: 'Paris', long: 'Paris Island', ink: '#002395', flag: ['#002395', '#ffffff', '#ed2939'] },
+  wonder: { name: 'Wonder Island', long: 'Wonder Island', ink: '#7209b7', flag: ['#9b5de5', '#fee440', '#00bbf9'] },
 };
-const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60 || (d.annex && rectD(d.annex, x, z) < 60));
+const destAt = (x, z) => DESTS.find((d) => rectD(d.rect, x, z) < 60 || (d.annex && rectD(d.annex, x, z) < 60) || (d.park && rectD(d.park, x, z) < 60));
 const MAP = { x0: -2900, z0: -2900, w: 6000, h: 6100, px: 2048 };
 function rectD(r, x, z) { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1); return dx === 0 && dz === 0 ? 0 : Math.hypot(dx, dz); }
 // ---------------------------------------------------------------- Lickmore Hills: rolling green hills southwest of the city, with winding roads you drive up and over
@@ -871,6 +1061,9 @@ const BRIDGES = [
   { name: 'Brisa Bridge', to: 'brisa', from: 'coral', pts: [[-538, -2410], [-1016, -2410]], link: [278, -1154, -2410, true] },
   { name: 'Coco Cay Bridge', to: 'coco', from: 'bay', pts: [[1908, 2610], [2416, 2610]], link: [48, 2439, 2610, true] },
   { name: 'Pino Alto Bridge', to: 'pino', from: 'bay', pts: [[1562, 2610], [1084, 2610]], link: [278, 945, 2610, true] },
+  { name: 'New York Bridge', to: 'ny', pts: [[848, 840], [1950, 1310], [2316, 1310]], link: [46, 2339, 1310, true] },
+  { name: 'Paris Bridge', to: 'paris', from: 'brisa', pts: [[-1638, -2290], [-2016, -2290]], link: [276, -2154, -2290, true] },
+  { name: 'Wonder Bridge', to: 'wonder', from: 'space', pts: [[-1740, 700], [-1760, 1260], [-1900, 1410], [-2034, 1410]], link: [308, -2188, 1410, true] },
 ];
 function nearBridge(x, z, pad = 4) { for (const br of BRIDGES) for (let i = 0; i < br.pts.length - 1; i++) { const [ax, az] = br.pts[i], [bx, bz] = br.pts[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 8 + pad) return true; } return false; }
 function buildBridges() {
@@ -901,7 +1094,7 @@ function buildBridges() {
 
 // ---- borders: a passport control station on every bridge, just before you arrive · the gate stays down until you show your passport
 const BORDERS = [];
-const BORDER_COL = { isla: '#2a9d8f', marco: '#c8372d', coral: '#e8673a', luz: '#c98a12', bay: '#3a86ff', space: '#7b2cbf', saratoga: '#2d6a4f', brisa: '#2f6fb2', coco: '#e76f51', pino: '#3a5a40' };
+const BORDER_COL = { isla: '#2a9d8f', marco: '#c8372d', coral: '#e8673a', luz: '#c98a12', bay: '#3a86ff', space: '#7b2cbf', saratoga: '#2d6a4f', brisa: '#2f6fb2', coco: '#e76f51', pino: '#3a5a40', ny: '#1d3557', paris: '#002395', wonder: '#9b5de5' };
 function buildBorder(br, segs, hAt, total) {
   const v = total - 180, sg = segs.find((q) => v >= q.s0 - 0.01 && v <= q.s0 + q.l + 0.01) || segs[segs.length - 1], gx = sg.a[0] + sg.dx * (v - sg.s0), gz = sg.a[1] + sg.dz * (v - sg.s0), gy = hAt(v);
   const dd = DESTS.find((q) => q.id === br.to), place = dd ? dd.name : (COUNTRY[br.to] && COUNTRY[br.to].name) || 'Space Coast', col = (COUNTRY[br.to] && COUNTRY[br.to].ink) || BORDER_COL[br.to] || '#1d3a6e';
@@ -1683,7 +1876,7 @@ function buildWorld() {
   const plaza = blocks.find((b) => b.kind === 'plaza');
   for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; addPalm(plaza.cx + Math.cos(a) * 26, plaza.cz + Math.sin(a) * 26); }
   for (let k = 0; k < 16; k++) addPalm(rr(-LAND - 34, -LAND - 8), rr(-LAND + 40, LAND - 40));
-  for (const [x, z] of extraPalms) addPalm(x, z);
+  for (const [x, z, pk] of extraPalms) if (pk || !pkLandHit(x, z, 4)) addPalm(x, z);
   const trunkGeo = new THREE.CylinderGeometry(0.15, 0.27, 1, 7, 10, true); trunkGeo.translate(0, 0.5, 0);
   { const p = trunkGeo.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + 0.9 * y * y); const band = 0.82 + 0.18 * (Math.floor(y * 22) % 2); col[i * 3] = 0.42 * band; col[i * 3 + 1] = 0.32 * band; col[i * 3 + 2] = 0.22 * band; } trunkGeo.setAttribute('color', new THREE.BufferAttribute(col, 3)); trunkGeo.computeVertexNormals(); }
   const frondGeo = (() => {
@@ -1766,7 +1959,7 @@ const ferris = { wheel: null, gond: null, a: 0, x: 0, z: 0 };
 // ---------------------------------------------------------------- street names: every road in the city and in the island towns, with green signs at the corners
 const CITY_ST_NS = ['Beach Boulevard', 'Marisol Avenue', 'Harbor Street', 'Pelican Avenue', 'Royal Palm Avenue', 'Mission Street', 'Central Avenue', 'Bay Street', 'Seaview Avenue', 'Flamingo Avenue', 'Ocean Boulevard', 'Port Avenue', 'Dockside Drive'];
 const CITY_ST_EW = ['Bayfront Drive', 'Coral Way', 'Palm Avenue', 'Mango Street', 'Calle Luna', 'Hibiscus Avenue', 'Main Street', 'Jasmine Street', 'Calle Sol', 'Orchid Avenue', 'Sunset Avenue', 'Seagrape Street', 'Lighthouse Road'];
-const TOWN_ST = { marco: ['Via Marco', 'Fountain Street', 'Canal Street', 'Harbor Way', 'Airport Road'], coral: ['Lighthouse Lane', 'Net Street', 'Wharf Road', 'Coral Street', 'Airport Road'], luz: ['Calle Volcán', 'Cypress Lane', 'Calle Mayor', 'Vineyard Road', 'Airport Road'], bay: ['Boardwalk Avenue', 'Ferris Street', 'Shell Street', 'Dune Road', 'Airport Road'], brisa: ['Windmill Lane', 'Sail Street', 'Breeze Road', 'Harbor Steps', 'Airport Road'], coco: ['Lagoon Drive', 'Coconut Lane', 'Palm Street', 'Sunset Strip', 'Airport Road'], pino: ['Castle Road', 'Pine Street', 'Market Street', 'Forest Way', 'Airport Road'] };
+const TOWN_ST = { marco: ['Via Marco', 'Fountain Street', 'Canal Street', 'Harbor Way', 'Airport Road'], coral: ['Lighthouse Lane', 'Net Street', 'Wharf Road', 'Coral Street', 'Airport Road'], luz: ['Calle Volcán', 'Cypress Lane', 'Calle Mayor', 'Vineyard Road', 'Airport Road'], bay: ['Boardwalk Avenue', 'Ferris Street', 'Shell Street', 'Dune Road', 'Airport Road'], brisa: ['Windmill Lane', 'Sail Street', 'Breeze Road', 'Harbor Steps', 'Airport Road'], coco: ['Lagoon Drive', 'Coconut Lane', 'Palm Street', 'Sunset Strip', 'Airport Road'], pino: ['Castle Road', 'Pine Street', 'Market Street', 'Forest Way', 'Airport Road'] , ny: ['Broadway', 'Fifth Avenue', 'Liberty Street', 'Park Avenue', 'Airport Road'], paris: ['Rue de Rivoli', 'Boulevard Saint-Germain', 'Avenue des Champs', 'Rue Lafayette', 'Airport Road'], wonder: ['Dream Street', 'Rainbow Road', 'Coaster Way', 'Carousel Lane', 'Airport Road'] };
 const STREET_REG = [];
 for (let i = 0; i <= NB; i++) STREET_REG.push({ name: CITY_ST_NS[i], ax: 'z', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' }, { name: CITY_ST_EW[i], ax: 'x', c: roadC(i), a0: -HALF - 8, a1: HALF + 8, area: 'Solano' });
 const shortSt = (n) => n.replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Road$/, ' Rd').replace(/ Lane$/, ' Ln').toUpperCase();
@@ -1944,7 +2137,7 @@ function islandFeature(d, addB) {
   }
 }
 function townZone(addB, d) {
-  const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = ['volcano', 'ferris', 'windmills', 'lagoon', 'castle'].includes(T.feature) ? 2 : 3, trees = [];
+  const I = d.rect, T = d.town, X0 = I.x0, Z0 = I.z0, czm = (I.z0 + I.z1) / 2, ncx = ['volcano', 'ferris', 'windmills', 'lagoon', 'castle', 'liberty', 'eiffel', 'wonder'].includes(T.feature) ? 2 : 3, trees = [];
   islandTerrain(I, T.ground); if (ANNEX[d.id]) buildAnnex(addB, d, ANNEX[d.id]);
   flat(560, 40, new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.8 }), X0 + 340, 0.05, Z0 + 70); flat(170, 46, aprMat, X0 + 170, 0.04, Z0 + 117);
   addB(X0 + 170, Z0 + 160, 60, 24, 9.2, 0, 0x2f5563, 0); addBox(X0 + 140, X0 + 200, Z0 + 148, Z0 + 172, 9.2);
@@ -2039,12 +2232,14 @@ function updateWheel(dt) {
   if (ferris.a - wheelRide.start >= Math.PI * 2) endWheel(true);
 }
 function endWheel(done) {
+  if (game.wheel && game.wheel.park) { pkRideEnd(done); return; }
   game.wheel = null; ferris.cabin.visible = false; player.h.root.visible = true;
   const x = ferris.x + 1.6, z = ferris.z + 7; player.pos.set(x, surfaceH(x, z) + 0.05, z); player.vel.set(0, 0, 0); player.onGround = false; player.yaw = Math.PI; cam.yaw = 0; cam.pitch = 0.2; cam.init = false;
   if (!done) fadeFlash('The operator stops the wheel…', 0.6);
   toast(done ? 'What a view! Come back any time' : 'You hop off the Ferris wheel');
 }
 function updateDests(dt) {
+  pkTick(dt);
   for (const T of TURBINES) T.hub.rotation.z -= dt * T.sp; // the wind turbines on Isla Brisa
   if (!ferris.wheel || Math.hypot(camera.position.x - ferris.x, camera.position.z - ferris.z) > 1600) return;
   ferris.a += dt * (game.wheel ? 0.12 : 0.07); ferris.wheel.rotation.z = ferris.a;
@@ -3521,6 +3716,7 @@ function buildPlaces() {
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
   add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
+  pkPlaces(add);
   { const s = liftSpot(false); add('Frost Peak Chairlift', s.x, s.z, 'place', 'chairlift chair lift ski lift lift chair frost peak gondola', { pop: 2 }); }
   add('Frost Peak Sled Hill', (SLED.x0 + SLED.x1) / 2, SLED.z0 - 6, 'place', 'sled sledding sledge toboggan sled hill magic carpet frost peak snow', { pop: 2 });
   for (const rk of RINKS) add(rk.name, rk.x + rk.w / 2 + 5, rk.z, 'place', 'ice skating rink skate skates ice' + (rk.city ? ' downtown plaza central' : ' mountain frost peak'), { pop: 8 });
@@ -3914,7 +4110,7 @@ function extraZones(addB, roofBoxes, blink) {
   instanced(boxAt(0.5, 0.3, 0.5, 0, 0.15, 0), lampMat, rl, (it, p, q, s) => { p.set(it.x, 0, it.z); q.identity(); s.set(1, 1, 1); }, { cast: false, receive: false });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(150, 13), signMat.clone()); sign.material.map = textTex('SOLANO INTERNATIONAL', 2048, 176, '#ffffff'); sign.material.color.setRGB(0.9, 1.6, 1.5); sign.position.set(-135, 25, 799); sign.rotation.y = Math.PI; scene.add(sign); signs.push(sign);
   flight.m = makeAirliner();
-  portZone(addB, roofBoxes, blink); islandZone(addB); buildMilitary(addB); for (const d of DESTS) if (d.town) townZone(addB, d);
+  portZone(addB, roofBoxes, blink); islandZone(addB); buildMilitary(addB); for (const d of DESTS) if (d.town) townZone(addB, d); for (const d of DESTS) if (d.town) pkFeature(d); pkBuildAll();
   lots.push({ x0: -270, x1: -30, z0: 690, z1: 770, y: 0 }, { x0: 560, x1: 680, z0: 150, z1: 290, y: 0 });
   blocks.push({ cx: -494, cz: 0, kind: 'walk', rect: { x0: -497, x1: -491, z0: -380, z1: 380 } }, { cx: -120, cz: 795, kind: 'walk', rect: { x0: -280, x1: 40, z0: 793, z1: 798.5 } }, { cx: 690, cz: 65, kind: 'walk', rect: { x0: 596, x1: 784, z0: 31, z1: 99 } });
 }
@@ -4514,6 +4710,765 @@ const RESTAURANTS = [
     { name: 'Lo mein noodles', price: 9, heal: 60, fed: 240, look: ['bowl', 0xc8372d, 0xe9c46a, 0x8b5a2b] }, { name: 'Pork dumplings', price: 7, heal: 45, fed: 180, look: ['slices', 0xf4efe4, 0xe9e2d0] },
     { name: 'Fried rice', price: 8, heal: 55, fed: 210, look: ['mound', 0xf2c14e, 0x8ac926, 0xd62828] }, { name: 'Bubble tea', price: 5, heal: 20, fed: 80, look: ['glass', 0xc68642, 0x2b2b30] }] },
 ];
+// ---- food in the parks (new restaurants that use the same restaurant inside)
+const PK_FOOD = [
+  { name: 'Coaster Café', key: 'coaster cafe corn dog cotton candy lemonade park food', col: 0xff5d8f, col2: 0xffd166, wall: 0xfff3e0, sign: '#ff5d8f', menu: [
+    { name: 'Corn dog', price: 5, heal: 35, fed: 140, look: ['tacos', 0xd99a4e, 0xb5651d, 0xffd166] }, { name: 'Cotton candy', price: 4, heal: 15, fed: 60, look: ['mound', 0xffafcc, 0xcdb4db, 0xbde0fe] },
+    { name: 'Giant pretzel', price: 5, heal: 30, fed: 120, look: ['slices', 0xb5651d, 0xf4efe4] }, { name: 'Pink lemonade', price: 3, heal: 15, fed: 60, look: ['glass', 0xffafcc, 0xffffff] }] },
+  { name: 'Galaxy Burger', key: 'galaxy burger burgers fries shake space food', col: 0x3a86ff, col2: 0xf72585, wall: 0xe8edf7, sign: '#3a86ff', menu: [
+    { name: 'Rocket burger', price: 9, heal: 60, fed: 240, look: ['burger', 0xd99a4e, 0x5b3a29, 0x8ac926] }, { name: 'Moon fries', price: 4, heal: 25, fed: 100, look: ['slices', 0xf2c14e, 0xffd166] },
+    { name: 'Star shake', price: 5, heal: 20, fed: 90, look: ['glass', 0x9b5de5, 0xffffff] }] },
+  { name: 'Rocket Pizza', key: 'rocket pizza pizza slice cheese pepperoni', col: 0xe63946, col2: 0x1d3557, wall: 0xf1faee, sign: '#e63946', menu: [
+    { name: 'Pepperoni slice', price: 5, heal: 35, fed: 120, look: ['pizza', 0xe0a85c, 0xf2c14e, 0xb22222] }, { name: 'Whole cheese pizza', price: 13, heal: 100, fed: 360, look: ['pizza', 0xe0a85c, 0xf6e3a1, 0xf2c14e] },
+    { name: 'Garlic knots', price: 4, heal: 20, fed: 80, look: ['mound', 0xe9c46a, 0xf4efe4, 0x8ac926] }, { name: 'Fizzy soda', price: 3, heal: 15, fed: 60, look: ['glass', 0xe63946, 0xffffff] }] },
+  { name: 'Dragon Grill', key: 'dragon grill turkey leg noodles bbq', col: 0xc1121f, col2: 0x2d6a4f, wall: 0xf3e9d2, sign: '#c1121f', menu: [
+    { name: 'Giant turkey leg', price: 11, heal: 80, fed: 300, look: ['mound', 0xa0522d, 0x8b4513, 0xf4efe4] }, { name: 'Fire noodles', price: 8, heal: 55, fed: 210, look: ['bowl', 0xc1121f, 0xe9c46a, 0x8b5a2b] },
+    { name: 'Dragon fruit smoothie', price: 5, heal: 20, fed: 80, look: ['glass', 0xff4d9d, 0xffffff] }] },
+  { name: 'Castle Café', key: 'castle cafe pancakes cupcakes hot cocoa breakfast', col: 0xcdb4db, col2: 0xffc8dd, wall: 0xfffaf0, sign: '#9b5de5', menu: [
+    { name: 'Royal pancakes', price: 7, heal: 45, fed: 180, look: ['stack', 0xd9a55b, 0xfff3c4] }, { name: 'Princess cupcake', price: 4, heal: 20, fed: 80, look: ['mound', 0xffc8dd, 0xffffff, 0xff5d8f] },
+    { name: 'Hot cocoa', price: 3, heal: 15, fed: 60, look: ['glass', 0x6f4e37, 0xffffff] }] },
+  { name: 'Big Apple Deli', key: 'big apple deli bagel new york pizza pretzel hot dog sandwich', col: 0xe63946, col2: 0x1d3557, wall: 0xf4efe4, sign: '#e63946', menu: [
+    { name: 'New York pizza slice', price: 5, heal: 35, fed: 120, look: ['pizza', 0xe0a85c, 0xf2c14e, 0xb22222] }, { name: 'Bagel and cream cheese', price: 4, heal: 25, fed: 100, look: ['stack', 0xd9a55b, 0xf4efe4] },
+    { name: 'Hot dog', price: 4, heal: 30, fed: 110, look: ['tacos', 0xd99a4e, 0xb5651d, 0xffd166] }, { name: 'Egg cream', price: 3, heal: 15, fed: 60, look: ['glass', 0x6f4e37, 0xffffff] }] },
+  { name: 'Crêperie Lumière', key: 'creperie lumiere crepe crepes croissant paris french cafe', col: 0x002395, col2: 0xed2939, wall: 0xfdf6e3, sign: '#002395', menu: [
+    { name: 'Chocolate crêpe', price: 6, heal: 40, fed: 150, look: ['slices', 0xe9c46a, 0x5b3a29] }, { name: 'Butter croissant', price: 4, heal: 25, fed: 100, look: ['mound', 0xe0a85c, 0xf2c14e, 0xffd166] },
+    { name: 'Hot chocolate', price: 3, heal: 15, fed: 60, look: ['glass', 0x6f4e37, 0xffffff] }] },
+];
+const PK_FOOD0 = RESTAURANTS.length; for (const b of PK_FOOD) RESTAURANTS.push(b);
+const pkFoodIx = (name) => PK_FOOD0 + PK_FOOD.findIndex((b) => b.name === name);
+// ================================================================ theme parks: a fun park on every island and the giant Wonder Kingdom on Wonder Island
+// every ride is built once (its shape is shared by all the parks that have it) and you ride it in your own seat, with your family next to you
+const PARK = { parks: [], rides: [], ride: null, pass: -1, geo: {}, tex: {}, mats: null, kiosks: [], booths: [], near: null, nearT: 0, V: null };
+const PK_OPEN = 10, PK_CLOSE = 21;
+const pkOpen = () => game.tod >= PK_OPEN && game.tod < PK_CLOSE;
+function pkMats() {
+  if (PARK.mats) return PARK.mats;
+  const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
+  PARK.mats = { bulb: glow(2.2, 1.9, 1.2), bulbPink: glow(2.4, 0.9, 1.6), bulbBlue: glow(0.9, 1.6, 2.6), flame: glow(2.6, 1.7, 0.5), water: new THREE.MeshStandardMaterial({ color: 0x2bb7d0, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.86 }), glass: new THREE.MeshStandardMaterial({ color: 0x9fd8ff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35, side: THREE.DoubleSide }) };
+  return PARK.mats;
+}
+function pkSignMat(text, col, w = 1024, h = 160, bg = null) {
+  const k = text + col + (bg || ''); if (PARK.tex[k]) return PARK.tex[k];
+  const map = canvasTex(w, h, (g) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(4, h * 0.05); g.strokeRect(g.lineWidth, g.lineWidth, w - g.lineWidth * 2, h - g.lineWidth * 2); } else g.clearRect(0, 0, w, h); g.fillStyle = col; let fs = Math.round(h * 0.56); g.font = `800 ${fs}px Impact, 'Arial Black', sans-serif`; const mw = g.measureText(text).width; if (mw > w * 0.9) { fs = Math.floor(fs * w * 0.9 / mw); g.font = `800 ${fs}px Impact, 'Arial Black', sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
+  return (PARK.tex[k] = new THREE.MeshBasicMaterial({ map, transparent: !bg, color: new THREE.Color(1.5, 1.5, 1.5), depthWrite: !!bg }));
+}
+const pkCyl = (r0, r1, h, x, y, z, hex, seg = 12) => colorize(new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z), hex);
+function pkBeam(ax, ay, az, bx, by, bz, r, hex, seg = 6) {
+  const d = new THREE.Vector3(bx - ax, by - ay, bz - az), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, seg, 1); g.translate(0, L / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(ax, ay, az); return colorize(g, hex);
+}
+function pkMesh(parts, mat, shadow = true) { const m = new THREE.Mesh(mergeAll(parts), mat || vcolMat); m.castShadow = shadow; m.receiveShadow = true; return m; }
+
+// ---- roller coaster tracks: a start point and heading, then straights, turns, hills and loops
+function pkTrackPts(st, els) {
+  let x = st[0], y = st[1], z = st[2], h = st[3];
+  const P = [[x, y, z]], mark = {}, ease = (u) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+  for (const e of els) {
+    const k = e[0];
+    if (k === 'mark') { mark[e[1]] = P.length - 1; continue; }
+    if (k === 's' || k === 't') {
+      const len = k === 's' ? e[1] : Math.abs(e[2]) * Math.PI / 180 * e[1], dy = (k === 's' ? e[2] : e[3]) || 0, dh = k === 't' ? e[2] * Math.PI / 180 : 0, n = Math.max(2, Math.ceil(len / 1.5)), y0 = y, h0 = h, lin = e[k === 's' ? 3 : 4];
+      for (let i = 1; i <= n; i++) { const u0 = (i - 1) / n, u1 = i / n, ds = len / n, hm = h0 + dh * (u0 + u1) / 2; x += Math.sin(hm) * ds; z += Math.cos(hm) * ds; h = h0 + dh * u1; y = y0 + dy * (lin ? u1 : ease(u1)); P.push([x, y, z]); }
+      continue;
+    }
+    if (k === 'loop') {
+      const r = e[1], off = e[2], n = 28, fx = Math.sin(h), fz = Math.cos(h), sx = Math.cos(h), sz = -Math.sin(h), bx = x, by = y, bz = z;
+      for (let i = 1; i <= n; i++) { const a = i / n * Math.PI * 2, w = ease(i / n) * off; P.push([bx + fx * r * Math.sin(a) + sx * w, by + r * (1 - Math.cos(a)), bz + fz * r * Math.sin(a) + sz * w]); }
+      x = bx + sx * off; z = bz + sz * off;
+    }
+  }
+  return { P, end: [x, y, z, h], mark };
+}
+// roller coaster tracks from a list of corners (rounded), a height profile and vertical loops
+function pkTrackPts2(def) {
+  const C = def.path, n = C.length, r0 = def.r || 20, pts = [];
+  const seg = []; // straight pieces and arcs in order, starting at C[0] (a point on a straight edge)
+  let cur = C[0].slice();
+  for (let i = 1; i <= n; i++) {
+    const P = C[i % n], A = C[i - 1], B = C[(i + 1) % n];
+    if (i === n) { seg.push(['L', cur, C[0].slice()]); break; }
+    const d1x = P[0] - A[0], d1z = P[1] - A[1], l1 = Math.hypot(d1x, d1z), d2x = B[0] - P[0], d2z = B[1] - P[1], l2 = Math.hypot(d2x, d2z);
+    const u1 = [d1x / l1, d1z / l1], u2 = [d2x / l2, d2z / l2], cr = u1[0] * u2[1] - u1[1] * u2[0], dt = u1[0] * u2[0] + u1[1] * u2[1], th = Math.atan2(cr, dt), rr = (P[2] || r0), t = rr * Math.tan(Math.abs(th) / 2);
+    const a = [P[0] - u1[0] * t, P[1] - u1[1] * t], b = [P[0] + u2[0] * t, P[1] + u2[1] * t];
+    seg.push(['L', cur, a]); seg.push(['A', a, b, rr, th, u1]); cur = b;
+  }
+  // sample every ~2 m along the plan
+  const plan = []; let s = 0;
+  for (const q of seg) {
+    if (q[0] === 'L') { const [, a, b] = q, L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 2)); for (let i = plan.length ? 1 : 0; i <= k; i++) plan.push([a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, s + L * i / k]); s += L; }
+    else { const [, a, , rr, th, u1] = q, L = rr * Math.abs(th), k = Math.max(2, Math.round(L / 2)), sg = Math.sign(th), nx = -u1[1] * sg, nz = u1[0] * sg, cx = a[0] + nx * rr, cz = a[1] + nz * rr, a0 = Math.atan2(a[1] - cz, a[0] - cx); for (let i = 1; i <= k; i++) { const ang = a0 + th * i / k; plan.push([cx + Math.cos(ang) * rr, cz + Math.sin(ang) * rr, s + L * i / k]); } s += L; }
+  }
+  const total = s, K = def.prof, ease = (u) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+  const yAt = (s) => { for (let i = 0; i < K.length - 1; i++) { const [s0, y0] = K[i], [s1, y1, lin] = K[i + 1]; if (s <= s1) { const u = (s - s0) / Math.max(1e-6, s1 - s0); return y0 + (y1 - y0) * (lin ? u : ease(u)); } } return K[K.length - 1][1]; };
+  const mark = {}, loops = (def.loops || []).slice().sort((p, q) => p[0] - q[0]); let li = 0;
+  for (let i = 0; i < plan.length - 1; i++) {
+    const [x, z, s0] = plan[i]; pts.push([x, yAt(s0), z]);
+    if (def.lift0 !== undefined && mark.lift0 === undefined && s0 >= def.lift0) mark.lift0 = pts.length - 1;
+    if (def.lift1 !== undefined && mark.lift1 === undefined && s0 >= def.lift1) mark.lift1 = pts.length - 1;
+    while (li < loops.length && plan[i + 1][2] > loops[li][0]) { // a vertical loop here
+      const [ls, R, off] = loops[li++], [x1, z1] = plan[i + 1], fx0 = x1 - x, fz0 = z1 - z, fl = Math.hypot(fx0, fz0), fx = fx0 / fl, fz = fz0 / fl, sx = fz, sz = -fx, u0 = (ls - s0) / (plan[i + 1][2] - s0), bx = x + fx0 * u0, bz = z + fz0 * u0, by = yAt(ls), N = Math.max(24, Math.round(R * 2.4));
+      for (let k = 0; k <= N; k++) { const u = k / N, a = u * Math.PI * 2, w = off * Math.sin(Math.PI * u); pts.push([bx + fx * R * Math.sin(a) * 0.9 + sx * w, by + R * (1 - Math.cos(a)), bz + fz * R * Math.sin(a) * 0.9 + sz * w]); }
+    }
+  }
+  return { P: pts, mark, total };
+}
+// the track, sampled every half meter: where it is, which way it goes, which way is "up" for the seats (tilted into the turns), and how fast the train goes there
+function pkTrack(def) {
+  if (PARK.geo['trk:' + def.key]) return PARK.geo['trk:' + def.key];
+  const r = def.path ? pkTrackPts2(def) : pkTrackPts(def.st, def.els); let P = r.P; { const f = P[0], l = P[P.length - 1]; if (Math.hypot(l[0] - f[0], l[1] - f[1], l[2] - f[2]) < 0.8) P = P.slice(0, -1); }
+  const curve = new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(p[0], p[1], p[2])), true, 'centripetal'); curve.arcLengthDivisions = Math.max(200, P.length * 6);
+  const L = curve.getLength(), N = Math.ceil(L / 0.5), ds = L / N, g = 9.8;
+  const pos = new Float32Array(N * 3), tan = new Float32Array(N * 3), nor = new Float32Array(N * 3), spd = new Float32Array(N), V = new THREE.Vector3(), T = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { curve.getPointAt(i / N, V); curve.getTangentAt(i / N, T).normalize(); pos[i * 3] = V.x; pos[i * 3 + 1] = V.y; pos[i * 3 + 2] = V.z; tan[i * 3] = T.x; tan[i * 3 + 1] = T.y; tan[i * 3 + 2] = T.z; }
+  // the speed: slow in the station, a steady climb up the lift hill, then gravity does the rest, and the brakes slow it back down before the station
+  const sOf = (pi) => { let best = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = Math.hypot(pos[i * 3] - P[pi][0], pos[i * 3 + 1] - P[pi][1], pos[i * 3 + 2] - P[pi][2]); if (d < bd) { bd = d; best = i; } } return best * ds; };
+  const l0 = sOf(r.mark.lift0 || 0), l1 = sOf(r.mark.lift1 || 0), vSt = def.vSt || 2.6, vLift = def.vLift || 3.6, fr = def.fr || 0.07, brake = def.brake || 40;
+  const yTop = pos[Math.round(l1 / ds) * 3 + 1], E = 0.5 * vLift * vLift + g * yTop;
+  for (let i = 0; i < N; i++) {
+    const s = i * ds, y = pos[i * 3 + 1]; let v;
+    if (s < l0) v = s < def.station ? vSt : vSt + (vLift - vSt) * (s - def.station) / Math.max(1, l0 - def.station);
+    else if (s <= l1) v = vLift;
+    else v = Math.sqrt(Math.max(2 * (E - g * y) - 2 * fr * (s - l1), def.vMin ? def.vMin * def.vMin : 6)); /* on the flume the water keeps the log moving */
+    if (s > L - brake) v = Math.min(v, vSt + (v - vSt) * (L - s) / brake);
+    spd[i] = Math.max(1.5, v);
+  }
+  // which way is "up": carried smoothly along the track, then tipped into the turns so the riders lean in
+  const n = new THREE.Vector3(0, 1, 0), t = new THREE.Vector3(), up = [];
+  for (let i = 0; i < N; i++) { t.set(tan[i * 3], tan[i * 3 + 1], tan[i * 3 + 2]); n.addScaledVector(t, -n.dot(t)).normalize(); up.push(n.clone()); }
+  { t.set(tan[0], tan[1], tan[2]); const ne = up[N - 1].clone().addScaledVector(t, -up[N - 1].dot(t)).normalize(), n0 = up[0], ang = Math.atan2(t.dot(new THREE.Vector3().crossVectors(ne, n0)), ne.dot(n0));
+    for (let i = 0; i < N; i++) { t.set(tan[i * 3], tan[i * 3 + 1], tan[i * 3 + 2]); up[i].applyAxisAngle(t, ang * i / N); } }
+  const ac = []; for (let i = 0; i < N; i++) { const a = (i + N - 1) % N, b = (i + 1) % N, kx = (tan[b * 3] - tan[a * 3]) / (2 * ds), kz = (tan[b * 3 + 2] - tan[a * 3 + 2]) / (2 * ds), v2 = spd[i] * spd[i], hz = Math.abs(tan[i * 3 + 1]) < 0.75 ? 1 : 0; ac.push([kx * v2 * hz, kz * v2 * hz]); }
+  for (let i = 0; i < N; i++) {
+    let ax = 0, az = 0; for (let j = -12; j <= 12; j++) { const q = ac[(i + j + N) % N]; ax += q[0]; az += q[1]; } ax /= 25; az /= 25;
+    const m = Math.hypot(ax, az), cap = 2.1 * g; if (m > cap) { ax *= cap / m; az *= cap / m; }
+    t.set(tan[i * 3], tan[i * 3 + 1], tan[i * 3 + 2]); const u = up[i], w = new THREE.Vector3(u.x * g + ax * Math.max(0, u.y), u.y * g, u.z * g + az * Math.max(0, u.y)); w.addScaledVector(t, -w.dot(t)).normalize();
+    nor[i * 3] = w.x; nor[i * 3 + 1] = w.y; nor[i * 3 + 2] = w.z;
+  }
+  const tr = { key: def.key, def, L, N, ds, pos, tan, nor, spd, l0, l1, station: def.station, load: def.load || def.station - 2 };
+  return (PARK.geo['trk:' + def.key] = tr);
+}
+function pkTrkAt(tr, s, P, Tt, Nn) { // the point, the way ahead and "up" at s meters along the track
+  const L = tr.L; s = ((s % L) + L) % L; const f = s / tr.ds, i = Math.floor(f) % tr.N, j = (i + 1) % tr.N, u = f - Math.floor(f);
+  for (let k = 0; k < 3; k++) { P.setComponent(k, tr.pos[i * 3 + k] + (tr.pos[j * 3 + k] - tr.pos[i * 3 + k]) * u); if (Tt) Tt.setComponent(k, tr.tan[i * 3 + k] + (tr.tan[j * 3 + k] - tr.tan[i * 3 + k]) * u); if (Nn) Nn.setComponent(k, tr.nor[i * 3 + k] + (tr.nor[j * 3 + k] - tr.nor[i * 3 + k]) * u); }
+  if (Tt) Tt.normalize(); if (Nn) Nn.normalize(); return tr.spd[i] + (tr.spd[j] - tr.spd[i]) * u;
+}
+// a tube along the track (a rail or the big spine under it), offset sideways and up from the track line
+function pkTrackTube(tr, side, lift, r, sides, hex, step = 2) {
+  const out = [], col = new THREE.Color(hex), P = new THREE.Vector3(), T = new THREE.Vector3(), Nn = new THREE.Vector3(), B = new THREE.Vector3(), rings = [];
+  for (let i = 0; i <= tr.N; i += step) { pkTrkAt(tr, i * tr.ds, P, T, Nn); B.crossVectors(Nn, T).normalize(); const c = P.clone().addScaledVector(B, side).addScaledVector(Nn, lift), ring = []; for (let k = 0; k < sides; k++) { const a = k / sides * Math.PI * 2; ring.push(c.clone().addScaledVector(B, Math.cos(a) * r).addScaledVector(Nn, Math.sin(a) * r)); } rings.push([ring, c]); }
+  for (let i = 0; i < rings.length - 1; i++) { const [A] = rings[i], [Bq] = rings[i + 1]; for (let k = 0; k < sides; k++) { const k2 = (k + 1) % sides; out.push(A[k], Bq[k], Bq[k2], A[k], Bq[k2], A[k2]); } }
+  const g = new THREE.BufferGeometry(), pa = new Float32Array(out.length * 3), ca = new Float32Array(out.length * 3);
+  out.forEach((v, i) => { pa[i * 3] = v.x; pa[i * 3 + 1] = v.y; pa[i * 3 + 2] = v.z; ca[i * 3] = col.r; ca[i * 3 + 1] = col.g; ca[i * 3 + 2] = col.b; });
+  g.setAttribute('position', new THREE.BufferAttribute(pa, 3)); g.setAttribute('color', new THREE.BufferAttribute(ca, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.length * 2), 2)); g.computeVertexNormals(); return g;
+}
+function pkFramed(geo, P, T, Nn) { const B = new THREE.Vector3().crossVectors(Nn, T).normalize(), m = new THREE.Matrix4().makeBasis(B, Nn, T).setPosition(P); return geo.applyMatrix4(m); }
+// the whole coaster: rails, spine, ties, supports and the station (shared by every park that has this coaster)
+function pkCoasterGeo(def) {
+  const k = 'cg:' + def.key; if (PARK.geo[k]) return PARK.geo[k];
+  const tr = pkTrack(def), flume = def.style === 'flume', P = new THREE.Vector3(), T = new THREE.Vector3(), Nn = new THREE.Vector3(), parts = [], C = def.col || 0xe63946, SC = def.sup || 0xf4f1ea, posts = [];
+  if (flume) { // a water channel: two side walls and a floor, with water running in it
+    parts.push(pkTrackTube(tr, -1.15, 0.45, 0.14, 4, 0x8d6e4f, 3), pkTrackTube(tr, 1.15, 0.45, 0.14, 4, 0x8d6e4f, 3));
+    for (let s = 0; s < tr.L; s += 1.6) { pkTrkAt(tr, s, P, T, Nn); parts.push(pkFramed(boxAt(2.5, 0.16, 1.25, 0, -0.08, 0, 0x9c7a58), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, -1.22, 0.24, 0, 0x8d6e4f), P, T, Nn), pkFramed(boxAt(0.14, 0.62, 1.25, 1.22, 0.24, 0, 0x8d6e4f), P, T, Nn)); }
+  } else {
+    const stp = tr.L > 400 ? 3 : 2; parts.push(pkTrackTube(tr, -0.55, 0.05, 0.085, 5, C, stp), pkTrackTube(tr, 0.55, 0.05, 0.085, 5, C, stp), pkTrackTube(tr, 0, -0.42, def.spine || 0.22, 6, C, stp));
+    for (let s = 0; s < tr.L; s += tr.L > 400 ? 2.0 : 1.4) { pkTrkAt(tr, s, P, T, Nn); parts.push(pkFramed(boxAt(1.2, 0.1, 0.16, 0, 0.0, 0, 0x3a3f46), P, T, Nn), pkFramed(boxAt(0.12, 0.48, 0.12, 0, -0.22, 0, C), P, T, Nn)); }
+    const lift = []; for (let s = tr.l0; s < tr.l1; s += 0.5) { pkTrkAt(tr, s, P, T, Nn); lift.push(pkFramed(boxAt(0.22, 0.05, 0.4, 0, 0.06, 0, 0x2b2b30), P, T, Nn)); } parts.push(...lift);
+  }
+  // supports: posts from the ground up to the track wherever it is high and right way up
+  for (let s = 3; s < tr.L; s += def.supStep || 6.5) {
+    pkTrkAt(tr, s, P, T, Nn); if (P.y < 2.2 || Nn.y < 0.55) continue; const by = P.y - 0.55 * Nn.y - (flume ? 0.3 : 0.45);
+    { let hit = false; const i0 = Math.round(s / tr.ds); for (let j = 0; j < tr.N && !hit; j += 2) { const dj = Math.min(Math.abs(j - i0), tr.N - Math.abs(j - i0)) * tr.ds; if (dj < 8) continue; if (tr.pos[j * 3 + 1] < by - 0.5 && Math.hypot(tr.pos[j * 3] - P.x, tr.pos[j * 3 + 2] - P.z) < (flume ? 2.8 : 2.2)) hit = true; } if (hit) continue; }
+    parts.push(pkCyl(def.supR || 0.32, (def.supR || 0.32) * 1.15, by, P.x, 0, P.z, SC, 8), boxAt(1.0, 0.3, 1.0, P.x, 0.15, P.z, 0x9aa0a8)); posts.push([P.x, P.z, by]);
+    if (by > 14) { parts.push(pkBeam(P.x - 2.2, 0, P.z, P.x, by * 0.55, P.z, 0.14, SC), pkBeam(P.x + 2.2, 0, P.z, P.x, by * 0.55, P.z, 0.14, SC)); }
+  }
+  // the station: a platform with a roof and stripes, along the first meters of the track
+  { const a = new THREE.Vector3(), b = new THREE.Vector3(); pkTrkAt(tr, 0, a); pkTrkAt(tr, tr.station, b); const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, len = Math.hypot(b.x - a.x, b.z - a.z) + 4, yaw = Math.atan2(b.x - a.x, b.z - a.z), y = a.y;
+    const sd = def.plat || 1, S = [boxAt(4.2, y - 0.55, len, 3.6 * sd, (y - 0.55) / 2, 0, 0xd9d4c7), boxAt(1.6, y - 0.4, len, -2.4 * sd, (y - 0.4) / 2, 0, 0xd9d4c7), boxAt(4.4, 0.12, len, 3.6 * sd, y - 0.55, 0, 0xffd166), boxAt(9.6, 0.35, len + 2, 0.8 * sd, y + 4.4, 0, def.roof || 0x2a9d8f)];
+    for (const zz of [-len / 2, 0, len / 2]) for (const xx of [-3.3, 5.4]) S.push(boxAt(0.3, 4.5, 0.3, xx * sd, y + 2.2, zz, 0xf4f1ea));
+    for (let i = 0; i < 6; i++) S.push(boxAt(0.6, (y - 0.6) * (i + 1) / 6, 0.4, 5.95 * sd, (y - 0.6) * (i + 1) / 12, -len / 2 + 0.4 + i * 0.4, 0xcfc9bb));
+    const st = mergeAll(S); st.rotateY(yaw); st.translate(mx, 0, mz); parts.push(st);
+    PARK.geo[k + ':st'] = { mx, mz, yaw, len, y }; }
+  const g = mergeAll(parts.map((q) => (q.attributes.normal ? q : (q.computeVertexNormals(), q)))); return (PARK.geo[k] = { g, posts, tr });
+}
+// one coaster car (or a log boat on the flume) with two seats, and two pretend riders
+function pkCarGeo(def, i) {
+  const k = 'car:' + (def.style || 'c') + (def.carCol ? def.carCol[i % def.carCol.length] : i % 3); if (PARK.geo[k]) return PARK.geo[k];
+  const col = def.carCol ? def.carCol[i % def.carCol.length] : [0xffd166, 0x4cc9f0, 0x9b5de5][i % 3];
+  const P = def.style === 'flume'
+    ? [boxAt(2.0, 0.7, 2.8, 0, 0.35, 0, 0x8b5a2b), boxAt(1.6, 0.25, 2.4, 0, 0.6, 0, 0x6e4425), colorize(new THREE.CylinderGeometry(1.0, 1.0, 0.7, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.35, 1.4), 0x8b5a2b), boxAt(1.6, 0.1, 0.5, 0, 0.95, -0.4, 0x6e4425)]
+    : [boxAt(1.5, 0.55, 2.3, 0, 0.38, 0, col), boxAt(1.5, 0.3, 0.5, 0, 0.78, 1.0, col), boxAt(1.36, 0.12, 0.9, 0, 0.72, 0.15, 0x2b2b30), boxAt(1.36, 0.7, 0.12, 0, 1.0, -0.35, 0x2b2b30), boxAt(1.4, 0.08, 0.08, 0, 1.05, 0.55, 0xc0c4ca), boxAt(1.6, 0.18, 0.4, 0, 0.12, 0.85, 0x3a3f46), boxAt(1.6, 0.18, 0.4, 0, 0.12, -0.85, 0x3a3f46)];
+  return (PARK.geo[k] = mergeAll(P));
+}
+function pkRiderGeo() { // two little pretend riders for the cars no one in your family is sitting in
+  if (PARK.geo.rider) return PARK.geo.rider; const P = [];
+  [[-0.35, 0xe76f51, 0xf2c9a0], [0.35, 0x2a9d8f, 0x8d5524]].forEach(([x, sh, sk]) => P.push(boxAt(0.5, 0.6, 0.35, x, 1.05, -0.1, sh), colorize(new THREE.SphereGeometry(0.2, 8, 6).translate(x, 1.55, -0.1), sk), boxAt(0.12, 0.5, 0.12, x - 0.2, 1.6, 0.0, sk), boxAt(0.12, 0.5, 0.12, x + 0.2, 1.6, 0.0, sk)));
+  return (PARK.geo.rider = mergeAll(P));
+}
+// ---- the rides: each kind knows how to build itself, move, and where its seats are
+const _pkP = new THREE.Vector3(), _pkT = new THREE.Vector3(), _pkN = new THREE.Vector3(), _pkB = new THREE.Vector3(), _pkM = new THREE.Matrix4(), _pkQ = new THREE.Quaternion(), _pkS = new THREE.Vector3(1, 1, 1), _pkE = new THREE.Euler();
+const PK_KINDS = {};
+// ---------- roller coasters (and the log flume, which is a coaster made of water)
+PK_KINDS.coaster = {
+  build(R) {
+    const d = R.def, cg = pkCoasterGeo(d), m = new THREE.Mesh(cg.g, vcolMat); m.castShadow = true; m.receiveShadow = true; R.g.add(m); R.tr = cg.tr; R.cars = []; R.riders = [];
+    if (d.style === 'flume') { const w = new THREE.Mesh(pkTrackTube(cg.tr, 0, 0.32, 1.05, 2, 0xffffff, 2), pkMats().water); R.g.add(w); }
+    for (let i = 0; i < (d.cars || 4); i++) { const c = new THREE.Mesh(pkCarGeo(d, i), vcolMat); c.castShadow = true; c.matrixAutoUpdate = false; R.g.add(c); R.cars.push(c); const rd = new THREE.Mesh(pkRiderGeo(), vcolMat); rd.matrixAutoUpdate = false; R.g.add(rd); R.riders.push(rd); }
+    R.s = cg.tr.load; R.phase = 'load'; R.wait = 3 + Math.random() * 4; R.gap = d.style === 'flume' ? 3.2 : 2.6;
+    R.posts = cg.posts; R.stn = PARK.geo['cg:' + d.key + ':st'];
+  },
+  start(R) { R.s = R.tr.load; R.phase = 'load'; R.wait = 2.2; R.lapped = false; },
+  tick(R, dt) {
+    const tr = R.tr;
+    if (R.phase === 'load') { R.wait -= dt; if (R.wait <= 0 && (R.riding || pkOpen())) { R.phase = 'run'; if (R.riding) sfxChime(); } }
+    else { const v = pkTrkAt(tr, R.s, _pkP); R.s += v * dt; if (R.s >= tr.L + tr.load) { R.s = tr.load; R.phase = 'load'; R.wait = 5 + Math.random() * 4; if (R.riding) R.lapped = true; } }
+    for (let i = 0; i < R.cars.length; i++) {
+      pkTrkAt(tr, R.s - i * R.gap, _pkP, _pkT, _pkN); _pkB.crossVectors(_pkN, _pkT).normalize(); _pkP.addScaledVector(_pkN, R.def.style === 'flume' ? 0.2 : 0.3);
+      R.cars[i].matrix.makeBasis(_pkB, _pkN, _pkT).setPosition(_pkP); R.riders[i].matrix.copy(R.cars[i].matrix); R.riders[i].visible = pkOpen() && !(R.riding && i < Math.ceil(R.n / 2)) && (i * 7 + R.id) % 3 !== 0;
+    }
+  },
+  seat(R, k, P, F, U) { const i = k >> 1, sd = k % 2 ? 0.35 : -0.35; pkTrkAt(R.tr, R.s - i * R.gap, P, F, U); _pkB.crossVectors(U, F).normalize(); P.addScaledVector(U, R.def.style === 'flume' ? 1.0 : 1.05).addScaledVector(_pkB, R.def.style === 'flume' ? 0 : sd); if (R.def.style === 'flume') P.addScaledVector(F, (k % 2 ? -0.6 : 0.6)); },
+  done(R) { return R.lapped; },
+  seats: 8,
+  speed(R) { return pkTrkAt(R.tr, R.s, _pkP); },
+};
+// ---------- the Ferris wheel
+PK_KINDS.wheel = {
+  build(R) {
+    const d = R.def, Rw = d.r || 18, H = Rw + 3.5, n = d.n || 12, key = 'wh' + Rw;
+    if (!PARK.geo[key]) {
+      const S = [], W = [];
+      for (const z of [-2.4, 2.4]) { S.push(pkBeam(-Rw * 0.55, 0, z, 0, H, z, 0.55, 0xf4f1ea, 8), pkBeam(Rw * 0.55, 0, z, 0, H, z, 0.55, 0xf4f1ea, 8)); }
+      S.push(colorize(new THREE.CylinderGeometry(1.1, 1.1, 5.6, 14).rotateX(Math.PI / 2).translate(0, H, 0), 0xc0c4ca), boxAt(Rw * 1.4, 0.6, 7, 0, 0.3, 0, 0x9aa0a8), boxAt(5, 1.3, 3.4, 0, 0.65, 0, 0xd9d4c7), boxAt(5.2, 0.1, 3.6, 0, 1.33, 0, 0xffd166), boxAt(1.2, 0.65, 3.4, -3.1, 0.33, 0, 0xcfc9bb), boxAt(1.2, 0.65, 3.4, 3.1, 0.33, 0, 0xcfc9bb));
+      for (const z of [-1.6, 1.6]) { W.push(colorize(new THREE.TorusGeometry(Rw, 0.28, 6, 64).translate(0, 0, z), d.col || 0xff5d8f), colorize(new THREE.TorusGeometry(Rw * 0.62, 0.16, 5, 48).translate(0, 0, z), 0xf4f1ea)); for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2; W.push(pkBeam(0, 0, z, Math.cos(a) * Rw, Math.sin(a) * Rw, z, 0.1, 0xf4f1ea, 4)); } }
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; W.push(pkBeam(Math.cos(a) * Rw, Math.sin(a) * Rw, -1.7, Math.cos(a) * Rw, Math.sin(a) * Rw, 1.7, 0.12, 0xc0c4ca, 4)); }
+      const B = []; for (let k = 0; k < n * 3; k++) { const a = k / (n * 3) * Math.PI * 2; for (const z of [-1.6, 1.6]) B.push(boxAt(0.35, 0.35, 0.35, Math.cos(a) * (Rw + 0.35), Math.sin(a) * (Rw + 0.35), z)); }
+      const G = [boxAt(2.6, 0.2, 2.2, 0, -1.9, 0, 0xf4f1ea), boxAt(2.6, 1.0, 0.1, 0, -1.4, -1.05, d.col || 0xff5d8f), boxAt(2.6, 1.0, 0.1, 0, -1.4, 1.05, d.col || 0xff5d8f), boxAt(0.1, 1.0, 2.2, -1.25, -1.4, 0, d.col || 0xff5d8f), boxAt(0.1, 1.0, 2.2, 1.25, -1.4, 0, d.col || 0xff5d8f), boxAt(2.8, 0.15, 2.4, 0, 0.35, 0, 0xffd166), boxAt(0.1, 2.3, 0.1, -1.25, -0.8, -1.05, 0xc0c4ca), boxAt(0.1, 2.3, 0.1, 1.25, -0.8, 1.05, 0xc0c4ca), boxAt(0.1, 2.3, 0.1, -1.25, -0.8, 1.05, 0xc0c4ca), boxAt(0.1, 2.3, 0.1, 1.25, -0.8, -1.05, 0xc0c4ca), boxAt(2.4, 0.3, 0.5, 0, -1.65, -0.7, 0x2b2b30), boxAt(2.4, 0.3, 0.5, 0, -1.65, 0.7, 0x2b2b30), boxAt(0.12, 0.6, 0.12, 0, 0.6, 0, 0xc0c4ca)];
+      PARK.geo[key] = { s: mergeAll(S), w: mergeAll(W), b: mergeAll(B), gd: mergeAll(G) };
+    }
+    const G = PARK.geo[key], sm = new THREE.Mesh(G.s, vcolMat); sm.castShadow = true; sm.receiveShadow = true; R.g.add(sm);
+    R.wheel = new THREE.Group(); R.wheel.position.set(0, H, 0); R.g.add(R.wheel); const wm = new THREE.Mesh(G.w, vcolMat); wm.castShadow = true; R.wheel.add(wm); R.wheel.add(new THREE.Mesh(G.b, pkMats().bulbPink));
+    R.gond = new THREE.InstancedMesh(G.gd, vcolMat, n); R.gond.frustumCulled = false; R.gond.castShadow = true; R.g.add(R.gond); R.a = Math.random() * 6; R.n = n; R.Rw = Rw; R.H = H;
+  },
+  start(R) { const step = Math.PI * 2 / R.n; R.a = -Math.PI / 2 - Math.round((R.a + Math.PI / 2) / step) * step; R.k0 = 0; R.a0 = R.a; R.a = R.a0; R.hold = 2.5; },
+  tick(R, dt) {
+    if (R.riding) { if (R.hold > 0) R.hold -= dt; else R.a += dt * Math.PI * 2 / 70; } else if (pkOpen()) R.a += dt * Math.PI * 2 / 90;
+    R.wheel.rotation.z = R.a;
+    for (let k = 0; k < R.n; k++) { const a = R.a + k / R.n * Math.PI * 2; _pkP.set(Math.cos(a) * R.Rw, R.H + Math.sin(a) * R.Rw, 0); _pkQ.identity(); _pkM.compose(_pkP, _pkQ, _pkS); R.gond.setMatrixAt(k, _pkM); }
+    R.gond.instanceMatrix.needsUpdate = true;
+  },
+  seat(R, k, P, F, U) { const a = R.a, back = k >= 3; P.set(Math.cos(a) * R.Rw + (k % 3 - 1) * 0.75, R.H + Math.sin(a) * R.Rw - 1.45, back ? 0.7 : -0.7); F.set(0, 0, back ? -1 : 1); U.set(0, 1, 0); },
+  done(R) { return R.a - R.a0 >= Math.PI * 2 - 0.01; },
+  seats: 6,
+};
+// ---------- the carousel
+PK_KINDS.carousel = {
+  build(R) {
+    const d = R.def, key = 'car' + (d.col || 0);
+    if (!PARK.geo[key]) {
+      const S = [pkCyl(9.4, 9.6, 0.6, 0, 0, 0, 0xe9c46a, 32), pkCyl(9.6, 9.6, 0.15, 0, 0.6, 0, 0xc8553d, 32)];
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; S.push(boxAt(0.6, 0.6, 0.6, Math.cos(a) * 10.2, 0.3, Math.sin(a) * 10.2, 0xf4f1ea)); }
+      const Rt = [pkCyl(8.8, 8.8, 0.35, 0, 0.75, 0, 0xf6e7c8, 32), pkCyl(1.3, 1.3, 6.2, 0, 1.0, 0, d.col || 0xe76f51, 16), colorize(new THREE.ConeGeometry(10.2, 3.2, 24).translate(0, 8.9, 0), 0xf4f1ea), pkCyl(10.2, 10.2, 0.8, 0, 6.9, 0, d.col || 0xe76f51, 24), colorize(new THREE.ConeGeometry(0.4, 1.6, 8).translate(0, 11.2, 0), 0xffd166)];
+      for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; Rt.push(colorize(new THREE.ConeGeometry(1.4, 3.2, 3, 1, true, a, Math.PI / 12).translate(0, 8.9, 0), k % 2 ? d.col || 0xe76f51 : 0xffffff)); }
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, r = k % 2 ? 7.2 : 5.0; Rt.push(pkCyl(0.07, 0.07, 6.0, Math.cos(a) * r, 1.0, Math.sin(a) * r, 0xffd166, 6)); }
+      const Bl = []; for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; Bl.push(boxAt(0.25, 0.25, 0.25, Math.cos(a) * 10.25, 6.9, Math.sin(a) * 10.25)); }
+      const hc = [0xffffff, 0x8b5a2b, 0x2b2b30, 0xe9d8a6], H = [];
+      // a horse facing +z: body, neck, head, legs, saddle
+      const horse = (c) => mergeAll([boxAt(0.5, 0.6, 1.6, 0, 0, 0, c), boxAt(0.36, 0.7, 0.4, 0, 0.45, 0.75, c).rotateX(-0.4), boxAt(0.3, 0.32, 0.62, 0, 0.85, 1.05, c), boxAt(0.12, 0.7, 0.12, -0.18, -0.55, 0.6, c).rotateX(0.5), boxAt(0.12, 0.7, 0.12, 0.18, -0.55, 0.6, c).rotateX(0.5), boxAt(0.12, 0.7, 0.12, -0.18, -0.55, -0.6, c).rotateX(-0.5), boxAt(0.12, 0.7, 0.12, 0.18, -0.55, -0.6, c).rotateX(-0.5), boxAt(0.56, 0.12, 0.6, 0, 0.36, 0, 0xc8553d), boxAt(0.08, 0.55, 0.3, 0, 0.75, 0.55, 0x2b2b30), boxAt(0.1, 0.5, 0.1, 0, 0.1, -0.9, 0x2b2b30)]);
+      for (let i = 0; i < 4; i++) H.push(horse(hc[i]));
+      PARK.geo[key] = { s: mergeAll(S), r: mergeAll(Rt), bl: mergeAll(Bl), h: H };
+    }
+    const G = PARK.geo[key]; R.g.add(new THREE.Mesh(G.s, vcolMat)); R.rot = new THREE.Group(); R.g.add(R.rot); const rm = new THREE.Mesh(G.r, vcolMat); rm.castShadow = true; R.rot.add(rm); R.rot.add(new THREE.Mesh(G.bl, pkMats().bulb));
+    R.horses = G.h.map((g) => { const m = new THREE.InstancedMesh(g, vcolMat, 4); m.frustumCulled = false; R.rot.add(m); return m; }); R.th = Math.random() * 6; R.w = 0; R.t = Math.random() * 40;
+  },
+  start(R) { R.t = 0; R.w = 0; },
+  tick(R, dt) {
+    R.t += dt; const run = R.riding ? R.t > 2 && R.t < 50 : pkOpen() && (R.t % 55) < 42, want = run ? Math.PI * 2 / 12 : 0; R.w += clamp(want - R.w, -dt * 0.15, dt * 0.15); R.th += R.w * dt; R.rot.rotation.y = R.th;
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, r = k % 2 ? 7.2 : 5.0, bob = 2.4 + Math.sin(R.th * 3 + k * 1.7) * 0.45 * Math.min(1, R.w * 3); _pkP.set(Math.cos(a) * r, bob, Math.sin(a) * r); _pkQ.setFromAxisAngle(_pkN.set(0, 1, 0), -a + Math.PI); _pkM.compose(_pkP, _pkQ, _pkS); R.horses[k % 4].setMatrixAt(k >> 2, _pkM); }
+    for (const m of R.horses) m.instanceMatrix.needsUpdate = true;
+  },
+  seat(R, k, P, F, U) { const idx = k, r = idx % 2 ? 7.2 : 5.0, bob = 2.4 + Math.sin(R.th * 3 + idx * 1.7) * 0.45 * Math.min(1, R.w * 3), A = idx / 16 * Math.PI * 2 - R.th; P.set(Math.cos(A) * r, bob + 0.45, Math.sin(A) * r); F.set(Math.sin(A), 0, -Math.cos(A)); U.set(0, 1, 0); },
+  done(R) { return R.t > 54; },
+  seats: 6,
+};
+// ---------- the drop tower: up slowly to the very top, a moment to look around… then DOWN
+PK_KINDS.drop = {
+  build(R) {
+    const d = R.def, H = d.h || 55, key = 'dr' + H;
+    if (!PARK.geo[key]) {
+      const S = [pkCyl(2.2, 2.6, H, 0, 0, 0, d.col || 0x4361ee, 16), pkCyl(3.6, 3.6, 0.8, 0, 0, 0, 0x9aa0a8, 20), pkCyl(3.0, 2.2, 3.0, 0, H, 0, 0xf4f1ea, 16), colorize(new THREE.ConeGeometry(1.2, 4, 12).translate(0, H + 5, 0), d.col || 0x4361ee), pkCyl(6.5, 6.5, 0.4, 0, 0.0, 0, 0xd9d4c7, 24)];
+      for (let y = 4; y < H; y += 4) S.push(colorize(new THREE.TorusGeometry(2.45, 0.08, 4, 20).rotateX(Math.PI / 2).translate(0, y, 0), 0xf4f1ea));
+      const Bl = []; for (let y = 2; y < H; y += 2) for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + y; Bl.push(boxAt(0.22, 0.22, 0.22, Math.cos(a) * 2.5, y, Math.sin(a) * 2.5)); }
+      const C = [colorize(new THREE.TorusGeometry(3.2, 0.35, 6, 24).rotateX(Math.PI / 2), 0xffd166), pkCyl(2.7, 2.7, 1.4, 0, -0.7, 0, 0x2b2b30, 20)];
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, cx = Math.cos(a) * 3.3, cz = Math.sin(a) * 3.3, g = mergeAll([boxAt(0.7, 0.12, 0.6, 0, -0.1, 0.1, 0x2b2b30), boxAt(0.7, 0.9, 0.12, 0, 0.35, -0.25, 0x2b2b30), boxAt(0.8, 0.2, 0.2, 0, 0.95, 0.05, 0xffd166)]); g.rotateY(-a + Math.PI / 2); g.translate(cx, 0, cz); C.push(g); }
+      PARK.geo[key] = { s: mergeAll(S), bl: mergeAll(Bl), c: mergeAll(C) };
+    }
+    const G = PARK.geo[key], sm = new THREE.Mesh(G.s, vcolMat); sm.castShadow = true; R.g.add(sm); R.g.add(new THREE.Mesh(G.bl, pkMats().bulbBlue));
+    R.car = new THREE.Mesh(G.c, vcolMat); R.car.castShadow = true; R.g.add(R.car); R.H = H; R.y = 1.6; R.ph = 'rest'; R.pt = Math.random() * 8; R.v = 0;
+  },
+  start(R) { R.y = 1.6; R.ph = 'rest'; R.pt = 2.5; R.v = 0; R.dropped = false; },
+  tick(R, dt) {
+    const top = R.H - 3.5;
+    if (R.ph === 'rest') { R.pt -= dt; if (R.pt <= 0 && (R.riding || pkOpen())) R.ph = 'up'; }
+    else if (R.ph === 'up') { R.y = Math.min(top, R.y + dt * top / 20); if (R.y >= top) { R.ph = 'hold'; R.pt = 3.5; } }
+    else if (R.ph === 'hold') { R.pt -= dt; if (R.pt <= 0) { R.ph = 'drop'; R.v = 0; if (R.riding) sfxChime(); } }
+    else if (R.ph === 'drop') { R.v += 9.8 * dt; R.y -= R.v * dt; if (R.y < R.H * 0.32) R.ph = 'brake'; }
+    else if (R.ph === 'brake') { R.v = Math.max(1.2, R.v - 26 * dt); R.y = Math.max(1.6, R.y - R.v * dt); if (R.y <= 1.61) { R.ph = 'rest'; R.pt = 8 + Math.random() * 6; if (R.riding) R.dropped = true; } }
+    R.car.position.y = R.y;
+  },
+  seat(R, k, P, F, U) { const a = ([3, 2, 4, 1, 5, 0][k] ?? k) / 12 * Math.PI * 2; P.set(Math.cos(a) * 3.3, R.y + 0.06, Math.sin(a) * 3.3); F.set(Math.cos(a), 0, Math.sin(a)); U.set(0, 1, 0); P.addScaledVector(F, 0.1); },
+  done(R) { return R.dropped; },
+  seats: 6,
+};
+// ---------- the swing ride: chairs on long chains that fly out as it spins
+PK_KINDS.swings = {
+  build(R) {
+    const d = R.def, key = 'sw' + (d.col || 0);
+    if (!PARK.geo[key]) {
+      const S = [pkCyl(1.0, 1.4, 14, 0, 0, 0, 0xf4f1ea, 14), pkCyl(9, 9, 0.3, 0, 0, 0, 0xd9d4c7, 28)];
+      const T = [pkCyl(6.0, 6.0, 0.8, 0, -0.4, 0, d.col || 0x00b4d8, 24), colorize(new THREE.ConeGeometry(6.6, 2.4, 24).translate(0, 1.6, 0), 0xffffff), colorize(new THREE.ConeGeometry(0.5, 1.8, 10).translate(0, 3.6, 0), 0xffd166)];
+      for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; T.push(colorize(new THREE.ConeGeometry(1.0, 2.4, 3, 1, true, a, Math.PI / 12).translate(0, 1.6, 0), k % 2 ? d.col || 0x00b4d8 : 0xffffff)); }
+      const Bl = []; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; Bl.push(boxAt(0.22, 0.22, 0.22, Math.cos(a) * 6.05, -0.45, Math.sin(a) * 6.05)); }
+      const C = [boxAt(0.04, 6.5, 0.04, -0.28, 3.25, 0, 0xc0c4ca), boxAt(0.04, 6.5, 0.04, 0.28, 3.25, 0, 0xc0c4ca), boxAt(0.7, 0.1, 0.6, 0, 0, 0, d.col || 0x00b4d8), boxAt(0.7, 0.6, 0.08, 0, 0.3, -0.28, d.col || 0x00b4d8), boxAt(0.7, 0.06, 0.06, 0, 0.5, 0.3, 0xc0c4ca)];
+      PARK.geo[key] = { s: mergeAll(S), t: mergeAll(T), bl: mergeAll(Bl), c: mergeAll(C) };
+    }
+    const G = PARK.geo[key]; R.g.add(new THREE.Mesh(G.s, vcolMat)); R.top = new THREE.Group(); R.top.position.y = 11; R.g.add(R.top); const tm = new THREE.Mesh(G.t, vcolMat); tm.castShadow = true; R.top.add(tm); R.top.add(new THREE.Mesh(G.bl, pkMats().bulb));
+    R.ch = new THREE.InstancedMesh(G.c, vcolMat, 16); R.ch.frustumCulled = false; R.ch.castShadow = true; R.g.add(R.ch); R.th = 0; R.w = 0; R.t = Math.random() * 40; R.L = 6.5; R.r0 = 5.4;
+  },
+  start(R) { R.t = 0; R.w = 0; },
+  tick(R, dt) {
+    R.t += dt; const run = R.riding ? R.t > 2 && R.t < 46 : pkOpen() && (R.t % 52) < 38, want = run ? 1.05 : 0; R.w += clamp(want - R.w, -dt * 0.09, dt * 0.09); R.th += R.w * dt;
+    R.top.rotation.y = R.th; R.top.position.y = 11 + 2.5 * Math.min(1, R.w / 0.8); let tilt = 0; for (let i = 0; i < 4; i++) tilt = Math.atan(R.w * R.w * (R.r0 + R.L * Math.sin(tilt)) / 9.8); R.tilt = tilt;
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 - R.th, ax = Math.cos(a) * R.r0, az = Math.sin(a) * R.r0; _pkE.set(0, Math.PI - a, -tilt, 'YXZ'); _pkQ.setFromEuler(_pkE); _pkP.set(0, -R.L, 0).applyQuaternion(_pkQ).add(_pkN.set(ax, R.top.position.y - 0.4, az)); _pkM.compose(_pkP, _pkQ, _pkS); R.ch.setMatrixAt(k, _pkM); }
+    R.ch.instanceMatrix.needsUpdate = true;
+  },
+  seat(R, k, P, F, U) { const idx = [0, 1, 15, 2, 14, 3][k] ?? k, a = idx / 16 * Math.PI * 2 - R.th; _pkE.set(0, Math.PI - a, -(R.tilt || 0), 'YXZ'); _pkQ.setFromEuler(_pkE); P.set(0, -R.L + 0.1, 0).applyQuaternion(_pkQ).add(_pkN.set(Math.cos(a) * R.r0, R.top.position.y - 0.4, Math.sin(a) * R.r0)); U.set(0, 1, 0).applyQuaternion(_pkQ); F.set(0, 0, 1).applyQuaternion(_pkQ); },
+  done(R) { return R.t > 52; },
+  seats: 6,
+};
+// ---------- the spinning teacups
+PK_KINDS.cups = {
+  build(R) {
+    const d = R.def, key = 'cups';
+    if (!PARK.geo[key]) {
+      const S = [pkCyl(10.5, 10.5, 0.3, 0, 0, 0, 0xd9d4c7, 32)], P = [pkCyl(9.8, 9.8, 0.25, 0, 0.3, 0, 0xf6e7c8, 32), pkCyl(1.2, 1.5, 2.5, 0, 0.55, 0, 0xe76f51, 14), colorize(new THREE.SphereGeometry(1.4, 14, 10).translate(0, 3.4, 0), 0xf4f1ea)];
+      for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; P.push(boxAt(1.6, 0.06, 0.5, Math.cos(a) * 8.6, 0.58, Math.sin(a) * 8.6, k % 2 ? 0xff8fab : 0xf6e7c8).rotateY(0)); }
+      const cupCols = [0xff8fab, 0x90e0ef, 0xffd166, 0xb5e48c, 0xcdb4db, 0xffb703], C = cupCols.map((c) => {
+        const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(1.0, 0.05), new THREE.Vector2(1.45, 0.45), new THREE.Vector2(1.6, 1.1), new THREE.Vector2(1.52, 1.12), new THREE.Vector2(1.38, 0.5), new THREE.Vector2(0.95, 0.2), new THREE.Vector2(0, 0.2)];
+        return mergeAll([colorize(new THREE.LatheGeometry(pts, 20), c), colorize(new THREE.TorusGeometry(0.4, 0.1, 6, 12, Math.PI).rotateZ(-Math.PI / 2).translate(1.62, 0.7, 0), c), pkCyl(0.25, 0.25, 0.9, 0, 0.2, 0, 0xf4f1ea, 8), colorize(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12).translate(0, 1.1, 0), 0xf4f1ea), colorize(new THREE.TorusGeometry(1.05, 0.14, 5, 20).rotateX(Math.PI / 2).translate(0, 0.55, 0), 0xf4f1ea)]);
+      });
+      PARK.geo[key] = { s: mergeAll(S), p: mergeAll(P), c: C };
+    }
+    const G = PARK.geo[key]; R.g.add(new THREE.Mesh(G.s, vcolMat)); R.plat = new THREE.Group(); R.g.add(R.plat); R.plat.add(new THREE.Mesh(G.p, vcolMat));
+    R.cupM = G.c.map((g) => { const m = new THREE.Mesh(g, vcolMat); m.castShadow = true; R.plat.add(m); return m; }); R.th = 0; R.w = 0; R.t = Math.random() * 40; R.cs = 0;
+  },
+  start(R) { R.t = 0; R.w = 0; },
+  tick(R, dt) {
+    R.t += dt; const run = R.riding ? R.t > 2 && R.t < 44 : pkOpen() && (R.t % 50) < 36, want = run ? 0.55 : 0; R.w += clamp(want - R.w, -dt * 0.2, dt * 0.2); R.th += R.w * dt; R.cs += R.w * 2.6 * dt; R.plat.rotation.y = R.th;
+    R.cupM.forEach((m, i) => { const a = i / 6 * Math.PI * 2; m.position.set(Math.cos(a) * 6, 0.55, Math.sin(a) * 6); m.rotation.y = R.cs * (i % 2 ? 1 : -1.3); });
+  },
+  seat(R, k, P, F, U) { const cup = Math.floor(k / 3), m = R.cupM[cup % 6], a = (cup % 6) / 6 * Math.PI * 2 - R.th, Y = m.rotation.y + R.th + (k % 3) * Math.PI * 2 / 3; P.set(Math.cos(a) * 6 + Math.sin(Y) * 0.85, 0.95, Math.sin(a) * 6 + Math.cos(Y) * 0.85); F.set(-Math.sin(Y), 0, -Math.cos(Y)); U.set(0, 1, 0); },
+  done(R) { return R.t > 48; },
+  seats: 6,
+};
+// ---------- the pirate ship: back and forth, higher and higher
+PK_KINDS.ship = {
+  build(R) {
+    const d = R.def, key = 'ship';
+    if (!PARK.geo[key]) {
+      const S = [], PIV = 15;
+      for (const x of [-3.4, 3.4]) { S.push(pkBeam(x, 0, -8, x * 0.7, PIV, 0, 0.45, 0x8d99ae, 8), pkBeam(x, 0, 8, x * 0.7, PIV, 0, 0.45, 0x8d99ae, 8)); }
+      S.push(colorize(new THREE.CylinderGeometry(0.6, 0.6, 6, 10).rotateZ(Math.PI / 2).translate(0, PIV, 0), 0xc0c4ca), boxAt(9, 0.4, 20, 0, 0.2, 0, 0xd9d4c7), boxAt(5, 1.6, 3, 7, 0.8, 0, 0xd9d4c7));
+      const H = []; // the hull hangs 11.5 m under the pivot (local origin = pivot)
+      const hull = new THREE.CylinderGeometry(3.4, 3.4, 19, 20, 1, true, -Math.PI / 2, Math.PI); hull.rotateX(Math.PI / 2); hull.scale(0.62, 0.55, 1); hull.translate(0, -10.6, 0); H.push(colorize(hull, 0x8b5a2b));
+      H.push(boxAt(4.2, 1.9, 0.3, 0, -11.5, 9.5, 0x8b5a2b), boxAt(4.2, 1.9, 0.3, 0, -11.5, -9.5, 0x8b5a2b), boxAt(4.1, 0.2, 18.4, 0, -10.6, 0, 0x6e4425), boxAt(4.3, 0.6, 0.4, 0, -10.0, 9.3, 0x6e4425), boxAt(4.3, 0.6, 0.4, 0, -10.0, -9.3, 0x6e4425));
+      for (const z of [-7, -4.5, -2, 2, 4.5, 7]) H.push(boxAt(3.6, 0.45, 0.6, 0, -10.25, z, 0x5c3a21), boxAt(3.6, 0.7, 0.12, 0, -9.9, z + (z > 0 ? 0.32 : -0.32), 0x5c3a21));
+      H.push(boxAt(0.3, 11.5, 0.3, -1.6, -5.2, 0, 0xc0c4ca), boxAt(0.3, 11.5, 0.3, 1.6, -5.2, 0, 0xc0c4ca), pkCyl(0.18, 0.18, 7, 0, -10.4, 0, 0x5c3a21, 8), boxAt(0.1, 3.4, 4.6, 0, -5.4, 0, 0xf4f1ea), boxAt(0.12, 1.2, 1.6, 0, -2.4, 0, 0x2b2b30));
+      H.push(colorize(new THREE.ConeGeometry(0.9, 2.6, 8).rotateX(Math.PI / 2).translate(0, -10.4, 10.6), 0x8b5a2b), colorize(new THREE.ConeGeometry(0.9, 2.6, 8).rotateX(-Math.PI / 2).translate(0, -10.4, -10.6), 0x8b5a2b));
+      PARK.geo[key] = { s: mergeAll(S), h: mergeAll(H), piv: PIV };
+    }
+    const G = PARK.geo[key]; R.g.add(new THREE.Mesh(G.s, vcolMat)); R.hull = new THREE.Group(); R.hull.position.y = G.piv; R.g.add(R.hull); const hm = new THREE.Mesh(G.h, vcolMat); hm.castShadow = true; R.hull.add(hm); R.t = Math.random() * 40; R.amp = 0; R.ph = 0;
+  },
+  start(R) { R.t = 0; R.amp = 0; R.ph = 0; },
+  tick(R, dt) {
+    R.t += dt; const run = R.riding ? R.t > 2 && R.t < 40 : pkOpen() && (R.t % 52) < 38, want = run ? 1.25 : 0; R.amp += clamp(want - R.amp, -dt * 0.06, dt * 0.05); R.ph += dt * Math.PI * 2 / 6.6;
+    R.hull.rotation.x = R.amp * Math.sin(R.ph);
+  },
+  seat(R, k, P, F, U) { const rows = [7, 7, -7, -7, 4.5, 4.5], z = rows[k] ?? 2, x = k % 2 ? 0.8 : -0.8; P.set(x, -9.85, z).applyAxisAngle(_pkB.set(1, 0, 0), R.hull.rotation.x); P.y += R.hull.position.y; F.set(0, 0, z > 0 ? -1 : 1).applyAxisAngle(_pkB, R.hull.rotation.x); U.set(0, 1, 0).applyAxisAngle(_pkB, R.hull.rotation.x); },
+  done(R) { return R.t > 50 && R.amp < 0.08; },
+  seats: 6,
+};
+// ---------- bumper cars: you steer your own car with the stick and bump into everyone
+PK_KINDS.bumper = {
+  build(R) {
+    const key = 'bump';
+    if (!PARK.geo[key]) {
+      const S = [boxAt(28, 0.2, 20, 0, 0.1, 0, 0x5c677d), boxAt(28.6, 0.8, 0.3, 0, 0.4, -10.15, 0xffd166), boxAt(28.6, 0.8, 0.3, 0, 0.4, 10.15, 0xffd166), boxAt(0.3, 0.8, 20, -14.15, 0.4, 0, 0xffd166), boxAt(0.3, 0.8, 20, 14.15, 0.4, 0, 0xffd166), boxAt(29, 0.4, 21, 0, 6.2, 0, 0x2b2d42)];
+      for (const x of [-14, 0, 14]) for (const z of [-10, 10]) S.push(boxAt(0.35, 6, 0.35, x, 3.2, z, 0xc0c4ca));
+      const cols = [0xef476f, 0x06d6a0, 0x118ab2, 0xffd166], C = cols.map((c) => mergeAll([boxAt(1.7, 0.45, 2.4, 0, 0.4, 0, c), boxAt(1.9, 0.25, 2.6, 0, 0.2, 0, 0x2b2b30), boxAt(1.1, 0.25, 0.7, 0, 0.75, -0.45, c), boxAt(1.1, 0.7, 0.15, 0, 1.1, -0.85, c), pkCyl(0.04, 0.04, 2.6, 0, 0.9, -0.85, 0xc0c4ca, 4), boxAt(0.1, 0.4, 0.1, 0, 1.0, 0.35, 0x2b2b30), colorize(new THREE.TorusGeometry(0.18, 0.04, 4, 10).rotateX(-0.8).translate(0, 1.2, 0.45), 0x2b2b30)]));
+      const Bl = []; for (let x = -13; x <= 13; x += 2) for (const z of [-10.4, 10.4]) Bl.push(boxAt(0.25, 0.25, 0.25, x, 6.0, z));
+      PARK.geo[key] = { s: mergeAll(S), c: C, bl: mergeAll(Bl) };
+    }
+    const G = PARK.geo[key], sm = new THREE.Mesh(G.s, vcolMat); sm.receiveShadow = true; R.g.add(sm); R.g.add(new THREE.Mesh(G.bl, pkMats().bulbPink));
+    R.bc = []; for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(G.c[i % 4], vcolMat); m.castShadow = true; R.g.add(m); R.bc.push({ m, x: -10 + (i % 4) * 6.5, z: i < 4 ? -5 : 5, h: Math.random() * 6, v: 0, turn: 0 }); }
+    R.t = Math.random() * 30;
+  },
+  start(R) { R.t = 0; R.bc.forEach((c, i) => { c.x = -10 + (i % 4) * 6.5; c.z = i < 4 ? -5 : 5; c.v = 0; c.h = i < 4 ? 0 : Math.PI; }); },
+  tick(R, dt, ax, ay) {
+    R.t += dt; const run = R.riding ? R.t > 1.5 && R.t < 60 : pkOpen() && (R.t % 45) < 32;
+    R.bc.forEach((c, i) => {
+      const me = R.riding && i === 0, fm = R.riding && i > 0 && i < R.n;
+      if (me && run) { c.h -= (ax || 0) * 2.4 * dt * (c.v >= 0 ? 1 : -1); c.v += ((ay || 0) * 7 - c.v * 0.9) * dt; }
+      else if (run) { if (fm && c.st === undefined) c.st = 0; c.turn -= dt; if (c.turn <= 0) { c.turn = 0.8 + Math.random() * 1.6; c.st = (Math.random() - 0.5) * 2.4; } c.h += c.st * dt; c.v += (3.6 - c.v) * dt; }
+      else c.v *= Math.exp(-3 * dt);
+      c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt;
+      if (Math.abs(c.x) > 12.8) { c.x = Math.sign(c.x) * 12.8; c.h = -c.h; c.v *= 0.6; if (me) pkBump(); } if (Math.abs(c.z) > 8.8) { c.z = Math.sign(c.z) * 8.8; c.h = Math.PI - c.h; c.v *= 0.6; if (me) pkBump(); }
+    });
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const a = R.bc[i], b = R.bc[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 2.2 && d > 0.01) { const push = (2.2 - d) / 2, nx = dx / d, nz = dz / d; a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push; const t = a.v; a.v = b.v * 0.7; b.v = t * 0.7; if (R.riding && (i === 0 || j === 0)) pkBump(); } }
+    R.bc.forEach((c) => { c.m.position.set(c.x, 0, c.z); c.m.rotation.y = c.h; });
+  },
+  seat(R, k, P, F, U) { const c = R.bc[Math.min(k, 7)]; F.set(Math.sin(c.h), 0, Math.cos(c.h)); P.set(c.x, 0.9, c.z).addScaledVector(F, -0.45); U.set(0, 1, 0); },
+  done(R) { return R.t > 61; },
+  seats: 6, chase: true,
+};
+let pkBumpT = 0;
+function pkBump() { if (game.time - pkBumpT < 0.35) return; pkBumpT = game.time; sfxTick(true); if (Math.random() < 0.3) toast(['BUMP!', 'Boing!', 'Crash! 😄', 'Bonk!'][Math.floor(Math.random() * 4)], 700); }
+// ---- landmarks you can go up: the Statue of Liberty on New York island and the Eiffel Tower on Paris island
+const LIFTS = []; // elevator stops: { x, z, y, tower, level }
+const PK_TOWERS = {};
+function pkRail(W, pts, y, closed = true) { // railing posts every half meter along a path (you bump into them up there, not from below)
+  const out = [], n = pts.length;
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % n], L = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(L / 0.5)); for (let j = 0; j <= k; j++) { const [x, z] = W(x0 + (x1 - x0) * j / k, z0 + (z1 - z0) * j / k); addCollider({ box: false, x, z, r: 0.22, minX: x - 0.22, maxX: x + 0.22, minZ: z - 0.22, maxZ: z + 0.22, h: y + 1.1, y0: y + 1.3 }); } out.push([x0, z0, x1, z1]); }
+  return out;
+}
+function pkRailGeo(segs, y, hex = 0x2b2e33) { const P = []; for (const [x0, z0, x1, z1] of segs) { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; P.push(boxAt(0.1, 0.1, L, 0, y + 1.1, 0, hex).rotateY(a).translate(mx, 0, mz), boxAt(0.06, 0.06, L, 0, y + 0.6, 0, hex).rotateY(a).translate(mx, 0, mz)); const k = Math.max(1, Math.round(L / 2)); for (let j = 0; j <= k; j++) P.push(boxAt(0.08, 1.1, 0.08, x0 + (x1 - x0) * j / k, y + 0.55, z0 + (z1 - z0) * j / k, hex)); } return P; }
+function pkSquareDeck(F, cx, cz, half, y, name) { const [ax, az] = F.W(cx - half, cz), [bx, bz] = F.W(cx + half, cz); const d = addDeck(ax, az, bx, bz, half * 2, y, y, false); d.tower = name; return pkRail(F.W, [[cx - half, cz - half], [cx + half, cz - half], [cx + half, cz + half], [cx - half, cz + half]], y); }
+// the Statue of Liberty: copper green, on a granite pedestal inside an 11-point star fort · about life size (93 m to the torch)
+function buildLiberty(cx, cz, fx, fz) {
+  const F = lotFrame({ cx, cz }, fx, fz), G = [], S = [], PAT = 0x7fb8a4, PAT2 = 0x6aa592, GR = 0xc9c0ae, GR2 = 0xb5ab98;
+  { const sh = new THREE.Shape(); for (let i = 0; i <= 22; i++) { const a = Math.PI / 2 + i / 22 * Math.PI * 2, r = i % 2 ? 32 : 45; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+    const ex = new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false }); ex.rotateX(-Math.PI / 2); S.push(colorize(ex, GR2)); }
+  S.push(boxAt(30, 6, 30, 0, 11, 0, GR), boxAt(33, 0.8, 33, 0, 14.2, 0, GR2), boxAt(22, 16, 22, 0, 22.5, 0, GR), boxAt(20, 13.5, 20, 0, 37.2, 0, GR), boxAt(23.2, 1.2, 23.2, 0, 44.2, 0, GR2));
+  for (const s of [-1, 1]) for (const ax of [0, 1]) { const x = ax ? s * 10.1 : 0, z = ax ? 0 : s * 10.1; S.push(boxAt(ax ? 0.4 : 5, 7, ax ? 5 : 0.4, x, 37, z, GR2)); for (let k = -1; k <= 1; k += 2) S.push(boxAt(ax ? 0.6 : 0.8, 13, ax ? 0.8 : 0.6, ax ? x : k * 4.2, 37.2, ax ? k * 4.2 : z, 0xd8d0c0)); }
+  S.push(boxAt(3.2, 4.2, 0.4, 0, 2.1, 32.4, 0x2b2e33), boxAt(4.4, 0.6, 0.6, 0, 4.5, 32.5, GR)); // the elevator door at the front of the fort
+  S.push(boxAt(14, 3, 14, 0, 46, 0, GR));
+  // the robe: folds all the way down
+  { const robe = new THREE.CylinderGeometry(4.4, 6.6, 28, 48, 14); const p = robe.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), u = (y + 14) / 28, f = 1 + 0.06 * Math.sin(a * 9 + u * 2) * (1 - u * 0.5); p.setX(i, x * f); p.setZ(i, z * f * 0.82); } robe.computeVertexNormals(); robe.translate(0, 47 + 14, 0); G.push(colorize(robe, PAT)); }
+  G.push(colorize(new THREE.SphereGeometry(5.0, 24, 16).scale(1, 0.9, 0.75).translate(0, 74.5, 0), PAT), colorize(new THREE.CylinderGeometry(1.7, 2.0, 3, 14).translate(0, 79, 0), PAT), colorize(new THREE.SphereGeometry(2.9, 24, 18).scale(0.95, 1.12, 1).translate(0, 82.2, 0.2), PAT));
+  G.push(colorize(new THREE.SphereGeometry(0.9, 10, 8).translate(0, 81.6, 2.9), PAT2), colorize(new THREE.TorusGeometry(2.75, 0.55, 8, 28).rotateX(Math.PI / 2).translate(0, 84.3, 0.15), PAT2));
+  for (let k = 0; k < 7; k++) { const a = Math.PI / 2 + (k - 3) * 0.42, sp = new THREE.ConeGeometry(0.55, 4.6, 6); sp.translate(0, 2.3, 0); sp.rotateX(0.95); sp.rotateY(a - Math.PI / 2); sp.translate(Math.cos(a) * 2.7, 85, Math.sin(a) * 2.7); G.push(colorize(sp, PAT)); }
+  // the raised right arm and the torch (her right is to your left when you face her)
+  const SH = [-4.0, 76.5, 0], HD = [-5.6, 89.5, 1.2]; G.push(pkBeam(SH[0], SH[1], SH[2], HD[0], HD[1], HD[2], 1.25, PAT, 12), colorize(new THREE.SphereGeometry(1.5, 12, 10).translate(SH[0], SH[1], SH[2]), PAT), colorize(new THREE.SphereGeometry(1.2, 12, 10).translate(HD[0], HD[1], HD[2]), PAT));
+  const TX = HD[0], TZ = HD[2]; G.push(pkCyl(0.65, 0.8, 2.6, TX, HD[1], TZ, PAT2, 12), pkCyl(2.4, 1.3, 1.6, TX, HD[1] + 2.4, TZ, 0xc9a227, 16), pkCyl(3.6, 3.6, 0.3, TX, HD[1] + 2.1, TZ, PAT2, 24));
+  // the left arm holds the tablet
+  G.push(pkBeam(4.0, 76, 0, 5.4, 70.5, 1.2, 1.1, PAT, 10), pkBeam(5.4, 70.5, 1.2, 3.8, 68.5, 2.8, 1.0, PAT, 10), boxAt(2.6, 7.5, 0.9, 0, 0, 0, PAT2).rotateZ(-0.25).rotateX(0.18).translate(4.4, 71.5, 3.0));
+  F.mesh(S); F.mesh(G);
+  // the flame glows gold
+  { const fl = mergeAll([colorize(new THREE.SphereGeometry(1.6, 12, 10).scale(1, 1.5, 1).translate(TX, HD[1] + 5.0, TZ), 0xffffff), colorize(new THREE.ConeGeometry(1.2, 3.6, 10).translate(TX, HD[1] + 6.6, TZ), 0xffffff)]); fl.rotateY(F.yaw); const [wx, wz] = F.W(0, 0); fl.translate(wx, 0, wz); scene.add(new THREE.Mesh(fl, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.8, 0.6) }))); }
+  // where you can walk: the star fort is solid; the pedestal balcony goes all the way around; the torch has its own little balcony
+  { const r = F.rect(-34, 34, -34, 34); addBox(r.x0, r.x1, r.z0, r.z1, 7.9); } { const r = F.rect(-16, 16, -16, 16); addBox(r.x0, r.x1, r.z0, r.z1, 44.3); }
+  for (let k = 0; k < 11; k++) { const a = Math.PI / 2 + k * 2 / 22 * Math.PI * 2, [px, pz] = F.W(Math.cos(a) * 38, -Math.sin(a) * 38); addPost(px, pz, 6.5, 7.9); }
+  { const r = F.rect(-6.6, 6.6, -6.6, 6.6); addBoxY(r.x0, r.x1, r.z0, r.z1, 45, 77); const [hx, hz] = F.W(0, 0.2); addCollider({ box: false, x: hx, z: hz, r: 3.2, minX: hx - 3.2, maxX: hx + 3.2, minZ: hz - 3.2, maxZ: hz + 3.2, h: 88, y0: 76 }); }
+  const B1 = pkSquareDeck(F, 0, 0, 11.4, 44.8, 'liberty'), B2 = pkSquareDeck(F, TX, TZ, 3.4, HD[1] + 2.4, 'liberty');
+  { const [px, pz] = F.W(TX, TZ); addCollider({ box: false, x: px, z: pz, r: 1.5, minX: px - 1.5, maxX: px + 1.5, minZ: pz - 1.5, maxZ: pz + 1.5, h: HD[1] + 9, y0: HD[1] + 2.0 }); }
+  F.mesh([...pkRailGeo(B1.map((s) => s), 44.8, 0x1f2a30), ...pkRailGeo(B2, HD[1] + 2.4, 0x9c7c1e)]);
+  // the elevator stops
+  const T = PK_TOWERS.liberty = { name: 'Statue of Liberty', stops: [] }, stop = (lx, lz, y, nm, ft) => { const [x, z] = F.W(lx, lz); const s = { x, z, y, name: nm, ft, tower: 'liberty' }; T.stops.push(s); LIFTS.push(s); return s; };
+  stop(0, 34.5, 0, 'Ground · the star fort', 0); stop(0, 8.8, 44.8, 'Pedestal balcony', 147); T.crown = { name: 'The crown', ft: 265 }; stop(TX, TZ + 2.3, HD[1] + 2.4, 'Torch balcony', 302);
+  { const [x, z] = F.W(0, 1.2), [ax, az] = F.W(0, 6); const S2 = { x, z, y: 81.6, A: Math.atan2(ax - x, az - z), name: 'the crown of the Statue of Liberty', fov: 64, msg: '👑 You are inside the crown! Drag to look out of the windows · tap DONE to go back down to the balcony', remote: true }; T.crown.scope = S2; }
+  { const [x, z] = F.W(-8, 8), [ax, az] = F.W(-30, 30); SCOPES.push({ x, z, y: 44.8, A: Math.atan2(ax - x, az - z), name: 'the pedestal balcony' }); }
+  { const r = F.rect(-45, 45, -45, 45); mapPaint.push({ ...r, c: '#b5ab98' }); const q = F.rect(-12, 12, -12, 12); mapPaint.push({ ...q, c: '#7fb8a4' }); }
+  T.F = F; return T;
+}
+// the Eiffel Tower: iron lattice, about half the size of the real one (160 m), with three floors and a glass floor
+let EIFFEL_TEX = null;
+function eiffelLatticeMat() {
+  if (EIFFEL_TEX) return EIFFEL_TEX;
+  const map = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.strokeRect(4, 4, w - 8, h - 8); g.lineWidth = 6; g.beginPath(); g.moveTo(6, 6); g.lineTo(w - 6, h - 6); g.moveTo(w - 6, 6); g.lineTo(6, h - 6); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, 6); g.lineTo(w / 2, h - 6); g.moveTo(6, h / 2); g.lineTo(w - 6, h / 2); g.stroke(); }, [1, 1]);
+  return (EIFFEL_TEX = new THREE.MeshStandardMaterial({ color: 0x7a5c3e, map, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, roughness: 0.7, metalness: 0.2 }));
+}
+function eiffelTube(y0, y1, c0, c1, h0, h1, rows) { // a tapered square tube: c = where its middle is (from the tower's center) at the bottom and top, h = its half-width
+  const pos = [], uv = [], corner = (y, c, hw, sx, sz) => [sx * c + hw * sx, y, sz * c + hw * sz];
+  const quad = (a, b, cc, d, v0, v1) => { pos.push(...a, ...b, ...cc, ...a, ...cc, ...d); uv.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1); };
+  return { pos, uv, quad, corner, y0, y1, c0, c1, h0, h1, rows };
+}
+function buildEiffel(cx, cz, fx, fz) {
+  const F = lotFrame({ cx, cz }, fx, fz), pos = [], uv = [], S = [], BR = 0x6f5236, BR2 = 0x5a4029;
+  const legX = (y) => y <= 58 ? 16 + 44 * Math.pow(1 - y / 58, 1.6) : 16 - 11 * Math.pow((y - 58) / 80, 0.8), legW = (y) => y <= 58 ? 9 - 4.5 * y / 58 : 0; // the middle of a leg and its half-width
+  const face = (A, B, C, D, v0, v1) => { pos.push(...A, ...B, ...C, ...A, ...C, ...D); uv.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1); };
+  // four legs up to the second floor
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const N = 10; for (let i = 0; i < N; i++) {
+      const ya = i / N * 58, yb = (i + 1) / N * 58, ca = legX(ya), cb = legX(yb), wa = legW(ya), wb = legW(yb), va = i, vb = i + 1;
+      const P = (y, c, w, ox, oz) => [sx * c + ox * w, y, sz * c + oz * w];
+      face(P(ya, ca, wa, -1, -1), P(ya, ca, wa, 1, -1), P(yb, cb, wb, 1, -1), P(yb, cb, wb, -1, -1), va, vb); face(P(ya, ca, wa, 1, -1), P(ya, ca, wa, 1, 1), P(yb, cb, wb, 1, 1), P(yb, cb, wb, 1, -1), va, vb);
+      face(P(ya, ca, wa, 1, 1), P(ya, ca, wa, -1, 1), P(yb, cb, wb, -1, 1), P(yb, cb, wb, 1, 1), va, vb); face(P(ya, ca, wa, -1, 1), P(ya, ca, wa, -1, -1), P(yb, cb, wb, -1, -1), P(yb, cb, wb, -1, 1), va, vb);
+    }
+    S.push(boxAt(20, 2.5, 20, sx * 58, 1.25, sz * 58, 0xb5ab98));
+  }
+  // the top part: one tall column that gets thinner all the way up
+  { const N = 14; for (let i = 0; i < N; i++) { const ya = 58 + i / N * 80, yb = 58 + (i + 1) / N * 80, ha = legX(ya), hb = legX(yb), Pq = (y, h, sx, sz) => [sx * h, y, sz * h];
+      for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) face(Pq(ya, ha, ...a), Pq(ya, ha, ...b), Pq(yb, hb, ...b), Pq(yb, hb, ...a), i * 1.3, (i + 1) * 1.3); } }
+  const lat = new THREE.BufferGeometry(); lat.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lat.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); lat.computeVertexNormals(); lat.rotateY(F.yaw); { const [wx, wz] = F.W(0, 0); lat.translate(wx, 0, wz); }
+  const lm = new THREE.Mesh(lat, eiffelLatticeMat()); lm.castShadow = true; scene.add(lm);
+  // the arches between the legs, the floors and the spire
+  for (let k = 0; k < 4; k++) { const ar = new THREE.TorusGeometry(50, 1.1, 6, 32, Math.PI); ar.scale(1, 0.5, 1); if (k % 2) ar.rotateY(Math.PI / 2); ar.translate(k % 2 ? (k === 1 ? 47 : -47) : 0, 2, k % 2 ? 0 : (k === 0 ? 47 : -47)); S.push(colorize(ar, BR)); }
+  for (const sd of [-1, 1]) S.push(boxAt(70, 3, 26, 0, 27.5, sd * 22, BR2), boxAt(72, 1.2, 27, 0, 29.6, sd * 22.5, BR), boxAt(26, 3, 18, sd * 22, 27.5, 0, BR2), boxAt(27, 1.2, 18, sd * 22.5, 29.6, 0, BR));
+  S.push(boxAt(42, 2.4, 42, 0, 56.8, 0, BR2), boxAt(43, 1.0, 43, 0, 58.6, 0, BR));
+  S.push(boxAt(14, 4.5, 14, 0, 137, 0, 0x8a6a48), boxAt(15, 0.8, 15, 0, 139.6, 0, BR), boxAt(10, 3.6, 10, 0, 142, 0, 0x8a6a48), pkCyl(1.6, 2.4, 6, 0, 143.8, 0, BR2, 10), pkCyl(0.35, 0.8, 14, 0, 149.8, 0, 0x9aa0a8, 8));
+  S.push(boxAt(3.4, 140, 3.4, 0, 70, 0, 0x4a3b2c)); // the elevator shaft up the middle
+  for (const y of [32.5, 61.5]) S.push(boxAt(66, 0.6, 1.0, 0, y, 33, BR), boxAt(66, 0.6, 1.0, 0, y, -33, BR), boxAt(1.0, 0.6, 66, 33, y, 0, BR), boxAt(1.0, 0.6, 66, -33, y, 0, BR));
+  F.mesh(S);
+  F.mesh([boxAt(18, 0.12, 18, 0, 30.25, 0)], new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.2 })); // the glass floor
+  { const lights = []; for (const [y, h] of [[29.2, 36], [58.2, 21.5], [139.2, 7.5]]) for (let k = 0; k < 40; k++) { const t = k / 40 * 4, sd = Math.floor(t), u = t - sd, x = [-1 + 2 * u, 1, 1 - 2 * u, -1][sd] * h, z = [-1, -1 + 2 * u, 1, 1 - 2 * u][sd] * h; lights.push(boxAt(0.3, 0.3, 0.3, x, y, z)); } F.mesh(lights, pkMats().bulb); }
+  // walking: around the leg feet on the ground, and the three floors up top
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = F.rect(sx * 58 - 10, sx * 58 + 10, sz * 58 - 10, sz * 58 + 10); addBox(r.x0, r.x1, r.z0, r.z1, 6); const q = F.rect(Math.min(sx * 24, sx * 37), Math.max(sx * 24, sx * 37), Math.min(sz * 24, sz * 37), Math.max(sz * 24, sz * 37)); addBoxY(q.x0, q.x1, q.z0, q.z1, 30.5, 57); }
+  { const [px, pz] = F.W(0, 0); addPost(px, pz, 2.0, 150); const c = F.rect(-16.2, 16.2, -16.2, 16.2); addBoxY(c.x0, c.x1, c.z0, c.z1, 59.6, 137); const t = F.rect(-5.2, 5.2, -5.2, 5.2); addBoxY(t.x0, t.x1, t.z0, t.z1, 140.3, 144); }
+  const R1 = pkSquareDeck(F, 0, 0, 35.5, 30.2, 'eiffel'), R2 = pkSquareDeck(F, 0, 0, 21.2, 59.1, 'eiffel'), R3 = pkSquareDeck(F, 0, 0, 7.2, 140, 'eiffel');
+  F.mesh([...pkRailGeo(R1, 30.2, BR2), ...pkRailGeo(R2, 59.1, BR2), ...pkRailGeo(R3, 140, BR2)]);
+  const T = PK_TOWERS.eiffel = { name: 'Eiffel Tower', stops: [] }, stop = (lx, lz, y, nm, ft) => { const [x, z] = F.W(lx, lz); const s = { x, z, y, name: nm, ft, tower: 'eiffel' }; T.stops.push(s); LIFTS.push(s); return s; };
+  stop(0, 3.6, 0, 'Ground', 0); stop(0, 3.6, 30.2, '1st floor · glass floor', 99); stop(0, 18.6, 59.1, '2nd floor', 194); stop(0, 6.1, 140, 'Top · the very top!', 459);
+  for (const [lx, lz, y] of [[30, 0, 30.2], [-30, 0, 30.2], [17, -17, 59.1], [-17, 17, 59.1], [6.2, 0, 140], [-6.2, 0, 140]]) { const [x, z] = F.W(lx, lz), [ax, az] = F.W(lx * 3, lz * 3); SCOPES.push({ x, z, y, A: Math.atan2(ax - x, az - z), name: 'the Eiffel Tower' }); }
+  { const r = F.rect(-60, 60, -60, 60); mapPaint.push({ ...r, c: '#8a6a48' }); }
+  T.F = F; return T;
+}
+// the Champ de Mars: a long lawn in front of the tower, with paths and rows of trees
+function buildChamp(F, z0, z1, hw) {
+  const P = [boxAt(hw * 2, 0.06, z1 - z0, 0, 0.03, (z0 + z1) / 2, 0x6fae4f), boxAt(6, 0.08, z1 - z0, -hw - 3, 0.04, (z0 + z1) / 2, 0xe2d3b4), boxAt(6, 0.08, z1 - z0, hw + 3, 0.04, (z0 + z1) / 2, 0xe2d3b4)];
+  for (let z = z0 + 10; z < z1; z += 30) P.push(boxAt(hw * 1.2, 0.08, 4, 0, 0.05, z, 0xe2d3b4));
+  F.mesh(P); for (let z = z0 + 8; z < z1; z += 14) for (const sx of [-1, 1]) { const [x, zz] = F.W(sx * (hw + 9), z); extraPalms.push([x, zz, true]); }
+  { const r = F.rect(-hw - 6, hw + 6, z0, z1); mapPaint.push({ ...r, c: '#6fae4f' }); }
+}
+// the castle in the middle of Wonder Kingdom
+function buildCastle(F, cx, cz) {
+  const P = [], PK = 0xffc8dd, PK2 = 0xf7a8c4, BL = 0x4361ee, GD = 0xffd166, WH = 0xfff5fa, at = (g, x, z) => g.translate(cx + x, 0, cz + z);
+  P.push(at(boxAt(34, 22, 26, 0, 11, 0, PK), 0, 0), at(boxAt(36, 1.6, 28, 0, 22.8, 0, PK2), 0, 0), at(boxAt(9, 12, 1, 0, 6, -13.1, 0x5a3e2b), 0, 0), at(boxAt(6, 2.5, 1, 0, 13.2, -13.15, 0x5a3e2b), 0, 0));
+  for (let x = -16; x <= 16; x += 4) P.push(at(boxAt(2, 2, 1.2, x, 24.6, -13.4, PK2), 0, 0), at(boxAt(2, 2, 1.2, x, 24.6, 13.4, PK2), 0, 0));
+  for (const [x, z, r, h] of [[-17, -13, 4.2, 34], [17, -13, 4.2, 34], [-17, 13, 4.2, 30], [17, 13, 4.2, 30], [0, 0, 6.5, 46], [-8, 6, 3, 38], [8, 6, 3, 38]]) {
+    P.push(at(pkCyl(r, r, h, x, 0, z, x === 0 && z === 0 ? WH : PK, 18), 0, 0), at(pkCyl(r + 0.8, r + 0.8, 1.2, x, h, z, PK2, 18), 0, 0), at(colorize(new THREE.ConeGeometry(r + 1.2, r * 3.2, 18).translate(x, h + 1.2 + r * 1.6, z), BL), 0, 0), at(colorize(new THREE.ConeGeometry(0.35, 3, 6).translate(x, h + 1.2 + r * 3.2 + 1.5, z), GD), 0, 0));
+    for (let k = 0; k < 3; k++) P.push(at(boxAt(1.2, 2.4, 0.4, x + Math.sin(k * 2.1) * (r + 0.05), h * 0.6 + k * 0.1, z - Math.cos(k * 2.1) * (r + 0.05), 0x3a2e5a).rotateY(0), 0, 0));
+  }
+  F.mesh(P);
+  { const fl = []; for (const [x, z, h] of [[-17, -13, 34], [17, -13, 34], [0, 0, 46]]) { const r = x === 0 ? 6.5 : 4.2; fl.push(boxAt(0.15, 4, 0.15, cx + x, h + 1.2 + r * 3.2 + 4.5, cz + z, 0x9aa0a8), boxAt(2.6, 1.4, 0.06, cx + x + 1.35, h + 1.2 + r * 3.2 + 5.6, cz + z, 0xf72585)); } F.mesh(fl); }
+  F.box(cx - 22, cx + 22, cz - 17, cz + 17, 40);
+}
+ROOMS.discovery = { name: 'Discovery World', cx: 4700, cz: 0, w: 44, d: 30, H: 9, hello: 'Discovery World' };
+// ---- riding: walk onto a glowing ring and tap RIDE · your family sits with you · drag to look around · GET OFF any time
+const _pkW = { P: new THREE.Vector3(), F: new THREE.Vector3(), U: new THREE.Vector3(), X: new THREE.Vector3(), M: new THREE.Matrix4(), L: new THREE.Vector3() };
+const pkPassOK = () => PARK.pass === snowDay(), pkFamPassOK = () => pkPassOK() && PARK.passFam;
+PARK.pass = store.get('pkPass', ''); PARK.passFam = !!store.get('pkPassFam', 0);
+function pkNearAll() { // what you are standing next to: a ride ring, a ticket booth, a snack cart or a tower elevator
+  if (game.state !== 'play' || player.car || game.inside || !player.alive || PARK.ride || game.wheel || BIKE.ride) return null;
+  const p = player.pos;
+  if (game.time - PARK.nearT < 0.12) return PARK.near; PARK.nearT = game.time; PARK.near = null;
+  for (const s of LIFTS) if (Math.abs(p.y - s.y) < 1.4 && Math.hypot(p.x - s.x, p.z - s.z) < 2.0) return (PARK.near = { k: 'lift', s });
+  for (const P of PARK.parks) {
+    if (Math.hypot(p.x - P.cx, p.z - P.cz) > P.rad + 30) continue;
+    for (const R of P.rides) if (Math.hypot(p.x - R.ex, p.z - R.ez) < 1.6 && p.y < 1.5) return (PARK.near = { k: 'ride', R });
+    for (const b of PARK.booths) if (b.park === P && Math.hypot(p.x - b.x, p.z - b.z) < 1.8) return (PARK.near = { k: 'booth', P });
+    for (const b of PARK.kiosks) if (b.park === P && Math.hypot(p.x - b.x, p.z - b.z) < 2.6) return (PARK.near = { k: 'snack', P });
+  }
+  return null;
+}
+function pkLbl() { if (PARK.ride) return 'GET OFF'; const n = pkNearAll(); return !n ? '' : n.k === 'ride' ? 'RIDE' : n.k === 'booth' ? 'TICKETS' : n.k === 'snack' ? 'SNACK' : 'ELEVATOR'; }
+function pkAct() {
+  if (PARK.ride) { pkRideEnd(false); return true; }
+  const n = pkNearAll(); if (!n) return false; initAudio();
+  if (n.k === 'ride') pkBoard(n.R);
+  else if (n.k === 'booth') openShopPanel({ type: 'pkgate', title: `🎟 ${n.P.name} · tickets`, outdoor: true, park: n.P });
+  else if (n.k === 'snack') openShopPanel({ type: 'pksnack', title: '🍿 Snack cart', outdoor: true, park: n.P });
+  else openShopPanel({ type: 'pklift', title: `🛗 ${PK_TOWERS[n.s.tower].name} · elevator`, outdoor: true, stop: n.s });
+  return true;
+}
+function pkFamRiders(R) { const K = PK_KINDS[R.kind], out = []; if (!fam.out) return out; for (const m of fam.list) if (!m.away && out.length < K.seats - 1) out.push(m); return out; }
+function pkBoard(R) {
+  if (!pkOpen()) { toast(`${R.park.name} is closed right now · the rides run every day from 10 AM to 9 PM`, 3600); return; }
+  if (game.wanted > 0) { toast('The ride operator waves you off · lose the cops first'); return; }
+  const fm = pkFamRiders(R), n = 1 + fm.length, payN = (pkPassOK() ? 0 : 1) + (pkFamPassOK() ? 0 : fm.length), cost = payN * R.price;
+  if (game.cash < cost) { toast(`${R.name} is $${R.price} a person · you need $${cost} · or buy a day pass at the ticket booth by the gate`, 3800); return; }
+  if (cost) addCash(-cost, R.name);
+  R.n = n; R.riding = true; PK_KINDS[R.kind].start(R);
+  PARK.ride = { R, park: true, pos: new THREE.Vector3(), t: 0, eye: new THREE.Vector3(), F: new THREE.Vector3(0, 0, 1), U: new THREE.Vector3(0, 1, 0), ax: 0, ay: 0, top: 0, vmax: 0 }; game.wheel = PARK.ride;
+  player.h.root.visible = false; player.vel.set(0, 0, 0); cam.yaw = 0; cam.pitch = 0.1; cam.manual = 0; pkSeatWorld(R, 0); PARK.ride.pos.copy(_pkW.P);
+  fadeFlash(`${R.name}…`, 0.5);
+  const how = R.kind === 'bumper' ? 'steer your car with the stick · bump everyone!' : 'drag to look around';
+  toast(`${R.name}${fm.length ? ` · your family is riding with you` : ''}${cost ? ` · $${cost}` : pkPassOK() ? ' · day pass 🎟' : ''} · ${how} · GET OFF to stop`, 4200);
+}
+function pkSeatWorld(R, k) { // a seat on the ride, in the world: where your hips are, which way you face and which way is up
+  const W = _pkW; PK_KINDS[R.kind].seat(R, k, W.P, W.F, W.U); const M = R.g.matrixWorld; W.P.applyMatrix4(M); W.F.transformDirection(M); W.U.transformDirection(M);
+  W.F.addScaledVector(W.U, -W.F.dot(W.U)).normalize(); return W;
+}
+function pkRideUpdate(dt, ax, ay) {
+  const PR = PARK.ride; if (!PR) { game.wheel = null; return; } const R = PR.R, K = PK_KINDS[R.kind];
+  PR.t += dt; PR.ax = ax || 0; PR.ay = ay || 0; K.tick(R, dt, PR.ax, PR.ay);
+  const W = pkSeatWorld(R, 0); PR.F.copy(W.F); PR.U.copy(W.U); PR.eye.copy(W.P).addScaledVector(W.U, 0.78); PR.pos.copy(W.P).addScaledVector(W.U, -0.45);
+  player.pos.copy(PR.pos); player.vel.set(0, 0, 0); PR.top = Math.max(PR.top, W.P.y);
+  if (K.speed) PR.vmax = Math.max(PR.vmax, K.speed(R));
+  if (R.kind === 'coaster' && PR.t > 1 && !PR.air && W.U.y < -0.2) { PR.air = true; toast(R.def.style === 'flume' ? 'SPLASH! 💦' : 'Upside down! 🎢', 1200); }
+  if (K.done(R)) pkRideEnd(true);
+}
+function pkRideEnd(done) {
+  const PR = PARK.ride; if (!PR) { game.wheel = null; return; } const R = PR.R; PARK.ride = null; game.wheel = null; R.riding = false; R.n = 1;
+  if (!done) PK_KINDS[R.kind].start(R);
+  if (R.kind === 'coaster') { R.phase = 'load'; R.wait = 4; }
+  player.h.root.visible = true; const x = R.ex, z = R.ez; player.pos.set(x, surfaceH(x, z) + 0.05, z); player.vel.set(0, 0, 0); player.onGround = false; player.yaw = R.xyaw + Math.PI; cam.yaw = R.xyaw; cam.pitch = 0.2; cam.init = false; fam.snap = true;
+  if (!done) fadeFlash('The operator stops the ride…', 0.5);
+  const mph = Math.round(PR.vmax * 2.237), ft = Math.round(PR.top * 3.28);
+  const msg = !done ? `You hop off ${R.name}` : R.kind === 'coaster' ? `${R.def.style === 'flume' ? 'You got splashed! ' : ''}What a ride! ${R.name} · top speed ${mph} mph · ${ft} feet high · ride again any time` : R.kind === 'drop' ? `AAAAH! ${R.name} · you dropped from ${ft} feet!` : R.kind === 'wheel' ? `What a view from the top of the ${R.name}! (${ft} feet up)` : R.kind === 'bumper' ? 'That was bumpy! 😄' : `That was fun! ${R.name}`;
+  toast(msg, 4200); if (done) { game.pkRides = (game.pkRides || 0) + 1; store.set('pkRides', game.pkRides); }
+}
+function pkCamera(dt) {
+  const PR = PARK.ride; if (!PR) return false; const R = PR.R, W = _pkW;
+  cam.manual -= dt; cam.pitch = clamp(cam.pitch, -0.7, 1.0);
+  if (R.kind === 'coaster' && cam.manual <= 0) { cam.yaw += angDiff(cam.yaw, 0) * (1 - Math.exp(-1.2 * dt)); cam.pitch = damp(cam.pitch, 0.1, 1.2, dt); }
+  W.L.copy(PR.F).applyAxisAngle(PR.U, cam.yaw); W.L.multiplyScalar(Math.cos(cam.pitch)).addScaledVector(PR.U, -Math.sin(cam.pitch)).normalize();
+  camera.position.copy(PR.eye); camera.up.copy(PR.U); camera.lookAt(PR.eye.x + W.L.x * 10, PR.eye.y + W.L.y * 10, PR.eye.z + W.L.z * 10); camera.up.set(0, 1, 0); cam.init = false;
+  const fv = baseFov + (R.kind === 'coaster' ? 14 : 8); if (Math.abs(camera.fov - fv) > 0.05) { camera.fov = fv; camera.updateProjectionMatrix(); }
+  return true;
+}
+function pkFamSeat() { // your family sits in the seats next to yours
+  const PR = PARK.ride, R = PR.R, M = _pkW.M; fam.snap = true; let k = 1;
+  for (const m of fam.list) {
+    if (m.bag) m.bag.visible = false; if (m.away) { if (!m.srShow) m.h.root.visible = false; continue; }
+    if (k >= PK_KINDS[R.kind].seats || !fam.out) { m.h.root.visible = false; continue; }
+    const W = pkSeatWorld(R, k++); W.X.crossVectors(W.U, W.F).normalize(); M.makeBasis(W.X, W.U, W.F);
+    m.h.root.visible = true; m.h.root.position.copy(W.P).addScaledVector(W.U, -0.45 * m.sc); m.h.root.quaternion.setFromRotationMatrix(M); poseSit(m.h, 0.5, false);
+    if (R.kind === 'coaster' || R.kind === 'drop') { m.h.armL.rotation.x = m.h.armR.rotation.x = -2.7; m.h.armL.rotation.z = 0.35; m.h.armR.rotation.z = -0.35; m.h.elbowL.rotation.x = m.h.elbowR.rotation.x = -0.15; } // hands up!
+  }
+}
+function pkHint() {
+  const PR = PARK.ride, R = PR.R, K = PK_KINDS[R.kind], sp = K.speed ? ` · ${Math.round(K.speed(R) * 2.237)} mph` : '', up = ` · ${Math.round(PR.pos.y * 3.28)} ft up`;
+  const what = R.kind === 'coaster' && R.phase === 'load' ? ' · the train is leaving in a moment…' : R.kind === 'drop' && R.ph === 'hold' ? ' · at the very top… get ready…' : '';
+  return `${R.name}${sp}${R.kind === 'bumper' ? '' : up}${what} · ${R.kind === 'bumper' ? (TOUCH ? 'steer with the stick' : 'WASD to steer') + ' · ' : ''}${TOUCH ? 'drag to look · GET OFF to stop' : 'mouse to look · F to get off'}`;
+}
+function pkTick(dt) { // the rides move in every park you can see, and the parks far away are hidden
+  const cx = camera.position.x, cz = camera.position.z;
+  for (const P of PARK.parks) {
+    const vis = Math.hypot(cx - P.cx, cz - P.cz) - P.rad < 1100; if (P.g.visible !== vis) P.g.visible = vis; if (!vis) continue;
+    for (const R of P.rides) if (!R.riding) PK_KINDS[R.kind].tick(R, dt, 0, 0);
+  }
+  if (game.inside && game.inside.room === ROOMS.discovery) discoTick(dt);
+}
+function pkGoStop(s, quiet) {
+  if (!s) return; closeShopPanel(); if (!quiet) fadeFlash(s.y > 1 ? 'Going up in the elevator…' : 'Going down…', 0.7);
+  player.pos.set(s.x, s.y + 0.05, s.z); player.vel.set(0, 0, 0); player.onGround = false; cam.init = false; PARK.near = null; PARK.nearT = 0;
+  if (!quiet) toast(s.y > 1 ? `${s.name} · ${s.ft} feet up! · walk around and look out · the telescopes zoom in · the elevator takes you back down` : `${s.name} · back on the ground`, 4200);
+}
+// ---- the ticket booth, the snack carts and the tower elevators
+function pkGateItems() {
+  const P = game.counter.park, has = pkPassOK(), famHas = pkFamPassOK(), open = pkOpen(), list = [];
+  list.push({ name: has ? '🎟 You have a day pass today' : 'Day pass · just you', desc: has ? 'Every ride is free for you today · just walk up and ride' : 'Ride every ride as many times as you want, all day today', price: has ? 0 : 25, label: has ? 'GOT IT' : undefined, disabled: has, sw: 0xf72585,
+    buy: () => { PARK.pass = snowDay(); PARK.passFam = false; store.set('pkPass', PARK.pass); store.set('pkPassFam', 0); return '🎟 Day pass! Every ride is free for you today · walk onto a glowing ring and tap RIDE'; } });
+  list.push({ name: famHas ? '🎟 Family day pass · today' : 'Family day pass · everyone', desc: famHas ? 'Every ride is free for you and your family today' : 'You and your whole family ride every ride all day', price: famHas ? 0 : 60, label: famHas ? 'GOT IT' : undefined, disabled: famHas, sw: 0x9b5de5,
+    buy: () => { PARK.pass = snowDay(); PARK.passFam = true; store.set('pkPass', PARK.pass); store.set('pkPassFam', 1); return '🎟 Family day pass! Everyone rides free today · bring your family and tap RIDE'; } });
+  list.push({ name: open ? `🕙 Open now · 10 AM to 9 PM` : '🌙 Closed right now · opens at 10 AM', desc: `No pass? Each ride is $4 to $8 a person · ${P.rides.length} rides here${P.big ? ' · the biggest park in the world!' : ''}`, price: 0, label: ' ', disabled: true, sw: 0x2a9d8f, buy: () => null });
+  for (const R of P.rides) list.push({ name: `${R.name} · $${R.price}`, desc: pkRideBlurb(R), price: 0, label: 'MAP', sw: R.kind === 'coaster' ? 0xe63946 : 0x4cc9f0, buy: () => { setWaypoint(R.ex, R.ez); closeShopPanel(); return `📍 ${R.name} is on your map · follow the line`; } });
+  for (const s of shopsData) if (s.park === P.name) list.push({ name: s.type === 'discovery' ? '🔬 Discovery World' : `🍔 ${RESTAURANTS[s.brand].name}`, desc: s.type === 'discovery' ? 'Dinosaurs, planets, an aquarium, a volcano, a rocket and a robot · free to go in' : 'A restaurant inside the park · sit down and eat', price: 0, label: 'MAP', sw: 0xffd166, buy: () => { setWaypoint(s.dx, s.dz); closeShopPanel(); return '📍 It is on your map · follow the line'; } });
+  return list;
+}
+function pkRideBlurb(R) {
+  if (R.kind === 'coaster') { const tr = R.tr; let top = 0, v = 0; for (let i = 0; i < tr.N; i++) { top = Math.max(top, tr.pos[i * 3 + 1]); v = Math.max(v, tr.spd[i]); } return `${R.def.style === 'flume' ? 'Log flume · you get wet!' : 'Roller coaster'} · ${Math.round(top * 3.28)} feet high · ${Math.round(v * 2.237)} mph${R.def.loops || (R.def.els || []).some((e) => e[0] === 'loop') ? ' · upside-down loops' : ''}`; }
+  return { wheel: `Ferris wheel · ${Math.round((R.def.r || 18) * 2 * 3.28 + 12)} feet tall · see the whole island`, carousel: 'Carousel · horses that go up and down · great for little kids', drop: `Drop tower · up ${Math.round((R.def.h || 55) * 3.28)} feet… then DOWN!`, swings: 'Swing ride · fly round and round, high in the air', cups: 'Spinning teacups · round and round and round', ship: 'Pirate ship · swings higher and higher', bumper: 'Bumper cars · you steer · bump your family!' }[R.kind] || '';
+}
+function pkSnackItems() {
+  const eat = (name, price, hp, fed, sw) => ({ name, desc: `+${hp} health · yum`, price, sw, buy: () => { heal(hp); game.fedT = Math.max(game.fedT || 0, fed); return `${name} · yum! +${hp} health`; } });
+  return [eat('Cotton candy', 4, 15, 60, 0xffafcc), eat('Popcorn', 4, 15, 60, 0xffe066), eat('Ice cream cone', 4, 20, 80, 0xbde0fe), eat('Churro', 3, 15, 60, 0xd4a373), eat('Lemonade', 3, 10, 40, 0xfff3b0),
+    { name: 'Balloon 🎈', desc: 'A big shiny balloon on a string', price: 3, sw: 0xff5d8f, buy: () => { addStuff('Balloon'); return '🎈 A balloon! It is in your bag'; } },
+    { name: 'Mouse-ear headband', desc: 'Wear it in the park!', price: 8, sw: 0x2b2b30, buy: () => { addStuff('Park headband'); return 'So cute! It is in your bag'; } }];
+}
+function pkLiftItems() {
+  const s0 = game.counter.stop, T = PK_TOWERS[s0.tower], out = [];
+  for (const s of T.stops) out.push({ name: s === s0 ? `📍 ${s.name} · you are here` : `${s.y > 1 ? '⬆' : '⬇'} ${s.name}`, desc: s.y > 1 ? `${s.ft} feet up` : 'Back down to the ground', price: 0, label: s === s0 ? 'HERE' : 'GO', disabled: s === s0, sw: 0x2a9d8f, buy: () => { pkGoStop(s); return null; } });
+  if (T.crown) out.splice(2, 0, { name: `👑 ${T.crown.name}`, desc: `${T.crown.ft} feet up · look out of the little windows in her crown`, price: 0, label: 'GO', sw: 0xffd166, buy: () => { closeShopPanel(); const st = T.stops[1]; if (s0 !== st) pkGoStop(st, true); fadeFlash('Climbing the 162 steps to the crown…', 0.9); setTimeout(() => scopeOn(T.crown.scope), 450); return null; } });
+  return out;
+}
+// ---------------------------------------------------------------- Discovery World: a science museum inside every park
+function discoSet(s) { const R = ROOMS.discovery; R.name = s.name; R.hello = `🔬 ${s.name} · walk up to each exhibit to learn something and try it · the gift shop is by the door`; }
+function buildDiscovery(R) {
+  buildRoom(R, tileTex, 0xe8f1f8); const { cx, cz, w, d, H } = R, P = R.parts, bk = cz - d / 2, X0 = cx - w / 2, X1 = cx + w / 2;
+  R.ex = {}; const ex = (key, x, z, title) => { R.counters.push({ x, z, type: 'disco', title, ex: key, r: 1.6 }); const ring = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 1.6, 1.4), transparent: true, opacity: 0.55 })); ring.position.set(x, IY + 0.02, z); R.group.add(ring); };
+  // a dark-blue ceiling with stars, colorful floor stripes and big signs
+  P.push(boxAt(w, 0.1, d, cx, IY + H - 0.06, cz, 0x14213d)); for (let k = 0; k < 6; k++) P.push(boxAt(w, 0.012, 0.8, cx, IY + 0.006, cz - d / 2 + 3 + k * 5, [0x4cc9f0, 0xffd166, 0xf72585, 0x06d6a0, 0x9b5de5, 0xff8c42][k]));
+  { const st = []; for (let k = 0; k < 160; k++) st.push(boxAt(0.09, 0.02, 0.09, X0 + 1 + Math.random() * (w - 2), IY + H - 0.12, bk + 1 + Math.random() * (d - 2))); R.group.add(new THREE.Mesh(mergeAll(st), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2.4) }))); }
+  // 🦖 the dinosaur skeleton on a big stand
+  { const g = new THREE.Group(), B = 0xf3ead5, bone = []; g.position.set(cx - 12, IY + 0.6, bk + 8); P.push(boxAt(12, 0.6, 6, cx - 12, IY + 0.3, bk + 8, 0x6b705c), boxAt(12.4, 0.08, 6.4, cx - 12, IY + 0.62, bk + 8, 0x3a3f46));
+    for (let i = 0; i < 14; i++) { const x = -4.5 + i * 0.55, y = 3.4 + Math.sin(i * 0.35) * 0.4 - (i > 9 ? (i - 9) * 0.25 : 0); bone.push(boxAt(0.4, 0.4, 0.3, x, y, 0, B)); if (i > 2 && i < 10) bone.push(boxAt(0.08, 1.4, 0.08, x, y - 0.8, 0.45, B).rotateX(0.25), boxAt(0.08, 1.4, 0.08, x, y - 0.8, -0.45, B).rotateX(-0.25)); }
+    for (let i = 0; i < 9; i++) bone.push(boxAt(0.5, 0.25 - i * 0.02, 0.22, -5 - i * 0.5, 3.1 - i * 0.22, 0, B));
+    for (const sz of [-0.5, 0.5]) bone.push(boxAt(0.35, 1.8, 0.3, -0.6, 2.2, sz, B).rotateZ(0.25), boxAt(0.28, 1.6, 0.26, -0.3, 0.8, sz, B).rotateZ(-0.35), boxAt(0.8, 0.15, 0.4, 0.1, 0.05, sz, B), boxAt(0.1, 0.6, 0.1, 2.6, 2.6, sz * 0.7, B).rotateZ(0.6));
+    bone.push(boxAt(1.4, 0.7, 0.8, 4.0, 4.0, 0, B), boxAt(0.5, 0.2, 0.7, 3.4, 4.0, 0, 0x1d1a18)); for (let k = 0; k < 6; k++) bone.push(boxAt(0.06, 0.18, 0.06, 3.6 + k * 0.16, 3.62, 0.3, 0xffffff), boxAt(0.06, 0.18, 0.06, 3.6 + k * 0.16, 3.62, -0.3, 0xffffff));
+    g.add(new THREE.Mesh(mergeAll(bone), vcolMat)); const jaw = new THREE.Mesh(mergeAll([boxAt(1.3, 0.25, 0.7, 0.65, -0.12, 0, B), ...[0, 1, 2, 3, 4].map((k) => boxAt(0.06, 0.16, 0.06, 0.25 + k * 0.2, 0.08, 0.28, 0xffffff))]), vcolMat); jaw.position.set(3.4, 3.62, 0); g.add(jaw); R.group.add(g); R.ex.dino = { g, jaw, t: 0 };
+    R.obst.push({ minX: cx - 18, maxX: cx - 6, minZ: bk + 5, maxZ: bk + 11 }); ex('dino', cx - 12, bk + 12.6, '🦖 Dinosaur Hall'); }
+  // 🪐 the solar system: the sun in the middle and the planets going round
+  { const g = new THREE.Group(); g.position.set(cx, IY + 5.2, bk + 8); const sun = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.8, 0.5) })); g.add(sun);
+    const PL = [[0.18, 2.0, 0xb5b5b5, 4.1], [0.3, 2.8, 0xe9c46a, 1.6], [0.32, 3.6, 0x3a86ff, 1.0], [0.24, 4.3, 0xd9480f, 0.53], [0.7, 5.4, 0xd4a373, 0.084], [0.6, 6.6, 0xe9d8a6, 0.034], [0.42, 7.5, 0x90e0ef, 0.012], [0.4, 8.3, 0x4361ee, 0.006]], pl = [];
+    PL.forEach(([r, d2, c, sp], i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); g.add(m); pl.push({ m, d: d2, sp: 0.6 * Math.pow(sp, 0.45), a: i * 1.3 }); if (i === 5) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.2, 28).rotateX(-Math.PI / 2 + 0.3), new THREE.MeshBasicMaterial({ color: 0xe9d8a6, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })); m.add(ring); } const orb = new THREE.Mesh(new THREE.RingGeometry(d2 - 0.02, d2 + 0.02, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8ecae6, transparent: true, opacity: 0.35, side: THREE.DoubleSide })); g.add(orb); });
+    R.group.add(g); R.ex.space = { g, pl, fast: 0 }; P.push(pkCyl(0.12, 0.12, 3.8, cx, IY + 0.6, bk + 8, 0x9aa0a8, 8), pkCyl(1.6, 1.8, 0.6, cx, IY, bk + 8, 0x3a3f46, 20)); R.obst.push({ minX: cx - 1.9, maxX: cx + 1.9, minZ: bk + 6.1, maxZ: bk + 9.9 }); ex('space', cx, bk + 12.6, '🪐 The Solar System'); }
+  // 🐠 the aquarium: a big glass tank with fish, coral and a turtle
+  { const tx = cx + 12, tz = bk + 4.5; P.push(boxAt(12, 1.0, 4.4, tx, IY + 0.5, tz, 0x264653), boxAt(12, 0.4, 4.4, tx, IY + 4.6, tz, 0x264653), boxAt(11.6, 0.2, 4.0, tx, IY + 1.1, tz, 0xe9d8a6));
+    for (let k = 0; k < 9; k++) P.push(colorize(new THREE.ConeGeometry(0.25 + Math.random() * 0.3, 0.8 + Math.random() * 1.2, 6).translate(tx - 5 + k * 1.25, IY + 1.6, tz - 1 + Math.random() * 1.6), [0xff8fab, 0xffb703, 0xf72585, 0x06d6a0][k % 4]));
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.4, 4.0).translate(tx, IY + 2.8, tz), new THREE.MeshStandardMaterial({ color: 0x48cae4, transparent: true, opacity: 0.32, roughness: 0.05, depthWrite: false })); R.group.add(glass);
+    const fish = new THREE.InstancedMesh(mergeAll([boxAt(0.36, 0.22, 0.1, 0, 0, 0), boxAt(0.14, 0.2, 0.04, -0.24, 0, 0)]), new THREE.MeshStandardMaterial({ roughness: 0.5 }), 24); const fc = [0xff8c42, 0xffd166, 0x4cc9f0, 0xf72585, 0x06d6a0, 0xffffff]; for (let k = 0; k < 24; k++) fish.setColorAt(k, _c.set(fc[k % 6])); R.group.add(fish);
+    const turtle = new THREE.Mesh(mergeAll([colorize(new THREE.SphereGeometry(0.45, 12, 8).scale(1, 0.4, 1.2), 0x2d6a4f), boxAt(0.2, 0.18, 0.26, 0, 0, 0.6, 0x74c69d), boxAt(0.5, 0.05, 0.16, 0.4, 0, 0.25, 0x74c69d), boxAt(0.5, 0.05, 0.16, -0.4, 0, 0.25, 0x74c69d)]), vcolMat); R.group.add(turtle);
+    R.ex.ocean = { fish, turtle, tx, tz, t: 0, feed: 0 }; R.obst.push({ minX: tx - 6.1, maxX: tx + 6.1, minZ: tz - 2.3, maxZ: tz + 2.3 }); ex('ocean', tx, tz + 3.6, '🐠 The Aquarium'); }
+  // 🌋 the volcano
+  { const vx = cx - 13, vz = cz + 5; P.push(colorize(new THREE.CylinderGeometry(0.9, 3.6, 3.6, 16).translate(vx, IY + 1.8, vz), 0x6b4f3a), pkCyl(3.8, 3.8, 0.3, vx, IY, vz, 0x3a3f46, 18));
+    const lava = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 14).translate(vx, IY + 3.62, vz), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.6, 0.1) })); R.group.add(lava);
+    const blobs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.9, 0.15) }), 30); blobs.count = 0; R.group.add(blobs);
+    R.ex.volcano = { lava, blobs, vx, vz, t: 0, b: [] }; R.obst.push({ minX: vx - 3.9, maxX: vx + 3.9, minZ: vz - 3.9, maxZ: vz + 3.9 }); ex('volcano', vx + 5, vz, '🌋 The Volcano'); }
+  // 🚀 the rocket
+  { const rx = cx + 13, rz = cz + 4; const g = new THREE.Group(); g.position.set(rx, IY + 0.4, rz); g.add(new THREE.Mesh(mergeAll([pkCyl(0.55, 0.55, 4.2, 0, 0.6, 0, 0xf4f4f4, 16), colorize(new THREE.ConeGeometry(0.55, 1.4, 16).translate(0, 5.5, 0), 0xe63946), boxAt(0.08, 1.2, 1.2, 0, 1.0, 0, 0xe63946), boxAt(1.2, 1.2, 0.08, 0, 1.0, 0, 0xe63946), pkCyl(0.4, 0.3, 0.6, 0, 0, 0, 0x3a3f46, 12), boxAt(0.1, 0.4, 0.6, 0.56, 3.4, 0, 0x1d3557)]), vcolMat));
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 10).rotateX(Math.PI).translate(0, -0.8, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.5, 0.3) })); fl.visible = false; g.add(fl); R.group.add(g); P.push(pkCyl(1.6, 1.6, 0.4, rx, IY, rz, 0x6c757d, 18));
+    R.ex.rocket = { g, fl, t: -1 }; R.obst.push({ minX: rx - 1.7, maxX: rx + 1.7, minZ: rz - 1.7, maxZ: rz + 1.7 }); ex('rocket', rx - 3.6, rz, '🚀 The Rocket'); }
+  // 🤖 the robot
+  { const ox = cx + 4, oz = cz + 6; const g = new THREE.Group(); g.position.set(ox, IY, oz); const S = 0xadb5bd;
+    g.add(new THREE.Mesh(mergeAll([boxAt(1.2, 1.4, 0.8, 0, 1.7, 0, S), boxAt(0.8, 0.7, 0.7, 0, 2.8, 0, S), boxAt(0.5, 0.12, 0.05, 0, 2.95, 0.36, 0x4cc9f0), boxAt(0.12, 0.12, 0.05, -0.18, 3.0, 0.37, 0x4cc9f0), boxAt(0.3, 1.0, 0.3, -0.35, 0.5, 0, 0x6c757d), boxAt(0.3, 1.0, 0.3, 0.35, 0.5, 0, 0x6c757d), boxAt(0.05, 0.4, 0.05, 0, 3.35, 0, 0x6c757d), colorize(new THREE.SphereGeometry(0.1, 8, 6).translate(0, 3.6, 0), 0xf72585), boxAt(0.7, 0.4, 0.05, 0, 1.8, 0.41, 0x1d3557)]), vcolMat));
+    const arm = new THREE.Mesh(boxAt(0.22, 1.0, 0.22, 0, -0.5, 0, S), vcolMat); arm.position.set(0.75, 2.3, 0); g.add(arm); const arm2 = new THREE.Mesh(boxAt(0.22, 1.0, 0.22, 0, -0.5, 0, S), vcolMat); arm2.position.set(-0.75, 2.3, 0); g.add(arm2); g.rotation.y = Math.PI; R.group.add(g);
+    R.ex.robot = { g, arm, t: -1 }; R.obst.push({ minX: ox - 0.9, maxX: ox + 0.9, minZ: oz - 0.7, maxZ: oz + 0.7 }); ex('robot', ox, oz - 2.2, '🤖 Robo the Robot'); }
+  // 🌍 the giant globe
+  { const gx = cx - 4, gz = cz + 6; const globe = new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 20), new THREE.MeshStandardMaterial({ map: canvasTex(512, 256, (g2, W, Hh) => { g2.fillStyle = '#1f6fd6'; g2.fillRect(0, 0, W, Hh); g2.fillStyle = '#4caf50'; for (const [x, y, rx, ry] of [[90, 80, 50, 40], [120, 170, 30, 50], [250, 70, 40, 30], [270, 150, 35, 55], [360, 80, 70, 40], [420, 190, 35, 22], [256, 245, 240, 12]]) { g2.beginPath(); g2.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g2.fill(); } g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, W, 10); }), roughness: 0.5 }));
+    globe.position.set(gx, IY + 2.4, gz); globe.rotation.z = 0.4; R.group.add(globe); P.push(pkCyl(0.12, 0.12, 1.2, gx, IY + 0.4, gz, 0xc9a227, 8), pkCyl(0.8, 0.9, 0.4, gx, IY, gz, 0x3a3f46, 16));
+    R.ex.globe = { m: globe, w: 0.25 }; R.obst.push({ minX: gx - 1.4, maxX: gx + 1.4, minZ: gz - 1.4, maxZ: gz + 1.4 }); ex('globe', gx, gz - 2.4, '🌍 Planet Earth'); }
+  // the gift shop by the door
+  { const gx = X1 - 4, gz = cz + d / 2 - 4; P.push(boxAt(1.2, 1.05, 4, gx, IY + 0.525, gz, 0x9b5de5), boxAt(1.4, 0.08, 4.2, gx, IY + 1.09, gz, 0xf4f4f4)); for (let k = 0; k < 5; k++) P.push(boxAt(0.3, 0.3, 0.3, gx, IY + 1.28, gz - 1.6 + k * 0.8, [0xe63946, 0xffd166, 0x4cc9f0, 0x06d6a0, 0xf72585][k]));
+    R.obst.push({ minX: gx - 0.7, maxX: gx + 0.7, minZ: gz - 2.1, maxZ: gz + 2.1 }); R.counters.push({ x: gx - 1.4, z: gz, type: 'discogift', title: '🎁 Discovery World gift shop' }); addClerk(R, gx + 0.6, gz, -Math.PI / 2, { skin: 0x8d5524, shirt: 0x9b5de5, pants: 0x222222, shoes: 0x111111, hair: 0x1b1b1b, shades: false, shorts: false }); }
+  for (const [x, z, t] of [[cx - 12, bk + 0.25, 'DINOSAURS'], [cx, bk + 0.25, 'SPACE'], [cx + 12, bk + 0.25, 'OCEAN']]) roomText(R, t, '#ffd166', x, IY + 6.2, z, 4.4, 0.8, 0);
+  finishRoom(R, 'DISCOVERY WORLD', '#14213d');
+}
+const DISCO = {
+  dino: { facts: ['T. rex lived about 68 million years ago', 'It was as long as a school bus · about 40 feet', 'Its teeth were as big as bananas! 🍌', 'Birds are cousins of the dinosaurs'], act: '🦖 Make it roar', go: (E) => { E.t = 2.4; sfxTick(true); toast('ROOOOAAARRR! 🦖', 1800); } },
+  space: { facts: ['The Sun is so big that a million Earths could fit inside it', 'Jupiter is the biggest planet · Saturn has beautiful rings', 'A day on Venus is longer than a year on Venus!', 'Light from the Sun takes 8 minutes to reach us'], act: '🪐 Make the planets go fast', go: (E) => { E.fast = 8; toast('Whoosh! A whole year goes by in a few seconds', 2200); } },
+  ocean: { facts: ['The ocean covers almost three quarters of the Earth', 'Sea turtles can hold their breath for hours', 'Some fish glow in the dark deep down in the sea', 'The blue whale is the biggest animal that ever lived'], act: '🐟 Feed the fish', go: (E) => { E.feed = 6; toast('The fish rush up to eat! 🐠', 2000); } },
+  volcano: { facts: ['Lava can be hotter than 2,000 °F', 'There are volcanoes under the sea too', 'Santa Luz has a sleeping volcano!', 'New islands can grow from volcanoes'], act: '🌋 Make it erupt', go: (E) => { E.t = 5; toast('KABOOM! The volcano erupts! 🌋', 2000); } },
+  rocket: { facts: ['A rocket has to go 17,000 mph to get into space', 'Astronauts float because they are falling around the Earth', 'The Moon is about 239,000 miles away', 'You can fly to the Moon from the Space Coast!'], act: '🚀 Launch it · 3, 2, 1…', go: (E) => { if (E.t >= 0) return; E.t = 0; toast('3… 2… 1… LIFT OFF! 🚀', 2400); } },
+  robot: { facts: ['Robots help build cars and explore Mars', 'Robo can wave and say hello', 'The first robots were built more than 60 years ago', 'Some robots can vacuum your house!'], act: '🤖 Say hello to Robo', go: (E) => { E.t = 0; toast(mpick(['Robo: BEEP BOOP! Hello, friend! 👋', 'Robo: Nice to meet you! Have you tried the roller coasters?', 'Robo: I like dinosaurs. Rawr! 🦖']), 2800); } },
+  globe: { facts: ['The Earth spins once every day · that is why we have day and night', 'It goes around the Sun once a year', 'Mount Everest is the tallest mountain · 29,032 feet', 'There are 7 continents and 5 oceans'], act: '🌍 Spin the globe', go: (E) => { E.w = 6; toast('Wheee! Spin, spin, spin 🌍', 1600); } },
+};
+function discoItems() {
+  const ct = game.counter, D = DISCO[ct.ex], E = ROOMS.discovery.ex[ct.ex]; if (!D) return [];
+  return [{ name: D.act, desc: 'Tap to try it!', price: 0, label: 'TRY', sw: 0x4cc9f0, buy: () => { closeShopPanel(); D.go(E); return null; } }, ...D.facts.map((f) => ({ name: `💡 ${f}`, desc: 'Did you know?', price: 0, label: ' ', disabled: true, sw: 0xffd166, buy: () => null }))];
+}
+function discoGiftItems() {
+  return [['Toy rocket', 12, 'It really launches!', 0xe63946], ['Plush rocket', 10, 'Soft and cuddly', 0x4cc9f0], ['Dinosaur fact book', 8, '100 dinosaur facts', 0x6b705c], ['Snow globe', 8, 'Shake it!', 0x90e0ef], ['Building blocks set', 20, 'Build a robot', 0x2a9d8f], ['Kite', 15, 'Fly it at the beach', 0xffb703], ['Yo-yo', 4, 'Up and down', 0xf72585], ['Bouncy ball', 3, 'Boing!', 0x06d6a0]]
+    .map(([n, p, ds, sw]) => ({ name: n, desc: ds, price: p, sw, buy: () => { addStuff(n); return `${n} · it is in your bag 🛍️`; } }));
+}
+function discoTick(dt) {
+  const X = ROOMS.discovery.ex, t = game.time;
+  { const E = X.dino; if (E.t > 0) { E.t -= dt; E.jaw.rotation.z = -0.45 * Math.abs(Math.sin(E.t * 9)); E.g.rotation.y = Math.sin(E.t * 5) * 0.06; } else E.jaw.rotation.z = -0.05; }
+  { const E = X.space; E.fast = Math.max(0, E.fast - dt); const k = E.fast > 0 ? 12 : 1; for (const p of E.pl) { p.a += p.sp * dt * k; p.m.position.set(Math.cos(p.a) * p.d, 0, Math.sin(p.a) * p.d); p.m.rotation.y += dt; } }
+  { const E = X.ocean, M = _pkW.M; E.feed = Math.max(0, E.feed - dt); for (let k = 0; k < 24; k++) { const a = t * (0.35 + (k % 5) * 0.08) + k * 1.7, y = E.feed > 0 ? 3.9 + Math.sin(t * 3 + k) * 0.2 : 1.8 + (k % 6) * 0.35 + Math.sin(t + k) * 0.15; _p.set(E.tx + Math.cos(a) * (3.4 + (k % 3) * 0.7), IY + y, E.tz + Math.sin(a) * 1.4); _q.setFromAxisAngle(_pkN.set(0, 1, 0), -a - Math.PI / 2 * (k % 2 ? 1 : -1)); _s.set(1, 1, 1); M.compose(_p, _q, _s); E.fish.setMatrixAt(k, M); } E.fish.instanceMatrix.needsUpdate = true; const ta = t * 0.15; E.turtle.position.set(E.tx + Math.cos(ta) * 4.2, IY + 2.6 + Math.sin(t * 0.7) * 0.3, E.tz + Math.sin(ta) * 1.2); E.turtle.rotation.y = -ta; }
+  { const E = X.volcano, M = _pkW.M; if (E.t > 0) { E.t -= dt; if (Math.random() < 0.5 && E.b.length < 30) E.b.push({ x: 0, y: 0, z: 0, vx: (Math.random() - 0.5) * 3, vy: 5 + Math.random() * 3, vz: (Math.random() - 0.5) * 3 }); } E.lava.material.color.setRGB(2.2 + (E.t > 0 ? 1.5 : 0), 0.6 + (E.t > 0 ? 0.4 : 0), 0.1);
+    E.b = E.b.filter((b) => { b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; return b.y > -3.4; }); E.b.forEach((b, i) => { _p.set(E.vx + b.x, IY + 3.7 + b.y, E.vz + b.z); _q.identity(); _s.set(1, 1, 1); M.compose(_p, _q, _s); E.blobs.setMatrixAt(i, M); }); E.blobs.count = E.b.length; E.blobs.instanceMatrix.needsUpdate = true; }
+  { const E = X.rocket; if (E.t >= 0) { E.t += dt; E.fl.visible = E.t > 1.2 && E.t < 6; E.g.position.y = IY + 0.4 + (E.t > 1.2 ? Math.min(2.6, (E.t - 1.2) * (E.t - 1.2) * 0.6) : 0); E.g.rotation.y += dt * (E.t > 1.2 ? 2 : 0); if (E.t > 8) { E.t = -1; E.g.position.y = IY + 0.4; E.fl.visible = false; } } }
+  { const E = X.robot; if (E.t >= 0) { E.t += dt; E.arm.rotation.z = 2.6 + Math.sin(E.t * 8) * 0.4; if (E.t > 3) { E.t = -1; E.arm.rotation.z = 0; } } E.g.position.y = IY + Math.abs(Math.sin(t * 2)) * 0.03; }
+  { const E = X.globe; E.w = Math.max(0.25, E.w - dt * 1.2); E.m.rotation.y += E.w * dt; }
+}
+function pkPlaces(add) {
+  for (const P of PARK.parks) {
+    add(P.name, P.gateX, P.gateZ, 'place', `theme park amusement park fun park rides ride roller coaster coasters ferris wheel carousel bumper cars drop tower swings teacups pirate ship ${P.big ? 'wonder kingdom castle biggest giant huge' : ''} ${P.d.name.toLowerCase()}`, { pop: P.big ? 2 : 6 });
+    for (const R of P.rides) if (R.kind === 'coaster') add(`${R.name} · ${P.name}`, R.ex, R.ez, 'place', `roller coaster coaster ride ${R.name.toLowerCase()} ${R.def.style === 'flume' ? 'log flume water splash' : ''}`, { pop: 9 });
+    if (P.disco) add(`Discovery World · ${P.name}`, P.disco.dx + P.disco.nx * 3, P.disco.dz + P.disco.nz * 3, 'place', 'discovery world science museum dinosaurs dinosaur planets space aquarium fish volcano rocket robot', { pop: 9 });
+  }
+  for (const k in PK_TOWERS) { const T = PK_TOWERS[k], s = T.stops[0]; add(T.name, s.x, s.z, 'place', k === 'liberty' ? 'statue of liberty liberty statue new york torch crown' : 'eiffel tower paris tower france', { pop: 2 }); }
+}
 const SPECIAL_BLOCKS = { '1,8': ['depot', 0, 1], '5,4': ['hotel', 0, 1, 0], '9,4': ['hotel', 0, 1, 1], '3,9': ['hotel', 0, -1, 2], '6,2': ['police', 0, 1], '2,8': ['police', 1, 0], '10,6': ['police', -1, 0], '3,3': ['rest', 0, 1, 0], '8,2': ['rest', 0, 1, 1], '4,8': ['rest', 0, -1, 2], '9,7': ['rest', 1, 0, 3], '5,6': ['hosp', 0, -1, 0], '8,9': ['hosp', 0, 1, 1], '2,5': ['fire', 0, 1, 0], '9,2': ['fire', 0, 1, 1], '7,8': ['rest', 0, 1, 0], '6,6': ['mall', 0, -1], '0,8': ['school', 1, 0], '1,6': ['drivein'], '3,7': ['motormile'] };
 const POLICE_ST = [];
 const restAccentMat = new THREE.MeshStandardMaterial({ color: 0xff5d8f, roughness: 0.45 }), restGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.66, 0.46) }), lampBlueMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 0.8, 4) });
@@ -5267,7 +6222,7 @@ function restUpdate(dt) {
 // ---- hotels (20 floors) with 10-level parking garages, booking, a lobby and your own room
 const HOTELS = [], GARAGES = [];
 const HOTEL_CITY = [{ name: 'Hotel Solano Grand', color: 0x9fb9c9, price: 220, stars: 5 }, { name: 'The Coral Tower', color: 0xd99a8a, price: 180, stars: 4 }, { name: 'Sunset Palms Hotel', color: 0xe9c46a, price: 140, stars: 4 }];
-const HOTEL_ISLAND = { marco: { name: 'Marco Bay Hotel', price: 160, stars: 4 }, coral: { name: 'Lighthouse Inn & Tower', price: 120, stars: 3 }, luz: { name: 'Hotel Volcán', price: 140, stars: 4 }, bay: { name: 'Boardwalk Tower Hotel', price: 130, stars: 3 }, brisa: { name: 'Hotel Brisa', price: 120, stars: 3 }, coco: { name: 'Coco Lagoon Resort', price: 170, stars: 4 }, pino: { name: 'Castle View Inn', price: 130, stars: 3 } };
+const HOTEL_ISLAND = { marco: { name: 'Marco Bay Hotel', price: 160, stars: 4 }, coral: { name: 'Lighthouse Inn & Tower', price: 120, stars: 3 }, luz: { name: 'Hotel Volcán', price: 140, stars: 4 }, bay: { name: 'Boardwalk Tower Hotel', price: 130, stars: 3 }, brisa: { name: 'Hotel Brisa', price: 120, stars: 3 }, coco: { name: 'Coco Lagoon Resort', price: 170, stars: 4 }, pino: { name: 'Castle View Inn', price: 130, stars: 3 }, ny: { name: 'Liberty Grand Hotel', price: 220, stars: 5 }, paris: { name: 'Hôtel Lumière', price: 200, stars: 5 }, wonder: { name: 'Wonder Kingdom Resort', price: 180, stars: 4 } };
 function hotelTower(name, cx, cz, fx, fz, addB, o = {}) {
   const Wd = 24, Dp = 20, h = 20 * FLOOR[0] + 1 + CURB, alongX = Math.abs(fz) > 0.5, w = alongX ? Wd : Dp, d = alongX ? Dp : Wd;
   addB(cx, cz, w, d, h, 0, o.color || 0x9fb9c9, 0); addBox(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, h);
@@ -5288,7 +6243,7 @@ function buildHotelLot(blk, fx, fz, i, addB) {
   const r = F.rect(-28, 28, 14, 28); mapPaint.push({ ...F.rect(2, 28, -26, 14), c: '#6d7280' });
   lots.push({ ...F.rect(-27, -3, 9.5, 26), y: CURB, max: 3 }); void r;
 }
-function islandHotel(d, cx, cz, addB) { const H = HOTEL_ISLAND[d.id]; if (!H) return; hotelTower(H.name, cx, cz, 0, 1, addB, { color: [0xb5c7d3, 0xe0b48a, 0xd9a066, 0xf2b8a0, 0xeef3f8, 0xffd6a5, 0xb7c4a0][Object.keys(HOTEL_ISLAND).indexOf(d.id)], price: H.price, stars: H.stars }); islandGarage(cx + 36, cz + 11, 0, 1, H.name); }
+function islandHotel(d, cx, cz, addB) { const H = HOTEL_ISLAND[d.id]; if (!H) return; hotelTower(H.name, cx, cz, 0, 1, addB, { color: [0xb5c7d3, 0xe0b48a, 0xd9a066, 0xf2b8a0, 0xeef3f8, 0xffd6a5, 0xb7c4a0, 0x9aa7b5, 0xefe3c8, 0xffc8dd][Object.keys(HOTEL_ISLAND).indexOf(d.id)], price: H.price, stars: H.stars }); islandGarage(cx + 36, cz + 11, 0, 1, H.name); }
 function islandGarage(cx, cz, fx, fz, name) { const F = lotFrame({ cx, cz }, fx, fz); buildParkingGarage(F, -13, 13, -24, 16, name); mapPaint.push({ ...F.rect(-13, 13, -24, 16), c: '#6d7280' }); }
 const garageLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.85, 1.7) });
 const escTex0 = canvasTex(64, 64, (g) => { g.fillStyle = '#2b2e33'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#9aa0a8'; for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 64, 3); });
@@ -7122,7 +8077,7 @@ function buildShops() {
   const openMat = SHOP_SIGN.mat = new THREE.MeshBasicMaterial({ map: openTex, transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false });
   for (const sp of shopsData) {
     if (sp.type === 'metro') { metroKiosk(sp); continue; }
-    if (sp.beaumont || sp.hill || sp.isle || sp.peak || sp.type === 'lighthouse') continue;
+    if (sp.beaumont || sp.hill || sp.isle || sp.peak || sp.park || sp.type === 'lighthouse') continue;
     if (sp.type === 'restaurant' || sp.type === 'police' || sp.type === 'hotel' || sp.type === 'hospital' || sp.type === 'fire' || sp.type === 'space' || sp.type === 'mall' || sp.type === 'school') continue;
     if (sp.type === 'mart' || sp.type === 'grocery' || sp.type === 'threads' || sp.type === 'orbit' || sp.type === 'bank') {
       const L0 = sp.type === 'bank' ? bankLook(sp) : SHOP_LOOK[sp.type], ang = Math.atan2(sp.nx, sp.nz), place = (gg, x, y, z) => { gg.rotateY(ang); gg.translate(sp.dx + Math.cos(ang) * x + Math.sin(ang) * z, y, sp.dz - Math.sin(ang) * x + Math.cos(ang) * z); return gg; };
@@ -7147,7 +8102,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildIslandHouses(); buildPoolRoom(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras();
+  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildIslandHouses(); buildPoolRoom(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras(); buildDiscovery(ROOMS.discovery);
   for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
@@ -10745,7 +11700,7 @@ const player = { sit: null, autoTo: null, pos: new THREE.Vector3(-494.6, 0, 16.5
 const game = { passport: null, stamps: [], borderOK: false, pantry: {}, dishes: [], eat: null, fedT: 0, enlisted: false, milDuties: 0, heli: null, garage: [], luggage: null, bagChecked: false, family: [], famFollow: true, nearFam: null, famD: 9, hugT: 0, tvWatch: false, visited: [], lastDest: null, ticketGate: null, ticket: null, owned: ['coral'], counter: null, ride: null, inside: null, state: 'boot', cash: 500, shownCash: 500, wanted: 0, heat: 0, evadeT: 0, crimeT: 0, bustT: 0, tod: 17.62, job: null, quality: 'ultra', radio: true, sound: true, time: 0, downT: 0, seenDistrict: '', saveT: 0 };
 const STAR_AT = [1, 4, 9, 16, 26];
 function focusPos() { return game.ride ? rideMesh().position : player.car ? player.car.pos : game.inside ? game.inside.out : player.pos; }
-function focusY() { return game.heli || transit.ride ? 0.2 : game.wheel ? surfaceH(ferris.x, ferris.z + 6) : game.ride ? flight.y : player.car ? player.car.y : game.inside ? CURB : player.pos.y; }
+function focusY() { return game.heli || transit.ride ? 0.2 : game.wheel ? (game.wheel.park ? game.wheel.pos.y : surfaceH(ferris.x, ferris.z + 6)) : game.ride ? flight.y : player.car ? player.car.y : game.inside ? CURB : player.pos.y; }
 
 function nearestEnterable(range) {
   let best = null, bd = range;
@@ -10786,7 +11741,7 @@ function exitCar() {
 }
 let shopCD = 0;
 // ---- night and shop hours: everyone goes to bed at 10 PM and gets up at 6 AM · shops are open 10 AM – 9 PM · the airport never closes
-const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant']);
+const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant', 'discovery']);
 const NIGHT = { on: false, t: 0, staff: [], kickT: 0, inst: true, famSent: false }, NIGHT_V = new THREE.Vector3();
 const cityAsleep = () => game.tod >= 22 || game.tod < 6;
 const shopOpenNow = () => game.tod >= SHOP_OPEN && game.tod < SHOP_CLOSE;
@@ -10848,6 +11803,7 @@ function enterShop(s) {
   if (BIKE.ride) bikeOff(true);
   {
     if (s.type === 'restaurant') restSetBrand(s);
+    if (s.type === 'discovery') discoSet(s);
     if (s.type === 'police') policeSetStation(s);
     if (s.type === 'hospital') hospSet(s);
     if (s.type === 'fire') fireSetStation(s);
@@ -11684,6 +12640,7 @@ function trailAt(d) {
 }
 function followUpdate(dt) {
   game.nearFam = null; game.famD = 1.3;
+  if (game.wheel && game.wheel.park) { pkFamSeat(); return; }
   if (game.wheel) { // everyone sits on the gondola benches with you
     const c = game.wheel.pos; fam.snap = true; for (const m of fam.list) if (m.bag) m.bag.visible = false;
     fam.list.forEach((m, i) => { if (m.away) { if (!m.srShow) m.h.root.visible = false; return; } const sd = i % 2 ? -1 : 1, bx = i < 2 ? -0.55 : 0.55; m.h.root.visible = true; m.h.root.position.set(c.x + bx, c.y - 0.6 - m.sc * 0.45, c.z + sd * 1.3); m.h.root.rotation.set(0, sd > 0 ? Math.PI : 0, 0, 'YXZ'); poseSit(m.h, 0.5, false); });
@@ -12419,9 +13376,11 @@ const FERRY_DOCKS = [
   { id: 'brisa', name: 'Isla Brisa', cty: 'brisa', sx: -1500, sz: -2200, nx: 0, nz: 1, apS: -1, node: 'N2' },
   { id: 'coco', name: 'Coco Cay', cty: 'coco', sx: 2400, sz: 2350, nx: -1, nz: 0, apS: 1, node: 'S3' },
   { id: 'pino', name: 'Pino Alto', cty: 'pino', sx: 1060, sz: 2200, nx: 0, nz: -1, apS: -1, node: 'S1' },
+  { id: 'ny', name: 'New York', cty: 'ny', sx: 2620, sz: 1400, nx: 0, nz: 1, apS: -1, node: 'S3' },
+  { id: 'paris', name: 'Paris', cty: 'paris', sx: -2400, sz: -2200, nx: 0, nz: 1, apS: -1, node: 'N3' },
 ];
-const SEA_NODES = { P0: [1000, 107], E1: [1000, -450], E2: [800, -1550], NW: [-500, -1550], W1: [-1000, -1000], W2: [-1300, -300], S1: [1100, 700], M1: [1700, -120], L1: [1400, -1600], N2: [-1500, -1750], S3: [2300, 1900] };
-const SEA_EDGES = [['P0', 'E1'], ['P0', 'M1'], ['P0', 'S1'], ['E1', 'E2'], ['E1', 'L1'], ['E1', 'M1'], ['E2', 'NW'], ['E2', 'L1'], ['NW', 'W1'], ['W1', 'W2'], ['M1', 'L1'], ['NW', 'N2'], ['S1', 'S3']];
+const SEA_NODES = { P0: [1000, 107], E1: [1000, -450], E2: [800, -1550], NW: [-500, -1550], W1: [-1000, -1000], W2: [-1300, -300], S1: [1100, 700], M1: [1700, -120], L1: [1400, -1600], N2: [-1500, -1750], S3: [2300, 1900], N3: [-2400, -1800] };
+const SEA_EDGES = [['P0', 'E1'], ['P0', 'M1'], ['P0', 'S1'], ['E1', 'E2'], ['E1', 'L1'], ['E1', 'M1'], ['E2', 'NW'], ['E2', 'L1'], ['NW', 'W1'], ['W1', 'W2'], ['M1', 'L1'], ['NW', 'N2'], ['S1', 'S3'], ['N2', 'N3']];
 for (const d of FERRY_DOCKS) {
   if (d.id === 'solano') { d.yaw = Math.PI / 2; continue; }
   const tx = -d.nz, tz = d.nx; d.len = 55; d.bx = d.sx + d.nx * 62.5; d.bz = d.sz + d.nz * 62.5; d.yaw = Math.atan2(tx, tz);
@@ -15698,7 +16657,7 @@ const onRing = (v) => !!(v && v.deck && (v.deck.ring || v.deck.ic === 'aux'));
 // green exit signs beside the freeway, before each exit, for both ways · and a FREEWAY sign at the bottom of each ramp
 // ---- freeway signs: an overhead sign a quarter mile before every exit (with the miles), an EXIT ONLY sign over the exit lane, EXIT ONLY painted on it,
 // and a NEXT EXITS board on every side that counts down the miles · the Island Highways to the bridges have their own signs, with a border warning
-const ISLE_HWY = { saratoga: 1, space: 2, isla: 3, coral: 4, marco: 5, luz: 6, bay: 7, brisa: 8, coco: 9, pino: 10 };
+const ISLE_HWY = { saratoga: 1, space: 2, isla: 3, coral: 4, marco: 5, luz: 6, bay: 7, brisa: 8, coco: 9, pino: 10, ny: 11, paris: 12, wonder: 13 };
 const isleNo = (br) => ISLE_HWY[br.to] || (BRIDGES.indexOf(br) + 1);
 const isleName = (br) => { const d = DESTS.find((q) => q.id === br.to); return d ? d.name : br.to === 'saratoga' ? 'Saratoga' : br.to === 'space' ? 'Space Coast' : br.name.replace(/ Bridge$/, ''); };
 function shield(g, x, y, r, n) { // the round blue Island Highway sign
@@ -16287,7 +17246,7 @@ function mallElevItems() { const up = !!game.inside && player.pos.y - IY < 2.5; 
   { name: up ? 'Level 2 · clothes, food court, cinema, arcade, pets, music' : 'Level 1 · phones, bikes, toys, shoes, ice cream, the way out', desc: up ? 'Going up' : 'Going down', price: 0, label: up ? 'UP ↑' : 'DOWN ↓', sw: up ? 0x2d8f4e : 0x1f6fb2, buy: () => { closeShopPanel(); mallElevate(up ? ROOMS.mall.FH : 0); return null; } },
   { name: 'Stay on this floor', desc: 'Close the doors', price: 0, label: 'STAY', buy: () => { closeShopPanel(); return null; } }]; }
 const SHOP_ITEMS = {
-  catch: catchItems, lodgefood: () => lodgeFoodItems(), skishop: () => skiShopItems(), rink: () => rinkItems(), bank: () => bankItems(), xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
+  pkgate: () => pkGateItems(), pksnack: () => pkSnackItems(), pklift: () => pkLiftItems(), disco: () => discoItems(), discogift: () => discoGiftItems(), catch: catchItems, lodgefood: () => lodgeFoodItems(), skishop: () => skiShopItems(), rink: () => rinkItems(), bank: () => bankItems(), xtree: () => treeItems(), xsnow: () => snowItems(), decor: () => decorItems(),
   sbag: () => shopBagItems(), inflight: () => inflightItems(), gw: () => gwItems(), drivein: () => diItems(), disnack: () => diSnackItems(), djob: () => djItems(), mm: () => mmItems(), ferry: () => ferryItems(), lhkeeper: () => lhKeeperItems(), lhshop: () => lhShopItems(), lhlamp: () => lhLampItems(), lhscope: () => lhScopeItems(), orbit: () => orbitItems(), school: () => schoolDeskItems(), pilot: () => pilotItems(), mall: () => mallItems(), mallelev: () => mallElevItems(), trunk: () => trunkItems(),
   cinedoor: () => cineDoorItems(), cinejob: () => cineJobItems(), restaurant: () => restMenuItems(), police: () => policeDeskItems(), hospital: () => hospitalDeskItems(), fire: () => fireDeskItems(), space: () => spaceDeskItems(), lander: () => landerItems(), moonbase: () => moonBaseItems(), sky: () => skyTicketItems(), ocean: () => oceanItems(), jobs: () => jobsItems(), gped: () => gpedItems(), hotel: () => hotelDeskItems(), elevator: () => elevatorItems(),
   mart: [
@@ -17062,7 +18021,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (shopAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -18040,6 +18999,7 @@ function updateCamera(dt) {
   if (viewCamera(dt)) return;
   if (scopeCamera(dt)) return;
   if (shopCamera(dt)) return;
+  if (game.wheel && game.wheel.park && pkCamera(dt)) return;
   if (game.wheel) {
     const g = game.wheel.pos, cp = Math.cos(cam.pitch); cam.manual -= dt;
     camera.position.set(g.x, g.y + 0.25, g.z); camera.lookAt(g.x - Math.sin(cam.yaw) * cp * 10, g.y + 0.25 - Math.sin(cam.pitch) * 10, g.z - Math.cos(cam.yaw) * cp * 10); cam.init = false;
@@ -18241,7 +19201,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : shopLbl() ? shopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = SWIM.on ? 'SPLASH' : TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); roofHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -18276,7 +19236,7 @@ function updateHUD(dt) {
   if (ddesk) hint = TOUCH ? 'Coastline Motors sales desk · tap CARS for all 100' : 'Coastline Motors · press F to see all 100 cars';
   if (transit.ride) hint = rideHint();
   if (game.heli) hint = TOUCH ? 'Helicopter tour · drag to look · tap LAND to skip' : 'Helicopter tour · mouse to look · F to land';
-  if (game.wheel) hint = `Ferris wheel · ${Math.round(game.wheel.pos.y)} m up · ${TOUCH ? 'drag to look · GET OFF to stop' : 'mouse to look · F to get off'}`;
+  if (game.wheel && game.wheel.park) hint = pkHint(); else if (game.wheel) hint = `Ferris wheel · ${Math.round(game.wheel.pos.y)} m up · ${TOUCH ? 'drag to look · GET OFF to stop' : 'mouse to look · F to get off'}`;
   if (shift.on) hint = shiftHint();
   if (!hint && !game.inside && !player.car) { const ps = POLICE_ST.find((q) => Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 7); if (ps) hint = game.wanted > 0 ? `${ps.name} · safe zone · walk in and the chase stops` : `${ps.name} · walk in${game.copJoined ? ' to start a patrol shift' : ' to join the police'}`; }
   if (!hint && game.wanted > 0 && policeSafe()) hint = game.inside ? 'Safe inside the police station · nobody can arrest you here' : 'Police station grounds · safe zone · nobody can arrest you here';
@@ -18517,7 +19477,7 @@ function step(dt) {
     player.pos.set(c.pos.x, c.y, c.pos.z);
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
-  } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) updateWheel(dt); else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
+  } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) { if (game.wheel.park) pkRideUpdate(dt, ax, ay); else updateWheel(dt); } else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
   bikeTick(dt); plateTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); lfTick(dt); peakTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
@@ -18667,6 +19627,7 @@ function snapshotWorld() {
   else if (OCEAN.ride) { const st = OCEAN.ride.to; w.at = foot(st.sx, st.sz, Math.atan2(st.fx, st.fz)); }
   else if (game.ride && game.ride.back) { const sp = (game.ride.pilot && game.ride.fromShop) || game.ride.back; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (transit.ride) { const r = transit.ride; if (r.kind === 'taxi') w.at = foot(r.dest.p.x, r.dest.p.z, 0); else { const st = r.bus.at || nextStopAfter(r.bus.s)[0]; w.at = foot(st.px, st.pz, 0); } }
+  else if (game.wheel && game.wheel.park) w.at = foot(game.wheel.R.ex, game.wheel.R.ez, game.wheel.R.xyaw + Math.PI);
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
   else if (game.heli) w.at = foot(290, -1254, Math.PI);
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
@@ -19921,16 +20882,16 @@ function lfTick(dt) {
 function scopeOn(S) {
   RSCOPE.on = S; cam.yaw = S.A + Math.PI; cam.pitch = 0.045; cam.manual = 1;
   if (!RSCOPE.ov) { const o = RSCOPE.ov = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(8,10,14,0.96) 37.5vmin)'; renderer.domElement.insertAdjacentElement('afterend', o); }
-  RSCOPE.ov.style.display = 'block'; toast('🔭 Drag to look around · you can see far across the ocean! Tap DONE when you are finished', 3800);
+  RSCOPE.ov.style.display = S.fov ? 'none' : 'block'; toast(S.msg || '🔭 Drag to look around · you can see far across the ocean! Tap DONE when you are finished', 3800);
 }
-function scopeOff() { if (!RSCOPE.on) return; RSCOPE.on = null; if (RSCOPE.ov) RSCOPE.ov.style.display = 'none'; if (RSCOPE.hid) { player.h.root.visible = true; RSCOPE.hid = false; } cam.init = false; cam.manual = 0; }
+function scopeOff() { if (!RSCOPE.on) return; const S0 = RSCOPE.on; RSCOPE.on = null; if (S0.onOff) setTimeout(S0.onOff, 0); if (RSCOPE.ov) RSCOPE.ov.style.display = 'none'; if (RSCOPE.hid) { player.h.root.visible = true; RSCOPE.hid = false; } cam.init = false; cam.manual = 0; }
 function scopeCamera(dt) {
   const S = RSCOPE.on; if (!S) return false;
-  if (game.state !== 'play' || player.car || game.inside || Math.hypot(player.pos.x - S.x, player.pos.z - S.z) > 3) { scopeOff(); return false; }
+  if (game.state !== 'play' || player.car || game.inside || (!S.remote && Math.hypot(player.pos.x - S.x, player.pos.z - S.z) > 3)) { scopeOff(); return false; }
   cam.pitch = clamp(cam.pitch, -0.35, 0.5); const a = cam.yaw + Math.PI, cp = Math.cos(cam.pitch), ey = S.y + 1.6, ex = S.x + Math.sin(a) * 0.75, ez = S.z + Math.cos(a) * 0.75; // just in front of the lens
   camera.position.set(ex, ey, ez); camera.lookAt(ex + Math.sin(a) * cp * 100, ey - Math.sin(cam.pitch) * 100, ez + Math.cos(a) * cp * 100); cam.init = false;
   if (player.h.root.visible) { player.h.root.visible = false; RSCOPE.hid = true; }
-  if (Math.abs(camera.fov - 17) > 0.05) { camera.fov = 17; camera.updateProjectionMatrix(); } return true;
+  { const fv = S.fov || 17; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov = fv; camera.updateProjectionMatrix(); } } return true;
 }
 const hillHomeTex = canvasTex(256, 86, (g) => { g.fillStyle = '#fdf3dc'; g.fillRect(0, 0, 256, 86); g.strokeStyle = '#264653'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 78); g.fillStyle = '#c92a2a'; g.font = "800 34px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR HOUSE', 128, 36); g.fillStyle = '#264653'; g.font = '700 15px Arial, sans-serif'; g.fillText('LICKMORE HILLS', 128, 66); });
 function hillRoadAtOther(r, x, z) { const q = hillRoadAt(x, z); return !!q && q !== r; }
@@ -20140,7 +21101,7 @@ async function start(data) {
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
-    cwTessellate(); slimWorld();
+    cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
