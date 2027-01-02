@@ -2017,7 +2017,7 @@ function buildWorld() {
         const n = ri(1, 3); for (let k = 0; k < n; k++) roofBoxes.push({ x: lx + rr(-w / 2 + 2, w / 2 - 2), z: lz + rr(-d / 2 + 2, d / 2 - 2), y: top, sx: rr(1.4, 3), sy: rr(0.8, 1.8), sz: rr(1.4, 3) });
       }
     }
-    if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'mall') buildMallLot(blk, SP[1], SP[2]); else if (SP[0] === 'school') buildSchoolLot(blk, SP[1], SP[2]); else if (SP[0] === 'drivein') diBuild(); else if (SP[0] === 'motormile') mmBuild(); else if (SP[0] === 'wpark') { WS.blk = blk; wsBuildOut(); } else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
+    if (ghost) { B.length = nB; neon.length = nN; roofBoxes.length = nR; blink.length = nK; shopsData.length = nS; blk.kind = SP[0]; if (SP[0] === 'police') buildPoliceLot(blk, SP[1], SP[2]); else if (SP[0] === 'hotel') buildHotelLot(blk, SP[1], SP[2], SP[3], addB); else if (SP[0] === 'depot') buildDepot(blk, SP[1], SP[2]); else if (SP[0] === 'hosp') buildHospitalLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'fire') buildFireLot(blk, SP[1], SP[2], SP[3]); else if (SP[0] === 'mall') buildMallLot(blk, SP[1], SP[2]); else if (SP[0] === 'school') buildSchoolLot(blk, SP[1], SP[2]); else if (SP[0] === 'drivein') diBuild(); else if (SP[0] === 'motormile') mmBuild(); else if (SP[0] === 'wpark') { WS.blk = blk; wsBuildOut(); } else if (SP[0] === 'homes') cityHomesBlock(blk, addB, false); else if (SP[0] === 'civic') { cityHomesBlock(blk, addB, true); civicBuild({ ox: blk.cx, oz: blk.cz + 28, fx: 0, fz: 1, W: 56, D: 28, y: CURB + 0.03, name: 'Little Rio', area: 'Solano' }); } else if (SP[0] === 'landfill') landfillBlock(blk); else buildRestaurantLot(blk, SP[1], SP[2], SP[3]); }
   }
   extraZones(addB, roofBoxes, blink);
   buildSpaceCenter(); buildSaratoga(); buildSaraSchool(); buildTrafficControls(); buildSaraTraffic(); buildHills(addB); buildBends(addB); buildPeak(); buildCityRink();
@@ -3932,7 +3932,7 @@ const PHONE_GAMES = {
 // ---------------------------------------------------------------- search: type a place, then route, taxi, bus or fly there
 const search = { places: [], list: [] };
 const inCity = (x, z) => Math.abs(x) <= HALF + 24 && Math.abs(z) <= HALF + 24;
-const SR_KIND = { gas: ['#ff8c00', '⛽', 'gas station'], lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', 'Corner Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
+const SR_KIND = { post: ['#2456b8', '✉', 'post office'], trash: ['#2f8f4e', '🗑', 'truck yard'], gas: ['#ff8c00', '⛽', 'gas station'], lighthouse: ['#ffd166', '🗼', 'lighthouse'], boat: ['#4cc9f0', '⛴', 'boats'], orbit: ['#9ad0ff', 'O', 'phone store'], home: ['#ffc857', 'H', 'home'], cars: ['#2be0cf', 'C', 'car dealer'], airport: ['#7fb8d6', '✈', 'airport'], place: ['#b18cff', '•', 'place'], area: ['#9b8fd6', '◦', 'neighborhood'], mart: ['#2be0cf', 'M', 'Corner Mart'], grocery: ['#7cc84a', 'G', 'grocery store'], threads: ['#ff7aa8', 'T', 'clothes shop'], bus: ['#3fa9f5', 'B', 'bus stop'], taxi: ['#e0a800', 'T', 'taxi stand'], island: ['#18b3a6', '≈', 'island'], metro: ['#e63946', 'M', 'metro station'], restaurant: ['#ff8c42', 'R', 'restaurant'], hotel: ['#9b5de5', 'H', 'hotel'], sky: ['#18b3a6', 'S', 'sky train station'], police: ['#8b5a2b', '★', 'police station'], hospital: ['#ff4d6d', '+', 'hospital'], fire: ['#d62828', 'F', 'fire station'], space: ['#3a86ff', '▲', 'space center'], mall: ['#e0a800', '◆', 'shopping mall'], jet: ['#c9a227', '✈', 'your jet'], school: ['#f4a261', '🎒', 'school'], address: ['#7cc84a', '⌂', 'home address'] };
 function buildPlaces() {
   const P = [], add = (name, x, z, kind, keys = '', extra = {}) => P.push({ name, x, z, kind, keys: (name + ' ' + keys).toLowerCase(), ...extra });
   const home = mainHome();
@@ -3941,7 +3941,7 @@ function buildPlaces() {
   for (const ih of shopsData) if (ih.type === 'home' && ih.isleId) add(`Your house · ${ih.isleName}`, ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', `my house island home island house pool house swimming pool ${ih.isleName.toLowerCase()} home mine`, { pop: 6 });
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
-  for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst mini mart slushie', { pop: 4 });
+  trashPlaces(add); for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst mini mart slushie', { pop: 4 });
   if (WS.out) add('Splash City Water Park', WS.out.cx + 34, WS.out.cz - 25.5, 'place', 'water park waterpark splash city slides slide water slides waterslides pool pools swimming swim tubes tube raft rafts indoor water park wave', { pop: 3 });
 add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
   pkPlaces(add);
@@ -4389,10 +4389,10 @@ function updateGarage(dt) {
   if (inside && !garage.inside && !garage.told) { garage.told = true; toast(player.car ? 'Your garage · leave a car here and it stays parked, even after a restart' : 'Your garage · the side door leads to the house', 3600); }
   garage.inside = inside;
 }
-function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && !v.myTug && v.type !== 'schoolbus' && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
+function snapshotGarage() { const r2 = (n) => Math.round(n * 100) / 100; return vehicles.filter((v) => !v.scripted && !v.myTug && !v.myTruck && !v.mailVan && v.type !== 'schoolbus' && v !== player.car && v.driver !== 'ai' && v.driver !== 'police' && inGarage(v.pos.x, v.pos.z)).map((v) => ({ type: v.type, color: v.color ?? null, owned: v.owned || null, army: !!v.army, issued: !!v.issued, x: r2(v.pos.x), z: r2(v.pos.z), yaw: r2(v.yaw) })); }
 function restoreGarage() {
   const list = store.get('garageCars', null); if (!Array.isArray(list)) return;
-  for (const v of [...vehicles]) if (!v.scripted && !v.myTug && v.driver === null && inGarage(v.pos.x, v.pos.z)) v.dispose();
+  for (const v of [...vehicles]) if (!v.scripted && !v.myTug && !v.myTruck && !v.mailVan && v.driver === null && inGarage(v.pos.x, v.pos.z)) v.dispose();
   for (const c of list) {
     const cat = c.owned && CATALOG.find((x) => x.id === c.owned);
     if (cat) spawnOwned(cat, c.x, c.z, c.yaw);
@@ -4423,7 +4423,7 @@ const signs = [];
 // ---------------------------------------------------------------- shops: storefronts + walk-in interiors (built far below the map)
 const shopsData = [], IY = -400;
 const SHOP_LOOK = { bank: { name: 'BANK', hex: 0x0f8b80 }, orbit: { name: 'ORBIT STORE', hex: 0x2f3540 }, mart: { name: 'CORNER MART', hex: 0x2a9d8f }, threads: { name: 'THREADS', hex: 0xff3f8e }, terminal: { name: 'DEPARTURES', hex: 0x18b3a6 }, airstrip: { name: 'ISLAND AIR', hex: 0x2a9d8f }, home: { name: 'HOME', hex: 0xffc857 }, grocery: { name: 'MERCADO FRESCO', hex: 0x3fae5c } };
-const SHOP_COL = { bank: '#ffd43b', lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
+const SHOP_COL = { post: '#2456b8', nbr: '#e07a5f', bank: '#ffd43b', lighthouse: '#ffd166', orbit: '#9ad0ff', school: '#f4a261', mall: '#e0a800', hospital: '#ff4d6d', fire: '#d62828', space: '#3a86ff', mart: '#2be0cf', threads: '#ff7aa8', terminal: '#9ad8f2', airstrip: '#9ad8f2', home: '#ffd36e', grocery: '#9be15d', metro: '#e63946', restaurant: '#ff8c42', police: '#8b5a2b', hotel: '#9b5de5' };
 const ROOMS = { orbit: { name: 'Orbit Store', cx: 3450, cz: 0, w: 24, d: 18, H: 5.6, hello: 'Orbit Store · walk up to a table to try and buy phones · cases and chargers at the Help Bar' }, mall: { name: 'Solano Mall', cx: 3000, cz: 0, w: 60, d: 36, H: 10 }, ranch: { name: 'Your home', cx: 2700, cz: 0, w: 26, d: 16, H: 3.0 }, mart: { name: 'Corner Mart', cx: 0, cz: 0, w: 18, d: 14, H: 5.2 }, threads: { name: 'Threads', cx: 80, cz: 0, w: 16, d: 14, H: 5.2 }, terminal: { name: 'Solano International', cx: 200, cz: 0, w: 56, d: 40, H: 10 }, airstrip: { name: 'Island Airstrip', cx: 300, cz: 0, w: 22, d: 16, H: 6 }, grocery: { name: 'Mercado Fresco', cx: 540, cz: 0, w: 24, d: 18, H: 5.2, hello: 'Mercado Fresco · buy ingredients, then cook them in your kitchen at home' }, hotel: { name: 'Hotel', cx: 1500, cz: 0, w: 24, d: 16, H: 6 }, suite: { name: 'Your room', cx: 1700, cz: 0, w: 14, d: 10, H: 3.4 }, police: { name: 'Solano PD', cx: 1300, cz: 0, w: 22, d: 16, H: 5 }, hospital: { name: 'Hospital', cx: 2100, cz: 0, w: 24, d: 18, H: 5 }, space: { name: 'Mission Control', cx: 2500, cz: 0, w: 28, d: 20, H: 7 }, fire: { name: 'Fire Station', cx: 2300, cz: 0, w: 24, d: 18, H: 6.5 }, restaurant: { name: 'Restaurant', cx: 1100, cz: 0, w: 22, d: 18, H: 5 }, metro: { name: 'Solano Metro', cx: 900, cz: 0, w: 18, d: 70, H: 7, hello: 'Solano Metro · walk up to a ticket machine and type where you want to go' }, school: { name: 'School', cx: 3200, cz: 0, w: 22, d: 16, H: 4.5 }, home: { name: 'Home', cx: 440, cz: 0, w: 22, d: 16, H: 7.2, hello: 'Home sweet home · kitchen, dining & living room down here, bedroom upstairs' } };
 ROOMS.lodge = { name: 'Frost Peak Lodge', cx: 3100, cz: 400, w: 30, d: 20, H: 6.2, hello: 'Frost Peak Lodge · lunch at the café on the left · skis, skates and lift passes at the ski shop on the right · warm up by the fire' };
 const interiorLight = new THREE.PointLight(0xfff0dc, 0, 34, 1.3); scene.add(interiorLight);
@@ -5705,7 +5705,7 @@ function pkPlaces(add) {
   }
   for (const k in PK_TOWERS) { const T = PK_TOWERS[k], s = T.stops[0]; add(T.name, s.x, s.z, 'place', k === 'liberty' ? 'statue of liberty liberty statue new york torch crown' : 'eiffel tower paris tower france', { pop: 2 }); }
 }
-const SPECIAL_BLOCKS = { '1,8': ['depot', 0, 1], '5,4': ['hotel', 0, 1, 0], '9,4': ['hotel', 0, 1, 1], '3,9': ['hotel', 0, -1, 2], '6,2': ['police', 0, 1], '2,8': ['police', 1, 0], '10,6': ['police', -1, 0], '3,3': ['rest', 0, 1, 0], '8,2': ['rest', 0, 1, 1], '4,8': ['rest', 0, -1, 2], '9,7': ['rest', 1, 0, 3], '5,6': ['hosp', 0, -1, 0], '8,9': ['hosp', 0, 1, 1], '2,5': ['fire', 0, 1, 0], '9,2': ['fire', 0, 1, 1], '7,8': ['rest', 0, 1, 0], '6,6': ['mall', 0, -1], '0,8': ['school', 1, 0], '1,6': ['drivein'], '3,7': ['motormile'], '5,5': ['wpark'] };
+const SPECIAL_BLOCKS = { '1,8': ['depot', 0, 1], '5,4': ['hotel', 0, 1, 0], '9,4': ['hotel', 0, 1, 1], '3,9': ['hotel', 0, -1, 2], '6,2': ['police', 0, 1], '2,8': ['police', 1, 0], '10,6': ['police', -1, 0], '3,3': ['rest', 0, 1, 0], '8,2': ['rest', 0, 1, 1], '4,8': ['rest', 0, -1, 2], '9,7': ['rest', 1, 0, 3], '5,6': ['hosp', 0, -1, 0], '8,9': ['hosp', 0, 1, 1], '2,5': ['fire', 0, 1, 0], '9,2': ['fire', 0, 1, 1], '7,8': ['rest', 0, 1, 0], '6,6': ['mall', 0, -1], '0,8': ['school', 1, 0], '1,6': ['drivein'], '3,7': ['motormile'], '5,5': ['wpark'], '10,0': ['homes'], '10,1': ['homes'], '11,1': ['homes'], '1,11': ['homes'], '2,11': ['homes'], '3,11': ['homes'], '2,7': ['civic'], '11,10': ['landfill'] };
 const POLICE_ST = [];
 const restAccentMat = new THREE.MeshStandardMaterial({ color: 0xff5d8f, roughness: 0.45 }), restGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.66, 0.46) }), lampBlueMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 0.8, 4) });
 const parkSignMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.3, 1.3), map: canvasTex(256, 256, (g) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(12, 12, 232, 232); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 150px system-ui, sans-serif'; g.fillText('P', 128, 110); g.font = '800 44px system-ui, sans-serif'; g.fillText('$3', 128, 212); }) });
@@ -8352,7 +8352,7 @@ function buildShops() {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.4, 2.2), map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     ring.position.set(0, CURB + 0.35, 1.3); g.add(ring); scene.add(g);
   }
-  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildIslandHouses(); buildPoolRoom(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras(); buildDiscovery(ROOMS.discovery);
+  buildMart(ROOMS.mart); buildLodge(ROOMS.lodge); buildLighthouse(ROOMS.lighthouse); buildOrbit(ROOMS.orbit); buildThreads(ROOMS.threads); buildTerminal(ROOMS.terminal); buildAirstrip(ROOMS.airstrip); buildHome(ROOMS.home); buildRanch(ROOMS.ranch); buildHillHome(); buildIsleHome(); buildIslandHouses(); buildPoolRoom(); buildSchoolRoom(ROOMS.school); buildGrocery(ROOMS.grocery); buildMetro(ROOMS.metro); buildRestaurant(ROOMS.restaurant); buildPoliceRoom(ROOMS.police); buildHotelLobby(ROOMS.hotel); buildSuite(ROOMS.suite); buildHospitalRoom(ROOMS.hospital); buildFireRoom(ROOMS.fire); buildMissionRoom(ROOMS.space); buildMall(ROOMS.mall); cineMallDoors(); gameNook(); soundHub(); addPilotDesks(); buildAirportExtras(); buildDiscovery(ROOMS.discovery); buildPostRoom(); buildNbrRoom();
   for (const k of ['airstrip', 'metro']) { ROOMS[k].nightEmpty = true; ROOMS[k].helloDay = ROOMS[k].hello; }
   for (const k of SHIFT_TYPES) { ROOMS[k].hello = (ROOMS[k].hello || `${ROOMS[k].name} · walk up to the counter to buy`) + ' · stand on the green WORK spot by the door to earn money'; addWorkSpot(ROOMS[k]); }
   for (const k in ROOMS) markSeats(ROOMS[k]);
@@ -10834,7 +10834,7 @@ function winPanes(pts, xFor) { // a flat window pane on each side, from an outli
   }
   return mergeAll(out);
 }
-const WIN_NO = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']);
+const WIN_NO = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug', 'garbage', 'mail']);
 function winGeo(out, type, d, st, hw) {
   if (WIN_NO.has(type) || st.bus || st.sbus) return;
   const c = cabCorners(st), belt = Math.min(st.cab.f[1], st.cab.q[1]);
@@ -10928,7 +10928,7 @@ function openInside(v, K) { // a convertible's seats are part of the car, so the
 }
 function carGeo(type) {
   if (carGeoCache[type]) return carGeoCache[type];
-  if (type === 'tug') return (carGeoCache.tug = tugCarGeo());
+  if (type === 'tug') return (carGeoCache.tug = tugCarGeo()); if (type === 'garbage') return (carGeoCache.garbage = garbageTruckGeo()); if (type === 'mail') return (carGeoCache.mail = mailTruckGeo());
   const d = DIMS[type], st = carStyle(type), L2 = d.l / 2, wb2 = d.wb / 2, R = d.r + st.arch, y0 = st.y0, W2 = d.w / 2, T = (g, x, y, z) => { g.translate(x, y, z); return g; };
   const c = cabCorners(st), roofY = Math.max(st.cab.a[1], st.cab.b[1]), gw = d.w * st.gw, belt = Math.min(st.cab.f[1], st.cab.q[1]);
   const hw = (y) => gw / 2 * (1 - st.tap * clamp((y - st.cab.f[1]) / (roofY - st.cab.f[1]), 0, 1));
@@ -11080,6 +11080,7 @@ function plateItems() {
 const carLodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35, metalness: 0.35 }), lodCache = new Map();
 function carLodGeo(type, color) {
   const key = type + '|' + color; if (lodCache.has(key)) return lodCache.get(key);
+  if (type === 'garbage' || type === 'mail') { const g = truckLodGeo(type, color); lodCache.set(key, g); return g; }
   if (type === 'tug') { const g = mergeAll([boxAt(2.3, 0.7, 4.4, 0, 0.78, 0, color), boxAt(2.36, 0.22, 4.5, 0, 0.42, 0, 0x2b2e33), boxAt(2.1, 0.1, 1.8, 0, 2.5, -1.1, color), boxAt(1.9, 1.2, 0.1, 0, 1.85, -1.1, 0x2b2e33), ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => boxAt(0.3, 0.9, 0.9, sx * 1.08, 0.46, sz * 1.4, 0x161616))]); lodCache.set(key, g); return g; }
   const d = DIMS[type], st = carStyle(type), roofY = Math.max(st.cab.a[1], st.cab.b[1]), sO = st.open && carSeats(type);
   const g = mergeAll([colorize(sideExtrude(bodyShape(d, st), d.w, 0, 2), color), ...(st.open ? [boxAt(d.w - 0.5, 0.5, 0.14, 0, st.cab.f[1] + 0.2, sO.ez - 0.36, 0xd9c4a0), boxAt(d.w - 0.5, 0.42, 0.14, 0, st.cab.f[1] + 0.16, sO.rz - 0.3, 0xd9c4a0), colorize(openGlass(st, (y) => d.w * st.gw / 2), 0x9fc4d8)] : [colorize(sideExtrude(cabinShape(st), d.w * st.gw, 0, 2, [st.cab.f[1], roofY, st.tap]), 0x1a232b)]),
@@ -11099,10 +11100,10 @@ class Vehicle {
     add(G.head, headMat, false);
     this.tailMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a }); add(G.tail, this.tailMat, false);
     this.plateN = vehicles.length; { const pc = plateCell(this); this.plateM = add(plateGeo(type, pc), PLATE.mat, false); this.plateM.userData.cell = pc; }
-    if (G.livery) add(G.livery, paintMat(type === 'schoolbus' ? 0x16171a : type === 'bus' ? 0x18b3a6 : type === 'ambulance' ? 0xd62828 : 0xf2f2f2), false);
+    if (G.livery) add(G.livery, paintMat(type === 'schoolbus' ? 0x16171a : type === 'bus' ? 0x18b3a6 : type === 'ambulance' ? 0xd62828 : type === 'mail' ? 0x2456b8 : 0xf2f2f2), false);
     if (G.barBase) { add(G.barBase, trimMat, false); add(G.barR, type === 'fire' ? fireLightR : type === 'ambulance' ? ambLightR : copRedMat, false); add(G.barB, type === 'fire' ? fireLightW : type === 'ambulance' ? ambLightW : copBlueMat, false); }
     if (G.sign) add(G.sign, taxiSignMat, false);
-    if (type === 'schoolbus') sbDress(this, add);
+    if (type === 'schoolbus') sbDress(this, add); if (type === 'garbage' || type === 'mail') truckDress(this);
     this.blkL = add(G.blinkL, blinkOnMat, false); this.blkR = add(G.blinkR, blinkOnMat, false); this.blkL.visible = this.blkR.visible = false; this.blink = 0; this.blinkPh = Math.random();
     this.wheels = [];
     const wg = wheelGeo(this.d.r, carStyle(type).rim);
@@ -11978,7 +11979,7 @@ function ejectDriver(c) {
 }
 function exitCar() {
   if (AUTO.on) autoOff(null);
-  if (player.car && player.car.myTug) myTugParked(player.car);
+  if (player.car && player.car.myTug) myTugParked(player.car); if (player.car && player.car.myTruck) truckParked(player.car);
   const c = player.car, lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   const tries = [[lx * 1.9, lz * 1.9], [-lx * 1.9, -lz * 1.9], [Math.sin(c.yaw) * 3.4, Math.cos(c.yaw) * 3.4], [-Math.sin(c.yaw) * 3.4, -Math.cos(c.yaw) * 3.4]];
   let ok = tries[0];
@@ -11991,7 +11992,7 @@ function exitCar() {
 }
 let shopCD = 0;
 // ---- night and shop hours: everyone goes to bed at 10 PM and gets up at 6 AM · shops are open 10 AM – 9 PM · the airport never closes
-const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant', 'discovery', 'wpark', 'foodcourt']);
+const SHOP_OPEN = 10, SHOP_CLOSE = 21, HOURS_TYPES = new Set(['mall', 'mart', 'threads', 'grocery', 'orbit', 'bank', 'restaurant', 'discovery', 'wpark', 'foodcourt', 'post']);
 const NIGHT = { on: false, t: 0, staff: [], kickT: 0, inst: true, famSent: false }, NIGHT_V = new THREE.Vector3();
 const cityAsleep = () => game.tod >= 22 || game.tod < 6;
 const shopOpenNow = () => game.tod >= SHOP_OPEN && game.tod < SHOP_CLOSE;
@@ -12064,6 +12065,7 @@ function enterShop(s) {
     if (s.type === 'lighthouse') lhSet(s);
     if (s.type === 'bank') bankSet(s);
     if (s.type === 'wpark') wsRoomReady();
+    if (s.type === 'nbr') nbrSet(s);
     if (s.isle) { const IR = ROOMS.isle; IR.name = s.isleName ? `Your house · ${s.isleName}` : 'Your beach house · Coco Cay'; IR.hello = s.isleName ? `Your house on ${s.isleName} · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · there's a pool out the back too` : IR.helloCoco; }
     const Rm = s.hill ? ROOMS.hill : s.isle ? ROOMS.isle : s.beaumont ? ROOMS.ranch : ROOMS[s.type]; game.inside = { shop: s, room: Rm, out: new THREE.Vector3(s.dx + s.nx * 2.2, s.y ?? CURB, s.dz + s.nz * 2.2) }; if (s.type === 'home') groceriesAway();
     Rm.group.visible = true; player.pos.set(Rm.spawn.x, IY, Rm.spawn.z); player.vel.set(0, 0, 0); player.yaw = Math.PI;
@@ -13090,8 +13092,8 @@ function bikeMesh(kind) {
   crank.add(new THREE.Mesh(mergeAll([colorize(new THREE.TorusGeometry(0.1, 0.012, 4, 16).rotateY(Math.PI / 2).translate(-0.06, 0, 0), cr), colorize(new THREE.BoxGeometry(0.02, 0.025, 0.17).translate(0.08, 0, 0.085), dk), colorize(new THREE.BoxGeometry(0.02, 0.025, 0.17).translate(-0.08, 0, -0.085), dk), colorize(new THREE.BoxGeometry(0.1, 0.02, 0.06).translate(0.12, 0, 0.17), dk), colorize(new THREE.BoxGeometry(0.1, 0.02, 0.06).translate(-0.12, 0, -0.17), dk)]), vcolMat)); g.add(crank);
   g.rotation.order = 'YXZ'; g.userData = { wr: wheel(-0.55), wf: wheel(0.55), crank }; return g;
 }
-const carKey = (v) => (!v ? null : v.myTug ? 'tug' : v.homeCar ? 'h:' + v.homeCar : v.owned ? 'o:' + v.owned : v === starterCar ? 'starter' : v.own === 'taxi' ? 'w:taxi' : null);
-function carName(v) { if (!v) return 'car'; if (v.myTug) return 'airport tug'; if (v.homeCar === 'ecross') return 'white electric SUV'; if (v.homeCar === 'lux7') return 'black luxury SUV'; if (v.homeCar === 'hill') return 'teal convertible at your hill house'; if (v.homeCar === 'isle') return 'coral hatchback at your beach house'; if (v.owned) { const c = CATALOG.find((x) => x.id === v.owned); return c ? c.name : 'car'; } if (v === starterCar) return 'pink sports car'; if (v.own === 'taxi') return 'taxi'; return 'car'; }
+const carKey = (v) => (!v ? null : v.myTug ? 'tug' : v.myTruck ? 'tk:' + v.myTruck : v.homeCar ? 'h:' + v.homeCar : v.owned ? 'o:' + v.owned : v === starterCar ? 'starter' : v.own === 'taxi' ? 'w:taxi' : null);
+function carName(v) { if (!v) return 'car'; if (v.myTug) return 'airport tug'; if (v.myTruck) return TRUCK_INFO[v.myTruck].name; if (v.homeCar === 'ecross') return 'white electric SUV'; if (v.homeCar === 'lux7') return 'black luxury SUV'; if (v.homeCar === 'hill') return 'teal convertible at your hill house'; if (v.homeCar === 'isle') return 'coral hatchback at your beach house'; if (v.owned) { const c = CATALOG.find((x) => x.id === v.owned); return c ? c.name : 'car'; } if (v === starterCar) return 'pink sports car'; if (v.own === 'taxi') return 'taxi'; return 'car'; }
 function bikeSetKind(k) { const B = BIKE; if (B.obj && B.obj.parent) B.obj.parent.remove(B.obj); B.kind = k; B.obj = bikeMesh(k); scene.add(B.obj); B.ride = false; }
 function bikeGround(x, z, yaw, y) { const B = BIKE; if (!B.obj) return; if (B.obj.parent !== scene) scene.add(B.obj); B.where = 'ground'; B.car = null; B.x = x; B.z = z; B.yaw = yaw; B.y = y ?? surfaceH(x, z, 2); B.obj.scale.setScalar(1); B.obj.position.set(x, B.y, z); B.obj.rotation.set(0, yaw, 0.12, 'YXZ'); B.obj.visible = true; bikeSave(); }
 function bikeToRack(msg) { const r = MALL.rack[0] || [MALL.x, MALL.z, 0]; bikeGround(r[0], r[1], r[2], CURB); if (msg) toast(msg, 3500); }
@@ -13280,7 +13282,7 @@ function gasStation(S) {
 }
 // ---- 🧾 paying in shops: tap your card, or use your phone with Face Scan, or pay cash
 const PS = { on: false, o: null, busy: false, faced: false, via: null };
-const PAY_TYPES = new Set(['mall', 'threads', 'orbit', 'cafe', 'mart', 'restaurant', 'foodcourt', 'lodgefood', 'pksnack', 'disnack', 'skishop', 'discogift', 'lhshop', 'inflight', 'drivein', 'rink', 'hotel', 'bdcake', 'gasmart', 'fuel', 'fuelhelp']);
+const PAY_TYPES = new Set(['post', 'mall', 'threads', 'orbit', 'cafe', 'mart', 'restaurant', 'foodcourt', 'lodgefood', 'pksnack', 'disnack', 'skishop', 'discogift', 'lhshop', 'inflight', 'drivein', 'rink', 'hotel', 'bdcake', 'gasmart', 'fuel', 'fuelhelp']);
 const psTwo = (n) => '$' + (+n).toFixed(2);
 function payCss() {
   if (PS.css) return; PS.css = true; shopCss(); const st = document.createElement('style'), cp = [];
@@ -13427,7 +13429,7 @@ function rbillPay() { const o = game.order; if (!o || RM.open !== 'bill' || PS.o
 function rbillDone(amt, free) { const o = game.order; RM.done = o ? o.st : null; game.order = null; restMenuProp(false); sfxChime(); toast(free ? '🎁 "Don\'t worry about it · come back soon!"' : `🧾 Paid ${psTwo(amt)} · "Thank you! Come back soon!"`, 3600); }
 function restStand(st) { const o = game.order; RM.done = null; if (!o || !o.tab) return; if (o.phase === 'menu' || o.phase === 'menuOpen') { rmClose(); restMenuProp(false); game.order = null; } }
 // ---- trunks on every car: taxis, police cars and pickups too (only your own cars can carry your bike)
-const NO_TRUNK = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']), TRUNKX = { seq: 0 };
+const NO_TRUNK = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug', 'garbage', 'mail']), TRUNKX = { seq: 0 };
 const trunkOK = (v) => !!v && !v.myTug && !v.scripted && !NO_TRUNK.has(v.type);
 const trunkKey = (v) => carKey(v) || 'v:' + (v.tkId || (v.tkId = ++TRUNKX.seq));
 const trunkCarName = (v) => (carKey(v) ? 'your ' + carName(v) : 'this ' + ({ taxi: 'taxi', police: 'police car', pickup: 'pickup truck', suv: 'SUV', sports: 'sports car', hatch: 'hatchback' }[v.type] || 'car'));
@@ -17473,7 +17475,7 @@ function navSteps(P) {
 }
 // the route for whatever you are heading to now (a job or your pin), worked out at most twice a second
 function navGet() {
-  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, tg = j || game.waypoint;
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt || TRASH.tgt || MAIL.tgt, tg = j || game.waypoint;
   if (!tg || (j && j === BOAT.tgt)) { NAV.plan = null; NAV.key = ''; return null; }
   const path = j ? j.path : game.route, f = focusPos(), key = `${Math.round(tg.x)},${Math.round(tg.z)},${!!j}`;
   if (!NAV.plan || NAV.key !== key || game.time - NAV.t > 0.45 || NAV.t > game.time) { NAV.plan = navSteps(navBuild(f, tg, path)); NAV.plan.job = !!j; NAV.plan.tg = tg; NAV.key = key; NAV.t = game.time; }
@@ -18754,7 +18756,7 @@ function drawBigmap() {
   const g = bmx, z = bm.zoom * dpr, X = (x) => W / 2 + (x - bm.cx) * z, Z = (v) => H / 2 + (v - bm.cz) * z, PW = (x, zz) => { const q = cwPt(x, zz); return [X(q[0]), Z(q[1])]; };
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0f3a4b'; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = true; g.drawImage(mapImg, X(MAP.x0), Z(MAP.z0), MAP.w * z, MAP.h * z);
-  const jt = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, f = focusPos(), tg = jt || game.waypoint, path = jt ? jt.path : game.route;
+  const jt = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt || TRASH.tgt || MAIL.tgt, f = focusPos(), tg = jt || game.waypoint, path = jt ? jt.path : game.route;
   if (tg && path) { g.strokeStyle = game.job ? '#ffc857' : '#b18cff'; g.lineWidth = 4 * dpr; g.lineJoin = g.lineCap = 'round'; g.beginPath(); cwDense(routePts(f, tg, path)).forEach(([x, zz], i) => (i ? g.lineTo(...PW(x, zz)) : g.moveTo(...PW(x, zz)))); g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [t, x, zz, big] of MAP_LABELS) { g.font = `${big ? 800 : 700} ${Math.round((big ? 16 : 13) * dpr)}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(14,10,23,.8)'; g.strokeText(t.toUpperCase(), ...PW(x, zz)); g.fillStyle = big ? '#ffc857' : '#fff3e8'; g.fillText(t.toUpperCase(), ...PW(x, zz)); }
@@ -19152,7 +19154,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (gasShopAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (gasShopAct()) continue; if (trashAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -19323,7 +19325,7 @@ function drawCarScreen(v, g0, s = 1) {
     g.save(); g.translate(p[0], p[1]); g.rotate(ang); const tx = shortSt(st.name);
     g.lineWidth = 4; g.strokeStyle = night ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.95)'; g.strokeText(tx, 0, 0); g.fillStyle = night ? '#e8eef6' : '#3b4656'; g.fillText(tx, 0, 0); g.restore();
   }
-  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt || TRASH.tgt || MAIL.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
   let left = 0; const NP = tg ? navGet() : null;
   if (tg) {
     const pts = routePts(f, tg, path);
@@ -20291,7 +20293,7 @@ function drawMinimap() {
   mm.setTransform(1, 0, 0, 1, 0, 0);
   const W = (x, z) => { const q = cwPt(x, z), rx = q[0] - fw0[0], rz = q[1] - fw0[1]; return [R + (rx * cy - rz * sy) * scale, R + (rx * sy + rz * cy) * scale]; };
   const clampEdge = (p, m) => { const dx = p[0] - R, dy = p[1] - R, l = Math.hypot(dx, dy); if (l > R - m) return [R + dx / l * (R - m), R + dy / l * (R - m)]; return p; };
-  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
+  const j = game.job || duty.tgt || cop.tgt || fire.tgt || sjob.tgt || drv.tgt || BOAT.tgt || TRASH.tgt || MAIL.tgt, tg = j || game.waypoint, path = j ? j.path : game.route;
   if (tg && path && (path.length || j === BOAT.tgt)) {
     mm.strokeStyle = j ? 'rgba(255,200,87,.95)' : 'rgba(177,140,255,.95)'; mm.lineWidth = S * 0.028; mm.lineJoin = mm.lineCap = 'round'; mm.beginPath();
     cwDense(routePts(f, tg, path)).forEach(([x, z], i) => { const p = W(x, z); if (i) mm.lineTo(p[0], p[1]); else mm.moveTo(p[0], p[1]); }); mm.stroke();
@@ -20336,7 +20338,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : gasShopLbl() ? gasShopLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : gasShopLbl() ? gasShopLbl() : trashLbl() ? trashLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = SWIM.on ? 'SPLASH' : TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); roofHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -20408,8 +20410,8 @@ function updateHUD(dt) {
   { const th = game.state === 'play' && !game.inside && !player.car && !game.ride ? tugHint() : ''; if (th) hint = th; }
   { const ph = game.state === 'play' && !game.inside && !player.car ? (planeHint() || (nearFighterNoPass() ? '✈ Fighter jets are for the army · join up for free at the Fort Halcón gate, then come back and tap FLY' : '')) : ''; if (ph) hint = ph; }
   if (hint !== lastHint) { lastHint = hint; ui.hint.textContent = hint; ui.hint.hidden = !hint; }
-  const j0 = game.job, j = j0 ? { m: `Deliver ${j0.cargo} to ${j0.where}`, t: j0.t } : duty.on ? { m: dutyTitle(), t: duty.t } : cop.on ? { m: copTitle(), t: cop.call ? cop.call.t : 0 } : fire.on ? { m: fireTitle(), t: fire.call ? fire.call.t : 0 } : sjob.on ? { m: spaceTitle(), t: sjob.task ? sjob.task.t : 0 } : drv.on ? { m: drvTitle(), t: Math.max(0, drv.until - game.time) } : shift.on ? { m: shiftTitle(), t: shift.t } : null;
-  if (j) { const m = j.m; if (m !== lastMission) { lastMission = m; ui.mTitle.textContent = m; } ui.mission.hidden = false; const s = Math.max(0, Math.ceil(j.t)); ui.mTimer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; ui.mTimer.classList.toggle('low', s <= 10); }
+  const j0 = game.job, j = j0 ? { m: `Deliver ${j0.cargo} to ${j0.where}`, t: j0.t } : duty.on ? { m: dutyTitle(), t: duty.t } : cop.on ? { m: copTitle(), t: cop.call ? cop.call.t : 0 } : fire.on ? { m: fireTitle(), t: fire.call ? fire.call.t : 0 } : sjob.on ? { m: spaceTitle(), t: sjob.task ? sjob.task.t : 0 } : drv.on ? { m: drvTitle(), t: Math.max(0, drv.until - game.time) } : shift.on ? { m: shiftTitle(), t: shift.t } : TRASH.job ? { m: `🚛 Trash pickup · ${player.car.load || 0}/${TRASH.cap} cans${(player.car.load || 0) >= TRASH.cap ? ' · FULL, go to the landfill' : ''}`, t: 0, nt: 1 } : MAIL.on && MAIL.route && MAIL.route.cur ? { m: `🚚 Mail route · ${MAIL.route.left.length} stops left · stop next to the mailbox`, t: 0, nt: 1 } : null;
+  if (j) { const m = j.m; if (m !== lastMission) { lastMission = m; ui.mTitle.textContent = m; } ui.mission.hidden = false; const s = Math.max(0, Math.ceil(j.t)); ui.mTimer.style.display = j.nt ? 'none' : ''; ui.mTimer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; ui.mTimer.classList.toggle('low', s <= 10); }
   drawMinimap();
 }
 
@@ -20574,7 +20576,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ga
 $('playBtn').addEventListener('click', () => {
   initAudio(); keepAwake(); $('title').hidden = true; $('hud').hidden = false; $('touch').hidden = !TOUCH; game.state = 'play'; cam.init = false; cam.yaw = Math.PI / 2; cam.pitch = 0.2;
   renderStars(); game.seenDistrict = '';
-  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); myTugEnsure(); schoolBusesEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
+  const back = !game.restored && restoreWorld(); game.restored = true; if (game.copJoined && !vehicles.some((v) => v.issued)) copCruiser(null); drvEnsureOwned(); rigsEnsure(); homeCarsEnsure(); myTugEnsure(); trucksEnsure(); schoolBusesEnsure(); bikeRestore(); jetPark(store.get('jet', 'solano'));
   setTimeout(() => toast(back ? 'Welcome back · everything is right where you left it' : 'Your home is the white villa just down the promenade. Pink markers are delivery jobs.', 4800), 600);
   const sm = Math.min(window.devicePixelRatio || 1, 3); mmCanvas.width = mmCanvas.height = Math.round(116 * sm);
 });
@@ -20614,7 +20616,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) { if (game.wheel.ws) wsRideUpdate(dt); else if (game.wheel.park) pkRideUpdate(dt, ax, ay); else updateWheel(dt); } else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); gasTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); plateTick(dt); gasTick(dt); trashTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -20769,9 +20771,10 @@ function snapshotWorld() {
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
   else if (game.heli) w.at = foot(290, -1254, Math.PI);
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
+  else if (game.inside && game.inside.shop.type === 'nbr') { const sp = game.inside.shop; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
   else if (BOAT.ride) { const b = BOAT.ride; w.at = { kind: 'boat', id: b.id, x: r2(b.x), z: r2(b.z), yaw: r2(b.yaw) }; }
-  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), myTug: !!c.myTug, home: c.homeCar || null, type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
+  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), myTug: !!c.myTug, truck: c.myTruck || null, home: c.homeCar || null, type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
   else w.at = { kind: 'foot', x: r2(player.pos.x), y: r2(player.pos.y), z: r2(player.pos.z), yaw: r2(player.yaw) };
   return w;
 }
@@ -20823,6 +20826,7 @@ function restoreWorld() {
   else if (a.kind === 'car' && Number.isFinite(a.x)) {
     let v = null;
     if (a.myTug) v = myTugSpawn(a.x, a.z, a.yaw || 0);
+    else if (a.truck && DIMS[a.truck]) v = truckSpawn(a.truck, a.x, a.z, a.yaw || 0);
     else if (a.owned) { v = vehicles.find((x) => x.owned === a.owned && !x.driver) || null; if (!v) { const c = CATALOG.find((x) => x.id === a.owned); if (c) v = spawnOwned(c, a.x, a.z, a.yaw); } }
     else if (a.army && mil.trucks) v = mil.trucks.find((x) => x.driver !== 'player') || null;
     if (!v) { const t = a.home === 'hill' ? 'cabrio' : (a.type === 'police' && !a.issued) || !DIMS[a.type] || (a.type === 'bus' && a.own !== 'bus') ? 'sedan' : a.type; v = new Vehicle(t, a.type === 'police' ? 0x111317 : t === 'taxi' ? 0xf4c20d : a.color ?? mpick(PAINTS)); v.keep = true; if (a.issued && t === 'police') v.issued = true; if (a.own && t === a.own) v.own = a.own; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; if (t === 'schoolbus') { v.schoolBus = a.sb ?? 0; const old = SB.list[v.schoolBus]; if (old && old !== v) old.dispose(); for (const q of [...vehicles]) if (q !== v && q.type === 'schoolbus' && q.schoolBus === v.schoolBus) q.dispose(); SB.list[v.schoolBus] = v; } }
@@ -21085,7 +21089,7 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
   const P = [], G = [];
   for (const L of lots) {
     if (L.kind !== 'house') continue;
-    const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = L.mine ? 13.4 : 10.5 + L.c * 2.5, Dd = 9.2, two = L.mine || L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
+    const yaw = L.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), Wd = L.mine ? 13.4 : 10.5 + L.c * 2.5, Dd = 9.2, two = L.mine || L.two || L.c > 0.62, Hh = two ? 5.6 : 2.9, gs = L.g, ox = -gs * 2.6, gx = ox + gs * (Wd / 2 + 2.7), dx = ox + gs * Wd * 0.15, front = Dd / 2;
     const wall = L.mine ? 0xfdf3dc : HILL_WALLS[Math.floor(L.c * 97) % HILL_WALLS.length], roof = L.mine ? 0x264653 : HILL_ROOFS[Math.floor(L.c * 53) % HILL_ROOFS.length], door = L.mine ? 0xc92a2a : HILL_DOORS[Math.floor(L.c * 31) % HILL_DOORS.length], trim = 0xf6f2e8, Lp = [];
     Lp.push(boxAt(Wd + 0.3, 1.2, Dd + 0.3, ox, -0.45, 0, 0x8d877d), boxAt(Wd, Hh, Dd, ox, Hh / 2, 0, wall));
     if (L.mine) roofDeckGeo(Lp, G, L, ox, Wd, Dd, Hh, trim); else Lp.push(colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
@@ -21107,7 +21111,7 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
     if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: ground(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
     const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
-    L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5);
+    L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5); L.knock = W2(dx, front + 1.2); L.n = [sn, c]; L.mbox = W2(gx - gs * 3.2, 12.0); L.bin = [W2(gx - gs * 4.3, 12.0), W2(gx - gs * 5.1, 12.0)]; HOME_LOTS.push(L);
     if (L.mine) { // the front door into your house, and a YOUR HOUSE sign by the path
       const [ddx, ddz] = W2(dx, front + 0.08); shopsData.push({ dx: ddx, dz: ddz, nx: sn, nz: c, type: 'home', hill: true, y: L.y + 0.06 }); HILL_HOME.x = ddx; HILL_HOME.z = ddz; HILL_HOME.nx = sn; HILL_HOME.nz = c; HILL_HOME.y = L.y; HILL_HOME.park = L.park; HILL_HOME.yaw = yaw; roofDeckWorld(L, W2, ox, Wd, Dd, Hh);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.67), new THREE.MeshBasicMaterial({ map: hillHomeTex, color: new THREE.Color(1.1, 1.1, 1.1) })), [px, pz] = W2(dx - gs * 2.4, front + 3.2);
@@ -21133,7 +21137,8 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     }
     { const ex = alongX ? L.x : L.x + sgn * (L.w / 2 + 2.6), ez = alongX ? L.z + sgn * (L.d / 2 + 2.6) : L.z; BAL.push(boxAt(alongX ? 3.2 : 4.6, 0.25, alongX ? 4.6 : 3.2, ex, L.y + 3.1, ez, 0xf0ece4)); }
     mapPaintHill.push([L.x, L.z, Math.max(L.w, L.d), '#' + color.toString(16).padStart(6, '0'), L.w, L.d]);
-    L.door = alongX ? [L.x, L.z + sgn * (L.d / 2 + 1.5)] : [L.x + sgn * (L.w / 2 + 1.5), L.z];
+    L.door = alongX ? [L.x, L.z + sgn * (L.d / 2 + 1.5)] : [L.x + sgn * (L.w / 2 + 1.5), L.z]; L.knock = L.door; L.n = alongX ? [0, sgn] : [sgn, 0];
+    { const o = L.d / 2 + 1.1, q = L.w / 2 + 1.1, a = Math.min(5, face / 2 - 1.2); L.bin = alongX ? [[L.x + a, L.z + sgn * o], [L.x + a + 0.85, L.z + sgn * o]] : [[L.x + sgn * q, L.z + a], [L.x + sgn * q, L.z + a + 0.85]]; } HOME_LOTS.push(L);
   }
   if (BAL.length) { const bm = new THREE.Mesh(mergeAll(BAL), vcolMat); bm.castShadow = true; bm.receiveShadow = true; scene.add(bm); }
 }
@@ -22106,6 +22111,514 @@ const heldAt = (key) => (game.cards || []).filter((c) => c.atBank === key);
 const usableCards = () => (game.cards || []).filter((c) => !c.atBank);
 const cardLabel = (c) => `${c.name} ••${c.last4}`;
 // pick out where to put the banks: city blocks with a free shop front (spread out over the city), plus one in each island town
+// ================================================================ trash day and mail day
+// wheelie bins at every home and on the city sidewalks, your own garbage truck and mail truck, Clean Streets truck yards, the landfill,
+// the Solano Post offices, the mail van that brings your mail at 11 AM, a mail route you can drive, and knocking on the neighbors' doors
+const TRASH = { bins: [], chunks: [], grid: new Map(), cap: 24, tgt: null, anim: null, day: null, fly: null, dayT: 0, cullT: 0, tT: 0, dumps: 0, hi: false, job: false };
+const TRUCKS = { v: { garbage: null, mail: null }, pads: [], yards: [], saveT: 0, last: '', hi: {} };
+const MAIL = { van: null, on: false, tgt: null, boxes: [], all: [], st: null, unread: undefined, route: null, tT: 0, hi: false };
+const NBR = { doors: [], grid: new Map(), near: null, knock: 0, cur: null };
+const HOME_LOTS = [], CIVIC = [];
+const LANDFILL = { x: 440, z: 360, dump: null, gulls: null, built: false };
+const BIN_COL = [0x2f8f4e, 0x2a6fdb, 0x5c636a];
+const TRUCK_INFO = { garbage: { name: 'garbage truck', icon: '🚛', job: 'pick up the trash cans at houses and buildings, $2 a can' }, mail: { name: 'mail truck', icon: '🚚', job: 'deliver mail to the houses on your route, $5 a house' } };
+const isTruck = (v) => !!v && !!v.myTruck;
+DIMS.garbage = { w: 2.5, l: 8.4, h: 1.0, ride: 0.45, ch: 1.6, cl: 8.0, cz: 0, wb: 4.6, r: 0.52 };
+DIMS.mail = { w: 2.2, l: 5.8, h: 1.0, ride: 0.42, ch: 1.5, cl: 5.4, cz: 0, wb: 3.6, r: 0.42 };
+SPECS.garbage = { acc: 7.5, top: 30, rev: 7, grip: 11.5, steer: 0.78, wb: 4.4 };
+SPECS.mail = { acc: 10, top: 40, rev: 9, grip: 10.5, steer: 0.72, wb: 3.6 };
+CAR_STYLE.garbage = { ...CAR_STYLE.fire, y0: 0.45, hood: [4.2, 1.75], cowl: [4.15, 1.78], deck: [-4.1, 3.3], trunk: [-4.2, 3.3], tail: 3.2, cab: { f: [4.15, 1.78], a: [4.05, 2.88], b: [1.78, 2.88], q: [1.7, 1.78] } };
+CAR_STYLE.mail = { ...CAR_STYLE.fire, y0: 0.42, nose: 1.0, hood: [2.9, 1.45], cowl: [2.2, 1.5], deck: [-2.85, 2.9], trunk: [-2.9, 2.9], tail: 2.9, cab: { f: [2.2, 1.5], a: [2.15, 2.75], b: [0.9, 2.8], q: [0.86, 1.5] }, rim: 0xd9dde2 };
+function garbageTruckGeo() { // a green side-loader: a big packer body, a white cab with big windows, the arm that grabs the cans on the curb side
+  const B = (w, h, d, x, y, z, hex) => boxAt(w, h, d, x, y, z, hex), D = 0x2b2e33, DG = 0x1f5f38, out = {};
+  out.paint = mergeAll([B(2.44, 2.45, 5.6, 0, 2.1, -1.35), B(2.4, 1.05, 2.5, 0, 1.25, 2.9), B(2.3, 0.2, 5.4, 0, 3.42, -1.45)]);
+  out.livery = mergeAll([B(2.4, 0.16, 2.5, 0, 2.96, 2.9), B(0.12, 1.15, 0.14, 1.14, 2.35, 4.08), B(0.12, 1.15, 0.14, -1.14, 2.35, 4.08), B(0.12, 1.15, 0.16, 1.14, 2.35, 1.72), B(0.12, 1.15, 0.16, -1.14, 2.35, 1.72), B(2.48, 0.9, 4.2, 0, 2.3, -1.3)]);
+  const T = [B(2.5, 0.32, 8.3, 0, 0.6, 0, D), B(2.5, 0.38, 0.22, 0, 0.82, 4.2, 0x3a3d42), B(2.36, 2.3, 0.1, 0, 2.05, -4.2, DG), B(2.2, 0.5, 0.5, 0, 1.0, -4.0, D), B(2.3, 1.12, 0.1, 0, 2.35, 1.69, D), B(1.6, 0.5, 0.06, 0, 1.2, 4.16, 0x1a1a1a), B(2.2, 0.08, 0.6, 0, 0.45, -3.9, 0xffd43b), B(0.34, 0.24, 0.36, 0, 3.15, 3.0, 0xff8c00)];
+  for (let k = 0; k < 9; k++) T.push(B(0.24, 0.14, 0.02, -1.0 + k * 0.25, 0.95, -4.26, k % 2 ? 0xffd43b : 0x16171a));
+  for (const sx of [-1, 1]) T.push(B(0.02, 0.12, 5.4, sx * 1.235, 1.2, -1.4, 0xffd43b));
+  T.push(B(0.3, 0.3, 1.5, -1.38, 1.05, 0.55, 0x3a3d42), B(0.12, 0.9, 0.9, -1.55, 1.15, 0.55, 0x5c636a));
+  out.trim = mergeAll(T);
+  out.chrome = mergeAll([B(0.14, 1.5, 0.14, 1.12, 3.1, 1.52), B(0.08, 0.5, 0.2, 1.36, 2.4, 4.0), B(0.08, 0.5, 0.2, -1.36, 2.4, 4.0)]);
+  out.glass = mergeAll([B(2.16, 1.0, 0.04, 0, 2.36, 4.12), B(0.04, 0.95, 2.2, 1.19, 2.36, 2.9), B(0.04, 0.95, 2.2, -1.19, 2.36, 2.9)]);
+  out.head = mergeAll([B(0.42, 0.24, 0.06, 0.86, 1.2, 4.17), B(0.42, 0.24, 0.06, -0.86, 1.2, 4.17)]);
+  out.tail = mergeAll([B(0.24, 0.34, 0.06, 1.02, 1.3, -4.27), B(0.24, 0.34, 0.06, -1.02, 1.3, -4.27)]);
+  out.blinkL = mergeAll([B(0.18, 0.12, 0.05, 1.08, 1.2, 4.18), B(0.18, 0.12, 0.05, 1.02, 1.75, -4.27)]); out.blinkR = mergeAll([B(0.18, 0.12, 0.05, -1.08, 1.2, 4.18), B(0.18, 0.12, 0.05, -1.02, 1.75, -4.27)]);
+  out.plateF = [0.82, 4.32]; out.plateR = [0.72, -4.28]; return out;
+}
+function mailTruckGeo() { // a white step van: a tall box in the back, a short nose, a big windshield and side windows, blue and red stripes
+  const B = (w, h, d, x, y, z, hex) => boxAt(w, h, d, x, y, z, hex), D = 0x2b2e33, out = {};
+  out.paint = mergeAll([B(2.2, 2.35, 3.75, 0, 1.78, -1.02), B(2.14, 0.95, 0.72, 0, 1.0, 2.54), B(2.18, 0.14, 1.45, 0, 2.86, 1.5), B(2.16, 0.95, 1.4, 0, 1.0, 1.5), B(0.12, 1.35, 0.12, 1.03, 2.12, 2.18), B(0.12, 1.35, 0.12, -1.03, 2.12, 2.18)]);
+  out.livery = mergeAll([B(2.24, 0.26, 3.7, 0, 1.62, -1.0), B(2.18, 0.2, 0.74, 0, 1.3, 2.54)]);
+  const T = [B(2.2, 0.28, 5.7, 0, 0.55, 0, D), B(2.24, 0.3, 0.18, 0, 0.62, 2.9, D), B(2.24, 0.3, 0.18, 0, 0.62, -2.92, D), B(1.2, 0.4, 0.05, 0, 1.0, 2.92, 0x1a1a1a), B(0.04, 2.0, 0.02, 0, 1.75, -2.9, D), B(1.6, 0.5, 0.02, 0, 2.3, -2.9, 0x3a4450)];
+  for (const sx of [-1, 1]) T.push(B(0.02, 0.07, 3.7, sx * 1.115, 1.41, -1.0, 0xd62828), B(0.02, 0.07, 3.7, sx * 1.115, 1.83, -1.0, 0xd62828));
+  out.trim = mergeAll(T);
+  out.chrome = mergeAll([B(0.08, 0.4, 0.2, 1.2, 2.1, 2.05), B(0.08, 0.4, 0.2, -1.2, 2.1, 2.05)]);
+  out.glass = mergeAll([B(1.96, 1.2, 0.04, 0, 2.1, 2.2), B(0.04, 1.05, 1.1, 1.08, 2.08, 1.55), B(0.04, 1.05, 1.1, -1.08, 2.08, 1.55)]);
+  out.head = mergeAll([B(0.34, 0.22, 0.06, 0.78, 1.15, 2.92), B(0.34, 0.22, 0.06, -0.78, 1.15, 2.92)]);
+  out.tail = mergeAll([B(0.22, 0.32, 0.06, 0.95, 1.2, -2.93), B(0.22, 0.32, 0.06, -0.95, 1.2, -2.93)]);
+  out.blinkL = mergeAll([B(0.16, 0.12, 0.05, 0.98, 1.4, 2.92), B(0.16, 0.12, 0.05, 0.95, 1.6, -2.93)]); out.blinkR = mergeAll([B(0.16, 0.12, 0.05, -0.98, 1.4, 2.92), B(0.16, 0.12, 0.05, -0.95, 1.6, -2.93)]);
+  out.plateF = [0.7, 3.0]; out.plateR = [0.78, -2.95]; return out;
+}
+function truckLodGeo(type, color) {
+  const d = DIMS[type], wh = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => boxAt(0.3, d.r * 2, d.r * 2, sx * (d.w / 2 - 0.08), d.r, sz * d.wb / 2, 0x161616));
+  if (type === 'garbage') return mergeAll([boxAt(2.44, 2.45, 5.6, 0, 2.1, -1.35, color), boxAt(2.4, 2.2, 2.5, 0, 1.85, 2.9, 0xf2f2f2), boxAt(2.5, 0.32, 8.3, 0, 0.6, 0, 0x2b2e33), ...wh]);
+  return mergeAll([boxAt(2.2, 2.35, 3.75, 0, 1.78, -1.02, color), boxAt(2.16, 2.2, 2.1, 0, 1.7, 1.8, color), boxAt(2.24, 0.26, 3.7, 0, 1.62, -1.0, 0x2456b8), boxAt(2.2, 0.28, 5.7, 0, 0.55, 0, 0x2b2e33), ...wh]);
+}
+function binIcon(g, x, y, s, col) { g.fillStyle = col; g.fillRect(x - s * 0.42, y - s * 0.32, s * 0.84, s * 0.8); g.fillRect(x - s * 0.52, y - s * 0.48, s * 1.04, s * 0.13); g.fillRect(x - s * 0.15, y - s * 0.6, s * 0.3, s * 0.1); }
+function envIcon(g, x, y, s, col) { g.strokeStyle = col; g.lineWidth = s * 0.1; g.strokeRect(x - s * 0.55, y - s * 0.36, s * 1.1, s * 0.72); g.beginPath(); g.moveTo(x - s * 0.55, y - s * 0.36); g.lineTo(x, y + s * 0.08); g.lineTo(x + s * 0.55, y - s * 0.36); g.stroke(); }
+function truckSignMat(type) {
+  const k = 'sign_' + type; if (TRUCKS[k]) return TRUCKS[k];
+  const tex = canvasTex(512, 96, (g, w, h) => {
+    const gb = type === 'garbage', col = gb ? '#1f7a45' : '#2456b8'; g.fillStyle = gb ? '#f2f2f2' : '#f4f4f2'; g.fillRect(0, 0, w, h);
+    if (gb) binIcon(g, 48, h / 2 + 4, 62, col); else envIcon(g, 48, h / 2, 62, col);
+    g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, gb ? 'CLEAN STREETS' : 'SOLANO POST', 96, h / 2 + 3, 400, 60);
+  });
+  return (TRUCKS[k] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }));
+}
+function truckDress(v) {
+  const gb = v.type === 'garbage', mat = truckSignMat(v.type), W2 = v.d.w / 2 + (gb ? 0.03 : 0.016), pl = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; v.body.add(m); return m; };
+  if (gb) { pl(3.9, 0.73, W2, 2.3, -1.3, Math.PI / 2); pl(3.9, 0.73, -W2, 2.3, -1.3, -Math.PI / 2); pl(1.8, 0.34, 0, 2.75, -4.26, Math.PI); }
+  else { pl(3.1, 0.58, W2, 2.32, -1.05, Math.PI / 2); pl(3.1, 0.58, -W2, 2.32, -1.05, -Math.PI / 2); pl(1.5, 0.28, 0, 2.62, -2.92, Math.PI); }
+}
+function civicSignTex(kind) {
+  const k = 'tex_' + kind; if (TRUCKS[k]) return TRUCKS[k];
+  const post = kind === 'post', land = kind === 'land';
+  return (TRUCKS[k] = canvasTex(512, 112, (g, w, h) => {
+    g.fillStyle = post ? '#2456b8' : land ? '#5b4630' : '#1f7a45'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    if (post) envIcon(g, 62, h / 2, 64, '#ffffff'); else binIcon(g, 62, h / 2 + 6, 66, '#ffffff');
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, post ? 'SOLANO POST' : land ? 'SOLANO LANDFILL' : 'CLEAN STREETS', 118, h / 2 - (post ? 0 : 12), 372, post ? 62 : 50);
+    if (!post) { g.font = "700 22px Arial, sans-serif"; g.fillText(land ? 'GARBAGE TRUCKS DUMP HERE' : 'TRUCK YARD · GET YOUR TRUCK', 120, h / 2 + 30); }
+  }));
+}
+const floorWord = (word, col) => canvasTex(256, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, word, w / 2, h / 2 + 2, 240, 70); });
+function signPlane(tex, w, h, x, y, z, yaw) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.05, 1.05, 1.05) })); m.position.set(x, y, z); m.rotation.y = yaw; scene.add(m); return m; }
+function floorPlane(tex, w, h, x, y, z, yaw) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, depthWrite: false })); m.position.set(x, y, z); m.rotation.y = yaw; scene.add(m); return m; }
+// a block of low houses in Solano: a lawn, and houses with driveways, a garage, a mailbox and trash cans, facing the streets all around
+function cityHomesBlock(blk, addB, northOnly) {
+  const { cx, cz } = blk, rnd = mulberry32(700 + blk.bi * 31 + blk.bj * 7), L = [], y = CURB + 0.03, S = 18.9;
+  const put = (x, z, yaw) => L.push({ kind: 'house', x, z, yaw, y, c: rnd() * 0.4, g: rnd() < 0.5 ? -1 : 1, two: rnd() < 0.5, city: true });
+  for (const k of [-19.5, 0, 19.5]) put(cx + k, cz - S, Math.PI);
+  if (!northOnly) { for (const k of [-19.5, 0, 19.5]) put(cx + k, cz + S, 0); put(cx + S, cz, Math.PI / 2); put(cx - S, cz, -Math.PI / 2); }
+  buildHomeLots(L, () => y, [], addB, rnd);
+  const lw = cwBox(56, 0.03, northOnly ? 26 : 56, 8, 1, northOnly ? 4 : 8); lw.translate(cx, CURB + 0.015, northOnly ? cz - 15 : cz);
+  const m = new THREE.Mesh(lw, grassMat); m.receiveShadow = true; scene.add(m);
+  mapPaint.push({ x0: cx - 28, x1: cx + 28, z0: cz - 28, z1: northOnly ? cz - 2 : cz + 28, c: '#5f8f45' });
+  if (northOnly) extraPalms.push([cx - 9, cz - 8], [cx + 10, cz - 7]); else extraPalms.push([cx - 7, cz - 7], [cx + 7.5, cz + 6.5], [cx + 6, cz - 8], [cx - 8, cz + 7]);
+}
+// a Solano Post office and a Clean Streets truck yard side by side, facing a street; S = { ox, oz (middle of the front edge), fx, fz (toward the street), W, D, y, name }
+function civicBuild(S) {
+  const { ox, oz, fx, fz, y } = S, yaw = Math.atan2(fx, fz), ax = fz, az = -fx, P = [], F = [], big = S.W > 45;
+  const Pt = (u, v) => [ox + ax * u - fx * v, oz + az * u - fz * v];
+  const Lb = (w, h, d, u, yy, v, hex) => P.push(boxAt(w, h, d, u, yy, -v, hex)), Fl = (w, d, u, v, hex, t = 0.045) => F.push(boxAt(w, 0.02, d, u, t, -v, hex));
+  const col = (u0, u1, v0, v1, h) => { const a = Pt(u0, v0), b = Pt(u1, v1); addBoxY(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), y - 0.5, y + h); };
+  const po = big ? { u0: -27, u1: -5, v0: 5, v1: 21 } : { u0: -16.5, u1: -3.5, v0: 5, v1: 17 }, pu = (po.u0 + po.u1) / 2, pw = po.u1 - po.u0, pd = po.v1 - po.v0, pv = (po.v0 + po.v1) / 2;
+  // the post office: white walls, a blue roof edge and stripe, big windows, an awning over the glass door, steps, a flagpole and a blue drop box
+  Lb(pw + 0.4, 0.3, pd + 0.4, pu, 0.15, pv, 0xb9b4aa); Lb(pw, 6.2, pd, pu, 3.1, pv, 0xf4f1ea); Lb(pw + 0.6, 0.45, pd + 0.6, pu, 6.4, pv, 0x2456b8); Lb(pw + 0.05, 0.5, 0.06, pu, 5.3, po.v0 - 0.03, 0x2456b8);
+  Lb(2.2, 2.7, 0.08, pu, 1.35, po.v0 - 0.04, 0x1d2b4a); Lb(1.9, 2.4, 0.04, pu, 1.3, po.v0 - 0.09, 0x9fc6de); Lb(4.2, 0.16, 1.8, pu, 3.05, po.v0 - 0.9, 0x2456b8); Lb(3.4, 0.16, 1.3, pu, 0.08, po.v0 - 0.65, 0xcfcac0);
+  for (const s of [-1, 1]) { Lb(big ? 4.4 : 2.6, 1.7, 0.06, pu + s * (big ? 6.2 : 3.9), 2.4, po.v0 - 0.03, 0x9fc6de); Lb(big ? 4.6 : 2.8, 0.12, 0.2, pu + s * (big ? 6.2 : 3.9), 1.5, po.v0 - 0.1, 0xf4f1ea); }
+  Lb(0.14, 8.5, 0.14, po.u0 + 1.2, 4.25, 2.2, 0xd9dde2); Lb(1.5, 0.95, 0.03, po.u0 + 1.99, 7.6, 2.2, 0x2456b8); Lb(1.5, 0.22, 0.035, po.u0 + 1.99, 7.6, 2.2, 0xffffff);
+  const db = pu + (big ? 4.8 : 3.0); Lb(0.75, 1.0, 0.6, db, 0.5, 2.6, 0x2456b8); Lb(0.75, 0.22, 0.6, db, 1.1, 2.6, 0x1d3f8a); Lb(0.45, 0.06, 0.05, db, 0.95, 2.29, 0xd9dde2);
+  col(po.u0, po.u1, po.v0, po.v1, 6.6); { const [bx, bz] = Pt(db, 2.6); addPost(bx, bz, 0.45, y + 1.3); const [fpx, fpz] = Pt(po.u0 + 1.2, 2.2); addPost(fpx, fpz, 0.15, y + 8.5); }
+  { const [sx, sz] = Pt(pu, po.v0 - 0.07); signPlane(civicSignTex('post'), big ? 7.2 : 5.6, big ? 1.58 : 1.22, sx, y + 4.35, sz, yaw); }
+  // the truck yard: asphalt, two parking bays under a green carport, a fence, a kiosk where you get your truck
+  const yd = big ? { u0: -2, u1: 27, v1: 27 } : { u0: -1.5, u1: 16.5, v1: 25 }, yu = (yd.u0 + yd.u1) / 2, yw = yd.u1 - yd.u0, bays = big ? [9, 19] : [5.5, 12.5], cv0 = yd.v1 - 12.5;
+  Fl(yw, yd.v1 - 0.5, yu, (yd.v1 + 0.5) / 2, 0x4a4d52, 0.03);
+  for (const [i, bu] of bays.entries()) {
+    for (const s of [-1, 1]) Fl(0.14, 11, bu + s * 2.4, yd.v1 - 6.5, 0xffd43b); Fl(4.9, 0.14, bu, yd.v1 - 1.0, 0xffd43b);
+    const [fxw, fzw] = Pt(bu, yd.v1 - 9.8); floorPlane(floorWord(i ? 'MAIL' : 'TRASH', '#ffd43b'), 3.6, 1.35, fxw, y + 0.07, fzw, yaw + Math.PI);
+  }
+  Lb(yw - 1, 0.3, 12.5, yu, 5.3, yd.v1 - 6.25, 0x2f8f4e); Lb(yw - 1, 0.5, 0.1, yu, 5.0, cv0, 0xf2f2f2);
+  for (const u of [yd.u0 + 0.7, yu, yd.u1 - 0.7]) for (const v of [cv0 + 0.3, yd.v1 - 0.4]) { Lb(0.25, 5.2, 0.25, u, 2.6, v, 0xd9dde2); const [qx, qz] = Pt(u, v); addPost(qx, qz, 0.2, y + 5.4); }
+  Lb(yw, 2.2, 0.2, yu, 1.1, yd.v1 - 0.1, 0xd8d3c8); col(yd.u0, yd.u1, yd.v1 - 0.3, yd.v1 + 0.1, 2.3);
+  Lb(0.08, 1.8, yd.v1 - 1, yd.u1 + 0.1, 0.9, (yd.v1 + 1) / 2, 0x9aa0a6); col(yd.u1, yd.u1 + 0.25, 0.5, yd.v1, 1.9);
+  const ku = yd.u0 + 2.2; Lb(3, 2.8, 2.4, ku, 1.4, 4.2, 0xf2f2f2); Lb(3.4, 0.22, 2.8, ku, 2.9, 4.2, 0x2f8f4e); Lb(1.8, 0.9, 0.05, ku, 1.7, 2.98, 0x9fc6de); Lb(1.9, 0.08, 0.3, ku, 1.2, 2.9, 0xd8d3c8);
+  col(ku - 1.5, ku + 1.5, 3.0, 5.4, 3.1);
+  { const [sx, sz] = Pt(ku, 2.96); signPlane(civicSignTex('yard'), 3.3, 0.72, sx, y + 3.45, sz, yaw); }
+  const mesh = new THREE.Mesh(mergeAll(P).rotateY(yaw).translate(ox, y, oz), vcolMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  const fl = new THREE.Mesh(mergeAll(F).rotateY(yaw).translate(ox, y, oz), plowMat); fl.receiveShadow = true; scene.add(fl);
+  const box = (u0, u1, v0, v1, c) => { const a = Pt(u0, v0), b = Pt(u1, v1); mapPaint.push({ x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), c }); };
+  box(yd.u0, yd.u1, 0.5, yd.v1, '#4a4d52'); box(po.u0, po.u1, po.v0, po.v1, '#2456b8');
+  const [dx, dz] = Pt(pu, po.v0 - 0.05), [kx, kz] = Pt(ku, 1.6);
+  const site = { name: S.name, area: S.area, y, yaw, fx, fz, door: { dx, dz, nx: fx, nz: fz, type: 'post', name: `Solano Post · ${S.name}`, y: y + 0.06 }, kiosk: { x: kx, z: kz }, center: Pt(yu, yd.v1 / 2), bays: bays.map((bu, i) => { const [bx, bz] = Pt(bu, yd.v1 - 6.2); return { type: i ? 'mail' : 'garbage', x: bx, z: bz, yaw }; }) };
+  CIVIC.push(site); return site;
+}
+// the landfill: a dirt yard behind a fence, a gate with a sign, a scale house, a DUMP pad for the garbage trucks, trash hills, a bulldozer and seagulls
+function landfillBlock(blk) {
+  const { cx, cz } = blk, y = CURB + 0.03, P = [], F = [], rnd = mulberry32(4242);
+  const dirt = cwBox(56, 0.03, 56, 8, 1, 8); dirt.translate(cx, CURB + 0.015, cz); const dm = new THREE.Mesh(dirt, new THREE.MeshStandardMaterial({ color: 0x8b6f4e, roughness: 1 })); dm.receiveShadow = true; scene.add(dm);
+  const Lb = (w, h, d, x, yy, z, hex) => P.push(boxAt(w, h, d, x, yy, z, hex));
+  const fence = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0); Lb(alongX ? l : 0.07, 2.3, alongX ? 0.07 : l, mx, 1.15, mz, 0x8d939a); Lb(alongX ? l : 0.12, 0.1, alongX ? 0.12 : l, mx, 2.3, mz, 0x6c737b); for (let k = 0; k <= Math.floor(l / 3); k++) { const t = k / Math.max(1, Math.floor(l / 3)); Lb(0.12, 2.4, 0.12, x0 + (x1 - x0) * t, 1.2, z0 + (z1 - z0) * t, 0x6c737b); } addBoxY(Math.min(x0, x1) - 0.1, Math.max(x0, x1) + 0.1, Math.min(z0, z1) - 0.1, Math.max(z0, z1) + 0.1, y - 0.5, y + 2.4); };
+  const E = 27.5; fence(cx - E, cz - E, cx - 7.5, cz - E); fence(cx + 7.5, cz - E, cx + E, cz - E); fence(cx + E, cz - E, cx + E, cz + E); fence(cx - E, cz + E, cx + E, cz + E); fence(cx - E, cz - E, cx - E, cz + E);
+  for (const s of [-1, 1]) { Lb(0.35, 5.4, 0.35, cx + s * 7.6, 2.7, cz - E, 0x3a3d42); addPost(cx + s * 7.6, cz - E, 0.3, y + 5.5); }
+  Lb(15.6, 0.3, 0.3, cx, 5.2, cz - E, 0x3a3d42); signPlane(civicSignTex('land'), 7.4, 1.62, cx, y + 4.15, cz - E - 0.2, Math.PI);
+  // the scale house
+  Lb(3.2, 2.8, 3.2, cx + 12, 1.4, cz - 22, 0xf2f2f2); Lb(3.6, 0.2, 3.6, cx + 12, 2.9, cz - 22, 0x2f8f4e); Lb(0.05, 1.0, 2.0, cx + 10.38, 1.7, cz - 22, 0x9fc6de); addBoxY(cx + 10.4, cx + 13.6, cz - 23.6, cz - 20.4, y - 0.5, y + 3.0);
+  // the DUMP pad
+  F.push(boxAt(16, 0.02, 12, cx, 0.03, cz - 11, 0xa7a29a)); for (const s of [-1, 1]) { F.push(boxAt(0.3, 0.02, 12, cx + s * 7.9, 0.045, cz - 11, 0xffd43b), boxAt(16, 0.02, 0.3, cx, 0.045, cz - 11 + s * 5.9, 0xffd43b)); }
+  floorPlane(floorWord('DUMP HERE', '#ffd43b'), 8, 2.2, cx, y + 0.07, cz - 11, Math.PI);
+  LANDFILL.dump = { x: cx, z: cz - 11, hw: 8.5, hd: 6.5 }; LANDFILL.x = cx; LANDFILL.z = cz;
+  // the trash hills
+  const MC = [0x7a6a58, 0x6b5f52, 0x8b5e3c, 0x5d6b4a, 0x9a8f80, 0x6f6a63, 0xb5a48c];
+  for (const [mx, mz, r] of [[cx - 13, cz + 12, 11], [cx + 12, cz + 14, 10], [cx, cz + 21, 7.5]]) {
+    const g = new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.42, 1).translate(mx, 0, mz), p = g.attributes.position, c = new Float32Array(p.count * 3), cc = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { cc.set(MC[Math.floor(rnd() * MC.length)]); const v = 0.8 + rnd() * 0.3; c[i * 3] = cc.r * v; c[i * 3 + 1] = cc.g * v; c[i * 3 + 2] = cc.b * v; p.setY(i, p.getY(i) * (0.85 + rnd() * 0.3)); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); P.push(g);
+    addCollider({ box: false, x: mx, z: mz, r: r * 0.8, minX: mx - r, maxX: mx + r, minZ: mz - r, maxZ: mz + r, h: y + r * 0.42, y0: y - 0.5 });
+    for (let k = 0; k < 10; k++) { const a = rnd() * 6.28, rr = r * (0.3 + rnd() * 0.6); Lb(0.5 + rnd() * 0.6, 0.35, 0.4 + rnd() * 0.5, mx + Math.cos(a) * rr, r * 0.42 * (1 - (rr / r) ** 2) ** 0.5 + 0.1, mz + Math.sin(a) * rr, MC[k % MC.length]); }
+  }
+  // a bulldozer
+  { const bx = cx + 17, bz = cz + 1; Lb(2.6, 1.3, 3.6, bx, 1.25, bz, 0xf2b705); Lb(1.8, 1.4, 1.6, bx, 2.6, bz - 0.5, 0xf2b705); Lb(1.6, 1.0, 1.4, bx, 2.6, bz - 0.5, 0x2b2e33); Lb(3.2, 1.2, 0.3, bx, 0.8, bz + 2.4, 0x5c636a); for (const s of [-1, 1]) Lb(0.6, 0.9, 4.0, bx + s * 1.5, 0.45, bz, 0x1d1f24); addBoxY(bx - 1.9, bx + 1.9, bz - 2.1, bz + 2.6, y - 0.5, y + 3.3); }
+  const m = new THREE.Mesh(mergeAll(P).translate(0, y, 0), vcolMat); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const fm = new THREE.Mesh(mergeAll(F).translate(0, y, 0), plowMat); fm.receiveShadow = true; scene.add(fm);
+  // seagulls circling over the trash hills
+  const gulls = new THREE.Group(), gm = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.6 }), wg = mergeAll([new THREE.BoxGeometry(0.9, 0.04, 0.22).rotateZ(0.35).translate(-0.42, 0.14, 0), new THREE.BoxGeometry(0.9, 0.04, 0.22).rotateZ(-0.35).translate(0.42, 0.14, 0), new THREE.BoxGeometry(0.16, 0.14, 0.5)]);
+  for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(wg, gm); b.userData = { a: k / 7 * 6.28, r: 6 + (k % 3) * 4, h: 9 + (k % 4) * 1.6, s: 0.35 + (k % 3) * 0.12 }; gulls.add(b); }
+  gulls.position.set(cx, y, cz + 12); scene.add(gulls); LANDFILL.gulls = gulls;
+  mapPaint.push({ x0: cx - 28, x1: cx + 28, z0: cz - 28, z1: cz + 28, c: '#8b6f4e' }); LANDFILL.built = true;
+}
+// ---- the rooms: inside a Solano Post office, and the living room you walk into when a neighbor opens the door
+ROOMS.post = { name: 'Solano Post', cx: 2700, cz: 800, w: 18, d: 14, H: 5, hello: 'Solano Post · walk up to the counter to mail a postcard, send a package or get a job driving a mail truck' };
+ROOMS.nbr = { name: "Your neighbors' house", cx: 2300, cz: 800, w: 14, d: 11, H: 3.2, hello: '' };
+function buildPostRoom() {
+  const R = ROOMS.post; buildRoom(R, tileTex, 0xeef2f7); const { cx, cz, w, d } = R, P = R.parts, Z0 = cz - d / 2, X0 = cx - w / 2, X1 = cx + w / 2, BL = 0x2456b8;
+  // the long counter with two clerks, a scale and a stack of boxes behind them
+  P.push(boxAt(10, 1.1, 0.9, cx, IY + 0.55, Z0 + 3.2, BL), boxAt(10.3, 0.07, 1.15, cx, IY + 1.13, Z0 + 3.2, 0xe9edf2), boxAt(0.6, 0.12, 0.5, cx + 2.6, IY + 1.22, Z0 + 3.2, 0x9aa0a6), boxAt(0.38, 0.28, 0.06, cx - 2.2, IY + 1.31, Z0 + 2.9, 0x1d1f24));
+  R.obst.push({ minX: cx - 5.1, maxX: cx + 5.1, minZ: Z0, maxZ: Z0 + 3.7 });
+  for (const [i, x] of [cx - 2.2, cx + 2.2].entries()) { addClerk(R, x, Z0 + 2.1, 0, { skin: [0x8d5a3b, 0xf1c9a5][i], shirt: 0x9fc6de, pants: 0x24324a, shoes: 0x111111, hair: [0x111111, 0x6b4226][i], shades: false, shorts: false }); R.counters.push({ x, z: Z0 + 4.4, type: 'post', who: 'clerk', title: '📮 Solano Post · counter', r: 1.2, back: [0, 1.3] }); }
+  const BX = [0xc8a27a, 0xb58b5e, 0xd9b68c]; for (let s = 0; s < 3; s++) { P.push(boxAt(9, 0.06, 0.6, cx, IY + 0.7 + s * 0.8, Z0 + 0.4, 0x8d6e4e)); for (let k = 0; k < 11; k++) { const bw = 0.4 + ((k * 7 + s * 3) % 4) * 0.1; P.push(boxAt(bw, 0.35 + ((k + s) % 3) * 0.08, 0.45, cx - 4.2 + k * 0.82, IY + 0.93 + s * 0.8, Z0 + 0.4, BX[(k + s) % 3])); } }
+  // the wall of little brass PO boxes
+  P.push(boxAt(0.12, 2.6, 7.2, X0 + 0.08, IY + 1.6, cz + 1, 0xb08d57)); for (let r = 0; r < 6; r++) for (let k = 0; k < 14; k++) P.push(boxAt(0.04, 0.34, 0.44, X0 + 0.16, IY + 0.55 + r * 0.42, cz - 2.3 + k * 0.5, 0xd4af37));
+  // a table for filling in forms, a blue drop box, benches and a plant
+  P.push(boxAt(2.4, 0.08, 1.0, X1 - 2.5, IY + 1.0, cz + 1, 0xe9edf2), boxAt(0.1, 1.0, 0.1, X1 - 3.5, IY + 0.5, cz + 1, 0x5c636a), boxAt(0.1, 1.0, 0.1, X1 - 1.5, IY + 0.5, cz + 1, 0x5c636a)); R.obst.push({ minX: X1 - 3.8, maxX: X1 - 1.2, minZ: cz + 0.4, maxZ: cz + 1.6 });
+  P.push(boxAt(0.8, 1.1, 0.7, X1 - 1.2, IY + 0.55, cz + 4.6, BL), boxAt(0.8, 0.2, 0.7, X1 - 1.2, IY + 1.2, cz + 4.6, 0x1d3f8a)); R.obst.push({ minX: X1 - 1.7, maxX: X1 - 0.7, minZ: cz + 4.2, maxZ: cz + 5.0 });
+  P.push(boxAt(3, 0.45, 0.6, cx - 3, IY + 0.23, cz + 3.6, 0x8d6e4e), colorize(new THREE.SphereGeometry(0.6, 10, 8).translate(X0 + 1.2, IY + 1.0, cz + 5.6), 0x2e7d32), boxAt(0.6, 0.5, 0.6, X0 + 1.2, IY + 0.25, cz + 5.6, 0xd8d0c2)); R.obst.push({ minX: cx - 4.5, maxX: cx - 1.5, minZ: cz + 3.3, maxZ: cz + 3.9 });
+  for (let k = 0; k < 4; k++) P.push(boxAt(0.9, 0.6, 0.02, cx - 4.5 + k * 3, IY + 2.9, Z0 + 0.02, [0xf4d35e, 0x9fc6de, 0xf28482, 0x84dcc6][k]));
+  R.spots = [[cx - 3, cz + 2], [cx + 3, cz + 1], [cx, cz + 4]]; addVisitor(R, cx - 3, cz + 2, 'walk'); addVisitor(R, cx + 3.5, cz + 2.5, 'walk');
+  finishRoom(R, 'SOLANO POST', '#2456b8');
+}
+const NBR_NAMES = ['Rivera', 'Nakamura', 'Okafor', 'Kowalski', 'Haddad', 'Lindqvist', 'Moreau', 'Patel', 'Chen', 'Silva', 'Novak', 'Ferreira', 'Kim', 'Duarte', 'Brennan', 'Osei', 'Tanaka', 'Rossi', 'Ibrahim', 'Park', 'Sandoval', 'Olsen', 'Mendes', 'Fischer'];
+function buildNbrRoom() {
+  const R = ROOMS.nbr; buildRoom(R, woodTex, 0xf3e9d8); const { cx, cz, w, d } = R, P = R.parts, Z0 = cz - d / 2, X0 = cx - w / 2, X1 = cx + w / 2;
+  // a TV on the back wall, a sofa facing it with a coffee table and an armchair, a bookshelf, lamps, a window and family pictures
+  P.push(boxAt(5, 0.02, 3.8, cx - 1.5, IY + 0.01, cz - 1.6, 0xb5838d));
+  P.push(boxAt(1.9, 0.6, 0.45, cx - 1.5, IY + 0.3, Z0 + 0.3, 0x5c4033), boxAt(1.7, 0.95, 0.06, cx - 1.5, IY + 1.2, Z0 + 0.25, 0x111318)); R.obst.push({ minX: cx - 2.5, maxX: cx - 0.5, minZ: Z0, maxZ: Z0 + 0.6 });
+  P.push(boxAt(3.6, 0.5, 1.0, cx - 1.5, IY + 0.25, cz + 0.3, 0x3d5a80), boxAt(3.6, 0.8, 0.3, cx - 1.5, IY + 0.7, cz + 0.72, 0x3d5a80), boxAt(0.3, 0.7, 1.0, cx - 3.35, IY + 0.45, cz + 0.3, 0x34507a), boxAt(0.3, 0.7, 1.0, cx + 0.35, IY + 0.45, cz + 0.3, 0x34507a)); R.obst.push({ minX: cx - 3.5, maxX: cx + 0.5, minZ: cz - 0.25, maxZ: cz + 0.9 });
+  P.push(boxAt(1.0, 0.5, 1.0, cx + 1.6, IY + 0.25, cz - 2.0, 0xe07a5f), boxAt(0.25, 0.7, 1.0, cx + 2.0, IY + 0.7, cz - 2.0, 0xe07a5f)); R.obst.push({ minX: cx + 1.1, maxX: cx + 2.2, minZ: cz - 2.5, maxZ: cz - 1.5 });
+  P.push(boxAt(1.6, 0.4, 0.8, cx - 1.5, IY + 0.2, cz - 1.7, 0x8d6e4e), boxAt(0.3, 0.1, 0.2, cx - 1.8, IY + 0.45, cz - 1.7, 0xf4f4f2), boxAt(0.18, 0.2, 0.18, cx - 1.1, IY + 0.5, cz - 1.7, 0xf4d35e)); R.obst.push({ minX: cx - 2.35, maxX: cx - 0.65, minZ: cz - 2.15, maxZ: cz - 1.25 });
+  P.push(boxAt(0.4, 2.2, 1.8, X0 + 0.25, IY + 1.1, cz - 1.5, 0x7a5a3c)); for (let s = 0; s < 4; s++) for (let k = 0; k < 6; k++) P.push(boxAt(0.22, 0.32, 0.12, X0 + 0.32, IY + 0.35 + s * 0.52, cz - 2.2 + k * 0.27, [0xc0392b, 0x2a6fdb, 0xf4d35e, 0x2e7d32, 0x9b5de5][(k + s) % 5])); R.obst.push({ minX: X0, maxX: X0 + 0.5, minZ: cz - 2.5, maxZ: cz - 0.5 });
+  for (const lx of [cx - 3.9, cx + 0.9]) { P.push(boxAt(0.08, 1.5, 0.08, lx, IY + 0.75, Z0 + 0.5, 0x2b2e33), colorize(new THREE.CylinderGeometry(0.2, 0.32, 0.35, 12).translate(lx, IY + 1.6, Z0 + 0.5), 0xf6e7c1)); }
+  P.push(boxAt(2.6, 1.5, 0.06, cx + 2.8, IY + 1.6, Z0 + 0.02, 0x9fd3e0), boxAt(2.8, 0.1, 0.1, cx + 2.8, IY + 0.83, Z0 + 0.06, 0xf4f4f0), boxAt(0.05, 1.5, 0.05, cx + 2.8, IY + 1.6, Z0 + 0.05, 0xf4f4f0));
+  for (let k = 0; k < 3; k++) P.push(boxAt(0.5, 0.4, 0.03, cx - 2.2 + k * 0.7, IY + 2.25, Z0 + 0.03, [0xf4d35e, 0x84dcc6, 0xf28482][k]));
+  // a small kitchen with a dining table on the right
+  P.push(boxAt(0.7, 0.95, 4.2, X1 - 0.4, IY + 0.47, cz + 0.6, 0xf4f4f0), boxAt(0.74, 0.06, 4.3, X1 - 0.4, IY + 0.97, cz + 0.6, 0x5c636a), boxAt(0.7, 1.9, 0.9, X1 - 0.4, IY + 0.95, cz - 2.2, 0xd9dde2), boxAt(0.3, 0.2, 0.5, X1 - 0.5, IY + 1.1, cz + 1.5, 0xc0392b));
+  R.obst.push({ minX: X1 - 0.8, maxX: X1, minZ: cz - 2.7, maxZ: cz + 2.8 });
+  P.push(boxAt(1.6, 0.07, 1.0, X1 - 2.6, IY + 0.78, cz + 1.2, 0x8d6e4e)); for (const [sx, sz] of [[-0.7, -0.4], [0.7, -0.4], [-0.7, 0.4], [0.7, 0.4]]) P.push(boxAt(0.07, 0.78, 0.07, X1 - 2.6 + sx, IY + 0.39, cz + 1.2 + sz, 0x6b4a2b));
+  for (const s of [-1, 1]) P.push(boxAt(0.45, 0.45, 0.45, X1 - 2.6 + s * 1.1, IY + 0.23, cz + 1.2, 0x6b4a2b)); P.push(colorize(new THREE.CylinderGeometry(0.18, 0.12, 0.2, 10).translate(X1 - 2.6, IY + 0.92, cz + 1.2), 0xf4f4f2)); R.obst.push({ minX: X1 - 3.9, maxX: X1 - 1.3, minZ: cz + 0.6, maxZ: cz + 1.8 });
+  // the neighbors: a few people; each home shows some of them
+  R.people = []; const rnd = mulberry32(99);
+  for (let k = 0; k < 6; k++) { const kid = k >= 4, h = makeHuman({ skin: SKINS[Math.floor(rnd() * SKINS.length)], shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], shoes: SHOES[Math.floor(rnd() * SHOES.length)], hair: HAIRS[Math.floor(rnd() * HAIRS.length)], shades: false, shorts: rnd() < 0.4 }, false); if (kid) h.root.scale.setScalar(0.66); h.root.visible = false; R.group.add(h.root); R.people.push(h); }
+  R.counters.push({ x: cx + 1.5, z: cz + 0.5, type: 'nbr', who: 'host', title: 'Your neighbors', r: 1.2, back: [0, 1.2] });
+  const m = new THREE.Mesh(mergeAll(R.parts), vcolMat); m.castShadow = m.receiveShadow = true; R.group.add(m);
+}
+function nbrSet(s) {
+  const R = ROOMS.nbr, D = s.nbr, rnd = mulberry32(D.seed), fam = NBR_NAMES[D.seed % NBR_NAMES.length]; NBR.cur = D; D.fam = fam;
+  const spots = [[R.cx + 1.5, R.cz - 0.4, 0], [R.cx + 2.6, R.cz + 0.3, -0.6], [R.cx - 3.7, R.cz - 2.8, 0.7], [R.cx - 0.3, R.cz - 2.9, 0.3]];
+  const n = 2 + Math.floor(rnd() * 3), pick = [...R.people.keys()].sort(() => rnd() - 0.5).slice(0, n);
+  R.people.forEach((h) => { h.root.visible = false; }); pick.forEach((k, i) => { const h = R.people[k], [x, z, yw] = spots[i]; h.root.visible = true; h.root.position.set(x, IY, z); h.root.rotation.y = yw; });
+  R.name = `The ${fam} family's house`; R.counters[0].title = `🏠 The ${fam} family`;
+  R.hello = `🏠 The ${fam} family · ${D.addr || 'your neighbors'} · “Hi neighbor, come on in!” · walk up to them to talk · the door behind you goes back outside`;
+}
+const NBR_LINES = ['“Nice to see you! Want some lemonade?”', '“Did you see the garbage truck this morning? It was so loud!”', '“Our dog loves your car.”', '“We just planted tomatoes in the back yard.”', '“The mail came early today!”', '“Come to our barbecue on Saturday!”', '“Your house looks great with the lights on.”', '“We went to Wonder Kingdom last week. So fun!”'];
+SHOP_ITEMS.nbr = () => { const D = NBR.cur || { fam: 'neighbor', seed: 1 }; return [
+  { name: '👋 Say hello', desc: 'Have a friendly chat with your neighbors', price: 0, label: 'TALK', sw: 0xffc857, buy: () => `The ${D.fam} family: ${mpick(NBR_LINES)}` },
+  { name: '🍪 Have a snack', desc: 'Cookies and lemonade at the table · you feel great', price: 0, label: 'YUM', sw: 0xe07a5f, buy: () => { player.health = Math.min(100, player.health + 20); return '🍪 Yum! Warm cookies and cold lemonade · +20 health'; } },
+  { name: '🎲 Play a board game', desc: 'A quick game together at the table', price: 0, label: 'PLAY', sw: 0x9b5de5, buy: () => { if (Math.random() < 0.5) { addCash(5); return '🎲 You won the game! They give you $5 · “Good game, neighbor!”'; } return '🎲 They won this time · “Rematch next time!”'; } },
+  { name: '💐 Bring them flowers', desc: 'A little gift from you', price: 12, sw: 0xf28482, buy: () => `💐 “Oh, they're beautiful! Thank you!” · the ${D.fam} family loves you` },
+  { name: '🚪 Say goodbye', desc: 'Wave bye-bye and go back outside', price: 0, label: 'BYE', sw: 0x9aa0a6, buy: () => { closeShopPanel(); exitShop(); return `👋 Bye! The ${D.fam} family waves from the door`; } },
+]; };
+// ---- startup: every trash can, the Saratoga post office and yard, truck parking at your homes, your mailboxes and the neighbors' doors
+function binSpotOk(x, z, r = 0.5) {
+  if (terrainH(x, z) < -0.05) return false;
+  for (const c of query(x, z, r + 2)) if (c.box ? (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) : Math.hypot(x - c.x, z - c.z) < c.r + r) return false;
+  return true;
+}
+function binGeos() {
+  if (TRASH.geo) return TRASH.geo;
+  const body = new THREE.BoxGeometry(0.6, 0.98, 0.66); body.translate(0, 0.54, 0); const p = body.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.3) { p.setX(i, p.getX(i) * 0.86); p.setZ(i, p.getZ(i) * 0.86); }
+  body.computeVertexNormals();
+  const parts = [colorize(body, 0xffffff), colorize(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10).rotateZ(Math.PI / 2).translate(0.27, 0.1, -0.29), 0x1a1a1a), colorize(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10).rotateZ(Math.PI / 2).translate(-0.27, 0.1, -0.29), 0x1a1a1a), boxAt(0.46, 0.05, 0.06, 0, 1.0, -0.37, 0xdddddd)];
+  const lid = boxAt(0.66, 0.06, 0.74, 0, 0.03, 0.37, 0xffffff), bag = colorize(new THREE.IcosahedronGeometry(0.3, 1).scale(0.95, 0.55, 1.0).translate(0, 1.04, 0.02), 0x222326);
+  TRASH.geo = { body: mergeAll(parts), lid, bag, fly: mergeAll([...parts, lid.clone().translate(0, 1.03, -0.36)]) };
+  TRASH.mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 }); TRASH.bagMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35 });
+  return TRASH.geo;
+}
+const _bm = new THREE.Matrix4(), _lm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3(), _bY = new THREE.Vector3(0, 1, 0);
+function binPose(b, hide) {
+  const c = b.ch; if (!c) return;
+  _bq.setFromAxisAngle(_bY, b.yaw); _bv.set(b.x, b.y, b.z); _bs.setScalar(hide ? 0 : 1); _bm.compose(_bv, _bq, _bs); c.body.setMatrixAt(b.k, _bm);
+  _lm.makeRotationX(b.full ? -0.42 : 0); _lm.setPosition(0, 1.03, -0.36); _lm.premultiply(_bm); c.lid.setMatrixAt(b.k, _lm);
+  if (b.full && !hide) c.bag.setMatrixAt(b.k, _bm); else { _lm.makeScale(0, 0, 0); c.bag.setMatrixAt(b.k, _lm); }
+  c.body.instanceMatrix.needsUpdate = c.lid.instanceMatrix.needsUpdate = c.bag.instanceMatrix.needsUpdate = true;
+}
+function binsCollect() {
+  const B = TRASH.bins, add = (x, z, yaw, kind, yh) => { if (!binSpotOk(x, z)) return false; B.push({ x, z, yaw, kind, y: surfaceH(x, z, (yh || 0) + 1.5), full: true }); return true; };
+  const pair = (p, q, yaw, yh, k0 = 0, k1 = 1) => { if (add(p[0], p[1], yaw, k0, yh)) add(q[0], q[1], yaw, k1, yh); };
+  let mine = false;
+  for (const h of SARA_HOMES) {
+    if (h.mine) { mine = true; continue; }
+    const isX = h.st && h.st.ax === 'x', s = Math.sign(h.ma - h.dw) || 1;
+    pair(isX ? [h.mx + s * 1.15, h.mz] : [h.mx, h.mz + s * 1.15], isX ? [h.mx + s * 1.95, h.mz] : [h.mx, h.mz + s * 1.95], h.yaw, 0);
+  }
+  pair([MY_HOME.cx + 5.3, MY_HOME.cz + 13.4], [MY_HOME.cx + 4.45, MY_HOME.cz + 13.4], 0, 0); void mine;
+  for (const L of HOME_LOTS) if (L.bin) pair(L.bin[0], L.bin[1], L.kind === 'apt' ? Math.atan2(L.n[0], L.n[1]) : L.yaw, L.y, L.kind === 'apt' ? 2 : 0, 1);
+  for (const s of shopsData) if (s.type === 'home' && !s.beaumont && !s.hill) {
+    const tx = s.nz, tz = -s.nx; let done = false;
+    for (const a of [5, 7, 3.5, 9]) { for (const side of [1, -1]) { for (const off of [3, 4.5, 6]) { const x = s.dx + s.nx * a + tx * side * off, z = s.dz + s.nz * a + tz * side * off, x2 = x + tx * side * 0.85, z2 = z + tz * side * 0.85; if (binSpotOk(x, z) && binSpotOk(x2, z2)) { pair([x, z], [x2, z2], Math.atan2(s.nx, s.nz), s.y || 0); done = true; break; } } if (done) break; } if (done) break; }
+  }
+  for (const b of blocks) {
+    if (b.kind !== 'city') continue;
+    const north = (b.bi + b.bj) % 2 === 0, z = b.cz + (north ? -31 : 31), x = b.cx + (north ? 6 : -6);
+    if (shopsData.some((s) => Math.hypot(s.dx - x, s.dz - z) < 5)) continue;
+    pair([x, z], [x + 0.85, z], north ? Math.PI : 0, CURB, 2, 1);
+  }
+}
+function binsBuild() {
+  const G = binGeos(), by = new Map();
+  TRASH.bins.forEach((b, i) => { b.i = i; const k = Math.floor(b.x / 420) + ',' + Math.floor(b.z / 420); let c = by.get(k); if (!c) by.set(k, (c = { list: [], x: 0, z: 0, r: 0 })); b.k = c.list.length; c.list.push(b); b.ch = c;
+    const gk = Math.floor(b.x / 40) + ',' + Math.floor(b.z / 40); let g = TRASH.grid.get(gk); if (!g) TRASH.grid.set(gk, (g = [])); g.push(b);
+    addCollider({ box: false, x: b.x, z: b.z, r: 0.32, minX: b.x - 0.32, maxX: b.x + 0.32, minZ: b.z - 0.32, maxZ: b.z + 0.32, h: b.y + 1.12, y0: b.y - 0.5 }); });
+  const col = new THREE.Color();
+  for (const c of by.values()) {
+    const n = c.list.length; c.body = new THREE.InstancedMesh(G.body, TRASH.mat, n); c.lid = new THREE.InstancedMesh(G.lid, TRASH.mat, n); c.bag = new THREE.InstancedMesh(G.bag, TRASH.bagMat, n);
+    for (const b of c.list) { col.set(BIN_COL[b.kind]); c.body.setColorAt(b.k, col); col.multiplyScalar(0.8); c.lid.setColorAt(b.k, col); binPose(b); c.x += b.x / n; c.z += b.z / n; }
+    for (const b of c.list) c.r = Math.max(c.r, Math.hypot(b.x - c.x, b.z - c.z));
+    for (const m of [c.body, c.lid, c.bag]) { if (m.instanceColor) m.instanceColor.needsUpdate = true; m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = true; scene.add(m); }
+    TRASH.chunks.push(c);
+  }
+  TRASH.fly = new THREE.Mesh(G.fly, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 })); TRASH.fly.visible = false; scene.add(TRASH.fly);
+}
+function binsNear(x, z, r) { const out = []; for (let i = Math.floor((x - r) / 40); i <= Math.floor((x + r) / 40); i++) for (let j = Math.floor((z - r) / 40); j <= Math.floor((z + r) / 40); j++) { const g = TRASH.grid.get(i + ',' + j); if (g) for (const b of g) if (Math.hypot(b.x - x, b.z - z) < r) out.push(b); } return out; }
+function binsNewDay() {
+  const day = todayKey(); if (TRASH.day === day) return; TRASH.day = day;
+  const s = store.get('binsDone', null), done = s && s.day === day && Array.isArray(s.ids) ? new Set(s.ids) : null;
+  for (const b of TRASH.bins) { const f = !(done && done.has(b.i)); if (b.full !== f) { b.full = f; binPose(b); } }
+  if (!done) store.set('binsDone', { day, ids: [] });
+}
+function binsSave() { store.set('binsDone', { day: TRASH.day, ids: TRASH.bins.filter((b) => !b.full).map((b) => b.i) }); }
+// the truck parking at your homes: a flat free spot near each home, big enough for a garbage truck
+function padFree(x, z, yaw, hw, hd, slope = 0.55) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); let lo = 1e9, hi = -1e9;
+  for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) { const px = x + rx * hw * i / 2 + fx * hd * j / 3, pz = z + rz * hw * i / 2 + fz * hd * j / 3, h = terrainH(px, pz);
+    if (h < -0.02 || bendStreetD(px, pz) < 9.5 || bendHit(px, pz, 1) || hillRoadAt(px, pz) || poolAt(POOLS, px, pz, -1.5) || nearBridge(px, pz, 6)) return false; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  if (hi - lo > slope) return false;
+  const ex = Math.abs(rx) * hw + Math.abs(fx) * hd, ez = Math.abs(rz) * hw + Math.abs(fz) * hd;
+  if (query(x, z, Math.max(ex, ez) + 2).some((c) => (c.y0 === undefined || c.y0 < lo + 3) && c.maxX > x - ex - 0.4 && c.minX < x + ex + 0.4 && c.maxZ > z - ez - 0.4 && c.minZ < z + ez + 0.4)) return false;
+  return ![...TRUCKS.pads, ...MYTUG.pads].some((pd) => Math.hypot(pd.x - x, pd.z - z) < 12);
+}
+function padFind(ax, az, yaw0, maxR = 40, slope = 0.55) {
+  for (let r = 0; r <= maxR; r += 2.5) for (let k = 0; k < (r ? 16 : 1); k++) { const a = k / 16 * Math.PI * 2, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r; for (const yaw of [yaw0, yaw0 + Math.PI / 2]) if (padFree(x, z, yaw, 2.6, 6.0, slope)) return [x, z, yaw]; }
+  return null;
+}
+const truckPadSign = (sub) => canvasTex(256, 100, (g) => { g.fillStyle = '#143d27'; g.fillRect(0, 0, 256, 100); g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 92); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, 'TRUCK PARKING', 128, 38, 228, 34); g.font = '700 17px Arial, sans-serif'; g.fillText(sub, 128, 77); });
+function truckPadBuild(cx, cz, yaw, sub) {
+  const y = surfaceH(cx, cz, 3) + 0.01, F = [], P = [], L = (w, d, x, z, hex, t = 0.02) => F.push(boxAt(w, 0.02, d, x, t, z, hex));
+  L(5.0, 11.6, 0, 0, 0x9aa0a6, 0); for (const sx of [-1, 1]) L(0.16, 11.6, sx * 2.42, 0, 0xffffff); L(5.0, 0.16, 0, -5.72, 0xffffff); L(5.0, 0.16, 0, 5.72, 0xffffff);
+  for (let k = 0; k < 8; k++) L(0.6, 0.5, -2.1 + k * 0.6, 5.2, k % 2 ? 0xffffff : 0x2f8f4e);
+  P.push(boxAt(0.12, 1.9, 0.12, 3.05, 0.95, 5.0, 0x2b2e33), boxAt(2.06, 0.86, 0.08, 3.05, 1.75, 5.0, 0x2b2e33));
+  const m = new THREE.Mesh(mergeAll(P).rotateY(yaw).translate(cx, y, cz), vcolMat); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const fl = new THREE.Mesh(mergeAll(F).rotateY(yaw).translate(cx, y, cz), plowMat); fl.receiveShadow = true; scene.add(fl);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), W = (u, v) => [cx + rx * u + fx * v, cz + rz * u + fz * v];
+  const [sx, sz] = W(3.05, 4.95); signPlane(truckPadSign(sub), 1.95, 0.76, sx, y + 1.75, sz, yaw + Math.PI);
+  const [tx, tz] = W(0, -2.6); floorPlane(floorWord('TRUCK', '#ffffff'), 3.4, 1.28, tx, y + 0.035, tz, yaw);
+  { const [px, pz] = W(3.05, 5.0); addPost(px, pz, 0.2, y + 2.2); }
+  const pd = { x: cx, z: cz, yaw, y, sub }; TRUCKS.pads.push(pd); return pd;
+}
+function truckPadsBuild() {
+  const H = [];
+  H.push([MY_HOME.cx - 10, MY_HOME.cz + 12, 0, 'Beaumont Avenue · Saratoga']);
+  { const cs = shopsData.find((s) => s.type === 'home' && !s.beaumont && !s.hill && !s.isle); if (cs) H.push([cs.dx + cs.nx * 14, cs.dz + cs.nz * 14, Math.atan2(cs.nx, cs.nz), 'Your beach villa · Solano']); }
+  if (HILL_HOME.park) H.push([HILL_HOME.park[0] + HILL_HOME.nx * 4, HILL_HOME.park[1] + HILL_HOME.nz * 4, HILL_HOME.yaw || 0, 'Your house · Lickmore Hills', 80, 0.8]);
+  for (const s of shopsData) if (s.type === 'home' && s.isle) H.push([s.dx + s.nx * 10, s.dz + s.nz * 10, Math.atan2(s.nx, s.nz), s.isleName ? `Your house · ${s.isleName}` : 'Your beach house · Coco Cay']);
+  for (const [x, z, yaw, sub, mr, sl] of H) { const f = padFind(x, z, yaw, mr, sl); if (f) truckPadBuild(f[0], f[1], f[2], sub); }
+}
+function trashBuild() {
+  civicBuild({ ox: -1775, oz: -99, fx: 0, fz: 1, W: 34, D: 26, y: surfaceH(-1775, -110, 2) + 0.03, name: 'Saratoga', area: 'Saratoga' });
+  binsCollect(); binsBuild(); binsNewDay(); truckPadsBuild();
+  // your mailboxes (where your mail comes), every other mailbox (the mail route) and every neighbor's front door
+  MAIL.boxes.push({ x: MY_HOME.cx + 7.6, z: MY_HOME.cz + 13.4, y: 0, yaw: 0, name: 'Beaumont Avenue', sara: true });
+  for (const L of HOME_LOTS) if (L.mine && L.mbox) MAIL.boxes.push({ x: L.mbox[0], z: L.mbox[1], y: L.y, yaw: L.yaw, name: 'Lickmore Hills' });
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.5 }), fg = new THREE.BoxGeometry(0.03, 0.3, 0.09).translate(0, 0.15, 0);
+  for (const b of MAIL.boxes) { const piv = new THREE.Group(), c = Math.cos(b.yaw), sn = Math.sin(b.yaw); piv.position.set(b.x + 0.25 * c, surfaceH(b.x, b.z, (b.y || 0) + 1.5) + 1.28, b.z - 0.25 * sn); piv.rotation.set(0, b.yaw, 0); piv.add(new THREE.Mesh(fg, flagMat)); scene.add(piv); b.flag = piv; }
+  MAIL.all = [];
+  for (const h of SARA_HOMES) if (!h.mine) MAIL.all.push({ x: h.mx, z: h.mz, addr: h.addr });
+  for (const L of HOME_LOTS) if (!L.mine && L.kind === 'house' && L.mbox) MAIL.all.push({ x: L.mbox[0], z: L.mbox[1], addr: L.city ? 'Solano' : districtAt(L.x, L.z) });
+  MAIL.all.forEach((m, i) => { m.i = i; });
+  const addDoor = (x, z, nx, nz, y, addr) => { const d = { x, z, nx, nz, y, addr, seed: 1 + Math.abs(Math.round(x * 7.31 + z * 3.17)) % 100000 }; NBR.doors.push(d); const k = Math.floor(x / 30) + ',' + Math.floor(z / 30); let g = NBR.grid.get(k); if (!g) NBR.grid.set(k, (g = [])); g.push(d); };
+  for (const h of SARA_HOMES) if (!h.mine) { const sn = Math.sin(h.yaw), c = Math.cos(h.yaw); addDoor(h.x - sn * 6.4, h.z - c * 6.4, sn, c, surfaceH(h.x, h.z, 1.5), h.addr); }
+  for (const L of HOME_LOTS) if (!L.mine && L.knock) addDoor(L.knock[0], L.knock[1], L.n[0], L.n[1], L.y, L.kind === 'apt' ? `an apartment in ${districtAt(L.x, L.z)}` : L.city ? 'a house in Solano' : `a house in ${districtAt(L.x, L.z)}`);
+  MAIL.mk = makeMarker(new THREE.Color(0.9, 1.4, 3.4), true); MAIL.mk.visible = false; TRASH.mk = makeMarker(new THREE.Color(0.7, 2.6, 1.0), true); TRASH.mk.visible = false;
+}
+function trashShops() { for (const S of CIVIC) shopsData.push(S.door); }
+function trashPlaces(add) {
+  for (const S of CIVIC) { add(`Solano Post · ${S.name}`, S.door.dx + S.door.nx * 3, S.door.dz + S.door.nz * 3, 'post', 'post office mail letter letters postcard package stamps mailbox solano post mail truck job', { pop: 4 }); add(`Clean Streets truck yard · ${S.name}`, S.kiosk.x, S.kiosk.z, 'trash', 'garbage truck trash truck mail truck truck yard depot clean streets get my truck recycling job', { pop: 4 }); }
+  add('Solano Landfill', LANDFILL.x, LANDFILL.z - 34, 'trash', 'landfill dump garbage trash dump seagulls bulldozer', { pop: 4 });
+  for (const pd of TRUCKS.pads) add(`Truck parking · ${pd.sub}`, pd.x, pd.z, 'home', 'truck parking garbage truck mail truck parking my truck', { pop: 9 });
+  const hb = blocks.filter((b) => b.kind === 'homes'); if (hb.length) add('Houses · Solano', hb[0].cx, hb[0].cz, 'place', 'houses homes low houses neighborhood neighbors', { pop: 9 });
+}
+// ---- your own garbage truck and mail truck: they live at the Clean Streets yards; take one out there, park it on the TRUCK PARKING at any of your homes
+function truckSpawn(type, x, z, yaw) {
+  const had = TRUCKS.v[type]; if (had && vehicles.includes(had)) { if (had !== player.car) had.place(x, z, yaw); return had; }
+  for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 5) q.dispose();
+  const v = new Vehicle(type, type === 'garbage' ? 0x2f8f4e : 0xf2f2f2); v.place(x, z, yaw); v.keep = true; v.myTruck = type; TRUCKS.v[type] = v; return v;
+}
+function trucksEnsure() {
+  const s = store.get('myTrucks', null) || {}, S = CIVIC.find((q) => q.area === 'Saratoga') || CIVIC[0]; if (!S) return;
+  for (const b of S.bays) { const at = s[b.type]; if (at && Number.isFinite(at.x) && Number.isFinite(at.z)) truckSpawn(b.type, at.x, at.z, at.yaw || 0); else truckSpawn(b.type, b.x, b.z, b.yaw); }
+}
+function trucksSave(dt) {
+  if ((TRUCKS.saveT -= dt) > 0) return; TRUCKS.saveT = 2; const o = {};
+  for (const k in TRUCKS.v) { const v = TRUCKS.v[k]; if (!v || !vehicles.includes(v)) continue; o[k] = { x: Math.round(v.pos.x * 100) / 100, z: Math.round(v.pos.z * 100) / 100, yaw: Math.round(v.yaw * 1000) / 1000 }; }
+  const key = JSON.stringify(o); if (key !== TRUCKS.last) { TRUCKS.last = key; store.set('myTrucks', o); }
+}
+const truckPadOf = (v) => TRUCKS.pads.find((pd) => { const dx = v.pos.x - pd.x, dz = v.pos.z - pd.z, u = dx * Math.cos(pd.yaw) - dz * Math.sin(pd.yaw), w = dx * Math.sin(pd.yaw) + dz * Math.cos(pd.yaw); return Math.abs(u) < 2.8 && Math.abs(w) < 6.2; }) || null;
+function truckParked(v) { const pd = truckPadOf(v); if (pd) toast(`🅿️ Your ${TRUCK_INFO[v.myTruck].name} is parked at home · ${pd.sub}`, 3400); else { const S = CIVIC.find((q) => q.bays.some((b) => Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < 5)); if (S) toast(`🅿️ Your ${TRUCK_INFO[v.myTruck].name} is back at the ${S.name} truck yard`, 3200); } }
+// the outdoor spots: the yard kiosk, a home TRUCK PARKING spot, your mailbox, a neighbor's front door
+function trashNear() {
+  if (game.inside || BIKE.ride || shopBusy()) return null; const p = player.pos;
+  if (player.car) return null;
+  for (const S of CIVIC) if (Math.hypot(p.x - S.kiosk.x, p.z - S.kiosk.z) < 2.4) return { k: 'yard', S };
+  for (const pd of TRUCKS.pads) if (Math.hypot(p.x - pd.x, p.z - pd.z) < 6.5 && Math.abs(p.y - pd.y) < 2.5) return { k: 'pad', pd };
+  for (const b of MAIL.boxes) if (Math.hypot(p.x - b.x, p.z - b.z) < 2.2 && (b.sara ? MAIL.unread > 0 : true)) return { k: 'mail', b };
+  let best = null, bd = 1.9;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = NBR.grid.get((Math.floor(p.x / 30) + i) + ',' + (Math.floor(p.z / 30) + j)); if (L) for (const d of L) { const dd = Math.hypot(p.x - d.x, p.z - d.z); if (dd < bd && Math.abs(p.y - d.y) < 2) { bd = dd; best = d; } } }
+  return best ? { k: 'door', d: best } : null;
+}
+function trashLbl() { const n = trashNear(); return !n ? '' : n.k === 'yard' ? 'TRUCKS' : n.k === 'pad' ? 'TRUCK' : n.k === 'mail' ? 'MAIL' : 'KNOCK'; }
+function trashAct() {
+  const n = trashNear(); if (!n) return false; initAudio();
+  if (n.k === 'yard') openShopPanel({ type: 'truckyard', title: `🚛 Clean Streets truck yard · ${n.S.name}`, outdoor: true, S: n.S });
+  else if (n.k === 'pad') openShopPanel({ type: 'truckpad', title: `🅿️ Truck parking · ${n.pd.sub}`, outdoor: true, pd: n.pd });
+  else if (n.k === 'mail') openShopPanel({ type: 'mail', title: `📬 Your mailbox · ${n.b.name}`, outdoor: true, b: n.b });
+  else nbrKnock(n.d);
+  return true;
+}
+function truckBring(type, x, z, yaw, where) {
+  const v = TRUCKS.v[type]; if (v && player.car === v) return 'You are driving it right now!';
+  for (const q of [...vehicles]) if (q !== player.car && q !== v && q.driver === null && q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 4) return 'Something is parked in the way · move it first';
+  truckSpawn(type, x, z, yaw); sfxChime(); return `${TRUCK_INFO[type].icon} Your ${TRUCK_INFO[type].name} is here${where ? ' · ' + where : ''} · walk up to it and tap DRIVE`;
+}
+SHOP_ITEMS.truckyard = () => { const S = game.counter.S, out = [];
+  for (const b of S.bays) { const I = TRUCK_INFO[b.type], v = TRUCKS.v[b.type], here = v && vehicles.includes(v) && Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < 6;
+    out.push({ name: `${I.icon} Your ${I.name}`, desc: here ? `It's parked right here in its bay · walk up to it and tap DRIVE · ${I.job}` : `Bring it back to this yard from wherever you left it · it's free · ${I.job}`, price: 0, label: here ? 'HERE' : 'BRING', sw: b.type === 'garbage' ? 0x2f8f4e : 0x2456b8, disabled: here, buy: () => { closeShopPanel(); return truckBring(b.type, b.x, b.z, b.yaw, `${S.name} truck yard`); } });
+  }
+  out.push({ name: '🗑️ How trash pickup works', desc: `Drive your garbage truck slowly past a full trash can (the lid is up and a bag is sticking out) and the truck grabs it and dumps it in · $2 a can · it holds ${TRASH.cap} cans · then take it to the Solano Landfill and stop on DUMP HERE · $3 a can`, price: 0, label: 'OK', sw: 0x9aa0a6, disabled: true, buy: () => null });
+  out.push({ name: '🗺️ Route to the Solano Landfill', desc: 'Where the garbage trucks empty out · in the city, far east side · seagulls and a bulldozer!', price: 0, label: 'ROUTE', sw: 0x8b6f4e, buy: () => { closeShopPanel(); setWaypoint(LANDFILL.x, LANDFILL.z - 30); return '🗺️ Route set to the Solano Landfill'; } });
+  return out; };
+SHOP_ITEMS.truckpad = () => { const pd = game.counter.pd, fx = Math.sin(pd.yaw), fz = Math.cos(pd.yaw);
+  return ['garbage', 'mail'].map((t) => { const I = TRUCK_INFO[t], v = TRUCKS.v[t], here = v && vehicles.includes(v) && truckPadOf(v) === pd;
+    return { name: `${I.icon} Your ${I.name}`, desc: here ? 'It is parked here at home' : 'Bring it home to this TRUCK PARKING spot · it is free', price: 0, label: here ? 'HERE' : 'BRING', sw: t === 'garbage' ? 0x2f8f4e : 0x2456b8, disabled: here, buy: () => { closeShopPanel(); return truckBring(t, pd.x - fx * 0.3, pd.z - fz * 0.3, pd.yaw, pd.sub); } }; }); };
+// ---- trash pickup: slow down next to a full can, the arm grabs it, tips it into the truck and puts it back
+function trashTick(dt) {
+  if (!TRASH.bins.length) return;
+  if ((TRASH.dayT -= dt) <= 0) { TRASH.dayT = 3; binsNewDay(); mailDaily(); }
+  const cam = camera.position; if ((TRASH.cullT -= dt) <= 0) { TRASH.cullT = 0.5; for (const c of TRASH.chunks) { const vis = Math.hypot(cam.x - c.x, cam.z - c.z) < 380 + c.r && !game.inside; c.body.visible = c.lid.visible = c.bag.visible = vis; } }
+  trucksSave(dt); gullsTick(dt); mailTick(dt);
+  const v = player.car, A = TRASH.anim;
+  if (A) { A.t += dt; const b = A.b, u = Math.min(1, A.t / 1.7), up = u < 0.5 ? smooth(0, 0.5, u) : 1 - smooth(0.5, 1, u), tv = A.v, c = Math.cos(tv.yaw), sn = Math.sin(tv.yaw);
+    const ax = tv.pos.x - c * 1.5 - sn * 0.5, az = tv.pos.z + sn * 1.5 - c * 0.5, x = lerp(b.x, ax, up), z = lerp(b.z, az, up), y = lerp(b.y, tv.y + 2.6, up);
+    TRASH.fly.position.set(x, y, z); TRASH.fly.rotation.set(0, b.yaw, 0); TRASH.fly.rotateX(-up * 2.2); TRASH.fly.visible = true;
+    if (u >= 0.5 && !A.dumped) { A.dumped = true; b.full = false; tv.load = (tv.load || 0) + 1; addCash(2, 'trash pickup'); sfxTick(true); binsSave(); if (tv.load >= TRASH.cap) { toast(`🚛 Your truck is FULL (${TRASH.cap} cans) · drive to the Solano Landfill and stop on DUMP HERE`, 5000); sfxChime(); } }
+    if (u >= 1) { TRASH.fly.visible = false; binPose(b); TRASH.anim = null; } }
+  if (v && v.myTruck === 'garbage') {
+    TRASH.job = true; const load = v.load || 0, spd = v.speed();
+    if (!TRASH.anim && load < TRASH.cap && spd < 4) { const c = Math.cos(v.yaw), sn = Math.sin(v.yaw); let best = null, bd = 7;
+      for (const b of binsNear(v.pos.x, v.pos.z, 9)) { if (!b.full) continue; const dx = b.x - v.pos.x, dz = b.z - v.pos.z, side = dx * c - dz * sn, fwd = dx * sn + dz * c; if (Math.abs(fwd) > 5.5 || Math.abs(side) > 6.5) continue; const d = Math.hypot(dx, dz); if (d < bd) { bd = d; best = b; } }
+      if (best) { TRASH.anim = { b: best, t: 0, v }; binPose(best, true); TRASH.fly.position.set(best.x, best.y, best.z); } }
+    const D = LANDFILL.dump; if (D && load > 0 && spd < 1 && Math.abs(v.pos.x - D.x) < D.hw && Math.abs(v.pos.z - D.z) < D.hd) { const pay = load * 3; v.load = 0; addCash(pay, 'landfill'); sfxChime(); showBanner('DUMPED!', `You emptied ${load} cans at the Solano Landfill · +${money(pay)} · go pick up more trash`, '#2f8f4e', 4200); TRASH.dumps++; }
+    if ((TRASH.tT -= dt) <= 0) { TRASH.tT = 1; if (game.waypoint) TRASH.tgt = null; else { let tx, tz;
+      if ((v.load || 0) >= TRASH.cap) { tx = D.x; tz = D.z; } else { let bd = 1e9; for (const b of binsNear(v.pos.x, v.pos.z, 500)) if (b.full) { const d = Math.hypot(b.x - v.pos.x, b.z - v.pos.z); if (d < bd) { bd = d; tx = b.x; tz = b.z; } } }
+      if (tx === undefined) TRASH.tgt = null; else { if (!TRASH.tgt) TRASH.tgt = { x: tx, z: tz, path: [], pathT: 0 }; const tg = TRASH.tgt; tg.x = tx; tg.z = tz; tg.path = gridRoute(v.pos, tg); } } }
+    if (!TRASH.hi) { TRASH.hi = true; if (!store.get('trashHi', false)) { store.set('trashHi', true); showBanner('YOUR GARBAGE TRUCK', `Drive slowly past full trash cans at the houses and buildings · the truck grabs them · $2 a can · when it's full, empty it at the Solano Landfill`, '#2f8f4e', 6500); } }
+  } else { TRASH.job = false; TRASH.tgt = null; }
+}
+function gullsTick(dt) { const G = LANDFILL.gulls; if (!G) return; const near = Math.hypot(camera.position.x - G.position.x, camera.position.z - G.position.z) < 300; G.visible = near; if (!near) return;
+  for (const b of G.children) { const u = b.userData; u.a += dt * u.s; b.position.set(Math.cos(u.a) * u.r, u.h + Math.sin(u.a * 3) * 0.6, Math.sin(u.a) * u.r); b.rotation.set(0, -u.a, Math.sin(game.time * 6 + u.r) * 0.25); } }
+// ---- mail: every day at 11 AM the mail truck brings your mail; the red flag on your mailbox goes up when there's something new
+const MAIL_KINDS = [
+  { k: 'card', from: 'Grandma', t: 'A birthday-style card with glitter · “Thinking of you! Here is a little something.”', cash: 20 },
+  { k: 'post', from: 'Cousin Leo', t: 'A postcard from Paris island · “The Eiffel Tower is SO tall! Wish you were here!”' },
+  { k: 'post', from: 'Aunt Rosa', t: 'A postcard from Isla Verde · a picture of palm trees and a turtle' },
+  { k: 'coupon', from: 'Solano Mall', t: 'A coupon book · “Come visit! New toys and games this week!”', cash: 5 },
+  { k: 'bill', from: 'Solano Water', t: 'The water bill · it was already paid with your bank card. Nice!' },
+  { k: 'letter', from: 'Solano Elementary', t: 'A letter from school · “Your kids did great work this week! ⭐”' },
+  { k: 'pkg', from: 'Orbit Store', t: 'A package with a bow on it!', gift: true },
+  { k: 'pkg', from: 'Wonder Kingdom', t: 'A package from the theme park!', gift: true },
+  { k: 'card', from: 'Your neighbors', t: 'A thank-you card · “Thanks for being such a good neighbor!”', cash: 10 },
+  { k: 'mag', from: 'Kids Science Monthly', t: 'A magazine about rockets, volcanoes and dinosaurs' },
+  { k: 'letter', from: 'Solano Bank', t: 'A letter · “You earned a reward on your card!”', cash: 15 },
+];
+const MAIL_GIFTS = ['Kite', 'Yo-yo', 'Dolphin plush', 'Toy rocket', 'Space comic', 'Box of chocolates', 'Snow globe'];
+const MAIL_ICON = { card: '💌', post: '🏞️', coupon: '🎟️', bill: '🧾', letter: '✉️', pkg: '📦', mag: '📰' };
+function mailState() { if (!MAIL.st) { const s = store.get('mailbox', null); MAIL.st = s && Array.isArray(s.items) ? s : { day: '', items: [], sent: [] }; } return MAIL.st; }
+function mailSave() { store.set('mailbox', MAIL.st); MAIL.unread = MAIL.st.items.filter((m) => !m.open).length; for (const b of MAIL.boxes) if (b.flag) b.flag.rotation.z = MAIL.unread ? 0 : -Math.PI / 2; }
+function mailDaily() {
+  const st = mailState(), day = todayKey(); if (MAIL.unread === undefined) mailSave();
+  if (st.day === day || game.tod < 11) return; st.day = day;
+  const rnd = mulberry32(Math.abs([...day].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7)) % 1e9), n = 2 + Math.floor(rnd() * 3), used = new Set();
+  const add = [...(st.sent || []).map((s) => ({ k: 'post', from: 'You!', t: `Your own postcard came home: “${s}”` }))]; st.sent = [];
+  while (add.length < n + (add.length ? 1 : 0)) { const i = Math.floor(rnd() * MAIL_KINDS.length); if (used.has(i)) continue; used.add(i); const m = { ...MAIL_KINDS[i] }; if (m.gift) m.gift = MAIL_GIFTS[Math.floor(rnd() * MAIL_GIFTS.length)]; add.push(m); }
+  st.items = [...add.map((m, i) => ({ ...m, id: day + ':' + i, open: false })), ...st.items.filter((m) => !m.open)].slice(0, 12);
+  const me = player.pos, near = Math.hypot(me.x - MY_HOME.mx, me.z - MY_HOME.mz) < 260 && !game.inside;
+  if (near && !MAIL.van) mailVanStart(); else { mailSave(); if (!game.inside) toast(`📬 The mail came! ${add.length} new things in your mailbox`, 4000); }
+}
+function mailVanStart() {
+  const y = MY_HOME.mz + 5.4, P = makePath([[-1605, y], [MY_HOME.mx + 0.4, y], [-2150, y]]);
+  const v = new Vehicle('mail', 0xf2f2f2); v.keep = true; v.mailVan = true; MAIL.van = { v, P, s: 0, stop: Math.abs(-1605 - (MY_HOME.mx + 0.4)), wait: 0, done: false };
+  placeScripted(v, P, 0, 0, 0);
+}
+function mailTick(dt) {
+  const V = MAIL.van; if (V) {
+    const spd = V.done ? 11 : V.s < V.stop - 18 ? 11 : Math.max(0, Math.min(11, (V.stop - V.s) * 0.7));
+    if (!V.done && V.s >= V.stop - 0.4) { V.wait += dt; if (V.wait > 0.6 && !V.gave) { V.gave = true; mailSave(); sfxChime(); toast(`📬 The Solano Post truck brought your mail! The red flag is up · walk to your mailbox and tap MAIL`, 5200); } if (V.wait > 3.2) V.done = true; placeScripted(V.v, V.P, V.s, dt, 0); }
+    else { V.s += spd * dt; placeScripted(V.v, V.P, V.s, dt, spd); }
+    if (V.s > V.P.len - 3) { V.v.dispose(); MAIL.van = null; }
+  }
+  const v = player.car;
+  if (v && v.myTruck === 'mail') {
+    MAIL.on = true; const R = MAIL.route || (MAIL.route = mailRouteNew(v));
+    if (R && R.cur) { const m = R.cur, d = Math.hypot(v.pos.x - m.x, v.pos.z - m.z);
+      if (d < 5.5 && v.speed() < 1.5) { R.left.shift(); R.done++; addCash(5, 'mail'); sfxTick(true); toast(`✉️ Mail delivered to ${m.addr || 'a house'} · +$5 · ${R.left.length ? R.left.length + ' more stops' : 'route done!'}`, 2600);
+        if (!R.left.length) { addCash(20, 'mail route'); showBanner('ROUTE DONE!', `You delivered mail to ${R.done} houses · +$20 bonus · a new route is ready`, '#2456b8', 4200); MAIL.route = mailRouteNew(v); } else R.cur = R.left[0]; } }
+    if ((MAIL.tT -= dt) <= 0) { MAIL.tT = 1; const m = MAIL.route && MAIL.route.cur; if (!m || game.waypoint) MAIL.tgt = null; else { if (!MAIL.tgt) MAIL.tgt = { x: m.x, z: m.z, path: [], pathT: 0 }; MAIL.tgt.x = m.x; MAIL.tgt.z = m.z; MAIL.tgt.path = gridRoute(v.pos, MAIL.tgt); } }
+    if (!MAIL.hi) { MAIL.hi = true; if (!store.get('mailHi', false)) { store.set('mailHi', true); showBanner('YOUR MAIL TRUCK', 'Follow the route to each house and stop next to the mailbox to deliver the mail · $5 a house · $20 when the route is done', '#2456b8', 6500); } }
+  } else { MAIL.on = false; MAIL.tgt = null; }
+}
+function mailRouteNew(v) {
+  if (!MAIL.all.length) return null; const list = MAIL.all.map((m) => ({ m, d: Math.hypot(m.x - v.pos.x, m.z - v.pos.z) })).filter((q) => q.d > 25).sort((a, b) => a.d - b.d).slice(0, 30);
+  const rnd = mulberry32(Math.floor(game.time * 1000) % 1e9), pick = [], pool = list.map((q) => q.m); let at = { x: v.pos.x, z: v.pos.z };
+  while (pick.length < 8 && pool.length) { pool.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z)); const k = Math.min(pool.length - 1, Math.floor(rnd() * 2)); const m = pool.splice(k, 1)[0]; pick.push(m); at = m; }
+  return { left: pick, cur: pick[0] || null, done: 0 };
+}
+SHOP_ITEMS.mail = () => { const st = mailState(), out = [];
+  if (!st.items.length) out.push({ name: '📭 Your mailbox is empty', desc: game.tod < 11 && st.day !== todayKey() ? 'The mail truck comes every day at 11 AM' : 'The mail came already today · come back tomorrow at 11 AM', price: 0, label: 'OK', sw: 0x9aa0a6, disabled: true, buy: () => null });
+  for (const m of st.items) out.push({ name: `${MAIL_ICON[m.k] || '✉️'} From ${m.from}${m.open ? ' · opened' : ''}`, desc: m.open ? m.t + (m.cash ? ` · it had ${money(m.cash)} inside` : '') + (m.gift ? ` · it was a ${m.gift}` : '') : 'Tap OPEN to open it', price: 0, label: m.open ? 'THROW OUT' : 'OPEN', sw: m.k === 'pkg' ? 0xc8a27a : 0xf4d35e, buy: () => {
+    if (m.open) { st.items = st.items.filter((q) => q !== m); mailSave(); return `🗑️ You put it in your recycling can`; }
+    m.open = true; let msg = `${MAIL_ICON[m.k] || '✉️'} ${m.from}: ${m.t}`; if (m.cash) { addCash(m.cash, 'mail'); msg += ` · ${money(m.cash)} inside!`; } if (m.gift) { addStuff(m.gift); msg += ` · it's a ${m.gift}! It's in your bag`; } mailSave(); sfxChime(); return msg; } });
+  if (game.counter.b && game.counter.b.sara) out.push({ name: '🏠 Your house number', desc: 'Put your house number on your mailbox and house · it stays in your own saved game only', price: 0, label: 'NUMBER', sw: 0x2a6fdb, buy: () => { closeShopPanel(); openHomeNum(); return null; } });
+  return out; };
+SHOP_ITEMS.post = () => [
+  ...['Hello from Solano! ☀️', 'I love my family! ❤️', 'Best day ever! 🎢'].map((txt, i) => ({ name: `🏞️ Postcard home: “${txt}”`, desc: 'Mail a postcard to your own house · it comes to your mailbox tomorrow at 11 AM', price: 1, sw: [0x84dcc6, 0xf28482, 0xf4d35e][i], buy: () => { const st = mailState(); st.sent = [...(st.sent || []), txt].slice(-4); mailSave(); return '📮 Your postcard is in the mail · it arrives at your mailbox tomorrow at 11 AM'; } })),
+  { name: '📦 Send a package to a friend', desc: 'Pack a box and send it across Solano', price: 8, sw: 0xc8a27a, buy: () => '📦 Your package is on its way! The mail truck will take it' },
+  { name: '🔖 A book of stamps', desc: '20 stamps with sea turtles on them', price: 6, sw: 0x2456b8, buy: () => { addStuff('Book of stamps'); return '🔖 20 sea turtle stamps · they are in your bag'; } },
+  { name: '🚚 Drive a mail truck', desc: 'Your own mail truck is at the Clean Streets truck yard next door · walk up to the kiosk and tap TRUCKS · $5 a house and $20 for each route', price: 0, label: 'ROUTE', sw: 0x2456b8, buy: () => { const S = CIVIC.slice().sort((a, b) => Math.hypot(a.kiosk.x - player.pos.x, a.kiosk.z - player.pos.z) - Math.hypot(b.kiosk.x - player.pos.x, b.kiosk.z - player.pos.z))[0]; closeShopPanel(); exitShop(); setWaypoint(S.kiosk.x, S.kiosk.z); return '🚚 The truck yard is right next door · walk to the kiosk and tap TRUCKS'; } },
+];
+// ---- knock on a neighbor's door: during the day they open it and let you in; after 10 PM they're asleep
+function nbrKnock(d) {
+  if (cityAsleep()) { sfxTick(false); toast('🚪 Knock knock… everyone is asleep · come back in the morning', 3200); return; }
+  if (game.tod < 8) { toast('🚪 Knock knock… “We are still in our pajamas! Come back a little later”', 3200); return; }
+  sfxTick(true); toast('🚪 Knock knock… “Who is it? Oh, hi neighbor! Come in!”', 2400);
+  enterShop({ dx: d.x, dz: d.z, nx: d.nx, nz: d.nz, type: 'nbr', y: d.y, nbr: d, name: 'Your neighbors' });
+}
 function placeBanks() {
   const pts = shopsData.map((q) => [q.dx, q.dz]), C = ORBIT_CAND.filter((c) => pts.every(([x, z]) => Math.hypot(c.dx - x, c.dz - z) > 24) && Math.abs(c.dx) < 600 && Math.abs(c.dz) < 600), picked = [];
   const first = C.reduce((b, c) => (!b || Math.hypot(c.dx + 30, c.dz - 20) < Math.hypot(b.dx + 30, b.dz - 20) ? c : b), null); if (first) { picked.push(first); pts.push([first.dx, first.dz]); }
@@ -22237,13 +22750,13 @@ async function start(data) {
     player.pos.set(-494.6, 0, 16.5); player.yaw = -Math.PI / 2;
     starterCar = new Vehicle('sports', 0xff3f8e); starterCar.place(-492.4, 18.8, 0);
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('bdGiven', false)) { if (!game.phoneApps.includes('bday')) game.phoneApps.push('bday'); store.set('phoneApps', game.phoneApps); store.set('bdGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
-    gasBuild(); setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
+    gasBuild(); trashBuild(); setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
-    wsShopAdd(); pkLateAdd(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
+    wsShopAdd(); pkLateAdd(); trashShops(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
-    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { GAS, FUEL, fuelOf, gasAct, gasNearPump, gasShopAct, gasShopNear, gasStart, PS, psOpen, psPick, psFace, psCancel, RM, rmAdd, rmOrder, rbillPay, rbillTotal, trunkKey, trunkOK, nearTrunk, sitDown, standUp, famGoOut, snapshotWorld, WS, wsBoard, wsEnd, wsRoomReady, wsBandItems, wsSlideItems, wsNear, CW, cwD, cwPt, cwInv, CWSPLIT, CWU, bendHit, bendCars, hudPlace, get pedCrossers() { return pedCrossers; }, walkSignal, PEDSIG, blockAt, pedCrossPlan, HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
+    game.state = 'title'; window.__solanoRunning = true; window.__solanoDebug = { TRASH, TRUCKS, MAIL, NBR, HOME_LOTS, CIVIC, LANDFILL, truckSpawn, trashNear, mailDaily, mailVanStart, binsNewDay, nbrKnock, trashLbl, trashAct, GAS, FUEL, fuelOf, gasAct, gasNearPump, gasShopAct, gasShopNear, gasStart, PS, psOpen, psPick, psFace, psCancel, RM, rmAdd, rmOrder, rbillPay, rbillTotal, trunkKey, trunkOK, nearTrunk, sitDown, standUp, famGoOut, snapshotWorld, WS, wsBoard, wsEnd, wsRoomReady, wsBandItems, wsSlideItems, wsNear, CW, cwD, cwPt, cwInv, CWSPLIT, CWU, bendHit, bendCars, hudPlace, get pedCrossers() { return pedCrossers; }, walkSignal, PEDSIG, blockAt, pedCrossPlan, HILL_HOME, exitShop, PLATE, plateSet, plateCell, gwItems, GW, CITY_BALCONIES, ANNEX, BANKS, BK, bankItems, billsNow, cardMoney, HILLS, hillH, hillCars, hillRoadAt, SLIM, slimSweep, DJ, djStart, djItems, djPick, oceanDriveStart, oceanHandOver, OCEAN, oceanStart, oceanPath, nearOcean, oceanSkip, oceanItems, UW, FSD, fsdGraph, fsdHere, fsdPlan, fsdTarget, fsdStart, fsdBuy, fsdDrive, allStreets, navGet, SR, SCHOOLS, srZone, srLocal, srTick, fam, famEnter, exitShop, enterShop, CAMV, camShoot, scrCams, cpRoadFill, camTick, IC, NAV, navGet, navBuild, ringParam, ringPt, onRing, routePts, deckWallGeo, query, terrainH, stuntRamps: ramps, deckProbe, HWY_RAMPS, insideBuilding, BOAT, BOAT_KINDS, FERRY_DOCKS, boatOn, boatOff, boatNear, boatLanding, boatBlocked, ferryStart, ferryRoute, ferryItems, boatAutoToggle, countryAt, blocks, XT, XM, XP, DECOR, decorItems, decorNear, decorHomes, decorBuild, SNOWB, SNOW, CINE, CJOB, cineEnter, cineBuy, cineJobStart, cineJobEnd, cineServed, cineLeave, cineCleanStart, cineOpenApp, sitDown, famGoOut, BG, BG_GAMES, bgOpen, bgClose, bgStep, bgAfter, addStuff, enterCar, CP, cpRender, drawCarScreen, PL, planeStart, gliderThrow, magBuild, MALL_GOODS, MOTO, MOTO_KINDS, MOTO_SPOT, motoBuy, motoOn, nearMoto, MM, MM_CARS, mmItems, mmDeliver, mmDesk, mmAct, bikeOff, SM, lsStart, lsEnd, smSet, DI, diStart, diItems, diBuy, inDIPark, diAtBooth, diLbl, GW, gwOpen, gwItems, gwCars, gwBenchNear, gwSet, gwFx, gwLbl, inGarage, xmasSet, xmasCheck, santaSleep, giftNear, standUp, snowBtnTap, xmasAct, xmasLbl, packNow, treePlace, treeNear, snowNear, bpList, mallItems, SEASON, SEASON_SPOTS, seasonSet, seasonNow, seasonMode, U, FISH, FISH_KINDS, fishAction, fishCast, fishZone, pickFish, catchItems, fishLbl, fishLog, fishPrice, LHT, lhFloor, lhKeeperItems, lhLampItems, lhScopeItems, shopsData, enterShop, exitShop, openShopPanel, closeShopPanel, TOY, useInfo, shopBagItems, bagOpen, toyCtrlEnd, bookAct, surfing, skating, SCR, radio, cc, segInfo, step, AUTO, autoToggle, startJob, markers, trafficPhase, CTRL, orbitItems, buildPlaces, search, bikeLbl, trunkBagItems, addStuff, trunkStuff, SHOP_ITEMS, INGR, closeShopPanel, aiBridge, bridgeCarPlace, addFamily, hugFamily, fam, TALK, talkOpen, talkSay, talkClose, famParse, famDo, aiFind, famRoom, ROOMS, famHomePlace, SPEED, CAMS, speedLimitAt, SCHOOLS, addCash, CAR_MOVIES, movieOpen, moviePause, movieFrame, movieT, input, CAR_GAMES, carGameStart, carGameDown, carGameUp, SONGS, radio, audio, carScrOpen, carScrClose, scrHit, scrTap3D, musicPick, musicSet, SCR, drawCarScreen, setWaypoint, rampCarPlace, carCutGeo, carGeo, VIEW, viewToggle, viewCtx, viewOn, viewOff, RAMPM, HWY_RAMPS, rampOnHours, PILOT, JUMBO, JET, flight, SKY, skyrail, metro, transit, SB, SBUS, schoolBusesEnsure, sbusStart, sbusStop, sbHome, nearestEnterable, enterCar, exitCar, SCHOOLS, schoolKidsSync, schoolSet, talkTarget, talkOpen, talkClose, talkSay, TALK, fam, kidsAway, inClass, placeOnSegment, makeTrafficAI, segInfo, CTRL, trafficPhase, LIGHTS, BTRAF, SGRAPH, bridgeCars, pathCars, brProject, BRIDGES, nodeId, nodeX, nodeZ, JET, JUMBO, CRAFT, startJet, jetFinish, jetPark, nearJet, pilotNearestRw, aiAsk, aiBrief, aiFind, AI_TOOLS, phone, obstacleTop, colGrid, ckey, PILOT, flight, startPilot, pilotFinish, pilotItems, pilotRank, rwRect, RUNWAYS, enterCar, exitCar, BORDERS, borderAct, borderLbl, passportShow, passportClose, idCards, pocketRender, MALL, MALL_STORES, BIKE, BIKE_KINDS, bikeSetKind, bikeGround, bikeToRack, bikeToTrunk, bikeOn, bikeOff, nearBike, nearTrunk, bikeAct, bikeLbl, trunkOpen, trunkUse, trunkLid, carKey, mallElevate, carName, refreshLook, setPhoneModel, phoneModelObj, PHONE_MODELS, mallItems, vehicles, starterCar: () => starterCar, cardsInit, walletAct, pocketOpen, pocketClose, payCardObj, famRoom, goToGarage, STREAM_SHOWS, streamT, moonSnapshot, restoreMoon, restoreWorld, snapshotWorld, STREET_REG, hudPlace, moonCar, moonGround, moonCarEnter, moonCarExit, MOON_SPOTS, moonPark, MY_HOME, applyHomeNum, openHomeNum, homeCarsEnsure, mainHome, SARA_HOMES, SARA_STREETS, saraNearHome, districtAt, startSkyDrive, skyHandOver, metroHandOver, skyTicketItems, nearSky, EVENTS, evSpot, evActive, CLOSED, roadClosed, updateEvents, advanceHours, calAct, copLeave, crime, busted, HOME_RIGS, rigHome, rigPark, rigOf, rigsEnsure, nearRigBay, rigBayAct, sirenOn, hospitalDeskItems, fireDeskItems, fireEndShift, surfaceH, pushOut, enterMoon, leaveMoon, voyageSkip, startCruise, landerItems, moonBaseItems, moonDay, CRUISE, SC, sjob, voyage, spaceBoard, setLaunch, absH, spaceDeskItems, rocketReset, spaceStartShift, updateRocket, openShopPanel, exitShop, HOSPITALS, FIRE_ST, fire, fireStartShift, fireNextCall, fireTruck, ROOMS, shift, startShift, enterShop, shopsData, boardBus, drv, DEPOT, drvStart, drvAct, drvEnd, transitStops: () => transit.stops, openJobs, jobsItems, isCaptain, endShift, nearGaragePed, garageMove, SKY, skyrail, startSkyRide, metroStops, HOTELS, GARAGES, hotelAvail, stayBook, stayActive, goToSuite, decks, gameDate, nextDay, sleepUntil, metroDriveHint, notesList, calHolidays, policeSafe, busted, police, cop, copStartShift, copCruiser, copNextCall, policeDeskItems, peds, walkers: () => walkers, phone, phoneTv, phoneRender, TY_SQ, cc, reportCrash, POLICE_ST, RESTAURANTS, lots, restDine, metro, BRIDGES, startMetroRide, nearestMetro, GARAGE, garage, openSearch, closeSearch, search, shift, startShift, transitRef: () => transit, saveGame, cloud, store, phone, APPS, openPhone, closePhone, duty, DUTIES, startDuty, transit, CATALOG, DEALER, makeHuman, randomLook, poseHuman, mil, Vehicle, PAINTS, ROOMS, ferris, famList: fam.list, renderer, game, camera, cam, player, officers, police, shopsData, vehicles, flight, RING_H, peek: () => ({ shopCD, t: +game.time.toFixed(2) }), crime: (n) => crime(n, 'Test heat') };
     { const sw = store.get('world', null); if (sw && sw.at) { $('playBtn').textContent = 'Continue'; const si = $('saveInfo'); let fc = false; try { fc = sessionStorage.getItem('solano.fromCloud') === '1'; sessionStorage.removeItem('solano.fromCloud'); } catch (e) { /* no note */ } si.textContent = `Saved game · ${saveWhere(sw)} · ${money(game.cash)}${cloud.restored || fc ? ' · loaded from your account' : ''}`; si.hidden = false; $('newGameT').hidden = false; } }
     $('loading').hidden = true; $('title').hidden = false;
     renderer.setAnimationLoop(frame); setInterval(() => slimSweep(false), 2000); setTimeout(() => slimSweep(true), 6000);
