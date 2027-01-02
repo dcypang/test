@@ -1993,6 +1993,7 @@ function buildWorld() {
         shopsData.push({ dx, dz, nx: sideX ? sgn : 0, nz: sideX ? 0 : sgn, type: bi === 0 && bj === 6 && a === 0 && b === 0 ? 'grocery' : ['mart', 'threads', 'grocery'][shopsData.length % 3] });
       }
       if (!ghost && style !== 0 && h < 42 && shopsData.length === nSB && faceLen > 12 && (sideX ? (sgn > 0 ? a === nx - 1 : a === 0) : (sgn > 0 ? b === nz - 1 : b === 0))) CITY_APT.push({ lx, lz, w, d, h, sideX, sgn, faceLen, fl: FLOOR[style], ww: style === 1 ? 2.8 : 3.2 });
+      if (!ghost && shopsData.length === nSB && faceLen > 8 && (sideX ? (sgn > 0 ? a === nx - 1 : a === 0) : (sgn > 0 ? b === nz - 1 : b === 0))) bldgCand(sideX ? lx + sgn * (w / 2) : lx, sideX ? lz : lz + sgn * (d / 2), sideX ? sgn : 0, sideX ? 0 : sgn, style, h, FLOOR[style]);
       if (!ghost && shopsData.length === nSB && faceLen > 13 && (sideX ? (sgn > 0 ? a === nx - 1 : a === 0) : (sgn > 0 ? b === nz - 1 : b === 0))) ORBIT_CAND.push({ dx: sideX ? lx + sgn * (w / 2) : lx, dz: sideX ? lz : lz + sgn * (d / 2), nx: sideX ? sgn : 0, nz: sideX ? 0 : sgn });
       if (style === 2) {
         if (rand() < 0.85) putF(rr(-faceLen * 0.2, faceLen * 0.2), CURB + rr(4.4, 5.6), rr(0.45, 0.8), rr(3.5, Math.min(9, faceLen * 0.6)), pick(NEON));
@@ -2390,6 +2391,7 @@ function townZone(addB, d) {
       const tall = T.style === 0 ? 1 - Math.min(1, Math.hypot(i - 1, j - 1) / 1.8) : rand();
       const fl = Math.max(1, Math.round(lerp(T.fl[0], T.fl[1], tall * rr(0.6, 1)))), h = fl * FLOOR[T.style] + 1;
       addB(lx, lz, w, dd, h, T.style, pick(T.cols), 0); addBox(lx - w / 2, lx + w / 2, lz - dd / 2, lz + dd / 2, h);
+      { const eS = b === nz - 1, eN = b === 0, eE = a === nx - 1, eW = a === 0; if ((eS || eN || eE || eW) && Math.min(w, dd) > 8) { const ux = eS || eN ? 0 : eE ? 1 : -1, uz = eS ? 1 : eN ? -1 : 0; bldgCand(lx + ux * w / 2, lz + uz * dd / 2, ux, uz, T.style, h, FLOOR[T.style]); } }
       if (i === 1 && j === 0 && a === 0 && b === nz - 1 && w > 13) shopsData.push({ dx: lx, dz: lz + dd / 2, nx: 0, nz: 1, type: 'orbit' });
       if (i === 1 && j === 0 && a === nx - 1 && nx > 1 && b === nz - 1 && w > 13) shopsData.push({ dx: lx, dz: lz + dd / 2, nx: 0, nz: 1, type: 'bank', brand: BANK_ORDER[1 + (townBankN++ % 4)] });
     }
@@ -3943,7 +3945,7 @@ function buildPlaces() {
   for (const ih of shopsData) if (ih.type === 'home' && ih.isleId) add(`Your house · ${ih.isleName}`, ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', `my house island home island house pool house swimming pool ${ih.isleName.toLowerCase()} home mine`, { pop: 6 });
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
-  trashPlaces(add); for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst mini mart slushie', { pop: 4 });
+  trashPlaces(add); for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst northstar mini mart quick shop convenience store slushie hot dog', { pop: 4 });
   if (WS.out) add('Splash City Water Park', WS.out.cx + 34, WS.out.cz - 25.5, 'place', 'water park waterpark splash city slides slide water slides waterslides pool pools swimming swim tubes tube raft rafts indoor water park wave', { pop: 3 });
 add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
   pkPlaces(add);
@@ -8479,6 +8481,7 @@ function updateVisitors(R, dt) {
 function addClerk(R, x, z, yaw, look) { const h = makeHuman(look, false); h.root.position.set(x, IY, z); h.root.rotation.y = yaw; R.group.add(h.root); R.clerks.push(h); return h; }
 // ---- Orbit Stores: 20 phone stores around Solano, the island towns and Isla Verde (Orbit is a brand made up for the game)
 const ORBIT_CAND = [];
+const BLDG = { doors: [], grid: new Map(), cand: [], cur: null, floor: 1, visit: null, told: false, tex: {} }; /* every apartment building and office door (filled while the city and the island towns are built) */
 function placeOrbitStores() {
   const have = shopsData.filter((q) => q.type === 'orbit'), need = 20 - have.length; if (need <= 0) return;
   const other = shopsData.filter((q) => q.type !== 'orbit').map((q) => [q.dx, q.dz]), pts = have.map((q) => [q.dx, q.dz]);
@@ -8533,6 +8536,9 @@ const SNACK = {
   soda: { name: 'Lime soda', price: 2, color: 0x8ac926, heal: 15, drink: true, desc: 'Fizzy and fresh' }, coffee: { name: 'Café cubano', price: 4, color: 0x6b4226, heal: 25, drink: true, desc: 'Strong and sweet, in a little cup' },
   smoothie: { name: 'Mango smoothie', price: 9, color: 0xffb703, heal: 100, drink: true, desc: 'Fills up all your health' }, sodas: { name: 'Cooler of sodas', price: 6, color: 0x2a9d8f, heal: 50, drink: true, desc: 'Six ice-cold sodas in a little cooler' },
   ticket: { name: 'Scratch-off ticket', price: 20, color: 0xffd43b, ticket: true, desc: 'Scratch it off · win up to $1,000' },
+  jerky: { name: 'Beef jerky', price: 5, color: 0x7f3b2a, heal: 20, desc: 'Chewy and smoky · a road trip snack' }, gum: { name: 'Bubble gum', price: 1, color: 0xff70a6, heal: 5, desc: 'Blow a big pink bubble' },
+  energy: { name: 'Zoom energy drink', price: 3, color: 0x70e000, heal: 20, drink: true, desc: 'Fizzy and zippy · for long drives' }, donut: { name: 'Glazed donut', price: 2, color: 0xe9c46a, heal: 15, desc: 'Sweet and shiny' },
+  trail: { name: 'Trail mix', price: 4, color: 0xbc6c25, heal: 20, desc: 'Nuts, raisins and chocolate bits' },
 };
 const INGR_DESC = { fish: 'Fresh snapper · for fish tacos', tortilla: 'Corn tortillas · for fish tacos', lime: 'Juicy green limes · for fish tacos', mango: 'Sweet ripe mangoes · for mango smoothies', milk: 'A jug of milk · for smoothies and pancakes', rice: 'A bag of rice · for arroz con pollo and rice and beans', chicken: 'Fresh chicken · for arroz con pollo', pepper: 'Red bell peppers · for arroz con pollo', flour: 'A bag of flour · for pancakes', egg: 'A dozen eggs · for pancakes', plantain: 'Ripe plantains · for fried plantains', bean: 'A can of black beans · for rice and beans' };
 function prodInfo(id) {
@@ -8540,15 +8546,17 @@ function prodInfo(id) {
   const S = SNACK[id]; if (!S) return null;
   return { id, name: S.name, price: S.price, color: S.color, desc: S.desc, stuff: 's:' + id, use: S.ticket ? 'Scratch it from your shopping bag' : `${S.drink ? 'Drink' : 'Eat'} it from your shopping bag · +${S.heal} health` };
 }
-const prodShape = (id) => ['water', 'soda', 'juice', 'milk', 'bean', 'coffee', 'smoothie', 'yogurt', 'sodas'].includes(id) ? 'can' : ['apple', 'mango', 'lime', 'pepper'].includes(id) ? 'ball' : 'box';
+const prodShape = (id) => ['water', 'soda', 'juice', 'milk', 'bean', 'coffee', 'smoothie', 'yogurt', 'sodas', 'energy'].includes(id) ? 'can' : ['apple', 'mango', 'lime', 'pepper'].includes(id) ? 'ball' : 'box';
 const SHELF_SETS = {
   grocery: { aisles: [['rice', 'bean', 'flour', 'cereal'], ['chips', 'crackers', 'popcorn', 'candy'], ['water', 'soda', 'cookies', 'juice']], fridge: ['milk', 'yogurt', 'cheese', 'egg', 'chicken', 'fish', 'icecream'], produce: [['lime', 'mango', 'pepper', 'plantain'], ['apple', 'banana', 'mango', 'lime']], bakery: ['bread', 'tortilla'] },
+  gasmart: { aisles: [['chips', 'jerky', 'candy', 'gum'], ['donut', 'trail', 'popcorn', 'crackers'], ['cookies', 'ticket', 'bread', 'coffee']], fridge: ['water', 'soda', 'energy', 'juice', 'sodas', 'icecream'] },
   mart: { aisles: [['chips', 'crackers', 'popcorn', 'candy'], ['cookies', 'cereal', 'bread', 'banana'], ['coffee', 'ticket', 'yogurt', 'cheese']], fridge: ['water', 'soda', 'juice', 'smoothie', 'icecream', 'sodas'] },
 };
 const SHOP = { cart: null, co: null, grab: null, via: null, corrals: null, mats: {}, geos: {}, told: {}, blockT: 0 };
-const SHOP_KINDS = new Set(['grocery', 'mart']), CART_MAX = { cart: 30, basket: 12 };
+const SHOP_KINDS = new Set(['grocery', 'mart', 'gasmart']), CART_MAX = { cart: 30, basket: 12 };
 const shopRoom = () => (game.inside && SHOP_KINDS.has(game.inside.shop.type) ? game.inside.room : null);
-const shopName = () => (game.inside && game.inside.shop.type === 'mart' ? 'Corner Mart' : 'Mercado Fresco');
+const shopKindName = (s) => (s.type === 'mart' ? 'Corner Mart' : s.type === 'gasmart' ? (s.br && s.br.store) || 'Mini Mart' : 'Mercado Fresco');
+const shopName = () => (game.inside ? shopKindName(game.inside.shop) : 'Mercado Fresco');
 const shopShade = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return c.getHex(); };
 const cartSum = () => (SHOP.cart ? SHOP.cart.items.reduce((a, id) => a + prodInfo(id).price, 0) : 0);
 // a cart from boxes, for the carts waiting by the door and outside
@@ -8666,7 +8674,7 @@ function shopBuild(R, kind) {
 // ---- carts outside every grocery store and corner mart
 function shopCorrals() {
   SHOP.corrals = []; const G = [];
-  for (const s of shopsData) { if (!SHOP_KINDS.has(s.type)) continue; const tx = -s.nz, tz = s.nx, x = s.dx + s.nx * 1.5 + tx * 2.9, z = s.dz + s.nz * 1.5 + tz * 2.9, y = s.y ?? CURB, yaw = Math.atan2(tx, tz);
+  for (const s of shopsData) { if (!SHOP_KINDS.has(s.type)) continue; const tx = -s.nz, tz = s.nx, gm = s.type === 'gasmart', on = gm ? 0.75 : 1.5, ot = gm ? 2.0 : 2.9, x = s.dx + s.nx * on + tx * ot, z = s.dz + s.nz * on + tz * ot, y = s.y ?? CURB, yaw = Math.atan2(tx, tz);
     G.push(...cartBoxes(x, y, z, yaw, 3), boxAt(0.05, 0.9, 0.05, x - tz * 0.36 - tx * 0.75, y + 0.45, z + tx * 0.36 - tz * 0.75, 0x2a6fdb), boxAt(0.05, 0.9, 0.05, x + tz * 0.36 - tx * 0.75, y + 0.45, z - tx * 0.36 - tz * 0.75, 0x2a6fdb));
     SHOP.corrals.push({ x, z, y, s }); }
   if (G.length) { const m = new THREE.Mesh(mergeAll(G.map((g) => { g.deleteAttribute('uv'); return g; })), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m); }
@@ -8706,7 +8714,7 @@ function shopGrab(S) {
 function shopHint() {
   if (game.state !== 'play' || shift.on || player.sit) return '';
   if (SHOP.co) return SHOP.co.ph === 'scan' ? `🧾 Scanning · ${SHOP.co.i}/${SHOP.co.items.length}` : SHOP.co.ph === 'total' ? '🧾 Tap a line to see it · then pay' : SHOP.co.ph === 'paid' ? '🧾 Paid · tap Done' : '';
-  if (!game.inside) { const c = corralNear(); if (c && !BIKE.ride) return !SHOP.cart ? `🛒 Shopping carts for ${c.s.type === 'mart' ? 'Corner Mart' : 'Mercado Fresco'} · tap CART to take one inside` : SHOP.cart.items.length ? '' : '🛒 Tap RETURN to park your cart'; return ''; }
+  if (!game.inside) { const c = corralNear(); if (c && !BIKE.ride) return !SHOP.cart ? `🛒 Shopping carts for ${shopKindName(c.s)} · tap CART to take one inside` : SHOP.cart.items.length ? '' : '🛒 Tap RETURN to park your cart'; return ''; }
   if (!shopRoom()) return '';
   const st = stationNear(); if (st) return st.kind === 'cart' ? (SHOP.cart && SHOP.cart.kind === 'cart' ? (SHOP.cart.items.length ? '' : '🛒 Tap RETURN to put your cart back') : `🛒 Shopping carts · tap CART · room for ${CART_MAX.cart} things`) : (SHOP.cart && SHOP.cart.kind === 'basket' ? (SHOP.cart.items.length ? '' : '🧺 Tap RETURN to put your basket back') : `🧺 Shopping baskets · tap BASKET · room for ${CART_MAX.basket} things`);
   const K = SHOP.cart, L = laneNear(); if (K && K.items.length && L) return `🧾 Checkout ${L.n} · tap CHECKOUT · the cashier scans your ${K.items.length} thing${K.items.length > 1 ? 's' : ''} · $${cartSum()}`;
@@ -12089,6 +12097,8 @@ function enterShop(s) {
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
     if (s.type === 'bank') bankSet(s);
+    if (s.type === 'gasmart') gasMartSet(s);
+    if (s.type === 'bldg') bldgSet(s);
     if (s.type === 'wpark') wsRoomReady();
     if (s.type === 'nbr') nbrSet(s);
     if (s.isle) { const IR = ROOMS.isle; IR.name = s.isleName ? `Your house · ${s.isleName}` : 'Your beach house · Coco Cay'; IR.hello = s.isleName ? `Your house on ${s.isleName} · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · there's a pool out the back too` : IR.helloCoco; }
@@ -12104,7 +12114,7 @@ function enterShop(s) {
   }
 }
 function exitShop() {
-  shopExitHook(); swimStop(); SWIM.dive = null; POOLROOM.from = null;
+  BLDG.visit = null; shopExitHook(); swimStop(); SWIM.dive = null; POOLROOM.from = null;
   game.borderOK = false;
   if (game.order) restLeave(); if (shift.on) endShift(false); if (CJOB.on) cineJobEnd(false); if (player.sit) standUp(); leaveQueue(game.inside.room); game.nearSeat = null; game.nearFam = null; if (game.bagChecked) { game.bagChecked = false; toast('You pick your suitcase back up'); }
   const s = game.inside.shop; game.inside.room.group.visible = false; game.inside = null; interiorLight.intensity = 0; fam.snap = true;
@@ -12186,7 +12196,7 @@ function updatePlayerInside(dt, ax, ay, sprint) {
   for (const c of Rm.clerks) if (!c.mannequin) poseHuman(c, dt, 0, false, game.time);
   shopCD -= dt;
   if (Rm.portals && shopCD <= 0 && pyr < 1) for (const pt of Rm.portals) if (Math.hypot(p.pos.x - pt.x, p.pos.z - pt.z) < pt.r) { poolEnter(pt); return; }
-  if (shopCD <= 0 && pyr < 1 && Math.hypot(p.pos.x - Rm.door.x, p.pos.z - Rm.door.z) < 0.9 && !shopDoorBlock(p)) { if (Rm.backTo) poolLeave(); else exitShop(); return; }
+  if (shopCD <= 0 && pyr < 1 && Math.hypot(p.pos.x - Rm.door.x, p.pos.z - Rm.door.z) < 0.9 && !shopDoorBlock(p)) { if (Rm.backTo) poolLeave(); else if (Rm === ROOMS.nbr && BLDG.visit) bldgVisitBack(); else if (Rm.stairs && BLDG.cur) bldgGo(1); else exitShop(); return; }
   updateVisitors(Rm, dt);
   if (shopCD <= 0) for (const ct of Rm.counters) if (!ct.manual && Math.hypot(p.pos.x - ct.x, p.pos.z - ct.z) < (ct.r || 1.0) && Math.abs(p.pos.y - IY - (ct.y || 0)) < 1.2 && (!ct.desk || !ct.desk.busy || ct.desk.busy === 'player')) { if (ct.desk) ct.desk.busy = 'player'; openShopPanel(ct); return; }
   if (Rm.gate && shopCD <= 0 && Math.hypot(p.pos.x - Rm.gate.x, p.pos.z - Rm.gate.z) < 1.4) board();
@@ -13184,6 +13194,7 @@ function bikeShopItems() { const own = game.bikes || (game.bikes = []), B = BIKE
 ]; }
 // ---- ⛽ gas: every car has a tank (500 miles when it is full) · Sunburst Fuel stations in the city, Saratoga and on every island
 const FUEL_FULL = 500, FUEL_GAL = 16, FUEL_MPG = FUEL_FULL / FUEL_GAL, FUEL_NO = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']), GAS_BRAND = 'Sunburst Fuel';
+const GAS_BRANDS = [{ key: 'sun', name: 'Sunburst Fuel', short: 'SUNBURST', store: 'Sunburst Mini Mart', hex: 0xff8c00, css: '#ff8c00', ink: '#d9480f', logo: 'sun' }, { key: 'star', name: 'Northstar Petrol', short: 'NORTHSTAR', store: 'Northstar Quick Shop', hex: 0x1c7ed6, css: '#1c7ed6', ink: '#1864ab', logo: 'star' }]; /* two made-up gas brands, each with its own mini mart */
 const FUEL = { save: store.get('fuel', {}) || {}, saveT: 0, warn: null, fill: null, hud: null, btn: null, hintS: null, el: null, b: null };
 const GAS_GRADES = [{ id: 'reg', name: 'Regular', oct: 87, p: 3.89, col: 0x2a9d8f }, { id: 'plus', name: 'Plus', oct: 89, p: 4.19, col: 0x3a86ff }, { id: 'prem', name: 'Premium', oct: 93, p: 4.49, col: 0xd62828 }];
 const GAS = { sites: [], skipped: [] };
@@ -13217,7 +13228,7 @@ function gasTick(dt) {
 function gasAct() {
   const c = player.car; if (!c || fuelOf(c) == null || FUEL.fill || game.state !== 'play') return; initAudio();
   const np = c.speed() < 1.2 ? gasNearPump(c) : null;
-  if (np) { openShopPanel({ type: 'fuel', title: `⛽ ${GAS_BRAND} · pump ${np.P.n}`, outdoor: true, car: c, pump: np.P, site: np.S }); return; }
+  if (np) { openShopPanel({ type: 'fuel', title: `⛽ ${(np.S.br || {}).name || GAS_BRAND} · pump ${np.P.n}`, outdoor: true, car: c, pump: np.P, site: np.S }); return; }
   if (c.fuel <= 0) { openShopPanel({ type: 'fuelhelp', title: '⛽ Out of gas', outdoor: true, car: c }); return; }
   if (gasNearPump(c)) toast('Stop the car next to the pump first'); else toast(`⛽ ${Math.round(c.fuel)} miles of gas left · drive up to a pump at a ⛽ gas station to fill up`, 3200);
 }
@@ -13244,7 +13255,7 @@ function gasMartItems() { return [
   { name: 'Gas for your car', desc: 'Drive your car next to a pump and tap ⛽ FILL UP · you pay right at the pump', price: 0, disabled: true, sw: 0xff8c00, buy: () => null },
 ]; }
 function gasShopNear() { if (game.inside || player.car || !GAS.sites.length) return null; const p = player.pos; for (const S of GAS.sites) { if (Math.abs(p.x - S.x) > 30 || Math.abs(p.z - S.z) > 30) continue; if (Math.hypot(p.x - S.door[0], p.z - S.door[1]) < 2.3 && Math.abs(p.y - S.y) < 2) return S; } return null; }
-const gasShopLbl = () => (BIKE.ride || shopBusy() || !gasShopNear() ? '' : 'SHOP');
+const gasShopLbl = () => ''; /* the mini mart is a real shop now: just walk in the door */
 function gasShopAct() { if (!gasShopLbl()) return false; const S = gasShopNear(); initAudio(); openShopPanel({ type: 'gasmart', title: `⛽ ${GAS_BRAND} Mini Mart · open 24 hours`, outdoor: true, site: S }); return true; }
 function gasStart(c, P, G, gal, cost) {
   closeShopPanel(); if (!c || fuelOf(c) == null || !P) return;
@@ -13261,7 +13272,7 @@ function gasPumpTick(F, dt) {
   if (k < 1 && player.car === c) return;
   c.fuel = Math.min(FUEL_FULL, F.f0 + F.gal * FUEL_MPG); fuelKeep(c); if (c.fuel >= 30) FUEL.warn = null;
   scene.remove(F.hose); F.hose.geometry.dispose(); FUEL.fill = null; gasReadout(''); sfxChime();
-  toast(c.fuel >= FUEL_FULL - 0.5 ? `⛽ Full tank! · ${FUEL_FULL} miles of gas · thanks for stopping at ${GAS_BRAND}` : `⛽ All done · ${Math.round(c.fuel)} miles of gas in your tank`, 3600);
+  toast(c.fuel >= FUEL_FULL - 0.5 ? `⛽ Full tank! · ${FUEL_FULL} miles of gas · thanks for stopping at ${F.P.S && F.P.S.br ? F.P.S.br.name : GAS_BRAND}` : `⛽ All done · ${Math.round(c.fuel)} miles of gas in your tank`, 3600);
 }
 function gasReadout(t) { let el = $('gasRead'); if (!el) { el = document.createElement('div'); el.id = 'gasRead'; document.body.appendChild(el); } el.hidden = !t; if (t) el.innerHTML = t; }
 function gasFree(x, z, hx, hz) { // is this spot empty land with no buildings, trees or roads in it?
@@ -13272,19 +13283,21 @@ function gasBuild() {
   GAS.slabMat = new THREE.MeshStandardMaterial({ color: 0xc9c5bb, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   GAS.lightMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc }); GAS.hoseMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6 });
   const sun = (g, x, y, r) => { g.fillStyle = '#ffd400'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd400'; g.lineWidth = r * 0.22; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); g.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); g.stroke(); } };
-  GAS.fasciaMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, h); sun(g, 44, 32, 13); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST FUEL', 88, 34, 400, 44); }) });
-  GAS.martMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, h - 8, w, 8); g.fillStyle = '#d9480f'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, 'MINI MART · OPEN 24 HOURS', w / 2, 30, 480, 36); }) });
-  GAS.priceMat = new THREE.MeshBasicMaterial({ map: canvasTex(256, 320, (g, w, h) => {
-    g.fillStyle = '#1b1c20'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, 86); sun(g, 40, 43, 14); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST', 76, 46, 170, 38);
+  const star = (g, x, y, r) => { g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.62 : r * 1.6; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(x, y, r * 0.38, 0, Math.PI * 2); g.fill(); };
+  for (const br of GAS_BRANDS) { const logo = br.logo === 'star' ? star : sun; br.M = {};
+  br.M.fascia = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = br.css; g.fillRect(0, 0, w, h); logo(g, 44, 32, 13); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, br.name.toUpperCase(), 88, 34, 400, 44); }) });
+  br.M.mart = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = br.css; g.fillRect(0, h - 8, w, 8); g.fillStyle = br.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, `${br.store.toUpperCase()} · 24 HOURS`, w / 2, 30, 480, 36); }) });
+  br.M.price = new THREE.MeshBasicMaterial({ map: canvasTex(256, 320, (g, w, h) => {
+    g.fillStyle = '#1b1c20'; g.fillRect(0, 0, w, h); g.fillStyle = br.css; g.fillRect(0, 0, w, 86); logo(g, 40, 43, 14); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, br.short, 76, 46, 170, 38);
     GAS_GRADES.forEach((G, i) => { const y = 124 + i * 70; g.fillStyle = '#' + G.col.toString(16).padStart(6, '0'); g.fillRect(12, y - 24, 10, 48); g.fillStyle = '#fff'; g.font = "800 22px system-ui, sans-serif"; g.textAlign = 'left'; g.fillText(G.name.toUpperCase(), 30, y - 8); g.font = "700 15px system-ui, sans-serif"; g.fillStyle = '#b9c3d6'; g.fillText(`${G.oct} octane`, 30, y + 14); g.fillStyle = '#ffd166'; g.font = "800 40px 'Courier New', monospace"; g.textAlign = 'right'; g.fillText(G.p.toFixed(2), w - 30, y + 2); g.font = "800 16px 'Courier New', monospace"; g.fillText('9', w - 12, y - 10); });
-  }) });
-  const sites = GAS_CITY.map((s) => ({ ...s, name: `${GAS_BRAND} · ${districtAt(s.x, s.z)}` }));
+  }) }); }
+  const sites = GAS_CITY.map((s, i) => { const br = GAS_BRANDS[i % 2], area = districtAt(s.x, s.z); return { ...s, br, area, name: `${br.name} · ${area}` }; });
   for (const [id, x, z, nx, nz] of GAS_SPOTS) {
     const W = 30, D = 26, alongX = Math.abs(nz) > 0.5, hx = alongX ? W / 2 : D / 2, hz = alongX ? D / 2 : W / 2, tx = alongX ? 1 : 0, tz = alongX ? 0 : 1; let at = null;
     for (const o of [0, 9, -9, 18, -18, 27, -27, 36, -36]) if (gasFree(x + tx * o, z + tz * o, hx, hz)) { at = [x + tx * o, z + tz * o]; break; }
     if (!at) { GAS.skipped.push(id); continue; }
     const nm = id === 'sara' ? 'Saratoga' : (DESTS.find((d) => d.id === id) || { name: id }).name;
-    sites.push({ x: at[0], z: at[1], nx, nz, W, D, y: Math.max(0, terrainH(at[0], at[1])), name: `${GAS_BRAND} · ${nm}` });
+    const br = GAS_BRANDS[sites.length % 2]; sites.push({ x: at[0], z: at[1], nx, nz, W, D, y: Math.max(0, terrainH(at[0], at[1])), br, area: nm, name: `${br.name} · ${nm}` });
   }
   for (const S of sites) gasStation(S);
 }
@@ -13299,22 +13312,22 @@ function gasStation(S) {
     B(0, v, il, 0.22, 1.3, 0, 0xd9d4c7, true);
     for (const e of [-1, 1]) B(e * (il / 2 + 0.35), v, 0.28, 0.95, 0.28, 0, 0xffc300, true);
     for (let k = 0; k < nP; k++) {
-      const u = (k - (nP - 1) / 2) * 4; B(u, v, 0.9, 1.75, 0.55, 0.22, 0xf4f1ea, true); B(u, v, 0.98, 0.3, 0.62, 1.97, 0xff8c00);
+      const u = (k - (nP - 1) / 2) * 4; B(u, v, 0.9, 1.75, 0.55, 0.22, 0xf4f1ea, true); B(u, v, 0.98, 0.3, 0.62, 1.97, S.br.hex);
       for (const s of [-1, 1]) { B(u, v + s * 0.285, 0.52, 0.34, 0.02, 1.32, 0x1d2c3f); B(u - 0.32, v + s * 0.3, 0.14, 0.36, 0.08, 0.82, 0x15161a); GAS_GRADES.forEach((Gd, j) => B(u + 0.05 + j * 0.15, v + s * 0.285, 0.1, 0.08, 0.02, 1.12, Gd.col)); }
-      const [x, z] = P(u, v); S.pumps.push({ x, z, y, n: ++n });
+      const [x, z] = P(u, v); S.pumps.push({ x, z, y, n: ++n, S });
     }
   }
   for (const v of [vA, vB]) for (const e of [-1, 1]) B(e * (il / 2 + 1.1), v, 0.45, 5.2, 0.45, 0, 0xf4f1ea, true);
-  B(0, 11, cw, 0.75, 14.8, 5.2, 0xff8c00); B(0, 11, cw - 0.3, 0.08, 14.5, 5.95, 0xf4f1ea); B(0, 11, cw - 0.2, 0.1, 14.6, 5.1, 0xf4f1ea);
+  B(0, 11, cw, 0.75, 14.8, 5.2, S.br.hex); B(0, 11, cw - 0.3, 0.08, 14.5, 5.95, 0xf4f1ea); B(0, 11, cw - 0.2, 0.1, 14.6, 5.1, 0xf4f1ea);
   for (const v of [vA, vB]) B(0, v, il + 2, 0.04, 2.4, 5.06, 0, false, L);
-  for (const [u, v, w, d] of [[0, 3.6, cw, 0], [0, 18.4, cw, 1]]) plane(GAS.fasciaMat, u, v + (d ? 0.03 : -0.03), Math.min(w * 0.62, 12), 0.6, 5.575, !!d);
+  for (const [u, v, w, d] of [[0, 3.6, cw, 0], [0, 18.4, cw, 1]]) plane(S.br.M.fascia, u, v + (d ? 0.03 : -0.03), Math.min(w * 0.62, 12), 0.6, 5.575, !!d);
   const kv0 = 20.5, kd = D - 0.6 - kv0, kw = Math.min(W - 6, 14), kv = kv0 + kd / 2;
-  B(0, kv, kw, 3.4, kd, 0, 0xf4f1ea, true); B(0, kv, kw + 0.3, 0.38, kd + 0.3, 3.4, 0xff8c00); B(-kw / 4, kv0 - 0.03, kw / 2 - 1, 1.6, 0.06, 0.9, 0x2c4a5e); B(kw / 4, kv0 - 0.03, 1.6, 2.3, 0.06, 0, 0x18b3a6); B(kw / 4, kv0 - 0.05, 1.3, 1.2, 0.04, 0.95, 0x9ad0ff);
+  B(0, kv, kw, 3.4, kd, 0, 0xf4f1ea, true); B(0, kv, kw + 0.3, 0.38, kd + 0.3, 3.4, S.br.hex); B(-kw / 4, kv0 - 0.03, kw / 2 - 1, 1.6, 0.06, 0.9, 0x2c4a5e); B(kw / 4, kv0 - 0.03, 1.6, 2.3, 0.06, 0, 0x18b3a6); B(kw / 4, kv0 - 0.05, 1.3, 1.2, 0.04, 0.95, 0x9ad0ff);
   B(-kw / 2 + 1, kv0 - 0.9, 1.5, 0.95, 0.8, 0, 0xffffff, true); B(-kw / 2 + 1, kv0 - 1.31, 1.2, 0.2, 0.02, 0.55, 0x3a86ff);
-  plane(GAS.martMat, 0, kv0 - 0.05, Math.min(kw * 0.7, 9), 0.55, 2.95); S.door = P(kw / 4, kv0 - 1.3);
+  plane(S.br.M.mart, 0, kv0 - 0.05, Math.min(kw * 0.7, 9), 0.55, 2.95); S.door = P(kw / 4, kv0 - 1.3); { const [ex, ez] = P(kw / 4, kv0 - 0.02); S.shop = { dx: ex, dz: ez, nx: fx, nz: fz, type: 'gasmart', name: `${S.br.store} · ${S.area}`, y: y + 0.04, br: S.br, site: S }; shopsData.push(S.shop); }
   B(-(W / 2 - 1.4), 18, 0.7, 1.4, 0.6, 0, 0x2a6fdb, true); B(-(W / 2 - 1.4), 18.31, 0.4, 0.2, 0.02, 1.05, 0xffffff);
   const pu = W / 2 - 1.8; B(pu, 1.1, 0.35, 5.2, 0.35, 0, 0x6c757d, true); B(pu, 1.1, 2.5, 3.0, 0.36, 3.0, 0x2b2b30);
-  plane(GAS.priceMat, pu, 1.1 - 0.19, 2.3, 2.85, 4.5); plane(GAS.priceMat, pu, 1.1 + 0.19, 2.3, 2.85, 4.5, true);
+  plane(S.br.M.price, pu, 1.1 - 0.19, 2.3, 2.85, 4.5); plane(S.br.M.price, pu, 1.1 + 0.19, 2.3, 2.85, 4.5, true);
   const m = new THREE.Mesh(mergeAll(G), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m);
   scene.add(new THREE.Mesh(mergeAll(L), GAS.lightMat));
   GAS.sites.push(S);
@@ -19484,7 +19497,7 @@ function axes() {
 function handleActions() {
   while (input.actions.length) {
     const a = input.actions.shift();
-    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (gasShopAct()) continue; if (trashAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
+    if (a === 'car') { if (TOY.ctrl) { toyCtrlEnd(); continue; } if (tugAct()) continue; if (scopeAct()) continue; if (wsAct()) continue; if (pkAct()) continue; if (shopAct()) continue; if (gasShopAct()) continue; if (trashAct()) continue; if (bldgAct()) continue; if (peakAct()) continue; if (lfAct()) continue; if (PG.me) { if (PG.me.eq.kind === 'swing') pgMeOff(); continue; } if (pgAct()) continue; if (OCEAN.ride) { if (OCEAN.ride.drive) oceanHandOver(); else oceanSkip(); continue; } if (BOAT.ride) { boatOff(); continue; } { const nb = boatNear(); if (nb) { boatOn(nb); continue; } } if (voyage.ride) { voyageSkip(); continue; } if (onMoon() && moonCar.on) { moonCarExit(); continue; } if (nearBuggy()) { moonCarEnter(); continue; } if (borderAct()) continue; if (djAct()) continue; if (diAct()) continue; if (mmAct()) continue; if (xmasAct()) continue; if (gwAct()) continue; if (bikeAct()) continue; if (jetAct()) continue; if (planeAct()) continue; if (shift.on) { shiftScan(); continue; } { const rb = nearRigBay(); if (rb) { rigBayAct(rb); continue; } } if (nearMyMailbox()) { openHomeNum(); continue; } if (metro.ride && metro.ride.phase !== 'depart') { if (metro.ride.drive && metro.ride.phase === 'drive') metroHandOver(); continue; } if (nearWorkSpot()) { startShift(); continue; } if (skyrail.ride && skyrail.ride.phase !== 'wait') { if (skyrail.ride.drive) skyHandOver(); continue; } { const os = nearOcean(); if (os) { openShopPanel({ type: 'ocean', title: `Ocean Line · ${os.name}`, outdoor: true, st: os }); continue; } } { const ks = nearSky(); if (ks) { openShopPanel({ type: 'sky', title: `Sky Train · ${ks.name}`, outdoor: true, st: ks }); continue; } } { const gp = nearGaragePed(); if (gp) { openShopPanel({ type: 'gped', title: `${GPED_NAME[gp.kind]} · ${gp.g.name} · you're on P${gp.L + 1}`, outdoor: true, gp }); continue; } } if (game.wheel) { endWheel(false); continue; } if (game.heli) { endHeli(true); continue; } if (transit.ride) { rideAction(); continue; } if (game.ride) { if (game.ride.pilot) { pilotButton(); continue; } if (flight.pax) { viewToggle(); continue; } const k = game.ride.kind; endRide(); if (k !== 'loop') flight.trip = null; continue; } if (game.inside) { const hm = hugTarget(); if (player.sit) standUp(); else if (hm) hugFamily(hm); else if (game.nearSeat) sitDown(game.nearSeat); continue; } if (player.car) exitCar(); else if (player.knock <= 0) { if (nearFerris()) { startWheel(); continue; } if (nearEnlist()) { enlist(); continue; } if (nearHeliPad()) { startHeli(); continue; } { if (nearDutyBoard()) { openShopPanel({ type: 'duty', title: `Fort Halcón duty board · ${milRank().name}`, outdoor: true }); continue; } const bs = busAtStop(); if (bs) { boardBus(bs); continue; } const rk = nearRank(); if (rk) { openShopPanel({ type: 'taxi', title: 'Taxi stand · where to?', outdoor: true, rank: rk }); continue; } const dc = nearDealerCar(); if (dc) { buyCar(dc); continue; } if (nearDealerDesk()) { if (!shopOpenNow()) { closedToast('Coastline Motors'); continue; } openShopPanel({ type: 'dealer', title: 'Coastline Motors · all 100 cars', outdoor: true }); continue; } } const c = nearestEnterable(3.8), hm = hugTarget(); if (hm && (!c || game.famD < 1.0)) { hugFamily(hm); continue; } if (c) enterCar(c); } }
     else if (a === 'blinkL' || a === 'blinkR') { const c = player.car; if (!c) continue; const want = a === 'blinkL' ? 1 : 2; c.blink = c.blink === want ? 0 : want; game.blinkAcc = 0; game.blinkYaw = c.yaw; if (c.blink) sfxTick(true); }
     else if (a === 'horn') { if (smHorn()) continue; if (player.car && (player.car.type === 'fire' || player.car.type === 'ambulance')) { if (game.time - (game.sirenT ?? -9) < 0.35) continue; game.sirenT = game.time; game.siren = !game.siren; toast(game.siren ? '🚨 Siren on · press HORN again to turn it off' : 'Siren off', 2000); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 18) p.scare(player.car.pos.x, player.car.pos.z, 3); continue; } if (player.car) { sfxHorn(1); for (const p of peds) if (p.pos.distanceTo(player.car.pos) < 14) p.scare(player.car.pos.x, player.car.pos.z, 3); } }
     else if (a === 'radio') { musicSet(!game.radio); toast(game.radio ? `♪ Music on · ${SONGS[radio.song].title}` : 'Music off'); }
@@ -20668,7 +20681,7 @@ function updateHUD(dt) {
   const dboard = !c && nearDutyBoard(), tb = !c && busAtStop(), tk = !c && nearRank(), dcar = !c && nearDealerCar(), ddesk = !c && nearDealerDesk(), stop = !c && !tb && nearStop();
   const ne = !c && nearEnlist(), nh = !c && nearHeliPad(), fw = !c && nearFerris(), near = !c && !fw && !ne && !nh && !dboard && !tb && !tk && !dcar && !ddesk && !transit.ride && !game.inside && !game.ride && !game.wheel && !game.heli && nearestEnterable(3.8);
   const seat = game.inside ? game.nearSeat : null, hug0 = hugTarget(), hugM = hug0 && (game.inside || !near || game.famD < 1.0) ? hug0 : null;
-  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : gasShopLbl() ? gasShopLbl() : trashLbl() ? trashLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
+  ui.bCar.textContent = TOY.ctrl ? 'DONE' : tugLbl() ? tugLbl() : scopeLbl() ? scopeLbl() : wsLbl() ? wsLbl() : pkLbl() ? pkLbl() : shopLbl() ? shopLbl() : gasShopLbl() ? gasShopLbl() : trashLbl() ? trashLbl() : bldgLbl() ? bldgLbl() : peakLbl() ? peakLbl() : lfLbl() ? lfLbl() : PG.me ? (PG.me.eq.kind === 'swing' ? 'GET OFF' : 'WHEE!') : pgNear() ? (pgNear().kind === 'swing' ? 'SWING' : 'SLIDE') : OCEAN.ride ? (OCEAN.ride.drive ? 'STOP DRIVING' : 'SKIP') : BOAT.ride ? 'GET OFF' : boatLbl() ? boatLbl() : onMoon() && moonCar.on ? 'GET OUT' : nearBuggy() ? 'DRIVE' : borderLbl() ? borderLbl() : djLbl() ? djLbl() : diLbl() ? diLbl() : mmLbl() ? mmLbl() : xmasLbl() ? xmasLbl() : gwLbl() ? gwLbl() : bikeLbl() ? bikeLbl() : nearJet() ? 'FLY JET' : nearPlane() ? 'FLY' : nearMyMailbox() ? 'NUMBER' : nearRigBay() && !voyage.ride ? 'BRING' : voyage.ride ? (voyage.ride.phase === 'cruise' || voyage.ride.phase === 'home' ? 'SKIP' : '🚀') : shift.on ? (shift.cust && shift.cust.state === 'wait' ? (SHIFT_VERB[shift.type] || 'SCAN') : 'WAIT') : metro.ride && metro.ride.phase !== 'depart' ? (metro.ride.drive && metro.ride.phase === 'drive' ? 'STOP DRIVING' : 'RIDING') : skyrail.ride && skyrail.ride.phase !== 'wait' ? (skyrail.ride.drive && skyrail.ride.phase !== 'alight' ? 'STOP DRIVING' : 'RIDING') : game.pmove ? '…' : nearOcean() ? 'TICKET' : nearSky() ? 'TICKET' : nearGaragePed() ? GPED_LABEL[nearGaragePed().kind] : nearWorkSpot() ? 'WORK' : transit.ride ? (transit.ride.kind === 'bus' ? 'GET OFF' : 'SKIP') : dboard ? 'DUTY' : tb ? 'BOARD' : tk ? 'TAXI' : dcar ? 'BUY' : ddesk ? 'CARS' : game.wheel ? 'GET OFF' : game.heli ? 'LAND' : ne ? 'ENLIST' : nh ? 'FLY' : fw ? 'RIDE' : game.ride ? (game.ride.pilot ? pilotLbl() : flight.pax ? 'INSIDE' : 'LAND') : c ? 'GET OUT' : hugM && !game.inside ? 'HUG' : player.sit ? (player.sit.bed ? 'GET UP' : 'STAND') : hugM ? 'HUG' : seat ? (seat.bed ? 'LIE DOWN' : seat.toilet ? 'USE' : 'SIT') : 'GET IN'; ui.bCar.classList.toggle('ready', !!lfLbl() || !!shopLbl() || !!peakLbl() || nearWorkSpot() || !!nearSky() || !!nearGaragePed() || (shift.on && !!shift.cust && shift.cust.state === 'wait') || !!near || fw || ne || nh || dboard || !!tb || !!tk || !!dcar || ddesk || !!hugM || (!!seat && !player.sit) || !!BOAT.ride || !!boatLbl());
   ui.bCar.classList.toggle('long', ui.bCar.textContent.length > 9);
   ui.bAction.textContent = SWIM.on ? 'SPLASH' : TOY.ctrl ? (TOY.ctrl === 'drone' ? 'UP/DOWN' : TOY.ctrl === 'plane' ? 'LOOP' : 'HOP') : TUG.ride ? 'BEEP' : BOAT.ride ? (fishLbl() || 'HORN') : TOY.ball && !c && ballNear() ? BALLS[TOY.ball.kind].lbl : onMoon() && moonCar.on ? 'HOP' : BIKE.ride ? 'HOP' : shift.on || DJ.on || (CJOB.on && CJOB.phase === 'serve') ? 'END' : c ? 'DRIFT' : player.sit && player.sit.cine && CINE.show && CINE.show.state === 'play' ? 'SKIP' : player.sit && player.sit.bed ? 'SLEEP' : player.sit && player.sit.tv ? (game.tvWatch ? 'CHANNEL' : 'TV') : talkTarget() ? 'TALK' : 'JUMP'; ui.bHorn.hidden = !c; ui.bAuto.hidden = !c && !(BOAT.ride && BOAT.ride.K.ferry); ui.bAuto.classList.toggle('on', AUTO.on || BOAT.auto); winHud(c); roofHud(c); ui.bRadio.hidden = !c; ui.bBlinkL.hidden = ui.bBlinkR.hidden = !c; { const bl = c ? c.blink : 0, lit = c ? blinkLit(c) : false; ui.bBlinkL.classList.toggle('sel', (bl & 1) > 0); ui.bBlinkR.classList.toggle('sel', (bl & 2) > 0); ui.bBlinkL.classList.toggle('flash', lit && (bl & 1) > 0); ui.bBlinkR.classList.toggle('flash', lit && (bl & 2) > 0); ui.blkL.classList.toggle('on', lit && (bl & 1) > 0); ui.blkR.classList.toggle('on', lit && (bl & 2) > 0); } ui.bAction.style.visibility = game.wheel || game.ride || game.heli || transit.ride ? 'hidden' : '';
   let hint = '';
@@ -21101,6 +21114,7 @@ function snapshotWorld() {
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
   else if (game.heli) w.at = foot(290, -1254, Math.PI);
   else if (game.inside && metro.ride) w.at = { kind: 'shop', i: shopsData.indexOf(metro.ride.dest) };
+  else if (game.inside && game.inside.shop.type === 'bldg') { const sp = game.inside.shop; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (game.inside && game.inside.shop.type === 'nbr') { const sp = game.inside.shop; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
   else if (BOAT.ride) { const b = BOAT.ride; w.at = { kind: 'boat', id: b.id, x: r2(b.x), z: r2(b.z), yaw: r2(b.yaw) }; }
@@ -23095,6 +23109,197 @@ function cashPop(amt, out) {
   el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(payPop.t); payPop.t = setTimeout(() => el.classList.remove('show'), 2600);
 }
 buildBank(ROOMS.bank);
+// ---- ⛽ the walk-in mini mart at every gas station: take a cart or a basket, grab snacks off the shelves, hot food and slushies on the right, pay at the counter
+ROOMS.gasmart = { name: 'Mini Mart', cx: 5500, cz: 400, w: 18, d: 14, H: 4.8, hello: 'Mini Mart' };
+const GAS_SIGNS = {};
+function buildGasMart(R) {
+  buildRoom(R, checkerTex, 0xf4f1ea); const { cx, cz, w, d } = R, P = R.parts;
+  for (const x of [cx - 6, cx - 2.5, cx + 1]) { P.push(boxAt(1.0, 1.9, 6, x, IY + 0.95, cz - 1, 0x9aa3ab)); R.obst.push({ minX: x - 0.55, maxX: x + 0.55, minZ: cz - 4.05, maxZ: cz + 2.05 }); }
+  P.push(boxAt(w - 2, 2.5, 0.9, cx, IY + 1.25, cz - d / 2 + 0.65, 0xe8e8e8)); R.group.add(new THREE.Mesh(boxAt(w - 2.6, 2.0, 0.05, cx, IY + 1.3, cz - d / 2 + 1.12), fridgeMat));
+  R.obst.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz - d / 2 + 1.2 });
+  // the pay counter, with lottery tickets and a little candy rack
+  P.push(boxAt(1.2, 1.05, 4, cx + 6, IY + 0.525, cz + 2.4, 0x3d4550), boxAt(1.4, 0.08, 4.2, cx + 6, IY + 1.09, cz + 2.4, 0xdedad2), boxAt(0.5, 0.35, 0.4, cx + 6, IY + 1.3, cz + 1.6, 0x222831));
+  P.push(boxAt(0.5, 0.5, 0.9, cx + 5.55, IY + 1.38, cz + 4.0, 0xffd43b), boxAt(0.3, 0.9, 1.2, cx + 8.6, IY + 1.6, cz + 2.4, 0x9b5de5));
+  R.obst.push({ minX: cx + 5.35, maxX: cx + w / 2, minZ: cz + 0.35, maxZ: cz + 4.45 });
+  R.counters.push({ x: cx + 4.7, z: cz + 2.4, type: 'mart', title: R.name, manual: true });
+  // hot food on the right wall: a slushie machine, a coffee bar and a hot dog roller
+  const fx0 = cx + 7.55, fx1 = cx + w / 2, fz0 = cz - 5.6, fz1 = cz - 0.4, fxm = (fx0 + fx1) / 2;
+  P.push(boxAt(fx1 - fx0, 1.0, fz1 - fz0, fxm, IY + 0.5, (fz0 + fz1) / 2, 0x3d4550), boxAt(fx1 - fx0 + 0.1, 0.06, fz1 - fz0 + 0.1, fxm, IY + 1.03, (fz0 + fz1) / 2, 0xdedad2));
+  R.obst.push({ minX: fx0 - 0.05, maxX: fx1, minZ: fz0, maxZ: fz1 });
+  P.push(boxAt(0.95, 0.5, 1.35, fxm + 0.1, IY + 1.31, cz - 4.55, 0xf1f3f5));
+  [0x3a86ff, 0xff006e, 0x8ac926].forEach((c, k) => { const z = cz - 4.55 + (k - 1) * 0.42; P.push(colorize(new THREE.CylinderGeometry(0.17, 0.17, 0.6, 12).translate(fxm + 0.05, IY + 1.86, z), c), colorize(new THREE.CylinderGeometry(0.19, 0.19, 0.07, 12).translate(fxm + 0.05, IY + 2.2, z), 0xffffff), boxAt(0.12, 0.1, 0.1, fxm - 0.36, IY + 1.45, z, 0x2b2f36)); });
+  P.push(boxAt(0.7, 0.85, 0.75, fxm + 0.15, IY + 1.48, cz - 2.95, 0x2b2f36), boxAt(0.05, 0.12, 0.3, fxm - 0.22, IY + 1.6, cz - 2.95, 0xff3b30), boxAt(0.22, 0.05, 0.6, fxm + 0.15, IY + 1.08, cz - 2.95, 0x6b4226));
+  for (let k = 0; k < 4; k++) P.push(colorize(new THREE.CylinderGeometry(0.06, 0.05, 0.13, 8).translate(fxm - 0.3, IY + 1.13 + k * 0.11, cz - 2.35), 0xf8f9fa));
+  P.push(boxAt(0.8, 0.12, 1.1, fxm, IY + 1.12, cz - 1.35, 0xadb5bd));
+  for (let k = 0; k < 7; k++) P.push(colorize(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 8).rotateZ(Math.PI / 2).translate(fxm, IY + 1.22, cz - 1.78 + k * 0.145), 0xc0603a));
+  P.push(boxAt(0.04, 0.42, 1.1, fx0 + 0.12, IY + 1.42, cz - 1.35, 0xdff3ff));
+  roomText(R, 'HOT FOOD · SLUSHIES · COFFEE', '#e8590c', fx1 - 0.03, IY + 2.9, (fz0 + fz1) / 2, 4.8, 0.55, -Math.PI / 2);
+  R.counters.push({ x: cx + 6.75, z: cz - 2.95, type: 'gasmart', title: 'Hot food · slushies · coffee', r: 1.15 });
+  // a shelf of car things by the door
+  P.push(boxAt(0.8, 1.4, 2.2, cx - 8.5, IY + 0.7, cz - 2.2, 0x9aa3ab)); R.obst.push({ minX: cx - w / 2, maxX: cx - 8.05, minZ: cz - 3.35, maxZ: cz - 1.05 });
+  for (const [y, c] of [[0.35, 0x2b2f36], [0.8, 0x1c7ed6], [1.25, 0xffd43b]]) for (let k = 0; k < 5; k++) P.push(boxAt(0.2, 0.3, 0.22, cx - 8.05, IY + y + 0.12, cz - 3.0 + k * 0.4, c));
+  roomText(R, 'CAR STUFF', '#1f3a6b', cx - 8.96, IY + 1.9, cz - 2.2, 2.0, 0.4, Math.PI / 2);
+  R.spots = [[cx - 4.2, cz - 1], [cx - 0.8, cz - 1], [cx + 2.8, cz - 3], [cx - 3, cz + 5.2], [cx + 5.8, cz - 3]]; addVisitor(R, cx - 4.2, cz, 'walk'); addVisitor(R, cx + 2.8, cz - 2, 'walk');
+  R.clerk0 = addClerk(R, cx + 7.2, cz + 2.4, -Math.PI / 2, { skin: 0xc68642, shirt: 0x24324a, pants: 0x222222, shoes: 0x111111, hair: 0x2b1a0e, shades: false, shorts: false });
+  addRestroom(R, R.parts, cx - 9, cx - 5.6, cz + 3.6, cz + 7, 'e');
+  shopBuild(R, 'gasmart');
+  R.sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.85), new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.5, 1.5, 1.5) })); R.sign.position.set(cx, IY + 4.25, cz - d / 2 + 0.03); R.group.add(R.sign);
+  R.stripe = new THREE.Mesh(mergeAll([boxAt(w - 0.1, 0.3, 0.04, cx, IY + 3.35, cz - d / 2 + 0.03), boxAt(w - 0.1, 0.3, 0.04, cx, IY + 3.35, cz + d / 2 - 0.03), boxAt(0.04, 0.3, d - 0.1, cx - w / 2 + 0.03, IY + 3.35, cz), boxAt(0.04, 0.3, d - 0.1, cx + w / 2 - 0.03, IY + 3.35, cz)].map((g) => { g.deleteAttribute('color'); return g; })), new THREE.MeshBasicMaterial({ color: 0xff8c00 })); R.group.add(R.stripe);
+  finishRoom(R, 'OPEN 24 HOURS', '#2a9d8f');
+}
+buildGasMart(ROOMS.gasmart);
+// ---- 🏢 go into every building: the apartment buildings and office towers in the city and on the islands each have a front door · walk up and tap GO IN
+// a lobby with a front desk, mailboxes and an elevator · upstairs, apartments you can knock on, or offices with computers you can work at
+const BLDG_NAMES = ['Harbor', 'Palm', 'Coral', 'Sunset', 'Marina', 'Seabreeze', 'Lighthouse', 'Pelican', 'Magnolia', 'Bayview', 'Skyline', 'Tidewater', 'Orchid', 'Cypress', 'Riviera', 'Starfish', 'Lagoon', 'Mango', 'Citrus', 'Horizon', 'Flamingo', 'Seashell', 'Hibiscus', 'Bluewater'];
+function bldgCand(dx, dz, nx, nz, style, h, fl) { BLDG.cand.push({ dx, dz, nx, nz, style, h, fl }); }
+function bldgFinalize() {
+  const pts = shopsData.map((q) => [q.dx, q.dz]), G = [];
+  for (const c of BLDG.cand) {
+    if (pts.some(([x, z]) => Math.abs(c.dx - x) < 10 && Math.abs(c.dz - z) < 10)) continue;
+    const fx = c.dx + c.nx * 1.3, fz = c.dz + c.nz * 1.3;
+    if (query(fx, fz, 3).some((q) => q.maxX > fx - 0.4 && q.minX < fx + 0.4 && q.maxZ > fz - 0.4 && q.minZ < fz + 0.4 && (q.h == null || q.h > CURB + 0.5))) continue;
+    const seed = 1 + Math.abs(Math.round(c.dx * 5.17 + c.dz * 2.91)) % 100000, office = c.style === 0 && c.h > 24, floors = clamp(Math.round((c.h - 1 - CURB) / c.fl), 2, 60);
+    const name = `${BLDG_NAMES[seed % BLDG_NAMES.length]} ${office ? (c.h > 80 ? 'Tower' : 'Offices') : c.style === 2 ? 'Apartments' : 'House'}`;
+    const d = { dx: c.dx, dz: c.dz, nx: c.nx, nz: c.nz, y: CURB, type: 'bldg', office, floors, name, seed, area: districtAt(c.dx, c.dz) };
+    BLDG.doors.push(d); pts.push([c.dx, c.dz]);
+    const k = Math.floor(c.dx / 30) + ',' + Math.floor(c.dz / 30); let g = BLDG.grid.get(k); if (!g) BLDG.grid.set(k, (g = [])); g.push(d);
+    // the door: glass with a frame, a little roof over it and a lit number
+    const tx = -c.nz, tz = c.nx, alongX = Math.abs(c.nz) > 0.5, B = (u, v, y0, wu, hh, wv, col) => { const x = c.dx + tx * u + c.nx * v, z = c.dz + tz * u + c.nz * v; G.push(boxAt(alongX ? wu : wv, hh, alongX ? wv : wu, x, CURB + y0 + hh / 2, z, col)); };
+    const fr = office ? 0x2b2f36 : 0x6b4a2f, aw = office ? 0x1d3557 : [0x8b1e3f, 0x2a6f4e, 0x1f4e79, 0x9c6644][seed % 4];
+    B(0, 0.05, 0, 2.0, 2.55, 0.1, 0x1d2b3a); B(0, 0.11, 0.05, 0.06, 2.4, 0.04, fr); B(-1.02, 0.08, 0, 0.12, 2.65, 0.16, fr); B(1.02, 0.08, 0, 0.12, 2.65, 0.16, fr); B(0, 0.08, 2.55, 2.16, 0.12, 0.16, fr);
+    B(0, 0.6, 2.95, 2.9, 0.14, 1.2, aw); B(0, 0.12, 2.7, 0.9, 0.22, 0.05, 0xfff3c4);
+  }
+  if (G.length) { const m = new THREE.Mesh(mergeAll(G.map((g) => { g.deleteAttribute('uv'); return g; })), vcolMat); m.receiveShadow = true; scene.add(m); BLDG.mesh = m; }
+}
+function bldgNear() {
+  if (game.inside || player.car || BIKE.ride || !BLDG.doors.length) return null; const p = player.pos, k0 = Math.floor(p.x / 30), k1 = Math.floor(p.z / 30); let best = null, bd = 1.6;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const g = BLDG.grid.get((k0 + i) + ',' + (k1 + j)); if (!g) continue; for (const d of g) { const dd = Math.hypot(p.x - (d.dx + d.nx * 1.1), p.z - (d.dz + d.nz * 1.1)); if (dd < bd && Math.abs(p.y - d.y) < 1.5) { bd = dd; best = d; } } }
+  return best;
+}
+function bldgLbl() { if (shopBusy()) return ''; const d = bldgNear(); if (d && !BLDG.told) { BLDG.told = true; toast(`🏢 ${d.name} · tap GO IN to go inside · every apartment building and office has a door like this`, 3600); } return d ? 'GO IN' : ''; }
+const bldgOfficeOpen = () => !isWeekend() && game.tod >= 7 && game.tod < 20;
+function bldgAct() {
+  const d = bldgNear(); if (!d || shopBusy()) return false; initAudio();
+  if (game.wanted > 0) { toast('The doorman locks the door. Lose the cops first.'); return true; }
+  if (d.office && !bldgOfficeOpen()) { sfxTick(false); toast(`🏢 ${d.name} is closed · offices are open Monday to Friday, 7 AM – 8 PM`, 3600); return true; }
+  sfxTick(true); enterShop(d); return true;
+}
+function bldgSignTex(key, text, css, w = 1024, h = 121) { if (!BLDG.tex[key]) { const ks = Object.keys(BLDG.tex); if (ks.length > 24) { BLDG.tex[ks[0]].dispose(); delete BLDG.tex[ks[0]]; } BLDG.tex[key] = textTex(text, w, h, css); } return BLDG.tex[key]; }
+function bldgSet(s) {
+  const R = ROOMS.bldg; BLDG.cur = s; BLDG.floor = 1; BLDG.visit = null;
+  R.sign.material.map = bldgSignTex('n' + s.seed + s.name, s.name.toUpperCase(), s.office ? '#1d3557' : '#8b1e3f'); R.sign.material.needsUpdate = true;
+  R.name = s.name; R.hello = s.office ? `🏢 ${s.name} · ${s.area} · ${s.floors} floors of offices · say hi at the front desk · take the elevator up and sit at a free computer to do some work` : `🏢 ${s.name} · ${s.area} · ${s.floors} floors of apartments · say hi at the front desk · take the elevator up and knock on a door`;
+  for (const ct of R.counters) if (ct.type === 'bldgdesk') ct.title = `${s.name} · front desk`;
+}
+ROOMS.bldg = { name: 'Lobby', cx: 5500, cz: 900, w: 20, d: 14, H: 5.2, hello: 'Lobby' };
+ROOMS.bfloor = { name: 'Upstairs', cx: 5500, cz: 1400, w: 26, d: 12, H: 3.6, hello: '' };
+function buildBldgLobby(R) {
+  buildRoom(R, tileTex, 0xe9e2d6); const { cx, cz, w, d } = R, P = R.parts, Zb = cz - d / 2;
+  P.push(boxAt(4.2, 1.1, 0.9, cx - 5, IY + 0.55, cz - 1.2, 0x5c4033), boxAt(4.4, 0.07, 1.05, cx - 5, IY + 1.13, cz - 1.2, 0xf4f1ea), boxAt(0.5, 0.35, 0.4, cx - 4, IY + 1.33, cz - 1.3, 0x222831), colorize(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 10).translate(cx - 6.3, IY + 1.3, cz - 1.1), 0xd4af37));
+  R.obst.push({ minX: cx - 7.2, maxX: cx - 2.8, minZ: cz - 2.6, maxZ: cz - 0.7 });
+  addClerk(R, cx - 5, cz - 2.1, 0, { skin: 0x8d5a3b, shirt: 0x1d2b4a, pants: 0x15161a, shoes: 0x111111, hair: 0x111111, shades: false, shorts: false });
+  R.counters.push({ x: cx - 5, z: cz + 0.15, type: 'bldgdesk', title: 'Front desk', r: 1.0 });
+  // mailboxes on the left wall
+  P.push(boxAt(0.3, 1.6, 3.6, cx - w / 2 + 0.15, IY + 1.3, cz + 3.0, 0x8d99ae)); for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) P.push(boxAt(0.04, 0.24, 0.34, cx - w / 2 + 0.31, IY + 0.62 + r * 0.31, cz + 1.38 + k * 0.4, 0xd4af37));
+  R.obst.push({ minX: cx - w / 2, maxX: cx - w / 2 + 0.4, minZ: cz + 1.1, maxZ: cz + 4.9 });
+  // a comfy couch, a rug and plants
+  P.push(boxAt(4.2, 0.02, 3.0, cx + 5, IY + 0.01, cz + 3.2, 0x7a2e3b), boxAt(3.2, 0.45, 0.9, cx + 5, IY + 0.23, cz + 4.6, 0x3d5a80), boxAt(3.2, 0.7, 0.25, cx + 5, IY + 0.6, cz + 5.05, 0x3d5a80), boxAt(1.2, 0.45, 0.7, cx + 5, IY + 0.23, cz + 2.6, 0x6b4a2b));
+  R.obst.push({ minX: cx + 3.4, maxX: cx + 6.6, minZ: cz + 4.1, maxZ: cz + 5.3 }, { minX: cx + 4.4, maxX: cx + 5.6, minZ: cz + 2.2, maxZ: cz + 3.0 });
+  for (const [x, z] of [[cx + 8.6, cz + 5.8], [cx - 8.6, cz - 5.6], [cx + 0.6, cz - 5.6]]) { P.push(colorize(new THREE.CylinderGeometry(0.35, 0.28, 0.6, 10).translate(x, IY + 0.3, z), 0xd8d4cc), colorize(new THREE.SphereGeometry(0.6, 10, 8).translate(x, IY + 1.15, z), 0x2e7d32)); R.obst.push({ minX: x - 0.45, maxX: x + 0.45, minZ: z - 0.45, maxZ: z + 0.45 }); }
+  // two elevators on the back wall
+  for (const ex of [cx + 3.2, cx + 6.2]) { P.push(boxAt(1.9, 2.8, 0.12, ex, IY + 1.4, Zb + 0.06, 0x9aa3ab), boxAt(0.04, 2.6, 0.14, ex, IY + 1.3, Zb + 0.07, 0x5c646c), boxAt(0.4, 0.2, 0.05, ex, IY + 3.0, Zb + 0.05, 0xffb703)); }
+  P.push(boxAt(0.2, 0.36, 0.06, cx + 4.7, IY + 1.3, Zb + 0.05, 0x2b2f36), boxAt(0.08, 0.08, 0.07, cx + 4.7, IY + 1.38, Zb + 0.06, 0xfff3c4), boxAt(0.08, 0.08, 0.07, cx + 4.7, IY + 1.22, Zb + 0.06, 0xfff3c4));
+  roomText(R, 'ELEVATORS', '#5c646c', cx + 4.7, IY + 3.45, Zb + 0.03, 2.6, 0.42);
+  R.counters.push({ x: cx + 4.7, z: Zb + 1.15, type: 'lift', title: 'Elevator', r: 0.95 }); R.liftAt = [cx + 4.7, Zb + 2.5];
+  R.sign = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 0.9), new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.5, 1.5, 1.5) })); R.sign.position.set(cx - 4.2, IY + 3.9, Zb + 0.03); R.group.add(R.sign);
+  R.spots = [[cx - 2, cz + 2], [cx + 2, cz - 3.5], [cx - 7, cz + 4], [cx + 2, cz + 4.5]]; addVisitor(R, cx - 2, cz + 2, 'walk'); addVisitor(R, cx + 2, cz - 3.5, 'walk');
+  finishRoom(R, '', '#ffffff');
+}
+function bldgWinTex(high) {
+  return canvasTex(512, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#5fa8e8'); sky.addColorStop(1, '#cfe8ff'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const rnd = mulberry32(high ? 7 : 3), base = high ? h * 0.82 : h * 1.02;
+    if (high) { g.fillStyle = '#2f7fbf'; g.fillRect(0, h * 0.58, w, h * 0.1); }
+    for (let x = 0; x < w;) { const bw = 18 + rnd() * (high ? 26 : 60), bh = (high ? 20 : 120) + rnd() * (high ? 60 : 140); g.fillStyle = ['#8d99ae', '#adb5bd', '#6c757d', '#c9ada7', '#a3b18a'][Math.floor(rnd() * 5)]; g.fillRect(x, base - bh, bw, bh);
+      g.fillStyle = 'rgba(255,250,220,.7)'; for (let yy = base - bh + 6; yy < base - 4; yy += high ? 6 : 14) for (let xx = x + 3; xx < x + bw - 4; xx += high ? 5 : 10) if (rnd() < 0.5) g.fillRect(xx, yy, high ? 2 : 5, high ? 2 : 6); x += bw + 2; }
+    g.strokeStyle = '#e9ecef'; g.lineWidth = 6; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(w * k / 4, 0); g.lineTo(w * k / 4, h); g.stroke(); }
+  });
+}
+function buildBldgFloor(R) {
+  buildRoom(R, carpetTex, 0xf1ece4); const { cx, cz, w, d } = R, P = R.parts, Zb = cz - d / 2, Zf = cz + d / 2, X0 = cx - w / 2;
+  for (const ex of [X0 + 2.2, X0 + 4.6]) P.push(boxAt(1.9, 2.6, 0.12, ex, IY + 1.3, Zb + 0.06, 0x9aa3ab), boxAt(0.04, 2.4, 0.14, ex, IY + 1.2, Zb + 0.07, 0x5c646c));
+  R.counters.push({ x: X0 + 3.4, z: Zb + 1.1, type: 'lift', title: 'Elevator', r: 0.95 }); R.liftAt = [X0 + 3.4, Zb + 2.5];
+  roomText(R, 'STAIRS · LOBBY', '#2a9d8f', cx, IY + 3.05, Zf - 0.05, 2.4, 0.4, Math.PI); R.stairs = true;
+  R.fsign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.4, 1.4, 1.4) })); R.fsign.position.set(X0 + 3.4, IY + 3.0, Zb + 0.03); R.group.add(R.fsign);
+  R.win = new THREE.Mesh(new THREE.PlaneGeometry(d - 2, 2.1), new THREE.MeshBasicMaterial({ map: null, color: new THREE.Color(1.15, 1.15, 1.15) })); R.win.position.set(cx + w / 2 - 0.04, IY + 1.75, cz); R.win.rotation.y = -Math.PI / 2; R.group.add(R.win); R.winTex = [bldgWinTex(false), bldgWinTex(true)];
+  R.base = { obst: R.obst.slice() };
+  // apartments: a long hallway with doors on both walls
+  const A = [], aC = [], aO = [], aptG = new THREE.Group(); let k = 0;
+  A.push(boxAt(w - 6, 0.015, 2.2, cx + 1.5, IY + 0.008, cz, 0x7a2e3b));
+  for (const [zw, yaw] of [[Zb, 0], [Zf, Math.PI]]) for (const x of zw === Zb ? [cx - 4, cx + 0.5, cx + 5, cx + 9.5] : [cx - 8, cx - 3.5, cx + 4, cx + 8.5]) {
+    const s = zw === Zb ? 1 : -1; A.push(boxAt(1.2, 2.3, 0.08, x, IY + 1.15, zw + s * 0.05, 0x8d5a3b), boxAt(0.1, 0.1, 0.06, x + 0.45, IY + 1.1, zw + s * 0.1, 0xd4af37), boxAt(0.36, 0.16, 0.03, x, IY + 1.9, zw + s * 0.1, 0xf4f1ea), boxAt(0.9, 0.02, 0.6, x, IY + 0.01, zw + s * 0.45, 0x4a4e69));
+    aC.push({ x, z: zw + s * 1.05, type: 'aptdoor', title: 'Apartment', r: 0.75, k: k, yaw: yaw, apt: '' }); k++;
+  }
+  aptG.add(new THREE.Mesh(mergeAll(A), vcolMat)); R.group.add(aptG);
+  R.aptLbl = []; for (const c of aC) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.15), new THREE.MeshBasicMaterial({ transparent: true })); m.position.set(c.x, IY + 1.9, c.z + (c.yaw ? 0.94 : -0.94)); m.rotation.y = c.yaw; aptG.add(m); R.aptLbl.push(m); }
+  // offices: desks with computers, a water cooler and a meeting table
+  const O = [], oC = [], oO = [], offG = new THREE.Group();
+  for (const row of [-2.6, 2.2]) for (const x of [cx - 7, cx - 3.5, cx, cx + 3.5, cx + 7]) {
+    O.push(boxAt(1.6, 0.06, 0.8, x, IY + 0.75, cz + row, 0xe9ecef), boxAt(1.5, 0.72, 0.06, x, IY + 0.37, cz + row + 0.36, 0xadb5bd), boxAt(0.6, 0.38, 0.05, x, IY + 1.03, cz + row + 0.22, 0x1b1d22), boxAt(0.54, 0.3, 0.02, x, IY + 1.04, cz + row + 0.19, 0x3a86ff), boxAt(0.5, 0.03, 0.18, x, IY + 0.79, cz + row - 0.08, 0x2b2f36));
+    O.push(boxAt(0.5, 0.08, 0.5, x, IY + 0.46, cz + row - 0.7, 0x343a40), boxAt(0.5, 0.5, 0.08, x, IY + 0.75, cz + row - 0.95, 0x343a40), boxAt(0.06, 0.42, 0.06, x, IY + 0.21, cz + row - 0.7, 0x6c757d));
+    oO.push({ minX: x - 0.85, maxX: x + 0.85, minZ: cz + row - 0.42, maxZ: cz + row + 0.42 });
+  }
+  O.push(boxAt(0.4, 1.0, 0.4, cx + 10.5, IY + 0.5, Zb + 0.5, 0xe9ecef), colorize(new THREE.CylinderGeometry(0.17, 0.17, 0.45, 10).translate(cx + 10.5, IY + 1.23, Zb + 0.5), 0x9ad0ff)); oO.push({ minX: cx + 10.2, maxX: cx + 10.8, minZ: Zb, maxZ: Zb + 0.8 });
+  O.push(boxAt(3, 0.06, 1.4, cx + 10, IY + 0.75, cz + 3.6, 0x6b4a2b), boxAt(0.2, 0.72, 0.2, cx + 10, IY + 0.37, cz + 3.6, 0x343a40)); oO.push({ minX: cx + 8.4, maxX: cx + 11.6, minZ: cz + 2.8, maxZ: cz + 4.4 });
+  for (const x of [cx - 7, cx, cx + 7]) oC.push({ x, z: cz - 2.6 - 0.7, y: 0, r: 0.55, back: [0, -0.6], type: 'computer', title: 'A free computer · do some work' });
+  offG.add(new THREE.Mesh(mergeAll(O), vcolMat)); R.group.add(offG);
+  R.variants = { apt: { g: aptG, counters: aC, obst: aO }, off: { g: offG, counters: oC, obst: oO } };
+  R.spots = [[cx - 5, cz], [cx + 3, cz], [cx + 8, cz - 0.5], [cx - 9, cz + 0.4]]; addVisitor(R, cx - 5, cz, 'walk'); addVisitor(R, cx + 6, cz, 'walk');
+  R.liftCt = R.counters.find((c) => c.type === 'lift');
+  finishRoom(R, '', '#ffffff');
+}
+buildBldgLobby(ROOMS.bldg); buildBldgFloor(ROOMS.bfloor);
+function bldgFloorSet(R, d, f) {
+  const V = d.office ? R.variants.off : R.variants.apt, W = d.office ? R.variants.apt : R.variants.off; V.g.visible = true; W.g.visible = false;
+  R.counters = [R.liftCt, ...V.counters]; R.obst = [...R.base.obst, ...V.obst];
+  R.fsign.material.map = bldgSignTex('f' + f, `FLOOR ${f}`, '#2b2f36', 512, 128); R.fsign.material.needsUpdate = true;
+  R.win.material.map = R.winTex[f > 6 ? 1 : 0]; R.win.material.needsUpdate = true;
+  if (!d.office) V.counters.forEach((c, i) => { c.apt = `${f}${'ABCDEFGH'[i]}`; c.title = `Apartment ${c.apt}`; R.aptLbl[i].material.map = bldgSignTex('a' + c.apt, c.apt, '#2b2f36', 256, 112); R.aptLbl[i].material.needsUpdate = true; });
+  R.name = `${d.name} · floor ${f}`; R.hello = '';
+}
+function bldgLiftItems() {
+  const d = BLDG.cur; if (!d) return []; const F = d.floors, here = BLDG.floor, list = [1];
+  if (F <= 14) for (let f = 2; f <= F; f++) list.push(f); else { for (let f = 2; f <= 8; f++) list.push(f); for (let k = 1; k <= 5; k++) list.push(Math.round(8 + (F - 8) * k / 5)); }
+  return [...new Set(list)].map((f) => ({ name: f === 1 ? '🛗 Lobby' : f === F ? `🛗 Floor ${f} · the top floor` : `🛗 Floor ${f}`, desc: f === here ? 'You are on this floor' : f === 1 ? 'Back down to the front door' : d.office ? 'Offices · desks and computers' : `Apartments ${f}A to ${f}H`, price: 0, label: f === here ? 'HERE' : 'GO', disabled: f === here, sw: f === 1 ? 0x2a9d8f : 0x8d99ae, buy: () => { bldgGo(f); return null; } }));
+}
+function bldgGo(f) {
+  const d = BLDG.cur; if (!d || !game.inside) return; closeShopPanel(); sfxChime(); BLDG.floor = f;
+  if (f === 1) { const R = ROOMS.bldg; switchRoom(R, R.liftAt[0], R.liftAt[1], 0); toast(`🛗 Ding! · the lobby of ${d.name}`, 2600); return; }
+  const R = ROOMS.bfloor; bldgFloorSet(R, d, f); switchRoom(R, R.liftAt[0], R.liftAt[1], 0);
+  toast(d.office ? `🛗 Ding! Floor ${f} · offices · sit at a free computer to do some work · the stairs go back down` : `🛗 Ding! Floor ${f} · apartments ${f}A to ${f}H · walk up to a door to knock · the stairs go back down`, 3600);
+}
+function bldgKnock(ct) {
+  closeShopPanel(); if (cityAsleep()) { sfxTick(false); toast('🚪 Knock knock… everyone is asleep · come back in the morning', 3200); return; }
+  if (game.tod < 8) { toast('🚪 Knock knock… “We are still in our pajamas! Come back a little later”', 3200); return; }
+  const d = BLDG.cur, seed = 1 + (d.seed * 31 + ct.k * 7 + BLDG.floor * 131) % 100000; BLDG.visit = { R: game.inside.room, x: ct.x, z: ct.z, yaw: ct.yaw ? 0 : Math.PI };
+  sfxTick(true); nbrSet({ nbr: { seed, addr: `apartment ${ct.apt} at ${d.name}` } }); const R = ROOMS.nbr; switchRoom(R, R.spawn.x, R.spawn.z, Math.PI);
+  R.hello = R.hello.replace('the door behind you goes back outside', 'the door behind you goes back to the hallway'); toast(`🚪 Knock knock… “Who is it? Oh, hi neighbor! Come in!” · ${R.hello}`, 4200);
+}
+function bldgVisitBack() { const v = BLDG.visit; BLDG.visit = null; if (!v) { exitShop(); return; } switchRoom(v.R, v.x, v.z, v.yaw); sfxTick(true); toast('👋 Bye bye! · back in the hallway', 2200); }
+SHOP_ITEMS.lift = () => bldgLiftItems();
+SHOP_ITEMS.aptdoor = () => { const ct = game.counter; return [{ name: `🚪 Knock on ${ct.apt}`, desc: cityAsleep() ? 'Shh · everyone is asleep' : 'Say hi to the family who lives here · they might invite you in', price: 0, label: 'KNOCK', sw: 0x8d5a3b, buy: () => { bldgKnock(ct); return null; } }]; };
+SHOP_ITEMS.bldgdesk = () => { const d = BLDG.cur || { name: 'this building', floors: 5, office: false }; return [
+  { name: '👋 Say hi', desc: 'A friendly hello to the front desk', price: 0, label: 'TALK', sw: 0xffc857, buy: () => mpick(['“Good morning! Lovely day, isn’t it?”', '“Welcome! Let me know if you need anything.”', '“The elevator is right over there.”', '“Nice to see you again!”']) },
+  { name: '🗺️ Ask about the building', desc: `${d.floors} floors`, price: 0, label: 'ASK', sw: 0x2a9d8f, buy: () => d.office ? `“${d.name} has ${d.floors} floors of offices · there are free computers upstairs if you want to do some work”` : `“${d.name} has ${d.floors} floors · about ${d.floors * 8} families live here · take the elevator and knock on a door to say hi”` },
+  { name: '🛗 Take the elevator up', desc: 'Pick a floor', price: 0, label: 'GO', sw: 0x8d99ae, buy: () => { closeShopPanel(); openShopPanel({ type: 'lift', title: `🛗 ${d.name} · elevator` }); return null; } },
+]; };
+function gasMartSet(s) {
+  const br = s.br || GAS_BRANDS[0], R = ROOMS.gasmart;
+  if (!GAS_SIGNS[br.key]) GAS_SIGNS[br.key] = textTex(br.store.toUpperCase(), 1024, 121, br.css);
+  R.sign.material.map = GAS_SIGNS[br.key]; R.sign.material.needsUpdate = true; R.stripe.material.color.setHex(br.hex);
+  R.name = br.store; R.hello = `${br.store} · ${br.name} · take a cart or a basket by the door and grab snacks off the shelves · hot food, slushies and coffee on the right · pay at the counter`;
+  for (const ct of R.counters) if (ct.type === 'gasmart') ct.title = `${br.store} · hot food, slushies and coffee`;
+}
 
 // ---------------------------------------------------------------- boot
 let starterCar = null;
@@ -23114,7 +23319,7 @@ async function start(data) {
     game.owned = store.get('owned', ['coral']); game.visited = store.get('visited', []); game.pantry = store.get('pantry', {}); game.receipts = store.get('receipts', []); game.phoneCase = store.get('phoneCase', null); game.phoneProt = store.get('phoneProt', false); game.dishes = store.get('dishes', []); refreshDishes(); game.family = store.get('family', []); game.enlisted = store.get('enlisted', false); game.date = store.get('gameDate', null) || calKey(new Date()); srInit(); game.stay = store.get('stay', null); game.passport = store.get('passport', null); game.stamps = store.get('stamps', []); game.ownTaxi = store.get('ownTaxi', false); game.ownBus = store.get('ownBus', false); game.copJoined = store.get('copJoined', false); game.copCalls = store.get('copCalls', 0); game.fireJoined = store.get('fireJoined', false); game.ownAmb = store.get('ownAmb', false); applyHomeNum(); game.fireCalls = store.get('fireCalls', 0); game.spaceTasks = store.get('spaceTasks', 0); game.spaceJoined = store.get('spaceJoined', false); game.launchT = store.get('launchT', null); game.launchCrew = store.get('launchCrew', false); game.moonTrips = store.get('moonTrips', 0); game.moonRocks = store.get('moonRocks', 0); game.phoneApps = store.get('phoneApps', ['shop', 'maps', 'bank', 'weather', 'settings']).filter((id) => APPS[id]); cineLoad(); if (!store.get('walletGiven', false)) { if (!game.phoneApps.includes('wallet')) game.phoneApps.push('wallet'); store.set('phoneApps', game.phoneApps); store.set('walletGiven', true); } cardsInit(); if (!store.get('aiGiven', false)) { if (!game.phoneApps.includes('ai')) game.phoneApps.unshift('ai'); store.set('phoneApps', game.phoneApps); store.set('aiGiven', true); } if (!store.get('bdGiven', false)) { if (!game.phoneApps.includes('bday')) game.phoneApps.push('bday'); store.set('phoneApps', game.phoneApps); store.set('bdGiven', true); } if (!store.get('streamGiven', false)) { for (const id of ['tiki', 'star']) if (!game.phoneApps.includes(id)) game.phoneApps.push(id); store.set('phoneApps', game.phoneApps); store.set('streamGiven', true); } game.phoneOwned = store.get('phoneOwned', []); game.phones = store.get('phones', ['s1']); game.phoneModel = store.get('phoneModel', 's1'); applyPhoneModel(); game.stuff = store.get('stuff', []); game.trunkStuff = store.get('trunkStuff', {}); game.tickets = store.get('tickets', 0); game.bikes = store.get('bikes', []); game.pilotFlights = store.get('pilotFlights', 0); game.jetFlights = store.get('jetFlights', 0); game.pilotEarned = store.get('pilotEarned', 0); game.phoneWall = store.get('phoneWall', 0); game.busTickets = store.get('busTickets', 0); game.milDuties = store.get('milDuties', 0); game.garage = store.get('garage', []); buildTransit(); spawnGarage(); 
     gasBuild(); trashBuild(); setupMarkers(); setupCash(); spawnTraffic(); spawnPeds(); spawnLotCars(); saraCars(); spawnGarageCars(); restoreGarage();
     for (let i = 0; i < HWY_N; i++) { const c = new Vehicle(mpick(TRAFFIC_TYPES), mpick(PAINTS)); if (!placeHwy(c, false)) c.dispose(); }
-    wsShopAdd(); pkLateAdd(); trashShops(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
+    wsShopAdd(); pkLateAdd(); trashShops(); bldgFinalize(); cwTessellate(); slimWorld(); PARK.geo = {}; /* the ride shapes were only patterns for building: the rides keep their own slim copies */
     applyQuality(data.quality || store.get('quality', 'ultra'));
     updateDaylight(0); refreshEnv(true);
     renderer.compile(scene, camera);
