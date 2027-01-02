@@ -3931,7 +3931,7 @@ function buildPlaces() {
   for (const ih of shopsData) if (ih.type === 'home' && ih.isleId) add(`Your house · ${ih.isleName}`, ih.dx + ih.nx * 4, ih.dz + ih.nz * 4, 'home', `my house island home island house pool house swimming pool ${ih.isleName.toLowerCase()} home mine`, { pop: 6 });
   { const hh = shopsData.find((sp) => sp.type === 'home' && sp.hill); if (hh) add('Your house · Lickmore Hills', hh.dx + hh.nx * 4, hh.dz + hh.nz * 4, 'home', 'my house hill house lickmore hills home mine view', { pop: 1 }); }
   add('My garage', GARAGE.x0 - 6, GARAGE.door.z, 'home', 'garage parking park my cars', { pop: 2 });
-  trashPlaces(add); for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst mini mart slushie', { pop: 4 });
+  trashPlaces(add); for (const gs of GAS.sites) add(gs.name, gs.x + gs.nx * (gs.D / 2 + 2), gs.z + gs.nz * (gs.D / 2 + 2), 'gas', 'gas station gas stations fuel petrol gasoline pump pumps fill up tank sunburst northstar mini mart quick shop convenience store slushie hot dog', { pop: 4 });
   if (WS.out) add('Splash City Water Park', WS.out.cx + 34, WS.out.cz - 25.5, 'place', 'water park waterpark splash city slides slide water slides waterslides pool pools swimming swim tubes tube raft rafts indoor water park wave', { pop: 3 });
 add('Frost Peak Ski Resort', LODGE.x + LODGE.w / 2 + 5, LODGE.z, 'place', 'ski skiing skis mountain mountains snow frost peak resort lodge lunch launch chairlift lift slopes snowboard snowboarding winter', { pop: 3 });
   pkPlaces(add);
@@ -8521,6 +8521,9 @@ const SNACK = {
   soda: { name: 'Lime soda', price: 2, color: 0x8ac926, heal: 15, drink: true, desc: 'Fizzy and fresh' }, coffee: { name: 'Café cubano', price: 4, color: 0x6b4226, heal: 25, drink: true, desc: 'Strong and sweet, in a little cup' },
   smoothie: { name: 'Mango smoothie', price: 9, color: 0xffb703, heal: 100, drink: true, desc: 'Fills up all your health' }, sodas: { name: 'Cooler of sodas', price: 6, color: 0x2a9d8f, heal: 50, drink: true, desc: 'Six ice-cold sodas in a little cooler' },
   ticket: { name: 'Scratch-off ticket', price: 20, color: 0xffd43b, ticket: true, desc: 'Scratch it off · win up to $1,000' },
+  jerky: { name: 'Beef jerky', price: 5, color: 0x7f3b2a, heal: 20, desc: 'Chewy and smoky · a road trip snack' }, gum: { name: 'Bubble gum', price: 1, color: 0xff70a6, heal: 5, desc: 'Blow a big pink bubble' },
+  energy: { name: 'Zoom energy drink', price: 3, color: 0x70e000, heal: 20, drink: true, desc: 'Fizzy and zippy · for long drives' }, donut: { name: 'Glazed donut', price: 2, color: 0xe9c46a, heal: 15, desc: 'Sweet and shiny' },
+  trail: { name: 'Trail mix', price: 4, color: 0xbc6c25, heal: 20, desc: 'Nuts, raisins and chocolate bits' },
 };
 const INGR_DESC = { fish: 'Fresh snapper · for fish tacos', tortilla: 'Corn tortillas · for fish tacos', lime: 'Juicy green limes · for fish tacos', mango: 'Sweet ripe mangoes · for mango smoothies', milk: 'A jug of milk · for smoothies and pancakes', rice: 'A bag of rice · for arroz con pollo and rice and beans', chicken: 'Fresh chicken · for arroz con pollo', pepper: 'Red bell peppers · for arroz con pollo', flour: 'A bag of flour · for pancakes', egg: 'A dozen eggs · for pancakes', plantain: 'Ripe plantains · for fried plantains', bean: 'A can of black beans · for rice and beans' };
 function prodInfo(id) {
@@ -8528,15 +8531,17 @@ function prodInfo(id) {
   const S = SNACK[id]; if (!S) return null;
   return { id, name: S.name, price: S.price, color: S.color, desc: S.desc, stuff: 's:' + id, use: S.ticket ? 'Scratch it from your shopping bag' : `${S.drink ? 'Drink' : 'Eat'} it from your shopping bag · +${S.heal} health` };
 }
-const prodShape = (id) => ['water', 'soda', 'juice', 'milk', 'bean', 'coffee', 'smoothie', 'yogurt', 'sodas'].includes(id) ? 'can' : ['apple', 'mango', 'lime', 'pepper'].includes(id) ? 'ball' : 'box';
+const prodShape = (id) => ['water', 'soda', 'juice', 'milk', 'bean', 'coffee', 'smoothie', 'yogurt', 'sodas', 'energy'].includes(id) ? 'can' : ['apple', 'mango', 'lime', 'pepper'].includes(id) ? 'ball' : 'box';
 const SHELF_SETS = {
   grocery: { aisles: [['rice', 'bean', 'flour', 'cereal'], ['chips', 'crackers', 'popcorn', 'candy'], ['water', 'soda', 'cookies', 'juice']], fridge: ['milk', 'yogurt', 'cheese', 'egg', 'chicken', 'fish', 'icecream'], produce: [['lime', 'mango', 'pepper', 'plantain'], ['apple', 'banana', 'mango', 'lime']], bakery: ['bread', 'tortilla'] },
+  gasmart: { aisles: [['chips', 'jerky', 'candy', 'gum'], ['donut', 'trail', 'popcorn', 'crackers'], ['cookies', 'ticket', 'bread', 'coffee']], fridge: ['water', 'soda', 'energy', 'juice', 'sodas', 'icecream'] },
   mart: { aisles: [['chips', 'crackers', 'popcorn', 'candy'], ['cookies', 'cereal', 'bread', 'banana'], ['coffee', 'ticket', 'yogurt', 'cheese']], fridge: ['water', 'soda', 'juice', 'smoothie', 'icecream', 'sodas'] },
 };
 const SHOP = { cart: null, co: null, grab: null, via: null, corrals: null, mats: {}, geos: {}, told: {}, blockT: 0 };
-const SHOP_KINDS = new Set(['grocery', 'mart']), CART_MAX = { cart: 30, basket: 12 };
+const SHOP_KINDS = new Set(['grocery', 'mart', 'gasmart']), CART_MAX = { cart: 30, basket: 12 };
 const shopRoom = () => (game.inside && SHOP_KINDS.has(game.inside.shop.type) ? game.inside.room : null);
-const shopName = () => (game.inside && game.inside.shop.type === 'mart' ? 'Corner Mart' : 'Mercado Fresco');
+const shopKindName = (s) => (s.type === 'mart' ? 'Corner Mart' : s.type === 'gasmart' ? (s.br && s.br.store) || 'Mini Mart' : 'Mercado Fresco');
+const shopName = () => (game.inside ? shopKindName(game.inside.shop) : 'Mercado Fresco');
 const shopShade = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return c.getHex(); };
 const cartSum = () => (SHOP.cart ? SHOP.cart.items.reduce((a, id) => a + prodInfo(id).price, 0) : 0);
 // a cart from boxes, for the carts waiting by the door and outside
@@ -8654,7 +8659,7 @@ function shopBuild(R, kind) {
 // ---- carts outside every grocery store and corner mart
 function shopCorrals() {
   SHOP.corrals = []; const G = [];
-  for (const s of shopsData) { if (!SHOP_KINDS.has(s.type)) continue; const tx = -s.nz, tz = s.nx, x = s.dx + s.nx * 1.5 + tx * 2.9, z = s.dz + s.nz * 1.5 + tz * 2.9, y = s.y ?? CURB, yaw = Math.atan2(tx, tz);
+  for (const s of shopsData) { if (!SHOP_KINDS.has(s.type)) continue; const tx = -s.nz, tz = s.nx, gm = s.type === 'gasmart', on = gm ? 0.75 : 1.5, ot = gm ? 2.0 : 2.9, x = s.dx + s.nx * on + tx * ot, z = s.dz + s.nz * on + tz * ot, y = s.y ?? CURB, yaw = Math.atan2(tx, tz);
     G.push(...cartBoxes(x, y, z, yaw, 3), boxAt(0.05, 0.9, 0.05, x - tz * 0.36 - tx * 0.75, y + 0.45, z + tx * 0.36 - tz * 0.75, 0x2a6fdb), boxAt(0.05, 0.9, 0.05, x + tz * 0.36 - tx * 0.75, y + 0.45, z - tx * 0.36 - tz * 0.75, 0x2a6fdb));
     SHOP.corrals.push({ x, z, y, s }); }
   if (G.length) { const m = new THREE.Mesh(mergeAll(G.map((g) => { g.deleteAttribute('uv'); return g; })), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m); }
@@ -8694,7 +8699,7 @@ function shopGrab(S) {
 function shopHint() {
   if (game.state !== 'play' || shift.on || player.sit) return '';
   if (SHOP.co) return SHOP.co.ph === 'scan' ? `🧾 Scanning · ${SHOP.co.i}/${SHOP.co.items.length}` : SHOP.co.ph === 'total' ? '🧾 Tap a line to see it · then pay' : SHOP.co.ph === 'paid' ? '🧾 Paid · tap Done' : '';
-  if (!game.inside) { const c = corralNear(); if (c && !BIKE.ride) return !SHOP.cart ? `🛒 Shopping carts for ${c.s.type === 'mart' ? 'Corner Mart' : 'Mercado Fresco'} · tap CART to take one inside` : SHOP.cart.items.length ? '' : '🛒 Tap RETURN to park your cart'; return ''; }
+  if (!game.inside) { const c = corralNear(); if (c && !BIKE.ride) return !SHOP.cart ? `🛒 Shopping carts for ${shopKindName(c.s)} · tap CART to take one inside` : SHOP.cart.items.length ? '' : '🛒 Tap RETURN to park your cart'; return ''; }
   if (!shopRoom()) return '';
   const st = stationNear(); if (st) return st.kind === 'cart' ? (SHOP.cart && SHOP.cart.kind === 'cart' ? (SHOP.cart.items.length ? '' : '🛒 Tap RETURN to put your cart back') : `🛒 Shopping carts · tap CART · room for ${CART_MAX.cart} things`) : (SHOP.cart && SHOP.cart.kind === 'basket' ? (SHOP.cart.items.length ? '' : '🧺 Tap RETURN to put your basket back') : `🧺 Shopping baskets · tap BASKET · room for ${CART_MAX.basket} things`);
   const K = SHOP.cart, L = laneNear(); if (K && K.items.length && L) return `🧾 Checkout ${L.n} · tap CHECKOUT · the cashier scans your ${K.items.length} thing${K.items.length > 1 ? 's' : ''} · $${cartSum()}`;
@@ -12077,6 +12082,7 @@ function enterShop(s) {
     if (s.type === 'hotel') hotelSetCurrent(s);
     if (s.type === 'lighthouse') lhSet(s);
     if (s.type === 'bank') bankSet(s);
+    if (s.type === 'gasmart') gasMartSet(s);
     if (s.type === 'wpark') wsRoomReady();
     if (s.type === 'nbr') nbrSet(s);
     if (s.isle) { const IR = ROOMS.isle; IR.name = s.isleName ? `Your house · ${s.isleName}` : 'Your beach house · Coco Cay'; IR.hello = s.isleName ? `Your house on ${s.isleName} · living room, kitchen and bedrooms · the aqua door in the living room goes to your indoor pool · there's a pool out the back too` : IR.helloCoco; }
@@ -13172,6 +13178,7 @@ function bikeShopItems() { const own = game.bikes || (game.bikes = []), B = BIKE
 ]; }
 // ---- ⛽ gas: every car has a tank (500 miles when it is full) · Sunburst Fuel stations in the city, Saratoga and on every island
 const FUEL_FULL = 500, FUEL_GAL = 16, FUEL_MPG = FUEL_FULL / FUEL_GAL, FUEL_NO = new Set(['bus', 'schoolbus', 'fire', 'ambulance', 'tug']), GAS_BRAND = 'Sunburst Fuel';
+const GAS_BRANDS = [{ key: 'sun', name: 'Sunburst Fuel', short: 'SUNBURST', store: 'Sunburst Mini Mart', hex: 0xff8c00, css: '#ff8c00', ink: '#d9480f', logo: 'sun' }, { key: 'star', name: 'Northstar Petrol', short: 'NORTHSTAR', store: 'Northstar Quick Shop', hex: 0x1c7ed6, css: '#1c7ed6', ink: '#1864ab', logo: 'star' }]; /* two made-up gas brands, each with its own mini mart */
 const FUEL = { save: store.get('fuel', {}) || {}, saveT: 0, warn: null, fill: null, hud: null, btn: null, hintS: null, el: null, b: null };
 const GAS_GRADES = [{ id: 'reg', name: 'Regular', oct: 87, p: 3.89, col: 0x2a9d8f }, { id: 'plus', name: 'Plus', oct: 89, p: 4.19, col: 0x3a86ff }, { id: 'prem', name: 'Premium', oct: 93, p: 4.49, col: 0xd62828 }];
 const GAS = { sites: [], skipped: [] };
@@ -13205,7 +13212,7 @@ function gasTick(dt) {
 function gasAct() {
   const c = player.car; if (!c || fuelOf(c) == null || FUEL.fill || game.state !== 'play') return; initAudio();
   const np = c.speed() < 1.2 ? gasNearPump(c) : null;
-  if (np) { openShopPanel({ type: 'fuel', title: `⛽ ${GAS_BRAND} · pump ${np.P.n}`, outdoor: true, car: c, pump: np.P, site: np.S }); return; }
+  if (np) { openShopPanel({ type: 'fuel', title: `⛽ ${(np.S.br || {}).name || GAS_BRAND} · pump ${np.P.n}`, outdoor: true, car: c, pump: np.P, site: np.S }); return; }
   if (c.fuel <= 0) { openShopPanel({ type: 'fuelhelp', title: '⛽ Out of gas', outdoor: true, car: c }); return; }
   if (gasNearPump(c)) toast('Stop the car next to the pump first'); else toast(`⛽ ${Math.round(c.fuel)} miles of gas left · drive up to a pump at a ⛽ gas station to fill up`, 3200);
 }
@@ -13232,7 +13239,7 @@ function gasMartItems() { return [
   { name: 'Gas for your car', desc: 'Drive your car next to a pump and tap ⛽ FILL UP · you pay right at the pump', price: 0, disabled: true, sw: 0xff8c00, buy: () => null },
 ]; }
 function gasShopNear() { if (game.inside || player.car || !GAS.sites.length) return null; const p = player.pos; for (const S of GAS.sites) { if (Math.abs(p.x - S.x) > 30 || Math.abs(p.z - S.z) > 30) continue; if (Math.hypot(p.x - S.door[0], p.z - S.door[1]) < 2.3 && Math.abs(p.y - S.y) < 2) return S; } return null; }
-const gasShopLbl = () => (BIKE.ride || shopBusy() || !gasShopNear() ? '' : 'SHOP');
+const gasShopLbl = () => ''; /* the mini mart is a real shop now: just walk in the door */
 function gasShopAct() { if (!gasShopLbl()) return false; const S = gasShopNear(); initAudio(); openShopPanel({ type: 'gasmart', title: `⛽ ${GAS_BRAND} Mini Mart · open 24 hours`, outdoor: true, site: S }); return true; }
 function gasStart(c, P, G, gal, cost) {
   closeShopPanel(); if (!c || fuelOf(c) == null || !P) return;
@@ -13249,7 +13256,7 @@ function gasPumpTick(F, dt) {
   if (k < 1 && player.car === c) return;
   c.fuel = Math.min(FUEL_FULL, F.f0 + F.gal * FUEL_MPG); fuelKeep(c); if (c.fuel >= 30) FUEL.warn = null;
   scene.remove(F.hose); F.hose.geometry.dispose(); FUEL.fill = null; gasReadout(''); sfxChime();
-  toast(c.fuel >= FUEL_FULL - 0.5 ? `⛽ Full tank! · ${FUEL_FULL} miles of gas · thanks for stopping at ${GAS_BRAND}` : `⛽ All done · ${Math.round(c.fuel)} miles of gas in your tank`, 3600);
+  toast(c.fuel >= FUEL_FULL - 0.5 ? `⛽ Full tank! · ${FUEL_FULL} miles of gas · thanks for stopping at ${F.P.S && F.P.S.br ? F.P.S.br.name : GAS_BRAND}` : `⛽ All done · ${Math.round(c.fuel)} miles of gas in your tank`, 3600);
 }
 function gasReadout(t) { let el = $('gasRead'); if (!el) { el = document.createElement('div'); el.id = 'gasRead'; document.body.appendChild(el); } el.hidden = !t; if (t) el.innerHTML = t; }
 function gasFree(x, z, hx, hz) { // is this spot empty land with no buildings, trees or roads in it?
@@ -13260,19 +13267,21 @@ function gasBuild() {
   GAS.slabMat = new THREE.MeshStandardMaterial({ color: 0xc9c5bb, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   GAS.lightMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc }); GAS.hoseMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6 });
   const sun = (g, x, y, r) => { g.fillStyle = '#ffd400'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd400'; g.lineWidth = r * 0.22; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); g.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); g.stroke(); } };
-  GAS.fasciaMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, h); sun(g, 44, 32, 13); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST FUEL', 88, 34, 400, 44); }) });
-  GAS.martMat = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, h - 8, w, 8); g.fillStyle = '#d9480f'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, 'MINI MART · OPEN 24 HOURS', w / 2, 30, 480, 36); }) });
-  GAS.priceMat = new THREE.MeshBasicMaterial({ map: canvasTex(256, 320, (g, w, h) => {
-    g.fillStyle = '#1b1c20'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8c00'; g.fillRect(0, 0, w, 86); sun(g, 40, 43, 14); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, 'SUNBURST', 76, 46, 170, 38);
+  const star = (g, x, y, r) => { g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.62 : r * 1.6; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(x, y, r * 0.38, 0, Math.PI * 2); g.fill(); };
+  for (const br of GAS_BRANDS) { const logo = br.logo === 'star' ? star : sun; br.M = {};
+  br.M.fascia = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = br.css; g.fillRect(0, 0, w, h); logo(g, 44, 32, 13); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, br.name.toUpperCase(), 88, 34, 400, 44); }) });
+  br.M.mart = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = br.css; g.fillRect(0, h - 8, w, 8); g.fillStyle = br.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, `${br.store.toUpperCase()} · 24 HOURS`, w / 2, 30, 480, 36); }) });
+  br.M.price = new THREE.MeshBasicMaterial({ map: canvasTex(256, 320, (g, w, h) => {
+    g.fillStyle = '#1b1c20'; g.fillRect(0, 0, w, h); g.fillStyle = br.css; g.fillRect(0, 0, w, 86); logo(g, 40, 43, 14); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; fitText(g, br.short, 76, 46, 170, 38);
     GAS_GRADES.forEach((G, i) => { const y = 124 + i * 70; g.fillStyle = '#' + G.col.toString(16).padStart(6, '0'); g.fillRect(12, y - 24, 10, 48); g.fillStyle = '#fff'; g.font = "800 22px system-ui, sans-serif"; g.textAlign = 'left'; g.fillText(G.name.toUpperCase(), 30, y - 8); g.font = "700 15px system-ui, sans-serif"; g.fillStyle = '#b9c3d6'; g.fillText(`${G.oct} octane`, 30, y + 14); g.fillStyle = '#ffd166'; g.font = "800 40px 'Courier New', monospace"; g.textAlign = 'right'; g.fillText(G.p.toFixed(2), w - 30, y + 2); g.font = "800 16px 'Courier New', monospace"; g.fillText('9', w - 12, y - 10); });
-  }) });
-  const sites = GAS_CITY.map((s) => ({ ...s, name: `${GAS_BRAND} · ${districtAt(s.x, s.z)}` }));
+  }) }); }
+  const sites = GAS_CITY.map((s, i) => { const br = GAS_BRANDS[i % 2], area = districtAt(s.x, s.z); return { ...s, br, area, name: `${br.name} · ${area}` }; });
   for (const [id, x, z, nx, nz] of GAS_SPOTS) {
     const W = 30, D = 26, alongX = Math.abs(nz) > 0.5, hx = alongX ? W / 2 : D / 2, hz = alongX ? D / 2 : W / 2, tx = alongX ? 1 : 0, tz = alongX ? 0 : 1; let at = null;
     for (const o of [0, 9, -9, 18, -18, 27, -27, 36, -36]) if (gasFree(x + tx * o, z + tz * o, hx, hz)) { at = [x + tx * o, z + tz * o]; break; }
     if (!at) { GAS.skipped.push(id); continue; }
     const nm = id === 'sara' ? 'Saratoga' : (DESTS.find((d) => d.id === id) || { name: id }).name;
-    sites.push({ x: at[0], z: at[1], nx, nz, W, D, y: Math.max(0, terrainH(at[0], at[1])), name: `${GAS_BRAND} · ${nm}` });
+    const br = GAS_BRANDS[sites.length % 2]; sites.push({ x: at[0], z: at[1], nx, nz, W, D, y: Math.max(0, terrainH(at[0], at[1])), br, area: nm, name: `${br.name} · ${nm}` });
   }
   for (const S of sites) gasStation(S);
 }
@@ -13287,22 +13296,22 @@ function gasStation(S) {
     B(0, v, il, 0.22, 1.3, 0, 0xd9d4c7, true);
     for (const e of [-1, 1]) B(e * (il / 2 + 0.35), v, 0.28, 0.95, 0.28, 0, 0xffc300, true);
     for (let k = 0; k < nP; k++) {
-      const u = (k - (nP - 1) / 2) * 4; B(u, v, 0.9, 1.75, 0.55, 0.22, 0xf4f1ea, true); B(u, v, 0.98, 0.3, 0.62, 1.97, 0xff8c00);
+      const u = (k - (nP - 1) / 2) * 4; B(u, v, 0.9, 1.75, 0.55, 0.22, 0xf4f1ea, true); B(u, v, 0.98, 0.3, 0.62, 1.97, S.br.hex);
       for (const s of [-1, 1]) { B(u, v + s * 0.285, 0.52, 0.34, 0.02, 1.32, 0x1d2c3f); B(u - 0.32, v + s * 0.3, 0.14, 0.36, 0.08, 0.82, 0x15161a); GAS_GRADES.forEach((Gd, j) => B(u + 0.05 + j * 0.15, v + s * 0.285, 0.1, 0.08, 0.02, 1.12, Gd.col)); }
-      const [x, z] = P(u, v); S.pumps.push({ x, z, y, n: ++n });
+      const [x, z] = P(u, v); S.pumps.push({ x, z, y, n: ++n, S });
     }
   }
   for (const v of [vA, vB]) for (const e of [-1, 1]) B(e * (il / 2 + 1.1), v, 0.45, 5.2, 0.45, 0, 0xf4f1ea, true);
-  B(0, 11, cw, 0.75, 14.8, 5.2, 0xff8c00); B(0, 11, cw - 0.3, 0.08, 14.5, 5.95, 0xf4f1ea); B(0, 11, cw - 0.2, 0.1, 14.6, 5.1, 0xf4f1ea);
+  B(0, 11, cw, 0.75, 14.8, 5.2, S.br.hex); B(0, 11, cw - 0.3, 0.08, 14.5, 5.95, 0xf4f1ea); B(0, 11, cw - 0.2, 0.1, 14.6, 5.1, 0xf4f1ea);
   for (const v of [vA, vB]) B(0, v, il + 2, 0.04, 2.4, 5.06, 0, false, L);
-  for (const [u, v, w, d] of [[0, 3.6, cw, 0], [0, 18.4, cw, 1]]) plane(GAS.fasciaMat, u, v + (d ? 0.03 : -0.03), Math.min(w * 0.62, 12), 0.6, 5.575, !!d);
+  for (const [u, v, w, d] of [[0, 3.6, cw, 0], [0, 18.4, cw, 1]]) plane(S.br.M.fascia, u, v + (d ? 0.03 : -0.03), Math.min(w * 0.62, 12), 0.6, 5.575, !!d);
   const kv0 = 20.5, kd = D - 0.6 - kv0, kw = Math.min(W - 6, 14), kv = kv0 + kd / 2;
-  B(0, kv, kw, 3.4, kd, 0, 0xf4f1ea, true); B(0, kv, kw + 0.3, 0.38, kd + 0.3, 3.4, 0xff8c00); B(-kw / 4, kv0 - 0.03, kw / 2 - 1, 1.6, 0.06, 0.9, 0x2c4a5e); B(kw / 4, kv0 - 0.03, 1.6, 2.3, 0.06, 0, 0x18b3a6); B(kw / 4, kv0 - 0.05, 1.3, 1.2, 0.04, 0.95, 0x9ad0ff);
+  B(0, kv, kw, 3.4, kd, 0, 0xf4f1ea, true); B(0, kv, kw + 0.3, 0.38, kd + 0.3, 3.4, S.br.hex); B(-kw / 4, kv0 - 0.03, kw / 2 - 1, 1.6, 0.06, 0.9, 0x2c4a5e); B(kw / 4, kv0 - 0.03, 1.6, 2.3, 0.06, 0, 0x18b3a6); B(kw / 4, kv0 - 0.05, 1.3, 1.2, 0.04, 0.95, 0x9ad0ff);
   B(-kw / 2 + 1, kv0 - 0.9, 1.5, 0.95, 0.8, 0, 0xffffff, true); B(-kw / 2 + 1, kv0 - 1.31, 1.2, 0.2, 0.02, 0.55, 0x3a86ff);
-  plane(GAS.martMat, 0, kv0 - 0.05, Math.min(kw * 0.7, 9), 0.55, 2.95); S.door = P(kw / 4, kv0 - 1.3);
+  plane(S.br.M.mart, 0, kv0 - 0.05, Math.min(kw * 0.7, 9), 0.55, 2.95); S.door = P(kw / 4, kv0 - 1.3); { const [ex, ez] = P(kw / 4, kv0 - 0.02); S.shop = { dx: ex, dz: ez, nx: fx, nz: fz, type: 'gasmart', name: `${S.br.store} · ${S.area}`, y: y + 0.04, br: S.br, site: S }; shopsData.push(S.shop); }
   B(-(W / 2 - 1.4), 18, 0.7, 1.4, 0.6, 0, 0x2a6fdb, true); B(-(W / 2 - 1.4), 18.31, 0.4, 0.2, 0.02, 1.05, 0xffffff);
   const pu = W / 2 - 1.8; B(pu, 1.1, 0.35, 5.2, 0.35, 0, 0x6c757d, true); B(pu, 1.1, 2.5, 3.0, 0.36, 3.0, 0x2b2b30);
-  plane(GAS.priceMat, pu, 1.1 - 0.19, 2.3, 2.85, 4.5); plane(GAS.priceMat, pu, 1.1 + 0.19, 2.3, 2.85, 4.5, true);
+  plane(S.br.M.price, pu, 1.1 - 0.19, 2.3, 2.85, 4.5); plane(S.br.M.price, pu, 1.1 + 0.19, 2.3, 2.85, 4.5, true);
   const m = new THREE.Mesh(mergeAll(G), vcolMat); m.castShadow = true; m.receiveShadow = true; scene.add(m);
   scene.add(new THREE.Mesh(mergeAll(L), GAS.lightMat));
   GAS.sites.push(S);
@@ -23083,6 +23092,52 @@ function cashPop(amt, out) {
   el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(payPop.t); payPop.t = setTimeout(() => el.classList.remove('show'), 2600);
 }
 buildBank(ROOMS.bank);
+// ---- ⛽ the walk-in mini mart at every gas station: take a cart or a basket, grab snacks off the shelves, hot food and slushies on the right, pay at the counter
+ROOMS.gasmart = { name: 'Mini Mart', cx: 5500, cz: 400, w: 18, d: 14, H: 4.8, hello: 'Mini Mart' };
+const GAS_SIGNS = {};
+function buildGasMart(R) {
+  buildRoom(R, checkerTex, 0xf4f1ea); const { cx, cz, w, d } = R, P = R.parts;
+  for (const x of [cx - 6, cx - 2.5, cx + 1]) { P.push(boxAt(1.0, 1.9, 6, x, IY + 0.95, cz - 1, 0x9aa3ab)); R.obst.push({ minX: x - 0.55, maxX: x + 0.55, minZ: cz - 4.05, maxZ: cz + 2.05 }); }
+  P.push(boxAt(w - 2, 2.5, 0.9, cx, IY + 1.25, cz - d / 2 + 0.65, 0xe8e8e8)); R.group.add(new THREE.Mesh(boxAt(w - 2.6, 2.0, 0.05, cx, IY + 1.3, cz - d / 2 + 1.12), fridgeMat));
+  R.obst.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz - d / 2 + 1.2 });
+  // the pay counter, with lottery tickets and a little candy rack
+  P.push(boxAt(1.2, 1.05, 4, cx + 6, IY + 0.525, cz + 2.4, 0x3d4550), boxAt(1.4, 0.08, 4.2, cx + 6, IY + 1.09, cz + 2.4, 0xdedad2), boxAt(0.5, 0.35, 0.4, cx + 6, IY + 1.3, cz + 1.6, 0x222831));
+  P.push(boxAt(0.5, 0.5, 0.9, cx + 5.55, IY + 1.38, cz + 4.0, 0xffd43b), boxAt(0.3, 0.9, 1.2, cx + 8.6, IY + 1.6, cz + 2.4, 0x9b5de5));
+  R.obst.push({ minX: cx + 5.35, maxX: cx + w / 2, minZ: cz + 0.35, maxZ: cz + 4.45 });
+  R.counters.push({ x: cx + 4.7, z: cz + 2.4, type: 'mart', title: R.name, manual: true });
+  // hot food on the right wall: a slushie machine, a coffee bar and a hot dog roller
+  const fx0 = cx + 7.55, fx1 = cx + w / 2, fz0 = cz - 5.6, fz1 = cz - 0.4, fxm = (fx0 + fx1) / 2;
+  P.push(boxAt(fx1 - fx0, 1.0, fz1 - fz0, fxm, IY + 0.5, (fz0 + fz1) / 2, 0x3d4550), boxAt(fx1 - fx0 + 0.1, 0.06, fz1 - fz0 + 0.1, fxm, IY + 1.03, (fz0 + fz1) / 2, 0xdedad2));
+  R.obst.push({ minX: fx0 - 0.05, maxX: fx1, minZ: fz0, maxZ: fz1 });
+  P.push(boxAt(0.95, 0.5, 1.35, fxm + 0.1, IY + 1.31, cz - 4.55, 0xf1f3f5));
+  [0x3a86ff, 0xff006e, 0x8ac926].forEach((c, k) => { const z = cz - 4.55 + (k - 1) * 0.42; P.push(colorize(new THREE.CylinderGeometry(0.17, 0.17, 0.6, 12).translate(fxm + 0.05, IY + 1.86, z), c), colorize(new THREE.CylinderGeometry(0.19, 0.19, 0.07, 12).translate(fxm + 0.05, IY + 2.2, z), 0xffffff), boxAt(0.12, 0.1, 0.1, fxm - 0.36, IY + 1.45, z, 0x2b2f36)); });
+  P.push(boxAt(0.7, 0.85, 0.75, fxm + 0.15, IY + 1.48, cz - 2.95, 0x2b2f36), boxAt(0.05, 0.12, 0.3, fxm - 0.22, IY + 1.6, cz - 2.95, 0xff3b30), boxAt(0.22, 0.05, 0.6, fxm + 0.15, IY + 1.08, cz - 2.95, 0x6b4226));
+  for (let k = 0; k < 4; k++) P.push(colorize(new THREE.CylinderGeometry(0.06, 0.05, 0.13, 8).translate(fxm - 0.3, IY + 1.13 + k * 0.11, cz - 2.35), 0xf8f9fa));
+  P.push(boxAt(0.8, 0.12, 1.1, fxm, IY + 1.12, cz - 1.35, 0xadb5bd));
+  for (let k = 0; k < 7; k++) P.push(colorize(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 8).rotateZ(Math.PI / 2).translate(fxm, IY + 1.22, cz - 1.78 + k * 0.145), 0xc0603a));
+  P.push(boxAt(0.04, 0.42, 1.1, fx0 + 0.12, IY + 1.42, cz - 1.35, 0xdff3ff));
+  roomText(R, 'HOT FOOD · SLUSHIES · COFFEE', '#e8590c', fx1 - 0.03, IY + 2.9, (fz0 + fz1) / 2, 4.8, 0.55, -Math.PI / 2);
+  R.counters.push({ x: cx + 6.75, z: cz - 2.95, type: 'gasmart', title: 'Hot food · slushies · coffee', r: 1.15 });
+  // a shelf of car things by the door
+  P.push(boxAt(0.8, 1.4, 2.2, cx - 8.5, IY + 0.7, cz - 2.2, 0x9aa3ab)); R.obst.push({ minX: cx - w / 2, maxX: cx - 8.05, minZ: cz - 3.35, maxZ: cz - 1.05 });
+  for (const [y, c] of [[0.35, 0x2b2f36], [0.8, 0x1c7ed6], [1.25, 0xffd43b]]) for (let k = 0; k < 5; k++) P.push(boxAt(0.2, 0.3, 0.22, cx - 8.05, IY + y + 0.12, cz - 3.0 + k * 0.4, c));
+  roomText(R, 'CAR STUFF', '#1f3a6b', cx - 8.96, IY + 1.9, cz - 2.2, 2.0, 0.4, Math.PI / 2);
+  R.spots = [[cx - 4.2, cz - 1], [cx - 0.8, cz - 1], [cx + 2.8, cz - 3], [cx - 3, cz + 5.2], [cx + 5.8, cz - 3]]; addVisitor(R, cx - 4.2, cz, 'walk'); addVisitor(R, cx + 2.8, cz - 2, 'walk');
+  R.clerk0 = addClerk(R, cx + 7.2, cz + 2.4, -Math.PI / 2, { skin: 0xc68642, shirt: 0x24324a, pants: 0x222222, shoes: 0x111111, hair: 0x2b1a0e, shades: false, shorts: false });
+  addRestroom(R, R.parts, cx - 9, cx - 5.6, cz + 3.6, cz + 7, 'e');
+  shopBuild(R, 'gasmart');
+  R.sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.85), new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.5, 1.5, 1.5) })); R.sign.position.set(cx, IY + 4.25, cz - d / 2 + 0.03); R.group.add(R.sign);
+  R.stripe = new THREE.Mesh(mergeAll([boxAt(w - 0.1, 0.3, 0.04, cx, IY + 3.35, cz - d / 2 + 0.03), boxAt(w - 0.1, 0.3, 0.04, cx, IY + 3.35, cz + d / 2 - 0.03), boxAt(0.04, 0.3, d - 0.1, cx - w / 2 + 0.03, IY + 3.35, cz), boxAt(0.04, 0.3, d - 0.1, cx + w / 2 - 0.03, IY + 3.35, cz)].map((g) => { g.deleteAttribute('color'); return g; })), new THREE.MeshBasicMaterial({ color: 0xff8c00 })); R.group.add(R.stripe);
+  finishRoom(R, 'OPEN 24 HOURS', '#2a9d8f');
+}
+buildGasMart(ROOMS.gasmart);
+function gasMartSet(s) {
+  const br = s.br || GAS_BRANDS[0], R = ROOMS.gasmart;
+  if (!GAS_SIGNS[br.key]) GAS_SIGNS[br.key] = textTex(br.store.toUpperCase(), 1024, 121, br.css);
+  R.sign.material.map = GAS_SIGNS[br.key]; R.sign.material.needsUpdate = true; R.stripe.material.color.setHex(br.hex);
+  R.name = br.store; R.hello = `${br.store} · ${br.name} · take a cart or a basket by the door and grab snacks off the shelves · hot food, slushies and coffee on the right · pay at the counter`;
+  for (const ct of R.counters) if (ct.type === 'gasmart') ct.title = `${br.store} · hot food, slushies and coffee`;
+}
 
 // ---------------------------------------------------------------- boot
 let starterCar = null;
