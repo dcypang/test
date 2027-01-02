@@ -2879,11 +2879,12 @@ function leaveRide(x, z, msg) {
 }
 function rideAction() {
   const r = transit.ride; if (!r) return;
+  if (r.kind === 'mom') { momSkip(); return; }
   if (r.kind === 'bus') { if (r.bus.wait > 0 && r.bus.at) leaveRide(r.bus.at.px, r.bus.at.pz, `${r.bus.at.name} · thanks for riding`); else { r.off = true; toast('Getting off at the next stop', 2000); } }
   else { fadeFlash('Arriving…', 0.7); taxiArrive(); }
 }
 function rideHint() {
-  const r = transit.ride; if (r.kind === 'bus') { const here = r.bus.wait > 0 && r.bus.at, [ns] = nextStopAfter(r.bus.s + 0.5); return r.offAt && !(here && r.bus.at === r.offAt) ? `Bus · you'll get off at ${r.offAt.name} · ${TOUCH ? 'GET OFF to leave sooner' : 'F to leave sooner'}` : here ? `Bus · stopped at ${r.bus.at.name} · next: ${ns.name} · ${TOUCH ? 'GET OFF to step out here' : 'F to step out here'}` : r.off ? `Getting off at ${ns.name}` : `Bus · next stop: ${ns.name} · ${TOUCH ? 'tap GET OFF' : 'press F to get off'}`; }
+  const r = transit.ride; if (r.kind === 'mom') return momHint(); if (r.kind === 'bus') { const here = r.bus.wait > 0 && r.bus.at, [ns] = nextStopAfter(r.bus.s + 0.5); return r.offAt && !(here && r.bus.at === r.offAt) ? `Bus · you'll get off at ${r.offAt.name} · ${TOUCH ? 'GET OFF to leave sooner' : 'F to leave sooner'}` : here ? `Bus · stopped at ${r.bus.at.name} · next: ${ns.name} · ${TOUCH ? 'GET OFF to step out here' : 'F to step out here'}` : r.off ? `Getting off at ${ns.name}` : `Bus · next stop: ${ns.name} · ${TOUCH ? 'tap GET OFF' : 'press F to get off'}`; }
   return `Taxi to ${r.dest.name} · ${Math.max(0, Math.round((r.path.len - r.s) / 16))} s · ${TOUCH ? 'tap SKIP to arrive now' : 'press F to skip'}`;
 }
 function taxiPlan(rk, dest) {
@@ -2912,6 +2913,7 @@ function taxiArrive() {
 }
 function updateRide(dt) {
   const r = transit.ride;
+  if (r.kind === 'mom') { player.pos.set(r.v.pos.x, r.v.y + 1, r.v.pos.z); return; }
   if (r.kind === 'bus') { const b = r.bus; player.pos.set(b.v.pos.x, b.v.y + 1, b.v.pos.z); if ((r.off || (r.offAt && b.at === r.offAt)) && b.wait > 0 && b.at) leaveRide(b.at.px, b.at.pz, `${b.at.name} · thanks for riding`); return; }
   const rem = r.path.len - r.s, [x0, z0] = pathAt(r.path, r.s), [x1, z1] = pathAt(r.path, r.s + 6), [x2, z2] = pathAt(r.path, r.s + 14), turn = Math.abs(angDiff(Math.atan2(x1 - x0, z1 - z0), Math.atan2(x2 - x1, z2 - z1)));
   let want = turn > 0.15 ? 8 : 17; want = Math.min(want, Math.max(1.5, rem * 0.5)); r.spd = damp(r.spd, want, 1.8, dt); r.s = Math.min(r.path.len, r.s + r.spd * dt);
@@ -6031,7 +6033,7 @@ const srWindow = () => game.tod >= 7.5 && game.tod < 14 && !isWeekend();
 const srAtSchool = () => SR.st === 'school';
 const srWaiting = () => SR.st === 'school' && game.tod >= 15 && game.tod < 17;
 const srWithMe = () => (fam.out ? fam.list.filter((m) => m.kid && !m.away) : []);
-function srSave() { store.set('schoolRun', { day: SR.day, st: SR.st === 'car' ? 'home' : SR.st === 'ride' ? 'done' : SR.st, school: SR.school }); }
+function srSave() { store.set('schoolRun', { day: SR.day, st: SR.st === 'car' ? 'home' : SR.st === 'ride' ? 'done' : SR.st === 'mom' ? 'school' : SR.st, school: SR.school }); }
 function srInit() { const s = store.get('schoolRun', null); SR.day = srDay(); if (s && s.day === SR.day) { SR.st = s.st; SR.school = s.school || 0; } else SR.st = 'home'; }
 const srHomeShop = () => shopsData.find((s) => s.type === 'home' && (s.beaumont ? ROOMS.ranch : ROOMS.home) === famRoom());
 function srNearSchool(x, z) { let b = 0, bd = 1e9; SCHOOLS.forEach((S, i) => { if (!S.drop) return; const d = Math.hypot(S.x - x, S.z - z); if (d < bd) { bd = d; b = i; } }); return b; }
@@ -6106,7 +6108,7 @@ function srWaitTick(dt) {
 }
 // school backpacks on the kids
 function srPackTick() {
-  const want = (SR.st === 'home' && srWindow()) || SR.st === 'car' || SR.st === 'ride' || srWaiting();
+  const want = (SR.st === 'home' && srWindow()) || SR.st === 'car' || SR.st === 'mom' || SR.st === 'ride' || srWaiting() || srKids().some((q) => q.busy === 'run');
   srKids().forEach((m, i) => {
     let b = SR.packs.get(m), on = want || SR.walk.some((w) => w.m === m);
     if (on && !b) { const B = bpList()[[0, 1, 2, 7][i % 4]], T = []; packParts(T, { bag: B.hex, packAcc: B.acc, packStyle: B.style }); b = new THREE.Mesh(mergeAll(T), humanMat); b.castShadow = true; m.h.spine.add(b); SR.packs.set(m, b); }
@@ -6123,7 +6125,7 @@ function srTick(dt) {
   if (playing && isWeekend() && game.tod >= 7.5 && game.tod < 12 && SR.told !== SR.day + 'w' && !SR.weekendSaid) { SR.told = SR.day + 'w'; const nm = game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and '); toast(`🎉 It's ${CAL_DAYS_LONG[gameDate().getDay()]} · the weekend! No school today · ${nm} can sleep in and play · take them to a park to play on the slides`, 6500); }
   if (playing && SR.st === 'home' && srWindow() && SR.told !== SR.day + 'r') {
     SR.told = SR.day + 'r'; const n = K.length ? famNames(K) : game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and '), more = game.family.filter((d) => d.role === 'kid').length > 1;
-    toast(game.inside && game.inside.room === famRoom() ? `🎒 School day! ${n} put on ${more ? 'their backpacks' : 'a backpack'} · walk out the front door and ${more ? 'they come' : 'comes'} with you · drive to school by 8:30 and stop in the DROP OFF lane` : `🎒 School day! ${n} ${more ? 'are' : 'is'} ready at home with ${more ? 'their backpacks' : 'a backpack'} · go home and drive ${more ? 'them' : 'them'} to school`, 6000);
+    toast(game.inside && game.inside.room === famRoom() ? `🎒 School day! ${n} put on ${more ? 'their backpacks' : 'a backpack'} · walk out the front door and ${more ? 'they come' : 'comes'} with you · drive to school by 8:30 and stop in the DROP OFF lane${game.family.some((d) => d.role === 'partner') ? ` · or stay home and ${momName()} drives them at 7:45` : ''}` : `🎒 School day! ${n} ${more ? 'are' : 'is'} ready at home with ${more ? 'their backpacks' : 'a backpack'} · go home and drive ${more ? 'them' : 'them'} to school`, 6000);
   }
   if (playing && SR.st === 'school' && game.tod >= 15 && game.tod < 17 && SR.told !== SR.day + 'p') { SR.told = SR.day + 'p'; toast(`🔔 School's out! ${game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and ')} ${game.family.filter((d) => d.role === 'kid').length > 1 ? 'wait' : 'waits'} by the door of ${SCHOOLS[SR.school].name} · stop in the DROP OFF lane to pick them up (by 5 PM)`, 6000); }
   if (SR.st === 'school' && (game.tod >= 17 || game.tod < 7)) { SR.st = 'done'; srSave(); for (const m of K) if (m.away === true) { m.srShow = false; m.h.root.visible = false; } if (playing) toast(`🚌 ${game.family.filter((d) => d.role === 'kid').map((d) => d.name).join(' and ')} rode the school bus home`, 4000); }
@@ -6153,6 +6155,8 @@ function srHint() {
   return '';
 }
 function srStatus(m) {
+  if (SR.st === 'mom') return `Riding to school with ${momName()}`;
+  if (m && m.busy === 'run') return `Riding home from school with ${momName()}`;
   if (SR.st === 'school') return inClass() ? 'At school · in class until 3:00' : srWaiting() ? 'Waiting by the school door for a ride home' : game.tod < 8.5 ? 'At school · class starts at 8:30' : 'At school';
   if (m && m.mode === 'out' && SR.st === 'car') return 'Going to school with you';
   if (m && m.mode === 'out' && SR.st === 'ride') return 'Riding home from school with you';
@@ -7428,7 +7432,7 @@ function myHome(P, G, M4, place) {
 }
 const mainHome = () => shopsData.find((sp) => sp.type === 'home' && sp.beaumont) || shopsData.find((sp) => sp.type === 'home' && !sp.beaumont);
 function homeCarsEnsure() { if (ISLE_HOME.door && !vehicles.some((v) => v.homeCar === 'isle')) { const [x, z] = ISLE_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('hatch', 0xff7f6b); v.place(x, z, ISLE_HOME.yaw); v.keep = true; v.homeCar = 'isle'; }
-  if (HILL_HOME.park && !vehicles.some((v) => v.homeCar === 'hill')) { const [x, z] = HILL_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('cabrio', 0x2a9d8f); v.place(x, z, HILL_HOME.yaw); v.keep = true; v.homeCar = 'hill'; }
+  if (HILL_HOME.park && !vehicles.some((v) => v.homeCar === 'hill')) { const [x, z] = HILL_HOME.gpark || HILL_HOME.park; for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle('cabrio', 0x2a9d8f); v.place(x, z, HILL_HOME.yaw); v.keep = true; v.homeCar = 'hill'; }
   if (!MY_HOME.W) return; for (const [t, col, lx, lz] of [['ecross', 0xf2f2f0, 10.0, 0.5], ['lux7', 0x1b1f27, 12.8, 0.3]]) if (!vehicles.some((v) => v.homeCar === t)) { const [x, z] = MY_HOME.W(lx, lz); for (const q of [...vehicles]) if (q !== player.car && q.driver === null && !q.keep && Math.hypot(q.pos.x - x, q.pos.z - z) < 3) q.dispose(); const v = new Vehicle(t, col); v.place(x, z, 0); v.keep = true; v.homeCar = t; } }
 function applyHomeNum() {
   const n = String(store.get('homeNum', '') || '').trim().slice(0, 8), H = MY_HOME, mine = SARA_HOMES.find((h) => h.mine); H.num = n || null; drawHomePlate(H.num);
@@ -8431,7 +8435,7 @@ function sitDown(st) {
   if (st.bed) toast(TOUCH ? 'Tap SLEEP to choose when to wake up' : 'Press Space to sleep');
 }
 function standUp() {
-  const st = player.sit; if (!st) return; if (st.rdine) restStand(st); st.taken = null; player.sit = null; if (game.eat) { game.eat = null; refreshDishes(); } if (game.tvWatch) { game.tvWatch = false; if (tvState.ch === 4) radioOn(false); }
+  const st = player.sit; if (!st) return; if (st.piano) pianoStop(true); if (st.rdine) restStand(st); st.taken = null; player.sit = null; if (game.eat) { game.eat = null; refreshDishes(); } if (game.tvWatch) { game.tvWatch = false; if (tvState.ch === 4) radioOn(false); }
   player.pos.set(st.out[0], IY + st.y, st.out[1]); player.h.root.rotation.set(0, player.yaw, 0, 'YXZ'); shopCD = Math.max(shopCD, 0.4);
 }
 function addVisitor(R, x, z, mode, suitcase, yaw) {
@@ -9768,6 +9772,7 @@ function buildRanch(R) {
   R.famIdle = [0, 1, 2, 3, 8, 10, 12];
   R.famSeats = R.seats.filter((st) => !st.toilet && !st.bed);
   for (const st of R.famSeats) { let bi = 0, bd = 1e9; for (const n of R.famNodes) { const dd = Math.hypot(n.x - st.out[0], n.z - st.out[1]); if (dd < bd) { bd = dd; bi = n.i; } } st.famNode = bi; if (!st.tv && !st.dine && st.x < cx - 2) st.famTv = true; }
+  pianoAdd(R, cx - 5.6, cz + 7.62, Math.PI, R === ROOMS.hill ? 'white' : R === ROOMS.isle ? 'red' : 'black');
   poolDoor(R, P, cx - 12.96, cz + 6.2, Math.PI / 2);
   R.hello = 'Your home on Beaumont Avenue · everything is on one floor: living room, kitchen, the bedrooms down the hall · the door by the kitchen goes to the garage · the aqua door in the living room goes to your indoor pool';
   finishRoom(R, 'HOME SWEET HOME', '#c8372d');
@@ -9842,6 +9847,7 @@ function buildHome(R) {
   for (const sx of [cx + 7.1, cx + 8.4, cx + 9.7]) seat(sx, cz + 3.4, 0, 0.5, Math.PI).tv = true;
   armchair(cx + 4.2, cz + 0.8, 0, Math.PI / 2, 0xffc857);
   plant(X1 - 0.6, Z1 - 0.6, 0); plant(SX1 + 0.6, Z1 - 0.6, 0); win(X1 - 0.03, 1.6, cz + 2, -Math.PI / 2, 2.4);
+  pianoAdd(R, cx + 10.65, cz - 1.15, -Math.PI / 2, 'black');
   P.push(boxAt(1.6, 0.02, 1, cx, IY + 0.01, Z1 - 0.9, 0x6e4a2d));
   roomText(R, 'CASA SOLANO', '#c8372d', cx - 2.6, IY + 2.5, Z1 - 0.03, 2.6, 0.4, Math.PI);
   { const tex = canvasTex(384, 128, (g) => { [['#ffb37a', '#ff7aa8'], ['#9ad8f2', '#2be0cf'], ['#ffd36e', '#ff9f43']].forEach(([a, b], i) => { const x = i * 128 + 6, gr = g.createLinearGradient(0, 6, 0, 122); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(x, 6, 116, 116); g.fillStyle = '#1f6fb2'; g.fillRect(x, 88, 116, 34); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(x + 90, 32, 12, 0, 7); g.fill();
@@ -11049,22 +11055,38 @@ function plateDraw(g, i) {
   g.strokeStyle = sp ? '#9b1c1c' : '#1f3a6b'; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, 250, 58);
   g.fillStyle = '#e8590c'; g.beginPath(); g.arc(x + 20, y + 14, 6, 0, Math.PI * 2); g.fill();
   g.fillStyle = sp ? '#9b1c1c' : '#c92a2a'; g.font = "800 12px 'Arial Black', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i === 0 ? '★ SOLANO ★' : 'SOLANO', x + 128, y + 12);
-  g.fillStyle = sp ? '#6a0c0c' : '#0b1f44'; g.strokeStyle = g.fillStyle; g.lineWidth = 2.2; g.lineJoin = 'round'; let fs = 46; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; while (g.measureText(txt).width > 238 && fs > 16) { fs -= 2; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; }
-  g.fillText(txt, x + 128, y + 40.5); g.strokeText(txt, x + 128, y + 40.5); g.restore();
+  g.fillStyle = sp ? '#6a0c0c' : '#0b1f44'; g.strokeStyle = g.fillStyle; g.lineWidth = 2.2; g.lineJoin = 'round'; let fs = 40; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; while (g.measureText(txt).width > 238 && fs > 16) { fs -= 2; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; }
+  g.fillText(txt, x + 128, y + 44); g.strokeText(txt, x + 128, y + 44); g.restore();
 }
-PLATE.tex = canvasTex(1024, 512, (g) => { for (let i = 0; i < 32; i++) plateDraw(g, i); });
+// the top line of every plate says where the car is from: Solano, Saratoga, the Space Coast or one of the islands
+PLATE.rg = Object.keys(COUNTRY);
+function plateStrip(g, j) {
+  const r = j >> 1, mine = j & 1, C = COUNTRY[PLATE.rg[r]], x = (j % 4) * 256, y = 512 + Math.floor(j / 4) * 24;
+  g.save(); g.beginPath(); g.rect(x, y, 256, 24); g.clip(); g.fillStyle = '#f6f6f2'; g.fillRect(x, y, 256, 24);
+  const grd = g.createLinearGradient(x, y, x, y + 24); grd.addColorStop(0, 'rgba(255,190,90,.23)'); grd.addColorStop(1, 'rgba(255,190,90,.04)'); g.fillStyle = grd; g.fillRect(x, y, 256, 24);
+  g.fillStyle = '#e8590c'; g.beginPath(); g.arc(x + 11, y + 11, 4.5, 0, Math.PI * 2); g.fill();
+  const txt = (mine ? '★ ' : '') + C.name.toUpperCase() + (mine ? ' ★' : ''); let fs = 20; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; while (g.measureText(txt).width * 0.78 > 212 && fs > 10) { fs -= 1; g.font = `800 ${fs}px 'Arial Black', Arial, sans-serif`; }
+  g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(x + 130, y + 11.5); g.scale(0.78, 1); g.fillText(txt, 0, 0); g.restore(); /* the strip is drawn a little shorter on the plate, so the letters are drawn a little narrower here */
+}
+PLATE.tex = canvasTex(1024, 1024, (g) => { for (let i = 0; i < 32; i++) plateDraw(g, i); for (let j = 0; j < PLATE.rg.length * 2; j++) plateStrip(g, j); });
 PLATE.tex.wrapS = PLATE.tex.wrapT = THREE.ClampToEdgeWrapping; PLATE.tex.anisotropy = 4;
 PLATE.mat = new THREE.MeshStandardMaterial({ map: PLATE.tex, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveMap: PLATE.tex, emissiveIntensity: 0.28 });
 function plateCell(v) { if (carKey(v)) return 0; /* your own cars: home cars, the pink sports car, cars you bought, your taxi */ const t = v.type; if (t === 'police') return 28; if (t === 'taxi') return 29; if (t === 'bus' || t === 'schoolbus') return 30; if (t === 'fire' || t === 'ambulance') return 31; return 1 + (v.plateN % 26); }
-function plateGeo(type, cell, frontOnly, lidY) {
-  const k = type + ':' + cell + (frontOnly ? ':f' : '') + (lidY !== undefined ? ':l' + lidY.toFixed(3) : ''); if (PLATE.geo[k]) return PLATE.geo[k];
-  const G = carGeo(type), u0 = (cell % 4) / 4 + 0.002, u1 = u0 + 0.246, v1 = 1 - Math.floor(cell / 4) / 8 - 0.002, v0 = v1 - 0.121, pos = [], uv = [], nrm = [], idx = [];
-  const quad = (y, z, s) => { const w = 0.36, h = 0.088, /* about 28 by 7 inches: big enough to read from a few cars away */ b = pos.length / 3; pos.push(-w * s, y - h, z, w * s, y - h, z, w * s, y + h, z, -w * s, y + h, z); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let q = 0; q < 4; q++) nrm.push(0, 0, s); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+function plateGeo(type, cell, frontOnly, lidY, strip = 0) {
+  const k = type + ':' + cell + ':' + strip + (frontOnly ? ':f' : '') + (lidY !== undefined ? ':l' + lidY.toFixed(3) : ''); if (PLATE.geo[k]) return PLATE.geo[k];
+  const G = carGeo(type), u0 = (cell % 4) / 4 + 0.002, u1 = u0 + 0.246, v1 = 1 - Math.floor(cell / 4) / 16 - 0.001, v0 = v1 - 0.0605, pos = [], uv = [], nrm = [], idx = [];
+  const su0 = (strip % 4) / 4 + 0.002, su1 = su0 + 0.246, sv1 = 1 - (512 + Math.floor(strip / 4) * 24) / 1024 - 0.0008, sv0 = sv1 - 22.4 / 1024;
+  const quad = (y, z, s) => { const w = 0.36, h = 0.088, /* about 28 by 7 inches: big enough to read from a few cars away */ b = pos.length / 3; pos.push(-w * s, y - h, z, w * s, y - h, z, w * s, y + h, z, -w * s, y + h, z); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let q = 0; q < 4; q++) nrm.push(0, 0, s); idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    /* the place name along the top, just in front of the plate */ const sw = w * 0.952, yt = y + h - h * 2 * (5.5 / 64), yb = y + h - h * 2 * (23 / 64), zz = z + s * 0.002, c = pos.length / 3; pos.push(-sw * s, yb, zz, sw * s, yb, zz, sw * s, yt, zz, -sw * s, yt, zz); uv.push(su0, sv0, su1, sv0, su1, sv1, su0, sv1); for (let q = 0; q < 4; q++) nrm.push(0, 0, s); idx.push(c, c + 1, c + 2, c, c + 2, c + 3); };
   if (lidY !== undefined) quad(lidY, -0.057, -1); else { quad(G.plateF[0], G.plateF[1], 1); if (!frontOnly) quad(G.plateR[0], G.plateR[1], -1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
   return (PLATE.geo[k] = g);
 }
-function plateFix(v) { if (!v.plateM) return; const c = plateCell(v); if (v.plateM.userData.cell !== c || v.plateM.userData.fo !== !!v.lid) { v.plateM.geometry = plateGeo(v.type, c, !!v.lid); v.plateM.userData.cell = c; v.plateM.userData.fo = !!v.lid; if (v.lid && v.lid.plate) v.lid.plate.geometry = plateGeo(v.type, c, false, v.lid.plate.userData.y); } }
+function plateRegion(v) {
+  if (v.plateRg === undefined) { const k = v.homeCar === 'hill' ? 'lickmore' : countryAt(v.pos.x, v.pos.z); v.plateRg = Math.max(0, PLATE.rg.indexOf(k)); }
+  return v.plateRg * 2 + (carKey(v) ? 1 : 0);
+}
+function plateFix(v) { if (!v.plateM) return; const c = plateCell(v), st = plateRegion(v); if (v.plateM.userData.cell !== c || v.plateM.userData.st !== st || v.plateM.userData.fo !== !!v.lid) { v.plateM.geometry = plateGeo(v.type, c, !!v.lid, undefined, st); v.plateM.userData.cell = c; v.plateM.userData.st = st; v.plateM.userData.fo = !!v.lid; if (v.lid && v.lid.plate) v.lid.plate.geometry = plateGeo(v.type, c, false, v.lid.plate.userData.y, st); } }
 function plateTick(dt) { PLATE.t -= dt; if (PLATE.t > 0) return; PLATE.t = 0.5; const f = player.car ? player.car.pos : player.pos; for (const v of vehicles) if (v.plateM && Math.abs(v.pos.x - f.x) < 120 && Math.abs(v.pos.z - f.z) < 120) plateFix(v); }
 function plateSet(txt) {
   const t = String(txt || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8); PLATE.mine = t || 'MY RIDE'; store.set('myPlate', t);
@@ -12108,6 +12130,7 @@ function updatePlayerInside(dt, ax, ay, sprint) {
     if (st.bed) { p.h.root.position.set(st.x, IY + st.y + st.top + 0.12, st.z); p.h.root.rotation.set(-Math.PI / 2, st.yaw, 0, 'YXZ'); }
     else { p.h.root.position.set(st.x, IY + st.y, st.z); p.h.root.rotation.set(0, st.yaw, 0, 'YXZ'); }
     poseSit(p.h, st.top, st.bed); heal(dt * 3); shopCD -= dt;
+    if (st.piano) pianoPose(p.h, dt);
     if (st.dine && game.dishes.length) {
       if (!game.eat) { game.eat = { t: 0, place: st.place }; refreshDishes(); }
       const e = game.eat; e.t += dt; const k = 0.5 + 0.5 * Math.sin(e.t * 5); p.h.armR.rotation.x = -0.5 - 0.7 * k; p.h.elbowR.rotation.x = -1.2 - 0.5 * k;
@@ -12588,6 +12611,7 @@ function famChoose(m) {
 function famArrive(m) {
   m.route = null; const g = m.goal; m.goal = null;
   if (g === 'bed') { famSleep(m); return; }
+  if (g === 'cook') { momCookAt(m); return; }
   if (g === 'play' && m.playT > game.time) { famGo(m, { node: famPickNode(m).i }, 'play'); return; }
   if (m.seat && (g === 'seat' || g === 'dine' || g === 'tv')) { m.mode = 'sit'; m.t = m.sitFor || (g === 'seat' ? 12 + Math.random() * 18 : 4); m.sitFor = 0; return; }
   if (g === 'come') { famFree(m); m.mode = 'idle'; m.wait = 10; m.yaw = Math.atan2(player.pos.x - m.x, player.pos.z - m.z); return; }
@@ -12622,7 +12646,7 @@ function famUpdate(dt) {
   const R = famRoom(), night = famNight(), p = player.pos, away = srAtSchool(); game.nearFam = null; game.famD = 1.3;
   for (const m of fam.list) {
     m.cd -= dt; let sp = 0;
-    if (m.kid && away !== !!m.away) { if (away) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } else { m.away = false; m.srShow = false; R.group.add(m.h.root); m.h.root.visible = true; famPlace(m, R.famNodes[3]); } }
+    if (m.kid && !m.busy && away !== !!m.away) { if (away) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } else { m.away = false; m.srShow = false; R.group.add(m.h.root); m.h.root.visible = true; famPlace(m, R.famNodes[3]); } }
     if (m.away) continue;
     if (night && m.mode !== 'sleep' && m.goal !== 'bed' && !(m.wakeT > game.time)) { if (m.mode === 'sit' && m.seat) { m.x = m.seat.out[0]; m.z = m.seat.out[1]; m.y = m.seat.y; } famFree(m); const b = famBed(m); famGo(m, { node: b.node, x: b.ax, z: b.az, y: b.y }, 'bed'); }
     else if (!night && !(m.napT > game.time) && (m.mode === 'sleep' || m.goal === 'bed')) { m.mode = 'idle'; m.goal = null; m.route = null; m.wait = 1 + Math.random() * 3; }
@@ -12633,7 +12657,7 @@ function famUpdate(dt) {
     if (m.mode === 'idle') { m.wait -= dt; if (m.wait <= 0) famChoose(m); }
     else if (m.mode === 'walk') sp = famWalk(m, dt);
     else if (m.mode === 'sit') { const st = m.seat; m.t -= dt; if ((game.eat && st.dine) || (game.tvWatch && (st.tv || st.famTv))) m.t = Math.max(m.t, 3); if (m.t <= 0) { m.x = st.out[0]; m.z = st.out[1]; m.y = st.y; famFree(m); m.mode = 'idle'; m.wait = 1 + Math.random() * 2; } }
-    else if (m.mode === 'act') { if (!m.act || game.time > m.act.t) { m.act = null; m.mode = 'idle'; m.wait = 2; } else if (m.act.k !== 'dance' && m.act.k !== 'clap') m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-8 * dt)); }
+    else if (m.mode === 'act') { if (!m.act || game.time > m.act.t) { m.act = null; m.mode = 'idle'; m.wait = 2; } else if (m.act.k !== 'dance' && m.act.k !== 'clap' && m.act.k !== 'cook') m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-8 * dt)); }
     else if (m.mode === 'hug' || m.mode === 'talk') { m.t -= dt; m.yaw += angDiff(m.yaw, Math.atan2(p.x - m.x, p.z - m.z)) * (1 - Math.exp(-10 * dt)); if (m.t <= 0) { m.mode = m.after === 'walk' && m.route ? 'walk' : 'idle'; m.wait = 1.5; } }
     famPose(m, dt, sp);
     if (m.mode !== 'sleep' && Math.abs(m.y - (p.y - IY)) < 1) { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } }
@@ -12643,8 +12667,8 @@ function famEnter() {
   const R = famRoom(), wasOut = fam.out, fromSchool = SR.st === 'ride' && srWithMe().length; fam.out = false; fam.trip = false; fam.hold = false;
   if (SR.st === 'car') SR.st = 'home'; if (SR.st === 'ride') { SR.st = 'done'; srSave(); } SR.walk = SR.walk.filter((w) => !fam.list.includes(w.m));
   for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d);
-  for (const m of fam.list) { R.group.add(m.h.root); m.h.root.visible = true; m.hugT = 0; m.away = false; m.srShow = false; if (m.bag) m.bag.visible = false; famPlace(m, wasOut ? R.famNodes[3] : null); if (m.kid && srAtSchool()) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } }
-  const atSchool = fam.list.filter((m) => m.away), sch = atSchool.length ? ` · ${famNames(atSchool)} ${atSchool.length > 1 ? 'are' : 'is'} at school${game.tod < 15 ? ' · pick them up at 3:00 PM' : ' · waiting for you to pick them up'}` : '';
+  for (const m of fam.list) { if (m.busy) { if (m.busy !== 'run') m.h.root.visible = false; continue; } R.group.add(m.h.root); m.h.root.visible = true; m.hugT = 0; m.away = false; m.srShow = false; if (m.bag) m.bag.visible = false; famPlace(m, wasOut ? R.famNodes[3] : null); if (m.kid && srAtSchool()) { famFree(m); m.route = null; m.goal = null; m.mode = 'school'; m.away = true; m.h.root.visible = false; } }
+  const atSchool = fam.list.filter((m) => m.away && m.kid), sch = atSchool.length ? ` · ${famNames(atSchool)} ${atSchool.length > 1 ? 'are' : 'is'} at school${game.tod < 15 ? ' · pick them up at 3:00 PM' : ' · waiting for you to pick them up'}` : '';
   if (fromSchool && game.waypoint) setWaypoint(null);
   if (fromSchool) return `Home sweet home · ${famNames(srKids())} drop ${srKids().length > 1 ? 'their backpacks' : 'a backpack'} by the door · "What's for snack?"`;
   if (wasOut && game.family.length) return 'Home sweet home · trip over, the family unpacks their suitcases';
@@ -12760,6 +12784,8 @@ function famParse(text) {
   if (/\b(wake up|wakey|get up|rise and shine|time to get up)\b/.test(q)) return A('wakeup');
   if (/\b(go to (bed|sleep)|bed ?time|time for bed|nap ?time|take a nap|go nap|have a nap|good ?night|go sleep|sleep now|get some sleep)\b/.test(q)) return A('bed');
   if (/\b(watch|turn on|put on)\b.{0,14}\b(tv|television|cartoons?|a show|a movie)\b|\btv\b/.test(q)) return A('tv');
+  if (/\b(take|drive|bring|get)\b.{0,30}\bschool\b|\bschool run\b/.test(q)) return A('schoolrun');
+  if (/\b(cook|make (some )?(dinner|lunch|breakfast|food|something|pancakes|pasta)|bake)\b/.test(q)) return A('cook');
   if (/\b(let'?s eat|time (to|for) (eat|dinner|lunch|breakfast)|(dinner|lunch|breakfast) ?time|come (and |to )?eat|go eat|sit at the table|dinner is ready|food is ready)\b/.test(q)) return A('dinner');
   if (/\b(sit|have a seat|take a seat)\b/.test(q)) return A('sit');
   if (/\b(play tag|let'?s play|play with me|go play|play a game|play outside|you'?re it)\b/.test(q)) return A('play');
@@ -12779,6 +12805,15 @@ function famDo(t, cmd) {
   const kid = t.d.role === 'kid', k = cmd.act, say = (a = k) => famSay(a, kid);
   if (t.school) return { ok: false, desc: k, why: 'class is on and kids stay in class until 3:00', reply: kid ? mpick(['Shh! We’re in class. After school, okay?', 'I can’t right now, we’re in class! School ends at 3:00.']) : 'After class, okay?' };
   const ctx = fam.out ? 'out' : 'home', R = famRoom(), p = player.pos, who = cmd.all || ['follow', 'wait', 'home', 'go'].includes(k) ? famHere() : [t];
+  if (k === 'cook' || k === 'schoolrun') {
+    const what = k === 'cook' ? 'cook' : 'drive the kids to school';
+    if (kid) return { ok: false, desc: what, why: 'kids don’t drive or use the stove', reply: k === 'cook' ? 'I’m too little to cook! Ask Mom 🍳' : 'I can’t drive, silly! Ask Mom! 🚗' };
+    if (ctx !== 'home') return { ok: false, desc: what, why: 'you are out, not at home', reply: 'Let’s go home first!' };
+    if (k === 'cook') return momCook(t) ? { ok: true, desc: 'cook dinner', reply: 'Sure! I’ll make something yummy 🍳', close: true } : { ok: false, desc: 'cook', why: 'she can’t right now', reply: 'Not right now, love.' };
+    if (isWeekend()) return { ok: false, desc: what, why: 'it’s the weekend, no school', reply: 'It’s the weekend, love! No school today 🎉' };
+    if (!srWindow() || SR.st !== 'home') return { ok: false, desc: what, why: SR.st === 'school' ? 'the kids are already at school' : 'it isn’t school time', reply: SR.st === 'school' ? 'They’re already at school!' : 'School starts in the morning, love.' };
+    return momStart(true) ? { ok: true, desc: what, reply: 'Sure! Kids, backpacks on! 🎒', close: true } : { ok: false, desc: what, why: 'she can’t right now', reply: 'Not right now, love.' };
+  }
   if (ctx === 'home') {
     if (k === 'go' && cmd.dest && cmd.dest.name === 'home') return { ok: false, desc: 'go home', why: 'you are already at home', reply: kid ? 'We’re already home, silly!' : 'We’re already home, love.' };
     if (k === 'follow' || k === 'go') { fam.come = true; fam.dest = cmd.dest || null; if (cmd.dest) setWaypoint(cmd.dest.x, cmd.dest.z);
@@ -12830,6 +12865,7 @@ function famActPose(m, x, y, z, dt) {
   if (A.k === 'jump') { const u = Math.min(1, yo * 3); h.armL.rotation.x = h.armR.rotation.x = -2.7 * u; h.armL.rotation.z = 0.35 * u; h.armR.rotation.z = -0.35 * u; }
   if (A.k === 'clap') { const w = Math.abs(Math.sin(tt * 8)); h.armL.rotation.x = h.armR.rotation.x = -1.2; h.armL.rotation.z = 0.05 + 0.3 * w; h.armR.rotation.z = -0.05 - 0.3 * w; h.elbowL.rotation.x = h.elbowR.rotation.x = -0.75; }
   if (A.k === 'five') { h.armR.rotation.x = -2.95; h.armR.rotation.z = -0.12; h.elbowR.rotation.x = -0.08; }
+  if (A.k === 'cook') momCookPose(m, tt); if (A.k === 'phone') momPhonePose(m, tt);
 }
 async function talkSay(text) {
   const t = TALK.t; text = String(text || '').trim().slice(0, 200); if (!t || TALK.busy || !text) return;
@@ -12883,7 +12919,7 @@ function famGoOut(onlyHere) {
   for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d);
   if (!fam.list.length) return;
   fam.out = true; fam.snap = true; fam.hold = false;
-  for (const m of fam.list) { if (onlyHere && m.away) { m.h.root.visible = false; continue; } m.act = null; m.run = false; famFree(m); m.route = null; m.goal = null; m.mode = 'out'; m.hugT = 0; m.fx = undefined; m.away = false; m.h.root.visible = true; scene.add(m.h.root); }
+  for (const m of fam.list) { if (m.busy) continue; if (onlyHere && m.away) { m.h.root.visible = false; continue; } m.act = null; m.run = false; famFree(m); m.route = null; m.goal = null; m.mode = 'out'; m.hugT = 0; m.fx = undefined; m.away = false; m.h.root.visible = true; scene.add(m.h.root); }
 }
 function trailReset() { const p = player.pos; trail.pts = [{ x: p.x, y: p.y, z: p.z }]; trail.yaw = player.yaw; for (const m of fam.list) if (!fam.hold) m.fx = undefined; }
 function trailPush() { const p = player.pos, l = trail.pts[trail.pts.length - 1]; if (l && (Math.hypot(p.x - l.x, p.z - l.z) > 4 || Math.abs(p.y - l.y) > 2.5)) { trailReset(); return; } if (!l || Math.hypot(p.x - l.x, p.z - l.z) > 0.25 || Math.abs(p.y - l.y) > 0.3) { trail.pts.push({ x: p.x, y: p.y, z: p.z }); if (trail.pts.length > 80) trail.pts.shift(); } }
@@ -12930,7 +12966,7 @@ function followUpdate(dt) {
     const near = () => { if (Math.abs(m.fy - player.pos.y) < 1) { const d = Math.hypot(m.fx - player.pos.x, m.fz - player.pos.z); if (d < game.famD) { game.famD = d; game.nearFam = m; } } };
     if (m.act && game.time < m.act.t && m.fx !== undefined) { // dancing, jumping, a high five, sitting on the ground or running circles around you
       if (m.act.k === 'play') { const a = (game.time - m.act.t0) * 2.3 + i * 1.6, ox = m.fx, oz = m.fz; m.fx = player.pos.x + Math.sin(a) * 2.6; m.fz = player.pos.z + Math.cos(a) * 2.6; const g = surfaceH(m.fx, m.fz, player.pos.y + 0.5); m.fy = Math.abs(g - player.pos.y) < 1.2 ? g : player.pos.y; m.yaw = Math.atan2(m.fx - ox, m.fz - oz); }
-      else if (m.act.k !== 'dance' && m.act.k !== 'clap') m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-8 * dt));
+      else if (m.act.k !== 'dance' && m.act.k !== 'clap' && m.act.k !== 'cook') m.yaw += angDiff(m.yaw, Math.atan2(player.pos.x - m.fx, player.pos.z - m.fz)) * (1 - Math.exp(-8 * dt));
       if (m.act.k === 'sit' && Math.hypot(player.pos.x - m.fx, player.pos.z - m.fz) > 7) m.act.t = 0;
       famActPose(m, m.fx, m.fy, m.fz, dt); near(); return;
     }
@@ -12962,7 +12998,7 @@ function hugFamily(m) {
   const mx = m.mode === 'out' ? m.fx : m.x, mz = m.mode === 'out' ? m.fz : m.z; game.hugT = 1.4; m.hugT = 1.4; sfxChime(); player.yaw = Math.atan2(mx - player.pos.x, mz - player.pos.z);
   if (m.mode === 'walk' || m.mode === 'idle') { m.after = m.mode; m.mode = 'hug'; m.t = 1.4; }
 }
-function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'kid') { const st = srStatus(m); if (st) return st; } return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
+function famStatus(d) { const m = fam.list.find((x) => x.d === d); if (d.role === 'partner' && m) { const ws = momStatus(m); if (ws) return ws; } if (d.role === 'kid') { const st = srStatus(m); if (st) return st; } return !m ? 'At home' : m.mode === 'out' ? 'On a trip with you' : m.mode === 'sleep' ? 'Asleep' : m.mode === 'sit' ? (m.seat.dine ? 'At the dinner table' : m.seat.tv ? 'On the sofa' : 'Sitting down') : m.y > 1 ? 'Upstairs' : 'Downstairs'; }
 function refreshDishes() {
   for (const Q of [ROOMS.home, ROOMS.ranch]) if (Q) { for (const m of Q.dishMeshes || []) { Q.group.remove(m); m.geometry.dispose(); } Q.dishMeshes = []; }
   const R = game.inside && isHomeRoom(game.inside.room) ? game.inside.room : famRoom(); if (!R || !R.dishPlaces) return;
@@ -12989,7 +13025,7 @@ Object.assign(MALL_GOODS, {
   ap_souv: [['Palm tree magnet', 3, 'For your fridge', 0x2e7d32], ['Postcard set', 4, 'Beaches, bridges and the lighthouse', 0xffd166], ['Toy lighthouse', 12, 'It really lights up', 0xf4f4f4], ['Dolphin plush', 18, 'Soft and squishy', 0x8ecae6], ['Mini airplane', 8, 'A little SolanoAir jet', 0x18b3a6]],
 });
 const MALL_EXTRA = {
-  tunes: () => [{ name: 'Try the piano', desc: 'Play a little tune in the store', price: 0, label: 'PLAY', sw: 0x111111, buy: () => { sfxChime(); return '🎹 You play a happy little tune · people clap'; } }],
+  tunes: () => [...pianoShopItems(), { name: 'Try the piano', desc: 'Play a little tune in the store', price: 0, label: 'PLAY', sw: 0x111111, buy: () => { initAudio(); if (audio.ctx) { const t0 = audio.ctx.currentTime + 0.05; [60, 64, 67, 72, 67, 64, 65, 69, 72, 71, 67, 72].forEach((m, i) => pianoNote(m, t0 + i * 0.22, 0.4)); } return '🎹 You play a happy little tune · people clap'; } }],
   pets: () => [{ name: 'Pet the puppies', desc: 'They are so happy to see you', price: 0, label: 'PET', sw: 0xb5835a, buy: () => { heal(10); return '🐶 The puppies wag their tails · +10 health'; } }],
   books: () => [{ name: 'Read a few pages here', desc: 'Find a comfy corner', price: 0, label: 'READ', sw: 0x6b4226, buy: () => { heal(5); return '📖 A good story · +5 health'; } }],
 };
@@ -13806,6 +13842,294 @@ function toyInstrument(k, n) {
   const crowd = !game.inside && peds.some((pd) => pd.h.root.visible && Math.hypot(pd.pos.x - player.pos.x, pd.pos.z - player.pos.z) < 14), tip = crowd && Math.random() < 0.6 ? 2 + Math.floor(Math.random() * 9) : 0;
   if (tip) setTimeout(() => { addCash(tip, 'Tips for your music'); toast(`👏 People clap · someone gives you $${tip}`, 2400); }, 5600);
   return { guitar: '🎸 Strum strum · what a song!', uke: '🎶 A happy island song on your ukulele', keys: '🎹 You play a little tune on your keyboard', drums: '🥁 Ba-dum tss! Rat-a-tat-tat!', bongo: '🪘 Tap tap, tappity tap!' }[k] + (fam.list.some((m) => Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 8) ? ' · your family dances' : '');
+}
+// ---- 🎹 pianos: an upright piano in your Saratoga and city homes, more you can buy at Tune Town · sit on the bench and play a song, or tap the keys yourself
+const PIANO = { own: store.get('pianos', {}) || {}, rooms: [], geo: {}, on: null, bus: null, kb: null, hitL: 0, hitR: 0, reachL: 0, reachR: 0, danceT: 0 };
+const PIANO_FIN = { black: { body: 0x16110e, lid: 0x221a15, name: 'black' }, white: { body: 0xf3f1ec, lid: 0xffffff, name: 'white' }, red: { body: 0x7a1c1c, lid: 0x8e2424, name: 'cherry red' } };
+const PIANO_SONGS = [
+  { id: 'twinkle', name: 'Twinkle Twinkle Little Star', bpm: 112, notes: [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2], [67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2], [67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2], [60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]], bass: [48, 48, 53, 48, 53, 48, 43, 48, 48, 53, 48, 43, 48, 53, 48, 43, 48, 48, 53, 48, 53, 48, 43, 48] },
+  { id: 'ode', name: 'Ode to Joy', bpm: 120, notes: [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2], [64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [62, 1.5], [60, 0.5], [60, 2]], bass: [48, 48, 43, 43, 48, 48, 43, 43, 48, 48, 43, 43, 48, 48, 43, 48] },
+  { id: 'mary', name: 'Mary Had a Little Lamb', bpm: 120, notes: [[64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 2], [62, 1], [62, 1], [62, 2], [64, 1], [67, 1], [67, 2], [64, 1], [62, 1], [60, 1], [62, 1], [64, 1], [64, 1], [64, 1], [64, 1], [62, 1], [62, 1], [64, 1], [62, 1], [60, 4]], bass: [48, 48, 48, 48, 43, 43, 48, 48, 48, 48, 48, 48, 43, 43, 48, 48] },
+  { id: 'bday', name: 'Happy Birthday', bpm: 100, notes: [[67, 0.75], [67, 0.25], [69, 1], [67, 1], [72, 1], [71, 2], [67, 0.75], [67, 0.25], [69, 1], [67, 1], [74, 1], [72, 2], [67, 0.75], [67, 0.25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2], [77, 0.75], [77, 0.25], [76, 1], [72, 1], [74, 1], [72, 3]] },
+  { id: 'jingle', name: 'Jingle Bells', bpm: 150, notes: [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4], [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2], [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4], [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4]] },
+  { id: 'elise', name: 'Für Elise (the start)', bpm: 132, notes: [[76, 0.5], [75, 0.5], [76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5], [69, 1.5], [60, 0.5], [64, 0.5], [69, 0.5], [71, 1.5], [64, 0.5], [68, 0.5], [71, 0.5], [72, 1.5], [64, 0.5], [76, 0.5], [75, 0.5], [76, 0.5], [75, 0.5], [76, 0.5], [71, 0.5], [74, 0.5], [72, 0.5], [69, 1.5], [60, 0.5], [64, 0.5], [69, 0.5], [71, 1.5], [64, 0.5], [72, 0.5], [71, 0.5], [69, 3]], bass: [45, 45, 45, 52, 45, 45, 45, 45, 45, 52, 45, 45] },
+];
+const pianoOwned = (R) => !!R && (R === ROOMS.ranch || R === ROOMS.home || (R === ROOMS.hill && !!PIANO.own.hill) || (R === ROOMS.isle && !!PIANO.own.isle));
+// the piano itself: keys toward local +z, the bench in front of them (one shape for each finish, used by every piano of that colour)
+function pianoGeo(fin) {
+  if (PIANO.geo[fin]) return PIANO.geo[fin]; const F = PIANO_FIN[fin], G = [], b = (w, h, d, x, y, z, c) => G.push(boxAt(w, h, d, x, y, z, c));
+  b(1.52, 1.22, 0.56, 0, 0.61, -0.04, F.body); b(1.58, 0.05, 0.62, 0, 1.245, -0.04, F.lid); b(1.36, 0.5, 0.03, 0, 0.36, 0.245, F.lid);
+  b(1.52, 0.1, 0.3, 0, 0.7, 0.38, F.body); for (const sx of [-1, 1]) { b(0.08, 0.22, 0.34, sx * 0.72, 0.84, 0.37, F.body); b(0.07, 0.66, 0.07, sx * 0.66, 0.33, 0.46, F.body); b(0.11, 0.05, 0.11, sx * 0.66, 0.025, 0.46, 0xd4af37); }
+  b(1.36, 0.03, 0.17, 0, 0.765, 0.38, 0xf8f6f0); const nW = 28, kw = 1.36 / nW; for (let i = 1; i < nW; i++) b(0.004, 0.032, 0.17, -0.68 + i * kw, 0.767, 0.38, 0x8a8a8a);
+  for (let i = 0; i < nW - 1; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) b(kw * 0.58, 0.035, 0.1, -0.68 + (i + 1) * kw, 0.795, 0.345, 0x0d0d0f);
+  b(1.36, 0.14, 0.03, 0, 0.9, 0.23, F.lid); b(0.62, 0.3, 0.025, 0, 1.04, 0.24, F.body); b(0.54, 0.24, 0.01, 0, 1.05, 0.255, 0xfbf7ea); for (let k = 0; k < 5; k++) b(0.44, 0.006, 0.004, 0, 0.97 + k * 0.035, 0.262, 0x3a3a3a);
+  for (const px of [-0.07, 0, 0.07]) b(0.035, 0.025, 0.11, px, 0.07, 0.31, 0xd4af37);
+  b(0.12, 0.2, 0.12, 0.55, 1.37, -0.08, 0x2a9d8f); b(0.28, 0.2, 0.03, -0.45, 1.37, -0.12, 0x6e4a2d); b(0.22, 0.14, 0.01, -0.45, 1.37, -0.103, 0xffc857);
+  b(0.86, 0.08, 0.36, 0, 0.5, 1.0, F.body); b(0.8, 0.03, 0.3, 0, 0.55, 1.0, 0x2b2b30); for (const sx of [-0.37, 0.37]) for (const sz of [0.86, 1.14]) b(0.05, 0.46, 0.05, sx, 0.23, sz, F.body);
+  return (PIANO.geo[fin] = mergeAll(G));
+}
+// put a piano in a room: x, z is the middle of the piano, yaw turns its keys to face the room
+function pianoAdd(R, x, z, yaw, fin) {
+  const m = new THREE.Mesh(pianoGeo(fin), vcolMat); m.position.set(x, IY, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; R.group.add(m);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), W = (u, v) => [x + rx * u + fx * v, z + rz * u + fz * v];
+  const box = (u0, u1, v0, v1) => { const a = W(u0, v0), c = W(u1, v1); return { minX: Math.min(a[0], c[0]), maxX: Math.max(a[0], c[0]), minZ: Math.min(a[1], c[1]), maxZ: Math.max(a[1], c[1]) }; };
+  const ob1 = { ...box(-0.78, 0.78, -0.34, 0.56), yr: [0, 1.5] }, ob2 = { ...box(-0.44, 0.44, 0.81, 1.19), yr: [0, 1.5] }; R.obst.push(ob1, ob2);
+  const [bx, bz] = W(0, 1.0), [ox, oz] = W(0, 1.75), [qx, qz] = W(0, 2.5), seat = { x: bx, z: bz, y: 0, top: 0.55, yaw: yaw + Math.PI, out: [qx, qz], piano: true, taken: null };
+  const ct = { x: ox, z: oz, y: 0, r: 0.6, back: [fx * 0.8, fz * 0.8], type: 'piano', title: '🎹 Your piano · sit down and play' };
+  R.counters.push(ct); const P = { R, m, seat, ct, fin, obst: [ob1, ob2], x, z, yaw }; ct.piano = P; seat.pianoP = P; R.piano = P; PIANO.rooms.push(P); pianoShow(P); return P;
+}
+function pianoShow(P) { const on = pianoOwned(P.R); P.m.visible = on; P.ct.manual = !on; for (const o of P.obst) { const i = P.R.obst.indexOf(o); if (on && i < 0) P.R.obst.push(o); else if (!on && i >= 0) P.R.obst.splice(i, 1); } }
+function pianoBus() { const ctx = audio.ctx; if (!ctx) return null; if (!PIANO.bus) { PIANO.bus = ctx.createGain(); PIANO.bus.gain.value = 1; PIANO.bus.connect(audio.master); } return PIANO.bus; }
+function pianoNote(m, t, dur, vol = 0.085) { // a soft piano sound: a bright note and a quiet one an octave up, fading out like a real piano
+  const ctx = audio.ctx, bus = pianoBus(); if (!ctx || !bus) return; const f = midiF(m);
+  for (const [type, mul, v] of [['triangle', 1, vol], ['sine', 2, vol * 0.32], ['sine', 3, vol * 0.08]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f * mul; o.connect(g); g.connect(bus); env(g, t, 0.004, v, dur + 0.5); o.start(t); o.stop(t + dur + 0.6); }
+}
+function pianoSilence() { if (PIANO.bus) { try { PIANO.bus.gain.setValueAtTime(0, audio.ctx.currentTime); PIANO.bus.disconnect(); } catch (e) { /* already gone */ } PIANO.bus = null; } }
+function pianoSit(P) {
+  if (!game.inside || game.inside.room !== P.R) return false; if (game.counter) closeShopPanel(); if (player.sit && player.sit !== P.seat) standUp(); initAudio(); if (!player.sit) sitDown(P.seat); return true;
+}
+function pianoFamDance(dur) { let n = 0; for (const m of fam.list) if (!m.away && Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 10) { famAct(m, 'dance', dur); n++; } return n; }
+function pianoPlay(P, S) {
+  if (!pianoSit(P)) return null; pianoSilence(); const ctx = audio.ctx, sp = 60 / S.bpm, t0 = (ctx ? ctx.currentTime : 0) + 0.15, notes = []; let t = 0;
+  for (const [m, bt] of S.notes) { notes.push({ t, m, r: true }); if (ctx) pianoNote(m, t0 + t, Math.max(0.25, bt * sp * 0.95)); t += bt * sp; }
+  if (S.bass) S.bass.forEach((m, i) => { const tt = i * 2 * sp; if (tt >= t) return; notes.push({ t: tt, m, r: false }); if (ctx) pianoNote(m, t0 + tt, 2 * sp, 0.05); });
+  notes.sort((a, b) => a.t - b.t); PIANO.on = { P, S, t: -0.15, len: t + 0.6, notes, i: 0, free: false }; const fd = pianoFamDance(t + 1);
+  toast(`🎹 ${S.name}${fd ? ' · your family dances' : ''}`, 2600); return null;
+}
+function pianoFree(P) {
+  if (!pianoSit(P)) return null; pianoSilence(); PIANO.on = { P, S: null, t: 0, len: Infinity, notes: [], i: 0, free: true, last: -9 }; pianoKbShow(true); return null;
+}
+function pianoStop(stood) { const o = PIANO.on; if (!o) return; PIANO.on = null; if (!o.free && o.t < o.len - 0.7) pianoSilence(); pianoKbShow(false); player.h.spine.rotation.x = 0; if (!stood && player.sit && player.sit.piano) standUp(); }
+function pianoHit(m) { if (m < 66) { PIANO.hitL = 1; PIANO.reachL = clamp((m - 60) / 12, -1, 1); } else { PIANO.hitR = 1; PIANO.reachR = clamp((m - 72) / 12, -1, 1); } }
+function pianoPose(h, dt) { // runs every frame you sit on the bench: hands on the keys, and the song's notes move them
+  const o = PIANO.on;
+  if (o) { o.t += dt; while (o.i < o.notes.length && o.notes[o.i].t <= o.t) pianoHit(o.notes[o.i++].m);
+    if (!o.free && o.t >= o.len) { PIANO.on = null; const cl = pianoFamDance(0) ? ' · your family claps!' : ''; toast(`👏 Bravo! You played ${o.S.name}${cl}`, 3200); sfxChime(); heal(5); }
+    if (o.free && (PIANO.danceT -= dt) <= 0 && o.t - o.last < 2.5) { PIANO.danceT = 5; pianoFamDance(6); } }
+  PIANO.hitL = Math.max(0, PIANO.hitL - dt * 6); PIANO.hitR = Math.max(0, PIANO.hitR - dt * 6);
+  h.spine.rotation.x = 0.1; h.armL.rotation.x = -1.0 + PIANO.hitL * 0.12; h.armR.rotation.x = -1.0 + PIANO.hitR * 0.12;
+  h.armL.rotation.z = 0.22 - PIANO.reachL * 0.12; h.armR.rotation.z = -0.22 - PIANO.reachR * 0.12; h.elbowL.rotation.x = -0.62 - PIANO.hitL * 0.1; h.elbowR.rotation.x = -0.62 - PIANO.hitR * 0.1;
+}
+// the keys you tap yourself: two octaves, white and black keys, and your computer keys play them too
+const PIANO_KEYS = [['a', 60], ['w', 61], ['s', 62], ['e', 63], ['d', 64], ['f', 65], ['t', 66], ['g', 67], ['y', 68], ['h', 69], ['u', 70], ['j', 71], ['k', 72], ['o', 73], ['l', 74], ['p', 75], [';', 76]];
+function pianoKbShow(on) {
+  let el = PIANO.kb;
+  if (on && !el) {
+    const st = document.createElement('style'); st.textContent = `#pianoKb{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(640px,97vw);z-index:58;background:#1a1410;border:3px solid #d4af37;border-radius:16px;padding:8px;box-sizing:border-box;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#pianoKb[hidden]{display:none}#pianoKb .pk-top{display:flex;align-items:center;gap:8px;margin:0 2px 6px}#pianoKb .pk-top b{font-size:16px}#pianoKb .pk-top span{flex:1;font-size:12px;color:#d9c9a8}
+#pianoKb .pk-top button{background:#d4af37;color:#1a1410;border:0;border-radius:10px;font:800 15px system-ui,sans-serif;padding:8px 16px;cursor:pointer}
+#pianoKb .pk-keys{position:relative;display:flex;height:min(34vh,170px)}
+#pianoKb .pk-w{flex:1;background:linear-gradient(#fff,#efece4);border:1px solid #333;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px system-ui,sans-serif;color:#6b6358;cursor:pointer}
+#pianoKb .pk-b{position:absolute;top:0;width:calc(100% / 15 * .62);height:60%;background:linear-gradient(#2b2b30,#050506);border-radius:0 0 6px 6px;z-index:2;cursor:pointer;border:1px solid #000}
+#pianoKb .pk-w.on{background:#ffe08a}#pianoKb .pk-b.on{background:#d4af37}`; document.head.appendChild(st);
+    el = PIANO.kb = document.createElement('div'); el.id = 'pianoKb'; const names = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], wm = [0, 2, 4, 5, 7, 9, 11]; let keys = '';
+    for (let i = 0; i < 15; i++) { const m = 60 + Math.floor(i / 7) * 12 + wm[i % 7]; keys += `<div class="pk-w" data-m="${m}">${names[i % 7]}</div>`; }
+    for (let i = 0; i < 14; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) { const m = 60 + Math.floor(i / 7) * 12 + wm[i % 7] + 1; keys += `<div class="pk-b" data-m="${m}" style="left:calc(${(i + 1) / 15 * 100}% - 100% / 15 * .31)"></div>`; }
+    el.innerHTML = `<div class="pk-top"><b>🎹 Play the piano</b><span>Tap the keys to make music${TOUCH ? '' : ' · or use A W S E D F T G Y H U J K'}</span><button data-pk="done">DONE</button></div><div class="pk-keys">${keys}</div>`;
+    el.addEventListener('pointerdown', (e) => { const k = e.target.closest('[data-m]'); if (k) { e.preventDefault(); pianoKey(+k.dataset.m, k); } else if (e.target.closest('[data-pk="done"]')) { e.preventDefault(); pianoStop(false); } });
+    window.addEventListener('keydown', (e) => { if (!PIANO.kb || PIANO.kb.hidden) return; const K = e.key.toLowerCase(); if (K === 'escape') { pianoStop(false); e.stopPropagation(); e.preventDefault(); return; } const q = PIANO_KEYS.find((p) => p[0] === K); if (!q) return; e.stopPropagation(); e.preventDefault(); if (e.repeat) return; pianoKey(q[1], PIANO.kb.querySelector(`[data-m="${q[1]}"]`)); }, true);
+    document.body.appendChild(el);
+  }
+  if (el) el.hidden = !on;
+}
+function pianoKey(m, el) {
+  const o = PIANO.on; if (!o || !o.free) return; initAudio(); if (audio.ctx) pianoNote(m, audio.ctx.currentTime + 0.01, 0.9); pianoHit(m); o.last = o.t;
+  if (el) { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 160); }
+}
+function pianoItems() {
+  const P = game.counter.piano, sw = { twinkle: 0xffd166, ode: 0x3a86ff, mary: 0xf3ead2, bday: 0xff7aa8, jingle: 0xd62828, elise: 0x9b5de5 };
+  return [{ name: '🎹 Play it yourself', desc: 'Sit down and tap the keys · two octaves of white and black keys', price: 0, label: 'PLAY', sw: 0xd4af37, buy: () => pianoFree(P) },
+    ...PIANO_SONGS.map((S) => ({ name: `🎵 ${S.name}`, desc: `You sit down and play it · about ${Math.round(S.notes.reduce((a, n) => a + n[1], 0) * 60 / S.bpm)} seconds · your family dances`, price: 0, label: 'PLAY', sw: sw[S.id], buy: () => pianoPlay(P, S) }))];
+}
+// more pianos at Tune Town: they are delivered to your Lickmore Hills house and your island houses
+function pianoShopItems() {
+  const row = (k, fin, nm, where) => { const has = !!PIANO.own[k]; return { name: `🎹 ${nm} upright piano`, desc: has ? `It's in ${where} · go and play it` : `Shiny and ${PIANO_FIN[fin].name} · delivered to ${where} right away`, price: has ? 0 : 650, label: has ? 'YOURS' : undefined, disabled: has, sw: PIANO_FIN[fin].body, buy: () => { PIANO.own[k] = true; store.set('pianos', PIANO.own); for (const P of PIANO.rooms) pianoShow(P); sfxChime(); return `🎹 Your new piano is in ${where}!`; } }; };
+  return [{ name: '🎹 Your pianos', desc: 'You already have a black piano in your Saratoga house and your city house', price: 0, label: '2', disabled: true, sw: 0x16110e, buy: () => null }, row('hill', 'white', 'White', 'your Lickmore Hills house'), row('isle', 'red', 'Cherry red', 'your island houses')];
+}
+// ---- 👩 your wife's day: on school days she drives the kids to school (you can ride along in the front seat), goes to work and earns money for the family,
+//      picks the kids up after school, cooks dinner, has her own phone, and visits friends on the islands at the weekend
+const MOM = { run: null, job: store.get('wifeJob', 'nurse'), paid: store.get('wifePaid', ''), cookDay: '', cook: null, visitDay: '', visit: null, said: {} };
+const WIFE_JOBS = [
+  { id: 'nurse', name: 'Nurse', where: 'Solano General Hospital', pay: 140, e: '🩺' }, { id: 'teacher', name: 'Teacher', where: 'Solano High School', pay: 120, e: '📚' },
+  { id: 'chef', name: 'Chef', where: 'a restaurant downtown', pay: 125, e: '👩‍🍳' }, { id: 'banker', name: 'Banker', where: 'the bank on Main Street', pay: 150, e: '🏦' },
+  { id: 'vet', name: 'Animal doctor', where: 'the pet clinic', pay: 135, e: '🐾' }, { id: 'pilot', name: 'Pilot', where: 'Solano International Airport', pay: 170, e: '✈️' },
+];
+const momJob = () => WIFE_JOBS.find((j) => j.id === MOM.job) || WIFE_JOBS[0];
+const momWife = () => fam.list.find((m) => m.d.role === 'partner') || null;
+const momName = () => (game.family.find((d) => d.role === 'partner') || { name: 'Mom' }).name;
+const momKidsD = () => game.family.filter((d) => d.role === 'kid');
+const momDayKey = () => calKey(gameDate());
+function momText(t, ms = 5000) { toast(`📱 ${momName()}: "${t}"`, ms); sfxTick(false); const w = momWife(); if (momFree(w) && !w.away && w.mode !== 'sit' && w.mode !== 'act') famAct(w, 'phone', 4); }
+function momPhonePose(m, tt) { const h = m.h; if (!MOM.phoneGeo) { MOM.phoneGeo = new THREE.BoxGeometry(0.075, 0.15, 0.012); MOM.phoneMat = new THREE.MeshStandardMaterial({ color: 0x2b2d42, roughness: 0.4, metalness: 0.3 }); }
+  if (!m.phone) { m.phone = new THREE.Mesh(MOM.phoneGeo, MOM.phoneMat); m.phone.position.set(0.02, -0.3, 0.06); m.phone.rotation.x = 0.3; h.elbowR.add(m.phone); } m.phone.visible = true; m.phoneT = game.time + 0.2;
+  h.armR.rotation.x = -1.6 - Math.sin(tt * 1.3) * 0.08; h.armR.rotation.z = -0.35; h.elbowR.rotation.x = -1.9; }
+function momCookPose(m, tt) { const h = m.h, w = Math.sin(tt * 5); h.armR.rotation.x = -1.15 + w * 0.15; h.armR.rotation.z = -0.15 + Math.cos(tt * 5) * 0.18; h.elbowR.rotation.x = -0.9; h.armL.rotation.x = -0.95; h.armL.rotation.z = 0.15; h.elbowL.rotation.x = -0.7; h.spine.rotation.x = 0.12; }
+function momEnsure() { if (!famRoom()) return; for (const d of game.family) if (!fam.list.find((m) => m.d === d)) famSpawn(d); }
+function momHide(m, why) { famFree(m); m.route = null; m.goal = null; m.act = null; m.mode = why; m.away = why; m.busy = why; m.srShow = false; scene.add(m.h.root); m.h.root.visible = false; }
+function momHome(m) { m.busy = null; m.srShow = false; const R = famRoom(); R.group.add(m.h.root); m.h.root.rotation.set(0, 0, 0); famPlace(m, R.famNodes[3]); m.mode = 'idle'; m.wait = 1 + Math.random() * 2; m.away = fam.out ? 'home' : false; m.h.root.visible = !fam.out; }
+const momFree = (m) => !!m && !m.busy && (!m.away || m.away === 'home') && !(fam.out && !m.away) && m.mode !== 'sleep' && !famNight() && !(MOM.cook && MOM.cook.m === m);
+// the way: from your driveway to the street, along the roads, into the school's drop-off lane, and back
+function momRoad(x0, z0, x1, z1) {
+  const G = fsdGraph(), A = fsdTarget({ x: x0, z: z0 }), B = fsdTarget({ x: x1, z: z1 }); if (!A || !B) return null;
+  const at = (T) => { const a = G.N[T.a], b = G.N[T.b], k = T.t / T.len; return [a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]; }, pA = at(A), pB = at(B); let best = null;
+  for (const [u, v, t] of [[A.a, A.b, A.t], [A.b, A.a, A.len - A.t]]) {
+    const P = fsdPlan(u, v, B, t); if (!P) continue; const cl = [pA, ...P.nodes.slice(1, -1).map((n) => [G.N[n].x, G.N[n].z]), pB]; let L = 0;
+    for (let i = 1; i < cl.length; i++) L += Math.hypot(cl[i][0] - cl[i - 1][0], cl[i][1] - cl[i - 1][1]); if (!best || L < best.L) best = { cl, L };
+  }
+  return best ? best.cl : null;
+}
+function momPts(list) { const out = []; for (const p of list) { const l = out[out.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.6) out.push(p); } return out; }
+function momLane(cl) { const c = momPts(cl); return c.length >= 2 ? laneRoute(c, 2.2, 7) : c; }
+function momSpots() { // where mom's car waits in the driveway, and the way out to the street
+  const h = srHomeShop(); if (!h) return null;
+  if (h.beaumont && MY_HOME.W) return { park: MY_HOME.W(11.4, 7.4), curb: MY_HOME.W(11.4, 14.2), h };
+  return { park: [h.dx + h.nx * 5 + h.nz * 4, h.dz + h.nz * 5 - h.nx * 4], curb: [h.dx + h.nx * 11 + h.nz * 4, h.dz + h.nz * 11 - h.nx * 4], h };
+}
+function momSchool(S) { // the drop-off lane in the school's own directions: in at the entrance, along the lane by the door, out the exit
+  const D = S.drop, zc = D.zd + 1.65, e = srLocal(D, D.entry.x, D.entry.z), W = D.W, mz = (e.z + zc) / 2;
+  return { entry: [D.entry.x, D.entry.z], into: [W(e.x, mz), W(e.x * 0.9, zc)], stop: W((D.zx0 + D.zx1) / 2 + 2, zc), out: [W(-e.x * 0.9, zc), W(-e.x, mz)], exit: W(-e.x, e.z) };
+}
+function momCar(P, at) { const v = new Vehicle('cabrio', 0xb8a1e3); v.scripted = true; v.keep = true; v.momCar = true; v.plateRg = Math.max(0, PLATE.rg.indexOf(countryAt(at[0], at[1]))); placeScripted(v, P, 0, 0, 0); return v; }
+function momDispose() { const r = MOM.run; if (!r) return; if (transit.ride && transit.ride.kind === 'mom') leaveRide(r.v.pos.x + Math.cos(r.v.yaw) * 2.4, r.v.pos.z - Math.sin(r.v.yaw) * 2.4, null); if (r.v) r.v.dispose(); MOM.run = null; }
+// the morning school run
+function momStart(asked) {
+  momEnsure(); const w = momWife(), K = srKids().filter((m) => !m.busy && (!m.away || m.away === 'home') && !(fam.out && !m.away)); if (!w || !K.length || !momFree(w) || MOM.run) return false;
+  const sp = momSpots(), S = sp && SCHOOLS[srNearSchool(sp.h.dx, sp.h.dz)]; if (!S || !S.drop) return false; const sc = momSchool(S), road = momRoad(sp.curb[0], sp.curb[1], sc.entry[0], sc.entry[1]); if (!road) return false;
+  const P = makePath(momPts([sp.park, sp.curb, ...momLane(road), sc.entry, ...sc.into, sc.stop]));
+  if (player.sit && game.inside && game.inside.room === famRoom()) standUp();
+  for (const m of [w, ...K]) momHide(m, 'run'); SR.st = 'mom'; SR.school = SCHOOLS.indexOf(S);
+  MOM.run = { kind: 'school', v: momCar(P, sp.park), P, s: 0, spd: 0, phase: 'wait', t: asked ? 2.5 : 7, who: [w, ...K], kids: K, S, sc, sp, ride: false };
+  const here = game.inside && game.inside.room === famRoom() && game.state === 'play';
+  if (here) openShopPanel({ type: 'momride', title: `🚗 ${momName()} is driving the kids to school`, x: player.pos.x, z: player.pos.z, back: [0, 0] });
+  else momText(`I'm driving ${famNames(K)} to ${S.name}! 🎒 I'll text you when they're there`);
+  return true;
+}
+function momRide() {
+  const r = MOM.run; if (!r || r.phase !== 'wait') return 'The car already left'; closeShopPanel(); if (game.inside) exitShop(); if (player.car) exitCar();
+  r.ride = true; r.t = Math.min(r.t, 1.2); transit.ride = { kind: 'mom', v: r.v }; player.vel.set(0, 0, 0); player.h.root.visible = true; cam.yaw = r.v.yaw + Math.PI; cam.pitch = 0.3; cam.manual = 0; cam.init = false;
+  toast(`🚗 You hop in the front seat next to ${momName()} · ${famNames(r.kids)} ${r.kids.length > 1 ? 'are' : 'is'} buckled up in the back · off to ${r.S.name}!`, 4800); return null;
+}
+function momCancel() { // you take them yourself after all
+  const r = MOM.run; if (!r || r.phase !== 'wait') return 'The car already left'; for (const m of r.who) momHome(m); SR.st = 'home'; r.v.dispose(); MOM.run = null; closeShopPanel();
+  return `OK! ${momName()} stays home · walk out the front door and the kids come with you`;
+}
+function momItems() {
+  const r = MOM.run, ok = r && r.phase === 'wait';
+  return [{ name: '🚗 Ride along · sit in the front seat', desc: ok ? `${momName()} drives · you sit next to her and the kids sit in the back · then she brings you home` : 'The car already left', price: 0, label: 'RIDE', sw: 0xb8a1e3, disabled: !ok, buy: () => momRide() },
+    { name: '🏠 Stay home', desc: `Wave bye-bye · ${momName()} texts you when the kids are at school`, price: 0, label: 'BYE', sw: 0x2a9d8f, buy: () => { closeShopPanel(); return '👋 Bye-bye! Have a good day at school!'; } },
+    { name: '🧑 I\'ll drive them myself', desc: 'The kids wait for you · walk out the front door and they come with you', price: 0, label: 'ME', sw: 0xffc857, disabled: !ok, buy: () => momCancel() }];
+}
+function momPickStart() { // after work she drives to school, the kids run to her car, and she drives them home
+  momEnsure(); const w = momWife(), S = SCHOOLS[SR.school], sp = momSpots(); if (!w || MOM.run || !S || !S.drop || !sp) return false;
+  const sc = momSchool(S), P = makePath(momPts([sc.entry, ...sc.into, sc.stop])); if (w.busy !== 'work') momHide(w, 'run'); w.busy = w.away = 'run';
+  MOM.run = { kind: 'pick', v: momCar(P, sp.park), P, s: 0, spd: 0, phase: 'go', t: 0, who: [w], kids: [], S, sc, sp, ride: false }; return true;
+}
+function momPathHome(r) { const road = momRoad(r.sc.exit[0], r.sc.exit[1], r.sp.curb[0], r.sp.curb[1]); return makePath(momPts([r.sc.stop, ...r.sc.out, r.sc.exit, ...(road ? momLane(road) : []), r.sp.curb, r.sp.park])); }
+function momPathAway(r) { const road = momRoad(r.sc.exit[0], r.sc.exit[1], r.sp.curb[0], r.sp.curb[1]); return makePath(momPts([r.sc.stop, ...r.sc.out, r.sc.exit, ...(road ? momLane(road).slice(0, 14) : [])])); }
+function momSeat(r) { // everyone in their seats: your wife drives, you sit in the front next to her, the kids in the back
+  const c = r.v; if (!c || !c.body) return; c.root.updateMatrixWorld(true); const s = carSeats(c.type), back = s.rear ? [[-s.dx, s.rz], [s.dx, s.rz], [0, s.rz]] : [[-s.dx, s.ez - 0.06]];
+  const w = r.who.find((m) => !m.kid); let bi = 0;
+  for (const m of r.who) { if (m === w) { seatPut(c, m.h, s.dx, s.fl, s.ez - 0.06, s.cush - s.fl); m.h.armL.rotation.x = -1.05 + (c.str || 0) * 0.2; m.h.armR.rotation.x = -1.05; m.h.elbowL.rotation.x = m.h.elbowR.rotation.x = -0.45; m.h.armL.rotation.z = m.h.armR.rotation.z = 0; }
+    else { const b = back[bi++] || back[0]; seatPut(c, m.h, b[0], s.fl, b[1], (s.rear ? s.rc : s.cush) - s.fl); m.h.armR.rotation.x = -0.4 + Math.max(0, Math.sin(game.time * 3 + bi)) * (r.phase === 'drop' ? -2.2 : 0); } }
+  if (r.ride) { seatPut(c, player.h, -s.dx, s.fl, s.ez - 0.06, s.cush - s.fl); player.h.armL.rotation.x = player.h.armR.rotation.x = -0.35; }
+}
+function momTick(dt) {
+  const r = MOM.run;
+  if (r) {
+    if (r.phase === 'wait') { r.t -= dt; if (r.t <= 0) { r.phase = 'go'; if (game.counter && game.counter.type === 'momride' && !$('shop').hidden) closeShopPanel(); } }
+    else if (r.phase === 'drop') { r.t -= dt; if (r.t <= 0) { if (r.kind === 'school') { r.P = r.ride ? momPathHome(r) : momPathAway(r); r.phase = r.ride ? 'home' : 'away'; } else { r.P = momPathHome(r); r.phase = 'home'; } r.s = 0; r.spd = 0; } }
+    else {
+      const P = r.P, rem = P.len - r.s, [x0, z0] = pathAt(P, r.s), [x1, z1] = pathAt(P, r.s + 6), [x2, z2] = pathAt(P, r.s + 14), turn = Math.abs(angDiff(Math.atan2(x1 - x0, z1 - z0), Math.atan2(x2 - x1, z2 - z1)));
+      let want = turn > 0.15 ? 8.5 : 16; if (r.phase === 'go' && rem < 40) want = Math.min(want, 6); want = Math.min(want, Math.max(1.2, rem * 0.6)); r.spd = damp(r.spd, want, 1.6, dt); r.s = Math.min(P.len, r.s + r.spd * dt);
+      if (r.kind === 'pick' && r.phase === 'go' && !srWaiting()) { r.P = momPathHome(r); r.s = 0; r.phase = 'home'; }
+      if (rem < 0.4) momArrive(r);
+    }
+    if (MOM.run === r) { placeScripted(r.v, r.P, r.s, r.phase === 'go' || r.phase === 'home' || r.phase === 'away' ? dt : 0, r.spd); momSeat(r); if (r.phase === 'away' && r.s > 30 && Math.hypot(r.v.pos.x - player.pos.x, r.v.pos.z - player.pos.z) > 260) momArrive(r); }
+  }
+  if (game.state !== 'play' || !game.family.some((d) => d.role === 'partner')) return;
+  momEnsure(); const w = momWife(); if (!w) return; const day = momDayKey(), tod = game.tod, wk = !isWeekend(), here = game.inside && game.inside.room === famRoom();
+  // school days: she takes the kids at 7:45 if you haven't
+  if (wk && tod >= 7.75 && tod < 8.6 && SR.st === 'home' && !MOM.run && momKidsD().length && !srWithMe().length && MOM.said.run !== day) { MOM.said.run = day; momStart(false); }
+  // off to work, then home again and paid
+  if (wk && tod >= 9 && tod < 15 && !MOM.run && momFree(w) && MOM.paid !== day) { if (here) momText(`Bye! I'm off to work at ${momJob().where} ❤️`); momHide(w, 'work'); }
+  if (w.busy === 'work' && (tod >= 15 || tod < 9 || !wk)) {
+    if (MOM.paid !== day && wk && tod >= 15) { MOM.paid = day; store.set('wifePaid', day); const J = momJob(); addCash(J.pay, `${momName()} · ${J.name} pay`); toast(`💼 ${momName()} finished work as a ${J.name.toLowerCase()} at ${J.where} · she earned $${J.pay} for the family!`, 5200); sfxChime(); }
+    const S = SCHOOLS[SR.school], Dp = S && S.drop, near = Dp && Math.hypot(player.pos.x - Dp.entry.x, player.pos.z - Dp.entry.z) < 50;
+    if (srWaiting() && !near && tod >= 15.33) { if (!momPickStart()) momHome(w); }
+    else if (!srWaiting() || tod >= 15.33) { momHome(w); if (!here) momText('I\'m home from work! 🏠'); }
+  }
+  // weekends: sometimes she visits a friend on one of the islands
+  if (!wk && tod >= 13 && tod < 16 && momFree(w) && MOM.visitDay !== day && !here) { MOM.visitDay = day; const h = [...day].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0; if (h % 10 < 6) { MOM.visit = ['San Marco', 'Port Coral', 'Santa Luz', 'Isla Verde', 'Bayside', 'Coco Cay'][h % 6]; momHide(w, 'visit'); momText(`I'm visiting my friend on ${MOM.visit}! We'll knock on her door and have lemonade 🍋 Back for dinner`); } }
+  if (w.busy === 'visit' && (tod >= 17 || tod < 12)) { momHome(w); momText(`I'm back from ${MOM.visit}! My friend says hi 👋`); MOM.visit = null; }
+  // dinner time: she cooks
+  if (tod >= 17.5 && tod < 19.5 && MOM.cookDay !== day && momFree(w) && game.dishes.length < 3) { MOM.cookDay = day; momCook(w); }
+  if (MOM.cook && game.time > MOM.cook.t) momCookDone();
+  if (w.phone && w.phone.visible && !(w.phoneT > game.time)) w.phone.visible = false;
+}
+function momArrive(r) {
+  if (r.phase === 'go' && r.kind === 'school') { // at the door: the kids hop out and walk in
+    const D = r.S.drop, c = r.v, rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), late = game.tod > 8.5; SR.st = 'school'; SR.doneT = game.time; srSave();
+    r.kids.forEach((m, i) => { m.busy = null; m.away = true; const off = (i - (r.kids.length - 1) / 2) * 0.8, sx = c.pos.x + rx * 1.4 - fx * (0.4 + off), sz = c.pos.z + rz * 1.4 - fz * (0.4 + off), L = srLocal(D, sx, sz), cb = D.W(L.x, D.zd - 0.6), dr = D.W(D.door[0] + off * 0.6, D.door[1]);
+      m.h.root.rotation.set(0, 0, 0); srWalkStart(m, [{ x: sx, z: sz }, { x: cb[0], z: cb[1] }, { x: dr[0], z: dr[1] }], D.y, (mm) => { mm.h.root.visible = false; mm.srShow = false; }); SR.walk[SR.walk.length - 1].wait = 0.4 + i * 0.35; });
+    r.who = r.who.filter((m) => !m.kid); r.phase = 'drop'; r.t = 3.2; sfxChime();
+    if (r.ride) toast(`🏫 ${famNames(r.kids)} ${r.kids.length > 1 ? 'hop out, wave bye-bye and walk' : 'hops out, waves bye-bye and walks'} into ${r.S.name}${late ? ' · a little late!' : ' · class starts at 8:30'} · now ${momName()} drives you home`, 5200);
+    else momText(`${famNames(r.kids)} ${r.kids.length > 1 ? 'are' : 'is'} at school! 🏫 Now I'm going to work 💼`);
+    return;
+  }
+  if (r.phase === 'go' && r.kind === 'pick') { // the kids run to her car and climb in
+    const c = r.v, rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw), D = r.S.drop, K = srKids().filter((m) => m.away === true); SR.st = 'ride'; srSave(); r.kids = K; r.phase = 'drop'; r.t = 3.6;
+    K.forEach((m, i) => { const rt = m.h.root; srWalkStart(m, [{ x: rt.position.x, z: rt.position.z }, { x: c.pos.x + rx * 1.4, z: c.pos.z + rz * 1.4 }], D.y, (mm) => { momHide(mm, 'run'); if (!r.who.includes(mm)) r.who.push(mm); }); SR.walk[SR.walk.length - 1].wait = i * 0.25; });
+    if (Math.hypot(player.pos.x - c.pos.x, player.pos.z - c.pos.z) < 80) toast(`🎒 ${famNames(K)} ${K.length > 1 ? 'run' : 'runs'} to ${momName()}'s car · "Hi Mom! School was fun!"`, 4200);
+    return;
+  }
+  if (r.phase === 'home') { // back in the driveway
+    if (r.kind === 'pick') { for (const m of r.who) momHome(m); SR.st = 'done'; srSave(); r.v.dispose(); MOM.run = null; if (game.inside && game.inside.room === famRoom()) toast(`🏠 ${momName()} and ${famNames(r.kids)} are home! · "We're back!"`, 4200); else momText(`The kids and I are home! 🏠 ${famNames(r.kids)} had a great day at school`); return; }
+    if (r.ride) { const c = r.v, x = c.pos.x + Math.cos(c.yaw) * 2.4, z = c.pos.z - Math.sin(c.yaw) * 2.4; leaveRide(x, z, null); player.yaw = c.yaw + Math.PI / 2; toast(`🏠 Home again · thanks for coming! · ${momName()} drives off to work · "Bye, see you after work! ❤️"`, 4800); r.ride = false; }
+    const w = r.who.find((m) => !m.kid); r.P = makePath(momPts([r.sp.park, r.sp.curb, ...(momLane(momRoad(r.sp.curb[0], r.sp.curb[1], r.sc.entry[0], r.sc.entry[1]) || []).slice(0, 12))])); r.s = 0; r.spd = 0; r.phase = 'away'; if (w) w.busy = w.away = 'run'; return;
+  }
+  if (r.phase === 'away') { const w = r.who.find((m) => !m.kid); r.v.dispose(); MOM.run = null; if (w) { if (game.tod < 15 && !isWeekend()) momHide(w, 'work'); else momHome(w); } }
+}
+function momSkip() { const r = MOM.run; if (!r) return; fadeFlash(r.phase === 'go' ? `${r.S.name}…` : 'Home…', 0.8); if (r.phase === 'wait') r.phase = 'go'; if (r.phase === 'drop') r.t = 0; else r.s = Math.max(r.s, r.P.len - 0.3); }
+function momHint() { const r = MOM.run; if (!r) return ''; const sk = TOUCH ? 'tap SKIP to get there now' : 'press F to skip';
+  if (r.phase === 'wait') return `🚗 ${momName()} is buckling the kids in · you're in the front seat`;
+  if (r.phase === 'go') return `🚗 ${momName()} drives you and ${famNames(r.kids)} to ${r.S.name} · ${Math.max(1, Math.round((r.P.len - r.s) / 14))} s · ${sk}`;
+  if (r.phase === 'drop') return '🏫 The kids hop out · wave bye-bye!';
+  return `🏠 ${momName()} drives you home · ${Math.max(1, Math.round((r.P.len - r.s) / 14))} s · ${sk}`; }
+// cooking: she walks to the stove, cooks for a little while, and dinner is on the table
+function momCook(w) {
+  const R = famRoom(), ct = R && R.counters.find((c) => c.type === 'kitchen'); if (!ct || !momFree(w)) return false; famStand(w);
+  famGo(w, { node: famNear(R, ct.x, ct.z, ct.y || 0), x: ct.x, z: ct.z, y: ct.y || 0 }, 'cook'); MOM.cook = { m: w, t: game.time + 60, walking: true }; return true;
+}
+function momCookAt(m) { const R = famRoom(); famFree(m); famAct(m, 'cook', 16); m.yaw = R === ROOMS.home ? Math.PI : Math.PI / 2; MOM.cook = { m, t: game.time + 16 }; }
+function momCookDone() {
+  const c = MOM.cook; MOM.cook = null; if (!c || c.walking || c.m.busy || fam.out) return; const r = mpick(RECIPES); if (game.dishes.length >= 4) return;
+  game.dishes.push(r.name); store.set('dishes', game.dishes); refreshDishes(); sfxChime();
+  const here = game.inside && game.inside.room === famRoom(); if (here) toast(`🍳 ${momName()} cooked ${r.name}! · "Dinner is ready!" · sit at the table to eat`, 5200); else momText(`I made ${r.name} for dinner! 🍳 Come home and eat`);
+}
+// on her phone: what she's doing, and calling her
+function momStatus(m) {
+  if (m.busy === 'run') return MOM.run && MOM.run.kind === 'pick' ? 'Picking the kids up from school in her car' : MOM.run && MOM.run.phase === 'away' ? 'Driving to work' : 'Driving the kids to school';
+  if (m.busy === 'work') { const J = momJob(); return `At work · ${J.e} ${J.name} at ${J.where} until 3:00 PM`; }
+  if (m.busy === 'visit') return `Visiting a friend on ${MOM.visit}`;
+  if (m.mode === 'act' && m.act && m.act.k === 'cook') return 'Cooking in the kitchen 🍳';
+  if (MOM.cook && MOM.cook.m === m) return 'Going to the kitchen to cook';
+  if (m.mode === 'act' && m.act && m.act.k === 'phone') return 'On her phone 📱';
+  return null;
+}
+function momCall() {
+  const w = momWife(); if (!w) return 'Nobody to call'; const st = momStatus(w);
+  const say = w.busy === 'work' ? `Hi! I'm at work. ${momJob().e} Busy day! I'll be home after 3` : w.busy === 'run' ? 'I\'m driving! 🚗 Talk soon' : w.busy === 'visit' ? `Hi! I'm at my friend's house on ${MOM.visit}. See you at dinner!` : w.mode === 'sleep' ? 'Zzz… (she is asleep)' : fam.out ? 'I\'m right here with you! 😄' : st && /Cooking/.test(st) ? 'I\'m cooking dinner! 🍳 Come home soon' : 'Hi! I\'m at home ❤️ Love you';
+  sfxTick(true); if (momFree(w) && !w.away && w.mode !== 'sit' && w.mode !== 'sleep') famAct(w, 'phone', 5); return `📱 Ring ring… ${momName()} answers: "${say}"`;
+}
+function momFamRows() {
+  const w = momWife(), d = game.family.find((q) => q.role === 'partner'); if (!d) return []; const J = momJob(), wk = !isWeekend(), home = w && momFree(w);
+  const canRun = wk && srWindow() && SR.st === 'home' && !MOM.run && momKidsD().length && !srWithMe().length && home;
+  return [
+    { name: `📱 Call ${d.name}`, desc: w && momStatus(w) ? momStatus(w) : 'See how she is doing', price: 0, label: 'CALL', sw: 0x2be0cf, buy: () => momCall() },
+    ...(canRun ? [{ name: `🚗 Ask ${d.name} to drive the kids to school`, desc: 'She drives · you can ride along in the front seat, or stay home', price: 0, label: 'ASK', sw: 0xb8a1e3, buy: () => { closeShopPanel(); momStart(true); return null; } }] : []),
+    { name: `🍳 Ask ${d.name} to cook`, desc: home ? 'She goes to the kitchen and cooks something yummy' : `${d.name} isn't home right now`, price: 0, label: 'COOK', sw: 0xff8c42, disabled: !home || game.dishes.length >= 4 || !!MOM.cook, buy: () => (momCook(w) ? `🍳 ${d.name} goes to the kitchen to cook` : 'Not right now') },
+    { name: `💼 ${d.name}'s job · ${J.e} ${J.name}`, desc: `At ${J.where} · $${J.pay} a day for the family, Monday to Friday · tap to pick another job`, price: 0, label: 'JOB', sw: 0x3a86ff, buy: () => { const i = WIFE_JOBS.indexOf(J); MOM.job = WIFE_JOBS[(i + 1) % WIFE_JOBS.length].id; store.set('wifeJob', MOM.job); renderShop(); return `💼 ${d.name} is now a ${momJob().name.toLowerCase()} at ${momJob().where}`; } },
+  ];
 }
 // a book you can read, page by page
 function bookOpen(n) {
@@ -17847,6 +18171,8 @@ const SHOP_ITEMS = {
     { name: 'Glass of cold water', desc: 'Restores 15 health.', price: 0, buy: () => { heal(15); return '+15 health'; } },
     ...Object.keys(INGR).filter((k) => game.pantry[k] > 0).map((k) => ({ name: `${INGR[k].name} × ${game.pantry[k]}`, desc: 'In your fridge · cook with it at the stove', price: 0, sw: INGR[k].color, disabled: true, buy: () => null })),
   ],
+  piano: () => pianoItems(),
+  momride: () => momItems(),
   kitchen: () => RECIPES.map((r) => { const miss = r.needs.filter((k) => !(game.pantry[k] > 0)), full = game.dishes.length >= 4; return { name: r.name, desc: (full ? 'The table is full · eat something first' : miss.length ? 'Missing: ' + miss.map((k) => INGR[k].name).join(', ') : 'Ready to cook') + ` · +${r.heal} health`, price: 0, sw: r.look[1], disabled: miss.length > 0 || full, buy: () => cook(r) }; }),
   grocery: () => Object.keys(INGR).map((k) => ({ name: INGR[k].name, desc: `In your fridge: ${game.pantry[k] || 0}${stuffCount('g:' + k) ? ` · in your bag: ${stuffCount('g:' + k)}` : ''}`, price: INGR[k].price, sw: INGR[k].color, buy: () => { addStuff('g:' + k); return `${INGR[k].name} · in your shopping bag · it goes in your fridge when you get home`; } })),
   taxi: () => taxiItems(),
@@ -17861,6 +18187,7 @@ const SHOP_ITEMS = {
     ...(partner ? [] : [{ name: 'Find a partner', desc: 'Someone special moves in and shares the house with you', price: 0, sw: 0xff7aa8, buy: () => addFamily('partner') }]),
     { name: kids >= 3 ? "The kids' room is full" : 'Welcome a child', desc: kids >= 3 ? 'Three kids, three beds upstairs' : "A kid moves into the kids' room upstairs (up to 3)", price: 0, sw: 0xffc857, disabled: kids >= 3, buy: () => addFamily('kid') },
     ...(fm.length ? [{ name: fam.trip ? 'Trip planned · walk out the front door' : 'Go on a family trip', desc: fam.trip ? 'Everyone has packed a suitcase · they come with you until you fly back to Solano' : 'Everyone packs their own suitcase and comes with you · they head home when you fly back to Solano', price: 0, sw: 0x2be0cf, disabled: fam.trip, buy: () => planTrip() }] : []),
+    ...momFamRows(),
     ...fm.map((d) => ({ name: `${d.name} · ${d.role === 'partner' ? 'your partner' : 'your kid'}`, desc: famStatus(d), price: 0, sw: d.look.shirt, disabled: true, buy: () => null })),
   ]; },
   bath: [
@@ -20619,7 +20946,7 @@ function step(dt) {
     if (c.blink === 1 || c.blink === 2) { const dy = angDiff(game.blinkYaw ?? c.yaw, c.yaw); game.blinkAcc = (game.blinkAcc || 0) + (c.blink === 1 ? dy : -dy); if (game.blinkAcc > 0.75 && Math.abs(c.str) < 0.15) c.blink = 0; }
     game.blinkYaw = c.yaw; const lit = blinkLit(c); if (lit !== game.blinkLit) { game.blinkLit = lit; if (c.blink || !lit) { if (c.blink) (SM.mode === 'santa' ? sfxBell(lit) : sfxTick(lit)); } }
   } else if (OCEAN.ride) updateOcean(dt, ay); else if (LIFT.ride) liftRide(dt); else if (game.wheel) { if (game.wheel.ws) wsRideUpdate(dt); else if (game.wheel.park) pkRideUpdate(dt, ax, ay); else updateWheel(dt); } else if (voyage.ride) updateVoyage(dt); else if (game.heli) updateHeli(dt); else if (skyrail.ride && skyrail.ride.phase !== 'wait') updateSkyRide(dt, ay); else if (PG.me) pgMeTick(dt); else if (game.pmove) updatePMove(dt); else if (transit.ride) updateRide(dt); else if (game.ride) { if (game.ride.pilot) pilotStep(dt, ax, ay); else if (flight.st === 'parked') endRide(); } else if (BOAT.ride) boatStep(dt, ax, ay, playing); else if (TUG.ride) tugStep(dt, ax, ay, playing); else if (game.inside) { if (CJOB.on && game.inside.room === ROOMS.mall) cineJobUpdate(dt); else if (shift.on) updateShift(dt); else if (metro.ride && metro.ride.phase !== 'depart') updateMetro(dt, ay); else updatePlayerInside(dt, ax, ay, sprint); if (game.inside && game.inside.room === ROOMS.metro) metroTrainTick(dt); if (game.inside && game.inside.room === famRoom()) famUpdate(dt); schoolTick(); if (game.inside && game.inside.room === ROOMS.ranch && ROOMS.ranch.fire) { const f = ROOMS.ranch.fire; f.scale.set(1, 0.85 + Math.random() * 0.3, 1); } if (game.inside && game.inside.room === ROOMS.restaurant) restUpdate(dt); if (game.inside && game.inside.room === ROOMS.mall) mallTick(); } else { updatePlayerFoot(dt, toyIn(ax, ay) ? 0 : ax, TOY.ctrl ? 0 : ay, sprint && !TOY.ctrl); if (playing) checkShopDoors(dt); }
-  bikeTick(dt); plateTick(dt); gasTick(dt); trashTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
+  bikeTick(dt); plateTick(dt); gasTick(dt); trashTick(dt); toyTick(dt); boatTick(dt); lhTick(dt); seasonTick(dt); xmasTick(dt); decorTick(dt); bdTick(dt); lfTick(dt); peakTick(dt); wsTick(dt); sledKidsTick(dt); shopTick(dt); cineTick(dt); gwTick(dt); diTick(dt); djTick(dt); smTick(dt); mmTick(dt); plTick(dt); navHudTick(); camTick(dt); srTick(dt); momTick(dt); hillGarageTick(dt); borderTick(dt); trafficLightsTick(); bridgeTrafficTick(dt); rampTick(dt); saraTrafficTick(dt); hillTrafficTick(dt); bendTrafficTick(dt); input.jumpQ = false; if (player.bag) player.bag.visible = !game.bagChecked && !player.sit; if (player.sbag) player.sbag.visible = !!(game.stuff && game.stuff.length) && !player.sit && !BIKE.ride && !player.car && !BOAT.ride && !packNow();
   if (fam.out) followUpdate(dt); else if (!game.inside || game.inside.room !== famRoom()) game.nearFam = null;
   if (player.hurtT > 0) player.hurtT -= dt; else player.health = Math.min(100, player.health + dt * (game.fedT > 0 ? 12 : 4)); if (game.fedT > 0) game.fedT -= dt;
   // vehicles
@@ -20768,7 +21095,7 @@ function snapshotWorld() {
   if (voyage.ride || onMoon()) w.at = moonSnapshot();
   else if (OCEAN.ride) { const st = OCEAN.ride.to; w.at = foot(st.sx, st.sz, Math.atan2(st.fx, st.fz)); }
   else if (game.ride && game.ride.back) { const sp = (game.ride.pilot && game.ride.fromShop) || game.ride.back; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
-  else if (transit.ride) { const r = transit.ride; if (r.kind === 'taxi') w.at = foot(r.dest.p.x, r.dest.p.z, 0); else { const st = r.bus.at || nextStopAfter(r.bus.s)[0]; w.at = foot(st.px, st.pz, 0); } }
+  else if (transit.ride) { const r = transit.ride; if (r.kind === 'taxi') w.at = foot(r.dest.p.x, r.dest.p.z, 0); else if (r.kind === 'mom') { const sp = MOM.run && MOM.run.sp, q = sp ? sp.curb : [player.pos.x, player.pos.z]; w.at = foot(q[0], q[1], 0); } else { const st = r.bus.at || nextStopAfter(r.bus.s)[0]; w.at = foot(st.px, st.pz, 0); } }
   else if (game.wheel && game.wheel.ws) w.at = game.inside ? { kind: 'shop', i: shopsData.indexOf(game.inside.shop) } : foot(game.wheel.S.tower.rx, game.wheel.S.tower.rz, 0);
   else if (game.wheel && game.wheel.park) w.at = foot(game.wheel.R.ex, game.wheel.R.ez, game.wheel.R.xyaw + Math.PI);
   else if (game.wheel) w.at = foot(ferris.x + 1.6, ferris.z + 7, Math.PI);
@@ -20777,7 +21104,7 @@ function snapshotWorld() {
   else if (game.inside && game.inside.shop.type === 'nbr') { const sp = game.inside.shop; w.at = foot(sp.dx + sp.nx * 2.6, sp.dz + sp.nz * 2.6, Math.atan2(sp.nx, sp.nz)); }
   else if (game.inside) w.at = { kind: 'shop', i: shopsData.indexOf(game.inside.shop) };
   else if (BOAT.ride) { const b = BOAT.ride; w.at = { kind: 'boat', id: b.id, x: r2(b.x), z: r2(b.z), yaw: r2(b.yaw) }; }
-  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), myTug: !!c.myTug, truck: c.myTruck || null, home: c.homeCar || null, type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null }; }
+  else if (player.car) { const c = player.car; w.at = { kind: 'car', x: r2(c.pos.x), y: r2(c.y), z: r2(c.pos.z), yaw: r2(c.yaw), myTug: !!c.myTug, truck: c.myTruck || null, home: c.homeCar || null, type: c.type, color: c.color ?? null, owned: c.owned || null, army: !!c.army, issued: !!c.issued, own: c.own || null, sb: c.schoolBus ?? null, pr: c.plateRg ?? null }; }
   else w.at = { kind: 'foot', x: r2(player.pos.x), y: r2(player.pos.y), z: r2(player.pos.z), yaw: r2(player.yaw) };
   return w;
 }
@@ -20834,6 +21161,7 @@ function restoreWorld() {
     else if (a.army && mil.trucks) v = mil.trucks.find((x) => x.driver !== 'player') || null;
     if (!v) { const t = a.home === 'hill' ? 'cabrio' : (a.type === 'police' && !a.issued) || !DIMS[a.type] || (a.type === 'bus' && a.own !== 'bus') ? 'sedan' : a.type; v = new Vehicle(t, a.type === 'police' ? 0x111317 : t === 'taxi' ? 0xf4c20d : a.color ?? mpick(PAINTS)); v.keep = true; if (a.issued && t === 'police') v.issued = true; if (a.own && t === a.own) v.own = a.own; if (t === 'fire') v.fireIssued = true; if (t === 'ambulance') v.ambOwn = true; if (t === 'ecross' || t === 'lux7') v.homeCar = t; if (t === 'schoolbus') { v.schoolBus = a.sb ?? 0; const old = SB.list[v.schoolBus]; if (old && old !== v) old.dispose(); for (const q of [...vehicles]) if (q !== v && q.type === 'schoolbus' && q.schoolBus === v.schoolBus) q.dispose(); SB.list[v.schoolBus] = v; } }
     if (v && !v.homeCar && (a.home === 'hill' || a.home === 'isle')) v.homeCar = a.home;
+    if (v && Number.isInteger(a.pr)) { v.plateRg = a.pr; plateFix(v); }
     v.place(a.x, a.z, a.yaw || 0, a.y || 0); player.pos.set(a.x, a.y || 0, a.z); enterCar(v);
   } else if (Number.isFinite(a.x)) { player.pos.set(a.x, surfaceH(a.x, a.z, (a.y || 0) + 0.5) + 0.05, a.z); player.vel.set(0, 0, 0); player.yaw = a.yaw || 0; player.onGround = false; }
   if (w.waypoint) setWaypoint(w.waypoint.x, w.waypoint.z);
@@ -21098,8 +21426,9 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     if (L.mine) roofDeckGeo(Lp, G, L, ox, Wd, Dd, Hh, trim); else Lp.push(colorize(hipGeo(Wd + 1.6, Dd + 1.6, 2.1).translate(ox, Hh + 0.13, 0), roof), boxAt(Wd + 1.65, 0.28, Dd + 1.65, ox, Hh, 0, trim));
     if (two) Lp.push(boxAt(Wd + 0.06, 0.18, Dd + 0.06, ox, 2.9, 0, trim));
     if (rnd() < 0.55) { const chx = ox + (rnd() - 0.5) * Wd * 0.5; if (!L.mine) Lp.push(boxAt(0.9, 3.2, 0.9, chx, Hh + 1.0, -0.8, 0x8e5a4a)); }
-    Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
-    for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3));
+    if (L.mine) hillGarageGeo(Lp, G, L, gx, gs, front, wall, roof);
+    else { Lp.push(boxAt(5.4, 1.2, 7.2, gx, -0.45, front - 3.6, 0x8d877d), boxAt(5.4, 2.8, 7.0, gx, 1.4, front - 3.6, wall), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, front - 3.6), roof), boxAt(4.4, 2.1, 0.08, gx, 1.05, front - 0.06, 0xefe6cf));
+      for (let k = 1; k < 4; k++) Lp.push(boxAt(4.4, 0.04, 0.1, gx, k * 0.52, front - 0.02, 0xd8cfb3)); }
     Lp.push(boxAt(1.0, 2.1, 0.08, dx, 1.05, front + 0.04, door), boxAt(1.3, 2.3, 0.05, dx, 1.15, front + 0.02, trim), boxAt(2.2, 0.3, 1.3, dx, 0.05, front + 0.65, 0xb5b0a6), boxAt(0.4, 0.06, 0.03, dx, 0.85, front + 0.09, 0xd4af37));
     const dwL = 12.5 - front + 0.6; Lp.push(boxAt(4.8, 0.5, dwL, gx, -0.22, front + dwL / 2, 0x6e6c6a), boxAt(1.1, 0.4, 2.0, dx, -0.17, front + 1.6, 0xc9c5bd));
     for (let k = 0; k < 3; k++) { const sx = ox - gs * Wd * 0.36 + gs * k * Wd * 0.17, rr0 = 0.75 + rnd() * 0.5; if (Math.abs(sx - dx) < 1.3) continue; Lp.push(colorize(new THREE.SphereGeometry(rr0, 9, 7).scale(1, 1.1, 0.9).translate(sx, rr0, front + 1.0), 0x2e4a26)); }
@@ -21110,13 +21439,13 @@ function buildHomeLots(lots, ground, tree, addB, rnd) {
     for (const g of Lp) { g.rotateY(yaw); g.translate(L.x, L.y, L.z); P.push(g); }
     const W2 = (lx, lz) => [L.x + lx * c + lz * sn, L.z - lx * sn + lz * c], col = (lx, lz, r0, h) => { const [x, z] = W2(lx, lz); addCollider({ box: false, x, z, r: r0, minX: x - r0, maxX: x + r0, minZ: z - r0, maxZ: z + r0, h: L.y + h, y0: L.y - 0.5 }); };
     if (L.mine) { for (const k of [-1.5, -0.5, 0.5, 1.5]) for (const q of [-1, 1]) col(ox + k * (Wd - 4.9) / 3, q * 2.3, 2.45, Hh + 0.1); } else for (const k of [-1, 0, 1]) col(ox + k * Wd * 0.3, 0, 4.4, Hh + 1.8);
-    col(gx, front - 3.6, 3.5, 3.6);
+    if (L.mine) hillGarageCols(L, W2, gx, front); else col(gx, front - 3.6, 3.5, 3.6);
     { const [mx, mz] = W2(gx - gs * 3.2, 12.0); addCollider({ box: false, x: mx, z: mz, r: 0.15, minX: mx - 0.15, maxX: mx + 0.15, minZ: mz - 0.15, maxZ: mz + 0.15, h: L.y + 1.4, y0: L.y - 0.5 }); }
     if (rnd() < 0.7) { const [tx, tz] = W2(ox + (rnd() - 0.5) * Wd, -Dd / 2 - 6 - rnd() * 5); tree.push({ x: tx, z: tz, y: ground(tx, tz), s: 0.8 + rnd() * 0.5, k: rnd() < 0.5 ? 0 : 1 }); }
     const ro = W2(ox, 0); mapPaintHill.push([ro[0], ro[1], Wd + 5.4, '#' + roof.toString(16).padStart(6, '0')]);
     L.door = W2(dx, front + 2.4); L.park = W2(gx, front + 4.5); L.knock = W2(dx, front + 1.2); L.n = [sn, c]; L.mbox = W2(gx - gs * 3.2, 12.0); L.bin = [W2(gx - gs * 4.3, 12.0), W2(gx - gs * 5.1, 12.0)]; HOME_LOTS.push(L);
     if (L.mine) { // the front door into your house, and a YOUR HOUSE sign by the path
-      const [ddx, ddz] = W2(dx, front + 0.08); shopsData.push({ dx: ddx, dz: ddz, nx: sn, nz: c, type: 'home', hill: true, y: L.y + 0.06 }); HILL_HOME.x = ddx; HILL_HOME.z = ddz; HILL_HOME.nx = sn; HILL_HOME.nz = c; HILL_HOME.y = L.y; HILL_HOME.park = L.park; HILL_HOME.yaw = yaw; roofDeckWorld(L, W2, ox, Wd, Dd, Hh);
+      const [ddx, ddz] = W2(dx, front + 0.08); shopsData.push({ dx: ddx, dz: ddz, nx: sn, nz: c, type: 'home', hill: true, y: L.y + 0.06 }); HILL_HOME.x = ddx; HILL_HOME.z = ddz; HILL_HOME.nx = sn; HILL_HOME.nz = c; HILL_HOME.y = L.y; HILL_HOME.park = L.park; HILL_HOME.gpark = W2(gx, front - 3.5); HILL_HOME.yaw = yaw; roofDeckWorld(L, W2, ox, Wd, Dd, Hh);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.67), new THREE.MeshBasicMaterial({ map: hillHomeTex, color: new THREE.Color(1.1, 1.1, 1.1) })), [px, pz] = W2(dx - gs * 2.4, front + 3.2);
       sg.position.set(px + sn * 0.07, L.y + 1.3, pz + c * 0.07); sg.rotation.y = yaw; scene.add(sg); P.push(boxAt(0.1, 1.4, 0.1, px, L.y + 0.7, pz, 0x5b4030), boxAt(2.1, 0.77, 0.08, 0, 0, 0, 0x5b4030).rotateY(yaw).translate(px, L.y + 1.3, pz));
       addCollider({ box: false, x: px, z: pz, r: 0.2, minX: px - 0.2, maxX: px + 0.2, minZ: pz - 0.2, maxZ: pz + 0.2, h: L.y + 1.5, y0: L.y - 0.5 });
@@ -21247,7 +21576,37 @@ function aiBend(car, dt) {
   steerTo(car, tx, tz, want, dt);
 }
 const mapPaintHill = [];
-const HILL_HOME = { x: null, z: null, roof: null };
+const HILL_HOME = { x: null, z: null, roof: null, gt: 0, gdoor: null, gcol: [] };
+// your Lickmore Hills garage: walls, a light, shelves, a workbench, and a door that rolls up when you drive up to it
+function hillGarageGeo(Lp, G, L, gx, gs, front, wall, roof) {
+  const gz = front - 3.6, yaw = L.yaw, CON = 0x9a968f;
+  Lp.push(boxAt(5.4, 1.08, 7.2, gx, -0.51, gz, 0x8d877d), boxAt(5.0, 0.02, 6.8, gx, 0.04, gz, CON), boxAt(4.6, 0.025, 0.5, gx, 0.045, front - 0.35, 0x7d7a74));
+  Lp.push(boxAt(0.2, 2.8, 7.0, gx - 2.6, 1.4, gz, wall), boxAt(0.2, 2.8, 7.0, gx + 2.6, 1.4, gz, wall), boxAt(5.4, 2.8, 0.2, gx, 1.4, front - 7.0, wall));
+  Lp.push(boxAt(5.4, 0.62, 0.2, gx, 2.49, front - 0.1, wall), boxAt(0.4, 2.2, 0.22, gx - 2.5, 1.1, front - 0.1, wall), boxAt(0.4, 2.2, 0.22, gx + 2.5, 1.1, front - 0.1, wall), boxAt(4.8, 0.08, 0.26, gx, 2.2, front - 0.02, 0xf6f2e8));
+  Lp.push(boxAt(5.4, 0.1, 7.0, gx, 2.78, gz, 0xe8e2d4), colorize(hipGeo(6.8, 8.4, 1.4).translate(gx, 2.92, gz), roof));
+  const sx = gx - gs * 2.2; // shelves on the wall next to the house, a workbench at the back
+  for (const y of [0.5, 1.15, 1.8]) Lp.push(boxAt(0.5, 0.05, 2.6, sx, y, gz - 1.6, 0x8a6a48));
+  Lp.push(boxAt(0.05, 1.9, 0.05, sx + 0.22, 0.95, gz - 0.35, 0x5b4636), boxAt(0.05, 1.9, 0.05, sx + 0.22, 0.95, gz - 2.85, 0x5b4636));
+  for (const [y, z, col] of [[0.66, -0.8, 0xe63946], [0.66, -1.7, 0x3a86ff], [1.31, -1.0, 0xffbe0b], [1.31, -2.2, 0x2a9d8f], [1.96, -1.4, 0xf4f1de]]) Lp.push(boxAt(0.4, 0.26, 0.5, sx, y, gz + z, col));
+  Lp.push(boxAt(2.4, 0.08, 0.7, gx, 0.92, front - 6.5, 0x8a6a48), boxAt(0.08, 0.9, 0.6, gx - 1.1, 0.46, front - 6.5, 0x5b4636), boxAt(0.08, 0.9, 0.6, gx + 1.1, 0.46, front - 6.5, 0x5b4636), boxAt(2.4, 1.0, 0.04, gx, 1.6, front - 6.86, 0x6d5a46));
+  for (let k = 0; k < 5; k++) Lp.push(boxAt(0.06, 0.32, 0.03, gx - 0.9 + k * 0.42, 1.55, front - 6.82, 0x3d3d3d));
+  Lp.push(boxAt(0.5, 0.9, 0.5, gx + gs * 2.1, 0.45, front - 6.4, 0x2f6b3a)); // a recycling bin in the corner
+  G.push(boxAt(1.6, 0.05, 0.4, gx, 2.71, gz).rotateY(yaw).translate(L.x, L.y, L.z)); // the ceiling light glows at night
+}
+function hillGarageCols(L, W2, gx, front) {
+  const post = (lx, lz, r, h) => { const [x, z] = W2(lx, lz), c = { box: false, x, z, r, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, h: L.y + h, y0: L.y - 0.5 }; addCollider(c); return c; };
+  for (let z = front - 0.2; z >= front - 7.0; z -= 0.55) { post(gx - 2.6, z, 0.28, 3); post(gx + 2.6, z, 0.28, 3); }
+  for (let x = gx - 2.35; x <= gx + 2.36; x += 0.55) post(x, front - 7.0, 0.28, 3);
+  HILL_HOME.gcol = []; for (let x = gx - 2.1; x <= gx + 2.11; x += 0.52) HILL_HOME.gcol.push(post(x, front - 0.1, 0.3, 2.2));
+  const dg = new THREE.Group(), parts = [boxAt(4.6, 2.15, 0.08, 0, -1.075, 0, 0xefe6cf)]; for (let k = 1; k < 4; k++) parts.push(boxAt(4.6, 0.04, 0.1, 0, -k * 0.54, 0.02, 0xd8cfb3)); for (let k = -2; k <= 2; k++) parts.push(boxAt(0.05, 2.15, 0.1, k * 0.9, -1.075, 0.02, 0xd8cfb3));
+  parts.push(boxAt(0.5, 0.06, 0.06, 0, -1.95, 0.06, 0x5b5f66));
+  dg.add(new THREE.Mesh(mergeAll(parts), vcolMat)); const [x, z] = W2(gx, front - 0.08); dg.position.set(x, L.y + 2.18, z); dg.rotation.y = L.yaw; scene.add(dg); HILL_HOME.gdoor = dg; HILL_HOME.gd = W2(gx, front + 2);
+}
+function hillGarageTick(dt) {
+  const H = HILL_HOME; if (!H.gdoor) return; const f = player.car ? player.car.pos : player.pos, d = Math.hypot(f.x - H.gd[0], f.z - H.gd[1]);
+  if (d > 60 && H.gt === 0) return; const want = !game.inside && d < 12; H.gt = clamp(H.gt + (want ? dt : -dt) * 0.8, 0, 1); H.gdoor.scale.y = 1 - H.gt * 0.92; for (const c of H.gcol) c.h = H.gt > 0.8 ? -1 : H.y + 2.2;
+  if (want && H.gt > 0.9 && player.car && !H.said) { H.said = true; toast('🏠 Your garage door rolls up · drive in and park inside', 3000); } if (!want && d > 30) H.said = false;
+}
 // ---- the ocean view from Lickmore Hills: a roof deck on your house, telescopes that zoom out over the sea
 const SCOPES = [], RSCOPE = { on: null, ov: null, hi: false, hid: false };
 function oceanDirFrom(x, z, eye) { // which way the sea is closest with nothing in the way
