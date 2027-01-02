@@ -6661,6 +6661,9 @@ function jobsItems() {
   for (const h of HOSPITALS) items.push({ name: `🏥 ${h.name}`, desc: `Hospital · ${districtAt(h.x, h.z)} · ${srDist(dist(h.x, h.z))} · work as a nurse, or see a doctor for free`, price: 0, label: 'GO', sw: 0xff4d6d, buy: go(h.x, h.z, `Go to ${h.name} · walk in · the green WORK spot is by the door`) });
   for (const fs of FIRE_ST) items.push({ name: `🚒 ${fs.name}`, desc: `Fire station · ${districtAt(fs.x, fs.z)} · ${srDist(dist(fs.x, fs.z))} · ${game.fireJoined ? 'start a fire shift at the duty desk' : 'join Solano Fire at the duty desk'}`, price: 0, label: 'GO', sw: 0xd62828, buy: go(fs.x, fs.z, `Go to ${fs.name} · walk in the door on the right`) });
   const mk = near(markers.filter((m) => m.m.visible), (q) => q.x, (q) => q.z); if (mk) items.push({ name: 'Deliveries', desc: `Pick up a package at a pink marker and deliver it · ${srDist(dist(mk.x, mk.z))}`, price: 0, label: 'GO', sw: 0xff3f8e, buy: go(mk.x, mk.z, 'Go to the pink marker to start a delivery') });
+  const yd = near(CIVIC, (q) => q.kiosk.x, (q) => q.kiosk.z);
+  if (yd) { items.push({ name: '🚛 Garbage truck · Clean Streets', desc: `Pick up trash cans at houses and buildings · $2 a can, $3 a can at the landfill · your truck is at the truck yards · nearest: ${yd.name} · ${srDist(dist(yd.kiosk.x, yd.kiosk.z))}`, price: 0, label: 'GO', sw: 0x2f8f4e, buy: go(yd.kiosk.x, yd.kiosk.z, `Go to the ${yd.name} truck yard · tap TRUCKS at the kiosk, then drive your garbage truck`) });
+    items.push({ name: '🚚 Mail carrier · Solano Post', desc: `Drive your mail truck and stop at 8 mailboxes · $5 a house, $20 for each route · nearest yard: ${yd.name} · ${srDist(dist(yd.kiosk.x, yd.kiosk.z))}`, price: 0, label: 'GO', sw: 0x2456b8, buy: go(yd.kiosk.x, yd.kiosk.z, `Go to the ${yd.name} truck yard · tap TRUCKS at the kiosk, then drive your mail truck`) }); }
   return items;
 }
 // walking around a garage: elevator to any floor, stairs and escalators one floor at a time
@@ -22304,7 +22307,7 @@ function buildNbrRoom() {
   for (const s of [-1, 1]) P.push(boxAt(0.45, 0.45, 0.45, X1 - 2.6 + s * 1.1, IY + 0.23, cz + 1.2, 0x6b4a2b)); P.push(colorize(new THREE.CylinderGeometry(0.18, 0.12, 0.2, 10).translate(X1 - 2.6, IY + 0.92, cz + 1.2), 0xf4f4f2)); R.obst.push({ minX: X1 - 3.9, maxX: X1 - 1.3, minZ: cz + 0.6, maxZ: cz + 1.8 });
   // the neighbors: a few people; each home shows some of them
   R.people = []; const rnd = mulberry32(99);
-  for (let k = 0; k < 6; k++) { const kid = k >= 4, h = makeHuman({ skin: SKINS[Math.floor(rnd() * SKINS.length)], shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], shoes: SHOES[Math.floor(rnd() * SHOES.length)], hair: HAIRS[Math.floor(rnd() * HAIRS.length)], shades: false, shorts: rnd() < 0.4 }, false); if (kid) h.root.scale.setScalar(0.66); h.root.visible = false; R.group.add(h.root); R.people.push(h); }
+  for (let k = 0; k < 6; k++) { const kid = k >= 4, h = makeHuman({ skin: SKINS[Math.floor(rnd() * SKINS.length)], shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], shoes: SHOES[Math.floor(rnd() * SHOES.length)], hair: HAIRS[Math.floor(rnd() * HAIRS.length)], shades: false, shorts: rnd() < 0.4 }, false); if (kid) h.root.scale.setScalar(0.66); h.root.visible = false; R.group.add(h.root); R.people.push(h); R.clerks.push(h); }
   R.counters.push({ x: cx + 1.5, z: cz + 0.5, type: 'nbr', who: 'host', title: 'Your neighbors', r: 1.2, back: [0, 1.2] });
   const m = new THREE.Mesh(mergeAll(R.parts), vcolMat); m.castShadow = m.receiveShadow = true; R.group.add(m);
 }
